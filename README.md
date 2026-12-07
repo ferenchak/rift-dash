@@ -1,8 +1,8 @@
 # Rift Dash
 
-An original 3-lane browser runner: five heroes, four rift worlds linked by portals, English voice lines, Solana devnet wallet sign-in.
+An original 3-lane browser runner in the Riftforge world: five heroes, four rift worlds linked by portals, English voice lines, Solana devnet wallet sign-in.
 
-- `public/` is the game (single `index.html` + `art/`). Three.js r128 loads from cdnjs/jsdelivr.
+- `public/` is the game (a single `index.html`; all 3D is built in code). Three.js r128 loads from cdnjs/jsdelivr.
 - `server.mjs` serves `public/`, proxies `/voice/*` to the voice archive, and injects `window.RIFT_RPC` from `SOLANA_RPC` if set.
 - `docs/` holds the narrative and economy notes.
 
