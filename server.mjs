@@ -1,0 +1,33 @@
+// Rift Dash static server: serves ./public, proxies /voice/* to the voice archive.
+import http from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const ROOT = join(process.cwd(), 'public');
+const VOICE = process.env.VOICE_ORIGIN || 'https://riftdash-voice-production.up.railway.app';
+const RPC = process.env.SOLANA_RPC || '';
+const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname === '/health') { res.end('ok'); return; }
+    if (url.pathname.startsWith('/voice/')) {
+      const r = await fetch(VOICE + url.pathname);
+      if (!r.ok) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'audio/mpeg', 'cache-control': 'public, max-age=604800' });
+      res.end(Buffer.from(await r.arrayBuffer()));
+      return;
+    }
+    let p = normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[\/\\])+/, '');
+    if (p.endsWith('/')) p += 'index.html';
+    const file = join(ROOT, p);
+    if (!file.startsWith(ROOT)) { res.writeHead(403); res.end(); return; }
+    await stat(file);
+    let body = await readFile(file);
+    const type = TYPES[extname(file)] || 'application/octet-stream';
+    if (file.endsWith('index.html') && RPC) body = Buffer.from(body.toString().replace('<head>', `<head><script>window.RIFT_RPC=${JSON.stringify(RPC)}</script>`));
+    res.writeHead(200, { 'content-type': type, 'cache-control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=86400' });
+    res.end(body);
+  } catch { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); }
+}).listen(process.env.PORT || 3000, () => console.log('Rift Dash on', process.env.PORT || 3000));
