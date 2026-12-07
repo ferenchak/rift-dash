@@ -39,45 +39,7 @@ def link(nt, a, b):
     nt.links.new(a, b)
 
 
-# ---------------------------------------------------------------- procedural materials
-def torus_coords(nt, scale):
-    """Seamless 4D coords from UV: (cos u, sin u, cos v) + W=sin v, times radius."""
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); link(nt, tc.outputs['UV'], sep.inputs[0])
-    def trig(src, fn):
-        m = nt.nodes.new('ShaderNodeMath'); m.operation = 'MULTIPLY'; m.inputs[1].default_value = 2 * math.pi
-        link(nt, src, m.inputs[0])
-        t = nt.nodes.new('ShaderNodeMath'); t.operation = fn; link(nt, m.outputs[0], t.inputs[0])
-        s = nt.nodes.new('ShaderNodeMath'); s.operation = 'MULTIPLY'; s.inputs[1].default_value = scale
-        link(nt, t.outputs[0], s.inputs[0])
-        return s.outputs[0]
-    cu, su = trig(sep.outputs['X'], 'COSINE'), trig(sep.outputs['X'], 'SINE')
-    cv, sv = trig(sep.outputs['Y'], 'COSINE'), trig(sep.outputs['Y'], 'SINE')
-    comb = nt.nodes.new('ShaderNodeCombineXYZ')
-    link(nt, cu, comb.inputs[0]); link(nt, su, comb.inputs[1]); link(nt, cv, comb.inputs[2])
-    return comb.outputs[0], sv, tc.outputs['UV']
-
-
-def noise4(nt, vec, w, scale, detail=6, rough=0.55):
-    n = nt.nodes.new('ShaderNodeTexNoise'); n.noise_dimensions = '4D'
-    link(nt, vec, n.inputs['Vector']); link(nt, w, n.inputs['W'])
-    n.inputs['Scale'].default_value = scale
-    n.inputs['Detail'].default_value = detail
-    n.inputs['Roughness'].default_value = rough
-    return n
-
-
-def ramp(nt, src, stops):
-    r = nt.nodes.new('ShaderNodeValToRGB')
-    el = r.color_ramp.elements
-    el[0].position, el[0].color = stops[0][0], (*stops[0][1], 1)
-    el[1].position, el[1].color = stops[-1][0], (*stops[-1][1], 1)
-    for p, c in stops[1:-1]:
-        e = el.new(p); e.color = (*c, 1)
-    link(nt, src, r.inputs['Fac'])
-    return r
-
-
+# ---------------------------------------------------------------- material helpers
 def mix_rgb(nt, fac, a, b, mode='MIX'):
     m = nt.nodes.new('ShaderNodeMix'); m.data_type = 'RGBA'; m.blend_type = mode
     if isinstance(fac, float): m.inputs['Factor'].default_value = fac
@@ -100,204 +62,44 @@ def new_mat(name):
     return m, nt, bsdf
 
 
-def proc_stone_flags():
-    m, nt, b = new_mat('proc_stone_flags')
-    vec, w, uv = torus_coords(nt, 1.6)
-    brick = nt.nodes.new('ShaderNodeTexBrick')  # 4 x 8 flags per tile -> tiles
-    link(nt, uv, brick.inputs['Vector'])
-    brick.inputs['Scale'].default_value = 1.0
-    brick.inputs['Brick Width'].default_value = 0.25
-    brick.inputs['Row Height'].default_value = 0.125
-    brick.inputs['Mortar Size'].default_value = 0.008
-    brick.inputs['Mortar Smooth'].default_value = 0.3
-    brick.inputs['Color1'].default_value = (0.30, 0.28, 0.26, 1)
-    brick.inputs['Color2'].default_value = (0.20, 0.19, 0.19, 1)
-    brick.inputs['Mortar'].default_value = (0.05, 0.045, 0.04, 1)
-    brick.offset_frequency = 2; brick.squash_frequency = 2
-    n1 = noise4(nt, vec, w, 3.0)
-    n2 = noise4(nt, vec, w, 14.0, 8, 0.7)
-    grime = ramp(nt, n1.outputs['Fac'], [(0.35, (1, 1, 1)), (0.7, (0.55, 0.5, 0.45))])
-    col = mix_rgb(nt, 1.0, brick.outputs['Color'], grime.outputs['Color'], 'MULTIPLY')
-    speck = ramp(nt, n2.outputs['Fac'], [(0.4, (0.85, 0.85, 0.85)), (0.65, (1.1, 1.08, 1.05))])
-    col = mix_rgb(nt, 1.0, col, speck.outputs['Color'], 'MULTIPLY')
-    link(nt, col, b.inputs['Base Color'])
-    rr = ramp(nt, n2.outputs['Fac'], [(0.3, (0.7, 0.7, 0.7)), (0.7, (0.95, 0.95, 0.95))])
-    link(nt, rr.outputs['Color'], b.inputs['Roughness'])
-    h = nt.nodes.new('ShaderNodeMath'); h.operation = 'ADD'
-    link(nt, brick.outputs['Fac'], h.inputs[0])  # mortar fac (1 in mortar)
-    hn = nt.nodes.new('ShaderNodeMath'); hn.operation = 'MULTIPLY'; hn.inputs[1].default_value = 0.25
-    link(nt, n2.outputs['Fac'], hn.inputs[0]); link(nt, hn.outputs[0], h.inputs[1])
-    bump = nt.nodes.new('ShaderNodeBump'); bump.invert = True
-    bump.inputs['Strength'].default_value = 0.6; bump.inputs['Distance'].default_value = 0.02
-    link(nt, h.outputs[0], bump.inputs['Height']); link(nt, bump.outputs[0], b.inputs['Normal'])
-    b.inputs['Metallic'].default_value = 0.0
-    return m
+T = time.time()
+# ---------------------------------------------------------------- Poly Haven CC0 materials (1K)
+PH = os.path.join(ROOT, 'polyhaven')
+PH_SETS = {  # role: (asset id, metres per repeat, metallic, base-colour multiplier)
+    'platform': ('cobblestone_floor_03', 2.4, 0.0, (1.0, 1.0, 1.0)),
+    'ballast': ('gravel_stones', 2.0, 0.0, (0.42, 0.40, 0.39)),   # darker: read too bright in game
+    'rail': ('rusty_metal_02', 1.0, 0.55, (1.0, 1.0, 1.0)),
+    'sleeper': ('weathered_planks', 2.0, 0.0, (0.55, 0.5, 0.46)),
+    'parapet': ('medieval_blocks_02', 1.5, 0.0, (0.9, 0.88, 0.86)),
+}
+TILE = {k: v[1] for k, v in PH_SETS.items()}
 
 
-def proc_stone_blocks():
-    m, nt, b = new_mat('proc_stone_blocks')
-    vec, w, uv = torus_coords(nt, 1.6)
-    brick = nt.nodes.new('ShaderNodeTexBrick')
-    link(nt, uv, brick.inputs['Vector'])
-    brick.inputs['Brick Width'].default_value = 0.5
-    brick.inputs['Row Height'].default_value = 0.25
-    brick.inputs['Mortar Size'].default_value = 0.012
-    brick.inputs['Color1'].default_value = (0.36, 0.31, 0.27, 1)
-    brick.inputs['Color2'].default_value = (0.24, 0.22, 0.21, 1)
-    brick.inputs['Mortar'].default_value = (0.06, 0.05, 0.045, 1)
-    brick.inputs['Bias'].default_value = 0.2
-    brick.offset_frequency = 2
-    n1 = noise4(nt, vec, w, 4.0)
-    n2 = noise4(nt, vec, w, 20.0, 10, 0.75)
-    soot = ramp(nt, n1.outputs['Fac'], [(0.3, (1, 0.97, 0.94)), (0.75, (0.45, 0.42, 0.4))])
-    col = mix_rgb(nt, 1.0, brick.outputs['Color'], soot.outputs['Color'], 'MULTIPLY')
-    sp = ramp(nt, n2.outputs['Fac'], [(0.35, (0.8, 0.8, 0.8)), (0.65, (1.1, 1.1, 1.1))])
-    col = mix_rgb(nt, 1.0, col, sp.outputs['Color'], 'MULTIPLY')
-    link(nt, col, b.inputs['Base Color'])
-    rr = ramp(nt, n2.outputs['Fac'], [(0.3, (0.75, 0.75, 0.75)), (0.7, (0.95, 0.95, 0.95))])
-    link(nt, rr.outputs['Color'], b.inputs['Roughness'])
-    h = nt.nodes.new('ShaderNodeMath'); h.operation = 'ADD'
-    link(nt, brick.outputs['Fac'], h.inputs[0])
-    hn = nt.nodes.new('ShaderNodeMath'); hn.operation = 'MULTIPLY'; hn.inputs[1].default_value = 0.3
-    link(nt, n2.outputs['Fac'], hn.inputs[0]); link(nt, hn.outputs[0], h.inputs[1])
-    bump = nt.nodes.new('ShaderNodeBump'); bump.invert = True
-    bump.inputs['Strength'].default_value = 0.7
-    link(nt, h.outputs[0], bump.inputs['Height']); link(nt, bump.outputs[0], b.inputs['Normal'])
-    return m
-
-
-def proc_ballast():
-    m, nt, b = new_mat('proc_ballast')
-    vec, w, uv = torus_coords(nt, 1.6)
-    vor = nt.nodes.new('ShaderNodeTexVoronoi'); vor.voronoi_dimensions = '4D'
-    link(nt, vec, vor.inputs['Vector']); link(nt, w, vor.inputs['W'])
-    vor.inputs['Scale'].default_value = 14.0
-    vor2 = nt.nodes.new('ShaderNodeTexVoronoi'); vor2.voronoi_dimensions = '4D'; vor2.feature = 'DISTANCE_TO_EDGE'
-    link(nt, vec, vor2.inputs['Vector']); link(nt, w, vor2.inputs['W'])
-    vor2.inputs['Scale'].default_value = 14.0
-    n = noise4(nt, vec, w, 6.0)
-    stone = ramp(nt, vor.outputs['Color'], [(0.0, (0.13, 0.12, 0.12)), (0.5, (0.26, 0.24, 0.22)), (1.0, (0.18, 0.18, 0.2))])
-    gaps = ramp(nt, vor2.outputs['Distance'], [(0.0, (0.25, 0.25, 0.25)), (0.08, (1, 1, 1))])
-    col = mix_rgb(nt, 1.0, stone.outputs['Color'], gaps.outputs['Color'], 'MULTIPLY')
-    dirt = ramp(nt, n.outputs['Fac'], [(0.35, (1, 1, 1)), (0.7, (0.6, 0.5, 0.42))])
-    col = mix_rgb(nt, 1.0, col, dirt.outputs['Color'], 'MULTIPLY')
-    link(nt, col, b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = 0.92
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 1.0
-    link(nt, vor2.outputs['Distance'], bump.inputs['Height']); link(nt, bump.outputs[0], b.inputs['Normal'])
-    return m
-
-
-def proc_steel():
-    m, nt, b = new_mat('proc_steel')
-    vec, w, uv = torus_coords(nt, 1.0)
-    # brushed streaks along U: stretch noise
-    n1 = noise4(nt, vec, w, 2.5, 4)
-    n2 = noise4(nt, vec, w, 30.0, 10, 0.8)
-    col = ramp(nt, n1.outputs['Fac'], [(0.3, (0.42, 0.43, 0.45)), (0.7, (0.62, 0.62, 0.63))])
-    rust = ramp(nt, n2.outputs['Fac'], [(0.6, (1, 1, 1)), (0.75, (0.55, 0.35, 0.22))])
-    link(nt, mix_rgb(nt, 1.0, col.outputs['Color'], rust.outputs['Color'], 'MULTIPLY'), b.inputs['Base Color'])
-    rr = ramp(nt, n2.outputs['Fac'], [(0.3, (0.22, 0.22, 0.22)), (0.75, (0.5, 0.5, 0.5))])
-    link(nt, rr.outputs['Color'], b.inputs['Roughness'])
-    b.inputs['Metallic'].default_value = 1.0
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.15
-    link(nt, n2.outputs['Fac'], bump.inputs['Height']); link(nt, bump.outputs[0], b.inputs['Normal'])
-    return m
-
-
-def proc_iron():
-    m, nt, b = new_mat('proc_iron')
-    vec, w, uv = torus_coords(nt, 1.0)
-    n1 = noise4(nt, vec, w, 5.0, 8, 0.6)
-    n2 = noise4(nt, vec, w, 22.0, 12, 0.75)
-    base = ramp(nt, n1.outputs['Fac'], [(0.3, (0.07, 0.065, 0.06)), (0.55, (0.14, 0.12, 0.1)), (0.75, (0.32, 0.15, 0.06))])
-    pits = ramp(nt, n2.outputs['Fac'], [(0.45, (1, 1, 1)), (0.7, (0.55, 0.5, 0.45))])
-    link(nt, mix_rgb(nt, 1.0, base.outputs['Color'], pits.outputs['Color'], 'MULTIPLY'), b.inputs['Base Color'])
-    rr = ramp(nt, n1.outputs['Fac'], [(0.4, (0.5, 0.5, 0.5)), (0.75, (0.9, 0.9, 0.9))])
-    link(nt, rr.outputs['Color'], b.inputs['Roughness'])
-    mm = ramp(nt, n1.outputs['Fac'], [(0.5, (0.85, 0.85, 0.85)), (0.75, (0.1, 0.1, 0.1))])
-    link(nt, mm.outputs['Color'], b.inputs['Metallic'])
-    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.5
-    link(nt, n2.outputs['Fac'], bump.inputs['Height']); link(nt, bump.outputs[0], b.inputs['Normal'])
-    return m
-
-
-# ---------------------------------------------------------------- bake procedurals to tileable images
-def bake_material_to_images(mat):
-    t0 = time.time()
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 0, -50))
-    p = bpy.context.active_object
-    p.data.materials.append(mat)
-    nt = mat.node_tree
-    bsdf = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
-    out = {}
-    scene.cycles.samples = 8
-    scene.render.bake.margin = 0
-    for kind, btype, cs in (('albedo', 'DIFFUSE', 'sRGB'), ('rough', 'ROUGHNESS', 'Non-Color'),
-                            ('metal', 'EMIT', 'Non-Color'), ('normal', 'NORMAL', 'Non-Color')):
-        img = bpy.data.images.new(f'{mat.name}_{kind}', TEX_RES, TEX_RES, float_buffer=False)
-        img.colorspace_settings.name = cs
-        node = nt.nodes.new('ShaderNodeTexImage'); node.image = img
-        nt.nodes.active = node
-        tmp = []
-        if kind == 'metal':  # route metallic into emission for baking
-            ms = bsdf.inputs['Metallic']
-            em = nt.nodes.new('ShaderNodeEmission'); tmp.append(em)
-            outn = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL')
-            old = outn.inputs['Surface'].links[0].from_socket
-            if ms.is_linked: link(nt, ms.links[0].from_socket, em.inputs['Color'])
-            else: em.inputs['Color'].default_value = (ms.default_value,) * 3 + (1,)
-            link(nt, em.outputs[0], outn.inputs['Surface'])
-        kw = dict(type=btype, margin=0)
-        if btype == 'DIFFUSE': kw['pass_filter'] = {'COLOR'}
-        if btype == 'NORMAL': kw.update(normal_space='TANGENT')
-        bpy.ops.object.select_all(action='DESELECT'); p.select_set(True)
-        bpy.context.view_layer.objects.active = p
-        bpy.ops.object.bake(**kw)
-        if kind == 'metal':
-            link(nt, old, outn.inputs['Surface'])
-        for n in tmp: nt.nodes.remove(n)
-        nt.nodes.remove(node)
-        img.filepath_raw = os.path.join(TEX, f'{img.name}.png'); img.file_format = 'PNG'; img.save()
-        out[kind] = img
-    bpy.data.objects.remove(p, do_unlink=True)
-    print(f'TEXBAKE {mat.name} {time.time()-t0:.1f}s')
-    return out
-
-
-def image_material(name, imgs, metallic_const=None):
-    """Export-friendly PBR material: textures on UV0 ('UVMap')."""
-    m, nt, b = new_mat(name)
+def ph_material(role):
+    aid, _, metal, tint = PH_SETS[role]
+    m, nt, b = new_mat(f'emberlight_{role}')
     uvn = nt.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'UVMap'
-    def tex(img):
+    def tex(name, cs):
+        img = bpy.data.images.load(os.path.join(PH, aid, name + '.jpg'))
+        img.name = f'{aid}_{name}'; img.colorspace_settings.name = cs
         t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
         link(nt, uvn.outputs[0], t.inputs['Vector']); return t
-    link(nt, tex(imgs['albedo']).outputs['Color'], b.inputs['Base Color'])
-    rough = tex(imgs['rough']); metal = tex(imgs['metal'])
-    # glTF wants roughness(G)/metal(B) packed; exporter packs from Separate Color
-    sr = nt.nodes.new('ShaderNodeSeparateColor'); link(nt, rough.outputs['Color'], sr.inputs[0])
-    sm = nt.nodes.new('ShaderNodeSeparateColor'); link(nt, metal.outputs['Color'], sm.inputs[0])
+    d = tex('diff', 'sRGB')
+    if tint != (1.0, 1.0, 1.0):
+        link(nt, mix_rgb(nt, 1.0, d.outputs['Color'], tint, 'MULTIPLY'), b.inputs['Base Color'])
+    else:
+        link(nt, d.outputs['Color'], b.inputs['Base Color'])
+    r = tex('rough', 'Non-Color')
+    sr = nt.nodes.new('ShaderNodeSeparateColor'); link(nt, r.outputs['Color'], sr.inputs[0])
     link(nt, sr.outputs['Green'], b.inputs['Roughness'])
-    if metallic_const is None: link(nt, sm.outputs['Blue'], b.inputs['Metallic'])
-    else: b.inputs['Metallic'].default_value = metallic_const
+    b.inputs['Metallic'].default_value = metal
     nm = nt.nodes.new('ShaderNodeNormalMap'); nm.uv_map = 'UVMap'
-    link(nt, tex(imgs['normal']).outputs['Color'], nm.inputs['Color'])
+    link(nt, tex('nor', 'Non-Color').outputs['Color'], nm.inputs['Color'])
     link(nt, nm.outputs[0], b.inputs['Normal'])
     return m
 
 
-T = time.time()
-procs = {'flags': proc_stone_flags(), 'blocks': proc_stone_blocks(), 'ballast': proc_ballast(),
-         'steel': proc_steel(), 'iron': proc_iron()}
-mats = {}
-for k, pm in procs.items():
-    imgs = bake_material_to_images(pm)
-    if k in ('flags', 'blocks', 'ballast'):
-        mats[k] = image_material(f'emberlight_{k}', {**imgs}, metallic_const=0.0)
-    else:
-        mats[k] = image_material(f'emberlight_{k}', imgs)
-    bpy.data.materials.remove(pm)
-
+mats = {k: ph_material(k) for k in PH_SETS}
 
 # ---------------------------------------------------------------- geometry helpers
 def box_uv(obj, tile):
@@ -318,13 +120,13 @@ def box_uv(obj, tile):
     me.uv_layers[0].name = 'UVMap'
 
 
-def make_box(name, cx, cy, cz, sx, sy, sz, mat, bevel=0.0):
+def make_box(name, cx, cy, cz, sx, sy, sz, mat, bevel=0.0, segs=2):
     bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, cz))
     o = bpy.context.active_object; o.name = name
     o.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     if bevel:
-        mod = o.modifiers.new('bv', 'BEVEL'); mod.width = bevel; mod.segments = 2
+        mod = o.modifiers.new('bv', 'BEVEL'); mod.width = bevel; mod.segments = segs
         bpy.ops.object.modifier_apply(modifier='bv')
     o.data.materials.append(mat)
     return o
@@ -339,39 +141,74 @@ def join(objs, name):
     return o
 
 
+def extrude_profile(name, pts, x0, z0, mat, y0=0.0, y1=LEN, closed_ends=True):
+    """Extrude an (x,z) polygon along +Y from y0 to y1."""
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    a = [bm.verts.new((x0 + x, y0, z0 + z)) for x, z in pts]
+    b = [bm.verts.new((x0 + x, y1, z0 + z)) for x, z in pts]
+    n = len(pts)
+    for i in range(n):
+        j = (i + 1) % n
+        bm.faces.new((a[i], a[j], b[j], b[i]))
+    if closed_ends:
+        bm.faces.new(list(reversed(a))); bm.faces.new(b)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o)
+    me.materials.append(mat)
+    for poly in me.polygons: poly.use_smooth = False
+    return o
+
+
 street = []
 cy = LEN / 2
-# railway bed: 13 m wide, top at z=0, ballast
+# railway bed: 13 m wide, top at z=0, dark ballast
 bed = make_box('rail_bed', 0, cy, -0.25, 13.0, LEN, 0.5, mats['ballast'])
-box_uv(bed, 3.0); street.append(bed)
-# bed curbs (stone blocks) along platform walls
+box_uv(bed, TILE['ballast']); street.append(bed)
+# ballast shoulders under each lane: trapezoid berm 3.0 m wide at base, 2.3 m top, 0.1 m high
+berms = [extrude_profile(f'berm_{i}', [(-1.5, 0), (1.5, 0), (1.15, 0.1), (-1.15, 0.1)], lane, 0.0, mats['ballast'])
+         for i, lane in enumerate((-2.5, 0.0, 2.5))]
+bm_o = join(berms, 'ballast_berms'); box_uv(bm_o, TILE['ballast']); street.append(bm_o)
 for s in (-1, 1):
-    wall = make_box(f'platform_{"L" if s < 0 else "R"}', s * 9.75, cy, PLAT_H / 2 - 0.25, 6.5, LEN, PLAT_H + 0.5, mats['flags'])
-    box_uv(wall, 4.0); street.append(wall)
-    face = make_box(f'platform_face_{s}', s * 6.55, cy, PLAT_H / 2 - 0.2, 0.1, LEN, PLAT_H + 0.4, mats['blocks'])
-    box_uv(face, 2.0); street.append(face)
-    par = make_box(f'parapet_{s}', s * 7.0, cy, PLAT_H + 0.45, 0.3, LEN, 0.9, mats['blocks'], bevel=0.03)
-    box_uv(par, 2.0); street.append(par)
-    cap = make_box(f'parapet_cap_{s}', s * 7.0, cy, PLAT_H + 0.94, 0.42, LEN, 0.08, mats['iron'], bevel=0.01)
-    box_uv(cap, 2.0); street.append(cap)
-    # parapet posts every 4 m
-    posts = [make_box(f'post_{s}_{i}', s * 7.0, i * 4.0 + 2.0, PLAT_H + 0.5, 0.48, 0.48, 1.05, mats['blocks'], bevel=0.02) for i in range(8)]
-    p = join(posts, f'parapet_posts_{s}'); box_uv(p, 2.0); street.append(p)
+    wall = make_box(f'platform_{"L" if s < 0 else "R"}', s * 9.75, cy, PLAT_H / 2 - 0.25, 6.5, LEN, PLAT_H + 0.5, mats['platform'])
+    box_uv(wall, TILE['platform']); street.append(wall)
+    face = make_box(f'platform_face_{s}', s * 6.55, cy, PLAT_H / 2 - 0.2, 0.1, LEN, PLAT_H + 0.4, mats['parapet'])
+    box_uv(face, TILE['parapet']); street.append(face)
+    par = make_box(f'parapet_{s}', s * 7.0, cy, PLAT_H + 0.45, 0.3, LEN, 0.9, mats['parapet'], bevel=0.03)
+    box_uv(par, TILE['parapet']); street.append(par)
+    cap = make_box(f'parapet_cap_{s}', s * 7.0, cy, PLAT_H + 0.95, 0.44, LEN, 0.1, mats['parapet'], bevel=0.02)
+    box_uv(cap, TILE['parapet']); street.append(cap)
+    posts = [make_box(f'post_{s}_{i}', s * 7.0, i * 4.0 + 2.0, PLAT_H + 0.5, 0.5, 0.5, 1.1, mats['parapet'], bevel=0.03) for i in range(8)]
+    p = join(posts, f'parapet_posts_{s}'); box_uv(p, TILE['parapet']); street.append(p)
 
-# sleepers (iron) + rails (steel)
+# wooden sleepers: 2.2 x 0.24 x 0.16, every 0.64 m (50 per lane), top 0.08 above ballast top (0.18)
+SL_TOP = 0.18
 sleepers = []
 for lane in (-2.5, 0.0, 2.5):
-    for i in range(40):
-        sleepers.append(make_box('sl', lane, i * 0.8 + 0.4, 0.04, 1.9, 0.24, 0.12, mats['iron']))
-sl = join(sleepers, 'sleepers'); box_uv(sl, 1.5); street.append(sl)
+    for i in range(50):
+        jit = random.uniform(-0.02, 0.02)
+        o = make_box('sl', lane + jit, i * 0.64 + 0.32, SL_TOP - 0.08, 2.2, 0.24, 0.16, mats['sleeper'], bevel=0.015, segs=1)
+        o.rotation_euler.z = random.uniform(-0.012, 0.012)
+        sleepers.append(o)
+sl = join(sleepers, 'sleepers')
+bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
+box_uv(sl, TILE['sleeper']); street.append(sl)
+
+# rails: flat-bottom profile (UIC60-like: 172 mm tall, 150 mm foot, 72 mm head), centred at +-0.62 per lane
+RAIL = [(-0.075, 0.0), (0.075, 0.0), (0.075, 0.008), (0.035, 0.022), (0.009, 0.032),
+        (0.008, 0.125), (0.034, 0.135), (0.036, 0.162), (0.030, 0.170), (0.018, 0.172),
+        (-0.018, 0.172), (-0.030, 0.170), (-0.036, 0.162), (-0.034, 0.135), (-0.008, 0.125),
+        (-0.009, 0.032), (-0.035, 0.022), (-0.075, 0.008)]
 rails = []
+plates = []
 for lane in (-2.5, 0.0, 2.5):
     for side in (-0.62, 0.62):
         x = lane + side
-        rails.append(make_box('rb', x, cy, 0.115, 0.15, LEN, 0.03, mats['steel']))
-        rails.append(make_box('rw', x, cy, 0.18, 0.04, LEN, 0.1, mats['steel']))
-        rails.append(make_box('rh', x, cy, 0.245, 0.075, LEN, 0.04, mats['steel'], bevel=0.008))
-rl = join(rails, 'rails'); box_uv(rl, 2.0); street.append(rl)
+        rails.append(extrude_profile('rail', RAIL, x, SL_TOP, mats['rail']))
+rl = join(rails, 'rails'); box_uv(rl, TILE['rail'])
+for poly in rl.data.polygons: poly.use_smooth = True
+street.append(rl)
+
 
 
 # ---------------------------------------------------------------- props
@@ -401,7 +238,7 @@ def import_prop(name, decimate):
     return o
 
 
-src = {'tower_a': import_prop('tower_a', 0.45), 'tower_b': import_prop('tower_b', 0.4), 'lamp': import_prop('lamp', 0.6)}
+src = {'tower_a': import_prop('tower_a', 0.35), 'tower_b': import_prop('tower_b', 0.3), 'lamp': import_prop('lamp', 0.4)}
 
 
 def place(key, name, x, y, z, height, rot_z):
@@ -601,7 +438,7 @@ glb = os.path.join(OUT, 'chunk_emberlight.glb')
 bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True,
                           export_apply=True, export_texcoords=True, export_normals=True,
                           export_tangents=False, export_materials='EXPORT', export_image_format='WEBP',
-                          export_image_quality=80, export_lights=False, export_cameras=False,
+                          export_image_quality=int(os.environ.get('IMG_Q', 55)), export_lights=False, export_cameras=False,
                           export_extras=True, export_meshopt_compression_enable=True)
 tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in lm_objs)
 print(f'RESULT glb={os.path.getsize(glb)} tris={tris} bake_s={BAKE_S:.1f} total_s={time.time()-T:.1f}')

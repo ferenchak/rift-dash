@@ -459,7 +459,7 @@ function loadChunks(){const L=new T.GLTFLoader();L.setMeshoptDecoder(window.Mesh
   L.load('models/chunks/chunk_emberlight.glb',gl=>{const ex=gl.scene.userData||{};
     new T.TextureLoader().load('models/chunks/'+(ex.lightmap||'chunk_emberlight_lightmap.webp'),lm=>{lm.flipY=false;lm.colorSpace=T.SRGBColorSpace;lm.channel=ex.lightmapUV??1;
       const k=(ex.lightmapIntensity||2.5)*Math.PI*.28;
-      gl.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material.lightMap=lm;o.material.lightMapIntensity=k;o.material.needsUpdate=true}});
+      gl.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material.lightMap=lm;o.material.lightMapIntensity=k;o.material.metalness=Math.min(o.material.metalness,.35);o.material.roughness=Math.max(o.material.roughness,.6);if(/rail|rust|metal|steel/i.test(o.material.name||'')||/rail/i.test(o.name||''))o.material.color.setHex(0x8d9299);o.material.needsUpdate=true}});
       const b=new T.Box3().setFromObject(gl.scene),len=b.max.z-b.min.z;
       for(let i=0;i<6;i++){const c=gl.scene.clone();const g=new T.Group();g.add(c);c.position.z=-b.max.z;g.position.z=24-i*len;g.userData.len=len;scene.add(g);CHK.push(g)}
       const decoSet=new Set(TH.deco.flat());
