@@ -6,7 +6,7 @@ import { extname, join, normalize } from 'node:path';
 const ROOT = join(process.cwd(), 'public');
 const VOICE = process.env.VOICE_ORIGIN || 'https://riftdash-voice-production.up.railway.app';
 const RPC = process.env.SOLANA_RPC || '';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
 
 http.createServer(async (req, res) => {
   try {
