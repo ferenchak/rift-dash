@@ -122,6 +122,10 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
+#boot{position:fixed;inset:0;z-index:40;background:#05070a;display:grid;place-items:center;padding:24px}
+#boot .bt{max-width:420px;width:100%}#boot .mono{font:500 17px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#e9b86a;margin:0 0 6px;min-height:1.6em}
+#boot .dim{color:#8f9aa8;font-size:14px;background:none}#boot .mono{background:none}#boot .btn{margin-top:22px}#boot .mono::after{content:'';display:inline-block;width:.55em;height:1em;background:currentColor;vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+#boot .mono:empty::after,#boot .dim::after{display:none}@keyframes blink{50%{opacity:0}}@media (prefers-reduced-motion:reduce){#boot .mono::after{animation:none}}
 </style>
 </head>
 <body>
@@ -195,6 +199,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <p style="font-size:13px;color:var(--muted);margin-top:14px">Sign in with a Solana wallet to get the Ledger skiff and sign a free Ledger receipt after each boss. Devnet test: signing costs nothing, sends no transaction and moves no money.</p>
   </div></div>
 
+  <div id="boot" hidden role="dialog" aria-modal="true" aria-label="Backup restored"><div class="bt"><p id="bt1" class="mono"></p><p id="bt2" class="mono dim"></p><button class="btn go" id="btGo" hidden>Wake up</button></div></div>
   <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
 
   <div class="layer" id="credits" hidden role="dialog" aria-modal="true" aria-label="Credits"><div class="roll" id="roll"></div><button class="btn" id="crSkip" style="position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom))">Skip</button></div>
@@ -839,6 +844,10 @@ $('wSign').onclick=async()=>{const p=prov();if(!p||!save.wallet)return;const non
   const m='Rift Breaker wants you to sign in with your Solana account:\n'+save.wallet+'\n\nSign in on Solana devnet. This request costs nothing and sends no transaction.\n\nChain: devnet\nNonce: '+nonce+'\nIssued At: '+new Date().toISOString();
   try{await p.signMessage(new TextEncoder().encode(m),'utf8');signed=true;save.signed=save.wallet;if(!rb.skins.includes('ledger')){rb.skins.push('ledger');toast('Ledger skiff unlocked','#e3b95c','Find it in the Forge.',1)}persist();wRender();track('wallet_signed_in')}catch(e){$('wStat').textContent='Signing was cancelled.'}};
 renderMenu();requestAnimationFrame(frame);if(/[?&]duel\b/.test(location.search))show('duo');track('game_open');
+if(rb.lvl===0&&!rb.seen.boot&&(location.hash!=='#test'||/[?&]boot\b/.test(location.search))){const B=$('boot');B.hidden=false;
+  const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(iv);setTimeout(done,700)}},55)};
+  type($('bt1'),'Backup restored.',()=>type($('bt2'),'Relay one: dark. Lumen: nine million breathing.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
+  $('btGo').onclick=()=>{rb.seen.boot=1;persist();B.hidden=true;track('boot_wake');initAudio();play(0)}}
 if(location.hash==='#test')window.__rb={get G(){return G},newGame,rb,step:dt=>step(dt)};
 })();
 </script>
