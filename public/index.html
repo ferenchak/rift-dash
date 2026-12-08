@@ -247,7 +247,10 @@ const MINT=[
  ['..xxxxxxx..','.xvvvvvvvx.','.xv2p2p2vx.','.xxxxxxxxx.','k222222222k'],
  ['22222222222','xkxvxpxvxkx','33333333333','v.v.v.v.v.v']];
 function vary(pat,w,i){let r=pat.slice();if(w===1)r=r.reverse().map(x=>x.replace(/1/g,'m'));if(w===2)r=r.map(x=>'.'+x.slice(1,10).replace(/[13]/g,c=>c==='1'?'3':'1')+'.');if(w===4)r=r.map(x=>[...x].map((c,j)=>j%2&&!/[vpc]/.test(c)?'.':c).join(''));
-  if(w>=2&&i%3===1)r=r.map(x=>x.replace(/3/g,(c,j)=>j%3===1?'s':c));return r}
+  if(w>=2&&i%3===1)r=r.map(x=>x.replace(/3/g,(c,j)=>j%3===1?'s':c));
+  if(w>=1&&i%3===0&&i&&i<9)r[0]=r[0].replace(/[12m]/g,'h');
+  if(w>=3&&i%3===2&&i<9){const mi=Math.floor(r.length/2),row=[...r[mi]];for(const c of [2,5,8])if(row[c]&&row[c]!=='.')row[c]='n';r[mi]=row.join('')}
+  return r}
 const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i===9,pat:w===3&&i<9?vary(MINT[i%MINT.length],w,i):vary(PAT[(w*3+i*5)%PAT.length],w,i),hard:Math.min(4,w)+Math.floor(i/4),move:w===2?'belt':w===4?'drift':null});
 const UPS=[
   {k:'width',n:'Wide anvil',e:l=>'Anvil '+(100+l*8)+'% wide',c:[40,120,250,450,700]},
@@ -316,7 +319,7 @@ function newGame(mode,li){DUO=mode==='duel'||mode==='coop';layout();setTimeout((
   if(DUO)G.pads.push(mkPad(46,-1));
   const rows=L.pat,cols=11,bw=FW/cols,bh=18,y0=DUO?FH/2-rows.length*(bh+4)/2:64;
   const keyed=rows.some(r=>r.includes('k'));
-  rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'?2:1,hp=ch==='x'?Infinity:ch==='k'?1:Math.min(5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3)));
+  rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'||ch==='h'?2:1,hp=ch==='x'?Infinity:ch==='k'||ch==='n'?1:Math.min(5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3)));
     G.bricks.push({x:ci*bw+2,y:y0+ri*(bh+4),bx:ci*bw+2,by:y0+ri*(bh+4),ci,w:bw-4,h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
   if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+4)+20,w:92,h:40,hp:28+L.w*10,max:28+L.w*10,k:'B',flash:0,vx:60+L.w*15,shot:2};G.bricks.push(G.boss)}
   for(const p of G.pads)serve(p);G.speed=280+L.hard*14;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='daily'?'Daily vault':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
@@ -360,10 +363,11 @@ function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;c
     if(w===3&&!B.lock){for(const th of [.66,.33])if(B.hp<B.max*th&&!(B.th||[]).includes(th)){B.th=(B.th||[]).concat(th);B.lock=1;toast('The Ledger locks its books','#e3b95c');for(const x of [FW*.15,FW*.85])G.bricks.push({x:x-15,y:Math.min(FH-120,B.y+B.h+16),bx:null,by:0,ci:-1,w:30,h:18,hp:1,max:1,tier:1,k:'k',flash:.3});break}}
     if(w===4){B.fd=(B.fd||0)+dt;if(B.fd>6){B.fd=0;B.fade=1.2;if(RM){B.x=8+Math.random()*(FW-B.w-16);B.fade=.3}}if(B.fade>0){B.fade-=dt;if(B.fade<=.6&&!B.moved){B.moved=1;B.x=8+Math.random()*(FW-B.w-16)}}else B.moved=0;
       B.dr=(B.dr||0)+dt;if(B.dr>5){B.dr=0;let mx=null;for(const t in G.meter)if(G.meter[t]>0&&(!mx||G.meter[t]>G.meter[mx]))mx=t;if(mx){G.meter[mx]=Math.max(0,G.meter[mx]-2);toast('The Hush drinks a ring','#9aa1ad')}}}}
-  if(!G.L.move)for(const k of G.bricks)if(k.k==='s'&&k.hp>0&&(k.st=(k.st||0)+dt)>6){k.st=0;if(k.hp<k.max+2){k.hp++;k.flash=.1}}
+  if(G.cons&&G.cons.length===1&&!G.final&&G.t-G.cons[0].t>4){const o=G.cons[0].k;o.hp=o.max;o.flash=.3;G.cons=[];track('consensus',{ok:0})}
+  if(!G.L.move)for(const k of G.bricks)if(k.k==='s'&&k.hp>0&&(k.st=(k.st||0)+dt)>8){k.st=0;if(k.hp<k.max+1){k.hp++;k.flash=.1}}
   if(G.L.move){for(const k of G.bricks){if(k.k==='B'||k.bx==null)continue;
     if(G.L.move==='belt'){if(!G.amp){G.amp={};for(const o of G.bricks)if(o.bx!=null&&o.k!=='B'){const r=G.amp[o.by]||{l:FW,r:0};r.l=Math.min(r.l,o.bx);r.r=Math.max(r.r,o.bx+o.w);G.amp[o.by]=r}}const R=G.amp[k.by],A=Math.max(0,Math.min(16,R.l-2,FW-R.r-2));k.x=k.bx+Math.sin(G.t*.7)*A*(k.by%44<22?1:-1)}else k.y=k.by+Math.sin(G.t*1.3+k.ci*.6)*10}
-    for(const k of G.bricks)if(k.k==='s'&&k.hp>0&&(k.st=(k.st||0)+dt)>6){k.st=0;if(k.hp<k.max+2){k.hp++;k.flash=.1}}}
+    for(const k of G.bricks)if(k.k==='s'&&k.hp>0&&(k.st=(k.st||0)+dt)>8){k.st=0;if(k.hp<k.max+1){k.hp++;k.flash=.1}}}
   // airdrop: every half minute or so a shower of tokens falls from the top of the field
   if(G.mode!=='duel'&&!(G.mode==='solo'&&G.li<2)){G.airT-=dt;if(G.airT<=0){G.airT=35+Math.random()*20;toast('Airdrop','#4fd6c8');sfx(880,.3,'sine',.05,1320);for(let i=0;i<7;i++){const r=Math.random();G.drops.push({x:30+Math.random()*(FW-60),y:-10-i*26,k:r<.45?'bit':r<.65?'usd':r<.8?'eth':r<.92?'pup':G.L.w>=1?'rug':'bit',vy:120+Math.random()*30})}}}
   // moon embers burn out
@@ -404,10 +408,14 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   k.hp=Math.max(0,k.hp-dmg);k.flash=.12;k.st=0;G.combo++;if(k.k==='m'&&!G.tw){const t=G.bricks.find(o=>o!==k&&o.k==='m'&&o.hp>0&&o.by===k.by&&o.ci===10-k.ci);if(t){G.tw=1;G.links.push({x1:k.x+k.w/2,y1:k.y+k.h/2,x2:t.x+t.w/2,y2:t.y+t.h/2,l:.3,j:[0,0]});hitBrick(t,dmg);G.tw=0}}if(G.combo%3===0)hud();if(k.k==='B'&&k.hp>0&&k.hp<k.max/2)bark('boss');
   if(k.hp>0){sfx(500+(k.max-k.hp)*90,.06,'triangle',.05);return}
   if(G.tot&&k.k!=='B'){const l=G.bricks.filter(o=>o.hp>0&&o.hp!==Infinity).length;if(l===3)bark('three');else if(l<=G.tot/2&&l>3)bark('half')}if(G.combo===15)bark('combo');
+  if(k.k==='h'&&k.w>=18){const hw=k.w/2-1;for(const j of [0,1])G.bricks.push({x:k.x+j*(hw+2),y:k.y,bx:k.bx!=null?k.bx+j*(hw+2):null,by:k.by,ci:-1,w:hw,h:k.h,hp:1,max:1,tier:1,k:hw>=18?'h':'1',flash:.15});G.halv=(G.halv||0)+1;rb.halv=(rb.halv||0)+1;if(G.halv===1)bark('halve');track('halving',{n:rb.halv})}
+  if(k.k==='n'){G.cons=(G.cons||[]).filter(t=>G.t-t.t<4);G.cons.push({t:G.t,k});if(G.cons.length>=2&&!G.final){G.final=1;const rows=new Set(G.bricks.filter(o=>o.k==='n').map(o=>o.by));let n=0;const g=G;
+      for(const o of G.bricks)if(o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&rows.has(o.by)){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},n*30)}
+      toast('Block finalized','#b8c4d8');sfx(1320,.4,'triangle',.07,660);bark('final');track('consensus',{ok:1})}}
   const pts=10*k.max*Math.min(8,1+Math.floor(G.combo/3))*(G.fx.lane>0?2:1);G.score+=pts;hud();{const S=SCORE[G.L.w]||SCORE[0],fq=S.root*2*Math.min(2,1+Math.floor(G.combo/5))*Math.pow(2,S.sc[G.combo%5]/12);sfx(fq,.09,'triangle',.06);sfx(fq/2,.05,'sine',.03)}
   const cx_=k.x+k.w/2,cy_=k.y+k.h/2;burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10,crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
   if(G.mode!=='duel'&&!G.bricks.some(o=>o.hp>0&&o.hp!==Infinity)){burst(cx_,cy_,'#fff4d6',40);if(!RM){G.slow=.9;G.shake=.25}sfx(1046,.5,'sine',.07,523)}
-  if(G.fx.contract>0&&/[123lmps]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Contract executed','#b8c4d8');sfx(990,.4,'triangle',.07,1980);
+  if(G.fx.contract>0&&/[123lmpsh]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Contract executed','#b8c4d8');sfx(990,.4,'triangle',.07,1980);
     for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&crys(o)[1]===col&&n<10){n++;const d=n*35;(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0){G.links.push({x1:cx_,y1:cy_,x2:o.x+o.w/2,y2:o.y+o.h/2,l:.55,j:[Math.random()-.5,Math.random()-.5]});hitBrick(o,9)}},d))(G)}}
   if(k.k==='v'){const gift=G.mode==='solo'&&G.li===0&&!(rb.seenPow||{}).pup&&!G.gift;if(gift)G.gift=1;const luck=1+lvlOf('luck')*.2,n=gift?2:Math.max(1,Math.round((1+Math.random()*2)*luck));for(let i=0;i<n;i++)G.drops.push({x:gift?cx_:cx_+(i-n/2)*10,y:gift?cy_-i*22:cy_,k:gift?'pup':rollTok(G.L.w),vy:110+Math.random()*40})}
   else if(k.k!=='B'&&Math.random()<.07)G.drops.push({x:cx_,y:cy_,k:rollTok(G.L.w),vy:115})
@@ -445,7 +453,7 @@ const PNAME={wide:'Wide anvil',multi:'Three embers',fire:'Fire ember',laser:'For
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#d8c8ff'};
 function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*320,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}
 function ring(x,y,c){if(!RM)(G.rings=G.rings||[]).push({x,y,c,t:0})}
-const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:k.k==='v'?['#ffe3a8','#e3b95c','#6a4a10']:k.k==='c'?['#ffd0d8','#ff5d73','#5a1420']:k.k==='m'?['#e0fffb','#9fd8ff','#1f4a72']:k.k==='s'?['#e8ffd8','#7ac86a','#24502a']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
+const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:k.k==='v'?['#ffe3a8','#e3b95c','#6a4a10']:k.k==='c'?['#ffd0d8','#ff5d73','#5a1420']:k.k==='h'?['#fff1c0','#f2a33a','#6a3a08']:k.k==='n'?['#f4f7fb','#b8c4d8','#4a566a']:k.k==='m'?['#e0fffb','#9fd8ff','#1f4a72']:k.k==='s'?['#e8ffd8','#7ac86a','#24502a']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
 // ================= end of level =================
 function win(){G.over=true;if(G.mode==='daily'){winDaily();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
   if(G.mode==='coop'){stars=0;const dd=today();if(rb.coopDay!==dd){rb.coopDay=dd;G.loot.bit+=25}}
@@ -497,6 +505,8 @@ const STORY={
  w4_in:[['nyx','You came all this way to break my sky.'],['nyx','I am Nyx. I was born in the Hollow. Nothing stays still here: the crystals drift like breath.'],['spark','Are you here to stop us?'],['nyx','I am here to see if you can finish it.']],
  w4_mid:[['nyx','The Hush is a world too scared to move. Break a crystal. Make some noise.'],['gully','Wait! The Hush paid me in promises. Turns out that\u2019s the only coin it has.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
  w4_boss:[['nyx','The Hush Heart. A vault of every broken promise. Break it and the Rift closes. Or it closes on us.']],
+ halving:[['bo','This crystal splits when struck. Half the size, half the trouble.'],['bo','Strike it again and it halves again. Patience. Like iron.']],
+ consensus:[['rook','Validator crystals. The Mint never trusts one witness.'],['rook','Break two of the three before they talk it over, and the whole row is final.']],
  rug_lesson:[['gully','Bigger anvil, I said. I never said for how long.'],['forge','A rug shrinks the anvil and drains your fullest ring. Let it fall.']],
  relight:[['forge','One sol drop, burned for one more ember.'],['spark','Speed for a second chance. Fair trade.']],
  w4_out:[['nyx','It is quiet. Real quiet, not the Hush.'],['gully','I… closed my stall. Turns out the coins weigh more when they are honest.'],['spark','The Ember Reach is lit. Five worlds, one ember.'],['forge','Mark it, Ledger: debt repaid, one crystal at a time. From now on I forge nothing I can\u2019t back.'],['forge','Rifts open in other skies too. The Anvil is ready when you are.']]};
@@ -515,7 +525,7 @@ $('talk').addEventListener('click',e=>{if(e.target.id==='tSkip'){endTalk();retur
 addEventListener('keydown',e=>{if(!TK)return;if(e.code==='Escape'){endTalk();e.stopImmediatePropagation()}else if(e.code==='Space'||e.code==='Enter'){e.preventDefault();nextLine();e.stopImmediatePropagation()}},true);
 // play a story level: scene first (world intro, midpoint, boss), then the level
 function play(li){SKYW=LEVELS[li].w;const L=LEVELS[li],id=L.i===0?'w'+L.w+'_in':(L.w===0?L.i===1:L.i===5)?'w'+L.w+'_mid':L.boss?'w'+L.w+'_boss':null;show(null);
-  if(id&&!rb.seen[id])talk(id,()=>newGame('solo',li));else newGame('solo',li)}
+  const P=L.pat.join(''),q=[id,P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};go()}
 
 // ================= ui =================
 const LAYERS=['menu','levels','forge','duo','wallet','msg'];
@@ -621,7 +631,7 @@ const BARK={spark:{half:'Lamps are coming back on.',three:'Three left. Breathe.'
 const BOSSB=['The Heart is cracking!','It can\u2019t copy a crack.','Still rude. Keep going.','We are not thieves!','Break it and the Rift closes.'];
 const FACEI={};for(const k of ['spark','quill','bo','rook','nyx']){FACEI[k]=new Image();FACEI[k].src='art/'+k+'.webp'}
 function bark(key){if(!G||G.mode==='duel'||TK||G.over)return;G.bk=G.bk||{n:0,last:-99,used:{}};const B=G.bk;if(B.n>=4||G.t-B.last<8||B.used[key])return;
-  let who=G.W.hero,line;if(key==='rug'){who='gully';line=BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else line=BARK[who]&&BARK[who][key];if(!line)return;
+  let who=G.W.hero,line;const EX={halve:{spark:'Half the size. Twice the fun.',bo:'Split it. Split it again.',quill:'It keeps halving. I keep drawing.',rook:'Halved. Still counts.',nyx:'Smaller. Louder.'},final:{rook:'Final. No take-backs.',nyx:'Loud enough to agree on.',spark:'Finalized!',quill:'Signed and drawn.',bo:'Settled. Like stone.'}};if(EX[key])line=EX[key][who];if(key==='rug'){who='gully';line=BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else if(!line)line=BARK[who]&&BARK[who][key];if(!line)return;
   B.n++;B.last=G.t;B.used[key]=1;G.bark={who,line,t:2.4}}
 function drawBark(){const b=G.bark;if(!b||b.t<=0)return;const a=Math.min(1,b.t/.3,(2.4-b.t)/.2+.01);cx.save();cx.globalAlpha=Math.max(0,a);cx.font='500 12px Sora,sans-serif';
   const w=Math.min(FW-24,cx.measureText(b.line).width+52),x=(FW-w)/2,y=36;cx.fillStyle='#0b0e13e0';cx.strokeStyle=G.W.crack+'66';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,30,15);cx.fill();cx.stroke();
@@ -663,6 +673,9 @@ function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math
    cx.strokeStyle='#fff4d6';cx.lineWidth=1.5;cx.globalAlpha=.25+.75*healed;strokeRift(cx,G.rift);cx.restore()}
   for(const k of G.bricks){if(k.hp<=0)continue;if(k.k==='B'){cx.save();if(k.fade>0)cx.globalAlpha=.2}gem(k.x,k.y,k.w,k.h,crys(k),k.flash);if(k.hp!==Infinity&&k.hp<k.max&&k.k!=='B'){const d=1-k.hp/k.max;cx.strokeStyle='#ffffffb0';cx.lineWidth=1;cx.beginPath();cx.moveTo(k.x+k.w*.2,k.y+3);cx.lineTo(k.x+k.w*.35,k.y+k.h*.6);if(d>.34){cx.moveTo(k.x+k.w*.8,k.y+k.h-3);cx.lineTo(k.x+k.w*.62,k.y+k.h*.35)}if(d>.6){cx.moveTo(k.x+4,k.y+k.h*.5);cx.lineTo(k.x+k.w-4,k.y+k.h*.45)}cx.stroke()}
     if(k.k==='v'){drawTok(cx,'bit',k.x+k.w/2,k.y+k.h/2,6)}
+    else if(k.k==='h'){cx.save();cx.strokeStyle='#12161d';cx.lineWidth=1.5;cx.setLineDash([2,2]);cx.beginPath();cx.moveTo(k.x+k.w/2,k.y+2);cx.lineTo(k.x+k.w/2,k.y+k.h-2);cx.stroke();cx.restore()}
+    else if(k.k==='n'){const mx=k.x+k.w/2,my=k.y+k.h/2;cx.fillStyle='#12161d';cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+.52;cx.lineTo(mx+Math.cos(a)*4,my+Math.sin(a)*4)}cx.fill();
+      if(G.cons&&G.cons.length===1&&!G.final){const u=Math.max(0,1-(G.t-G.cons[0].t)/4);cx.strokeStyle='#b8c4d8';cx.lineWidth=1.5;cx.beginPath();cx.arc(mx,my,14,-Math.PI/2,-Math.PI/2+6.283*(RM?1:u));cx.stroke()}}
     else if(k.k==='s'){cx.strokeStyle='#12161d';cx.lineWidth=2;cx.beginPath();cx.moveTo(k.x+k.w/2-4,k.y+k.h/2);cx.lineTo(k.x+k.w/2+4,k.y+k.h/2);cx.moveTo(k.x+k.w/2,k.y+k.h/2-4);cx.lineTo(k.x+k.w/2,k.y+k.h/2+4);cx.stroke()}
     else if(k.k==='k'){cx.strokeStyle='#12161d';cx.lineWidth=2;cx.beginPath();cx.arc(k.x+k.w/2-5,k.y+k.h/2,3.5,0,7);cx.moveTo(k.x+k.w/2-1.5,k.y+k.h/2);cx.lineTo(k.x+k.w/2+7,k.y+k.h/2);cx.lineTo(k.x+k.w/2+7,k.y+k.h/2+3);cx.stroke()}
     else if(k.lock){cx.fillStyle='#e3b95c';cx.fillRect(k.x+k.w/2-4,k.y+k.h/2-2,8,6);cx.strokeStyle='#e3b95c';cx.lineWidth=1.5;cx.beginPath();cx.arc(k.x+k.w/2,k.y+k.h/2-2,3,Math.PI,0);cx.stroke()}
@@ -694,6 +707,7 @@ function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math
   for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fire?'#ff3d1f':'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;
     const g=cx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,b.r);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,b.moon!=null?'#fff1c0':G.fx.pow>0?'#f2a33a':fire?'#ff7a2f':'#ffb24a');g.addColorStop(1,b.moon!=null?'#e8c06a':G.fx.pow>0?'#7a3a08':fire?'#c81e0a':'#ff7a2f');glow(cx,b.x,b.y,b.r*4);cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill()}
   if(G.mode!=='duel')for(let i=0;i<G.lives;i++){cx.fillStyle='#ffb24a';cx.beginPath();cx.arc(10+i*14,FH-6,4,0,7);cx.fill()}
+  {const ns=G.bricks.filter(o=>o.k==='n'&&o.hp>0);if(ns.length>1){cx.strokeStyle='#b8c4d8';cx.globalAlpha=.25;cx.lineWidth=1;cx.beginPath();ns.forEach((o,i)=>{const x=o.x+o.w/2,y=o.y+o.h/2;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();cx.globalAlpha=1}}
   drawBark();
   if(DUO){const row=(M,y,rot)=>{cx.save();cx.translate(FW/2,y);if(rot)cx.rotate(Math.PI);let x=-80;for(const k of ['bit','eth','sol','pup','usd']){const m=M[k]||0;drawTok(cx,k,x,0,5);cx.strokeStyle='#2c3442';cx.lineWidth=2;cx.beginPath();cx.arc(x,0,8,0,7);cx.stroke();if(m){cx.strokeStyle=TOK[k].c;cx.beginPath();cx.arc(x,0,8,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/need(k)));cx.stroke()}x+=40}cx.restore()};
     if(G.mode==='duel'){row(G.pads[0].meter||{},FH-16,0);row(G.pads[1].meter||{},16,1)}else row(G.meter,FH-16,0)}
