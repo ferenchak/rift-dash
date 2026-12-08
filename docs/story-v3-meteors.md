@@ -172,7 +172,38 @@ The base opens after the Belt (level 20). Code: `public/base.js`; every number i
   tier 3 refits need one each, as do the later ships, cores and the defence armour.
 - **Meteor shower:** one warning a day, landing 4 hours later. It takes 15% of stone, metal and ice, less 1/6 of that per
   armour point (6 points stop it). Flying the defence level and clearing it stops the loss and pays 25 credits.
-- Mission board and raid dock are teasers on the station map.
+- Mission board and raid dock: built in phase 3, below.
+
+### Built in phase 3 (branch phase3-v3)
+
+Numbers are in `ECON` in `public/base.js` (`missions`, `fuel`, `raid`, `gate`, module costs).
+
+- **Mission board** (level 1 comes with the base; level 2: 90 credits, 1 blueprint; level 3: 200 credits, 3 blueprints).
+  3 daily missions seeded from the local date (4 at level 2), 1 weekly seeded from the Monday of the week, each asked by a
+  crew member with a short line. Kinds: break N stone/metal/ice rocks, catch N ore, clear a level in stage N with a ship
+  or core you own, clear without losing a core, send a cargo, make alloys (only once the foundry stands). Daily pay:
+  25 to 40 credits, or 18 to 30 of one common material, or 1 blueprint and 10 credits; 8% add 1 rare. Weekly: 90 credits,
+  2 blueprints, 40 of one common material and 1 rare. Level 3 adds two swaps a day. Missions that are not claimed by the
+  next day are gone, so the board pays at most 4 dailies and 1 weekly.
+- **Raid dock** (120 credits and 2 blueprints, then 180/3 and 280/5). Three raids a week from a pool of eight names, each
+  three seeded levels on one clock, cores carried through, two modifiers (dense iron, low light, fast cores, drifting
+  rows, thick crust, dry field, two cores); tier 2 (dock level 2) has harder rocks, tier 3 (level 3) adds a third
+  modifier. An attempt burns a fuel cell (12 ice at the foundry; tank 3/4/6 by dock level; the dock comes with one).
+  Par is 4:00; loot (tier 1: 40 credits, 15 metal, 15 stone; tier 2: 60 credits, 25 metal, 15 ice, 1 blueprint;
+  tier 3: 90 credits, 30 metal, 20 stone, 2 blueprints) times 0.6 to 1.5 for time, minus 15% per lost core (floor 50%).
+  Full loot for the first 2 clears of each raid a week, then 30% without blueprints or rares. Best 3 times per raid
+  this week are kept as a personal board. A failed or abandoned raid pays nothing but the salvage already caught.
+- **No loops:** nothing in the base turns back into its own input. Fuel is one-way (ice to fuel), the raid that pays
+  the most ice (tier 2, 15) needs real play and drops to 5 ice after two clears a week, and mission rewards are capped
+  per day and week.
+- **Relay gate** (section 12): after level 50 the long-range ship is built in the hangar (6 blueprints, 150 credits,
+  40 metal). Flying it to the ring plays the gate scene and opens three chapters of ten seeded levels with a boss:
+  *Milky Way core* (`sgra`, a gravity well turns the core towards the black hole when it flies close; boss: the horizon
+  knot, which drags the well along), *Large Magellanic Cloud* (`lmc`, pink nebula gas slows the core to 70%; boss: the
+  Tarantula heart, which moves the gas), *Andromeda* (`andromeda`, a broken plain rock comes back once in its mirror
+  column; boss: the twin warden, which jumps to its own mirror). Rocks: `g-sgra-1..4`, `g-lmc-1..4`, `g-and-1..4`
+  (1, 2, 3 hits and an ore rock each; the other codes come from the Long Dark set). Models and icons are used as soon as
+  `models/meteors/play/<id>.glb` and `art/meteors/<id>.webp` exist; skies use `art/bg/<gate|sgra|lmc|andromeda>-<layer>.webp`.
 
 ## 9. Projectiles (core types)
 

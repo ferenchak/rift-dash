@@ -1,7 +1,7 @@
 // Rift Breaker: the base (story v3, docs/story-v3-meteors.md sections 7-11).
 // A station that grows between flights: hangar (ships and cores), storage (materials that grow slowly),
 // Earth uplink (shipments for credits and blueprints), foundry (alloys), defence ring (meteor showers),
-// and two teasers (mission board, raid dock). Everything here is in-game supplies only: nothing can be
+// mission board (daily and weekly crew requests) and raid dock (timed raids on fuel). Everything here is in-game supplies only: nothing can be
 // bought, sold or cashed out.
 // index.html calls window.RiftBase(api) inside its closure; this file owns the data, the save fields and the base screen.
 window.RiftBase = function (X) {
@@ -13,10 +13,11 @@ window.RiftBase = function (X) {
     unlockLvl: 20,                       // the base opens after the Belt (stage 2) is cleared
     plainChance: .4,                     // a plain rock leaves 1 common material 40% of the time
     // ore rocks (code v) by kind: [material, count]; the rest of the v rocks give 2 of their common material
-    ore: { 'm-carbon': [['stone', 2]], 'm-platinum': [['plat', 1], ['metal', 1]], 'm-pallasite': [['oliv', 1], ['metal', 1]],
+    ore: { 'g-sgra-4': [['dust', 1], ['metal', 2]], 'g-lmc-4': [['oliv', 1], ['ice', 2]], 'g-and-4': [['diam', 1], ['stone', 2]], 'm-carbon': [['stone', 2]], 'm-platinum': [['plat', 1], ['metal', 1]], 'm-pallasite': [['oliv', 1], ['metal', 1]],
       'm-ammonia': [['ice', 3]], 'm-ice-core': [['dust', 1], ['ice', 1]], 'm-presolar': [['dust', 1]], 'm-diamond': [['diam', 1], ['stone', 1]] },
     drill: [['metal', 3]],               // an iron rock the miner drills through
-    boss: [[['metal', 4], ['plat', 1]], [['metal', 6], ['plat', 2], ['oliv', 2]], [['ice', 8], ['dust', 1], ['diam', 1]], [['stone', 6], ['diam', 2], ['dust', 2]], [['metal', 6], ['diam', 2], ['dust', 3]]],
+    boss: [[['metal', 4], ['plat', 1]], [['metal', 6], ['plat', 2], ['oliv', 2]], [['ice', 8], ['dust', 1], ['diam', 1]], [['stone', 6], ['diam', 2], ['dust', 2]], [['metal', 6], ['diam', 2], ['dust', 3]],
+      [['metal', 8], ['dust', 3]], [['ice', 8], ['oliv', 3], ['plat', 1]], [['stone', 8], ['diam', 3], ['dust', 2]]],   // 5-7: galaxy chapters
     value: { stone: 1, metal: 2, ice: 2 },          // credits per unit shipped to Earth
     cap: [0, 150, 400, 1000], rareCap: [0, 40, 100, 200],   // storage room per material, by storage level
     growth: [0, .01, .015, .02],         // hydroponics and refinery: common stock grows this much per real hour
@@ -32,7 +33,19 @@ window.RiftBase = function (X) {
       storage: [null, null, { cr: 50 }, { cr: 140, bp: 2 }],
       uplink: [null, null, { cr: 70, bp: 1 }, { cr: 180, bp: 2 }],
       foundry: [null, { cr: 80 }, { cr: 120, bp: 2 }, { cr: 220, bp: 4 }],
-      defence: [null, { cr: 100, bp: 1 }, { cr: 160, bp: 2 }, { cr: 260, bp: 4 }] },
+      defence: [null, { cr: 100, bp: 1 }, { cr: 160, bp: 2 }, { cr: 260, bp: 4 }],
+      missions: [null, null, { cr: 90, bp: 1 }, { cr: 200, bp: 3 }],      // level 1 comes with the base
+      raids: [null, { cr: 120, bp: 2 }, { cr: 180, bp: 3 }, { cr: 280, bp: 5 }] },
+    // mission board: 3 daily missions (4 from level 2), 1 weekly; level 3 gives rerolls. Every reward is finite per day/week.
+    missions: { daily: [0, 3, 4, 4], rerolls: [0, 0, 0, 2],
+      reward: { cr: [25, 40], mat: [18, 30], bpCr: 10, rare: .08 },       // a daily pays credits, or common material, or 1 blueprint + 10 credits; 8% add 1 rare
+      weekly: { cr: 90, bp: 2, mat: 40, rare: 1 } },
+    // raid dock: 3 raids a week, 3 linked levels each, one attempt costs 1 fuel cell (12 ice at the foundry)
+    fuel: { in: { ice: 12 }, cap: [0, 3, 4, 6], start: 1 },
+    raid: { parts: 3, par: 80, hard: [0, 4, 5, 6],                        // par seconds per part; rock hardness by tier
+      loot: [null, { cr: 40, metal: 15, stone: 15 }, { cr: 60, metal: 25, ice: 15, bp: 1 }, { cr: 90, metal: 30, stone: 20, bp: 2 }],
+      rare: [0, .25, .5, 1], time: [.6, 1.5], lossStep: .15, lossMin: .5, full: 2, after: .3 },   // full loot for the first 2 clears of a raid a week, then 30%, no blueprints or rares
+    gate: { lvl: 50 },                                                    // the long-range ship and the relay gate open after level 50
     shower: { delayH: 4, graceH: 72, loss: .15, armourFull: 6, win: { cr: 25, mat: { stone: 10, metal: 6 } } },
     refit3: { hull: 'comp', thr: 'osteel', cra: 'pmesh', shd: 'dplate' }   // tier 3 refits also need one alloy
   };
@@ -64,7 +77,7 @@ window.RiftBase = function (X) {
     { k: 'interceptor', n: 'Interceptor', d: 'Narrow and fast. Double-tap or press Shift to dash.', w: .82, thr: 1.3, dash: 1, lv: 2, cost: { metal: 40, osteel: 2 } },
     { k: 'miner', n: 'Miner', d: 'Drills through one iron rock a level for 3 metal. One shield fewer.', w: 1, thr: .95, drill: 1, shd: -1, lv: 2, cost: { metal: 60, comp: 1 } },
     { k: 'cutter', n: 'Ice cutter', d: 'Heated hull. Ice rocks take one extra hit of damage.', w: .95, thr: 1.05, ice: 1, lv: 3, cost: { ice: 40, cryo: 2 } },
-    { k: 'long', n: 'Long-range', d: 'Big fuel tanks for the jump past Proxima b. Opens after the story.', w: .9, thr: 1.1, lv: 9, cost: null, later: 1 }];
+    { k: 'long', n: 'Long-range', d: 'Light hull, big fuel tanks. The only ship that can fly through the relay gate.', w: .9, thr: 1.1, lv: 1, cost: { bp: 6, cr: 150, metal: 40 }, story: 1 }];
   const CORES = [
     { k: 'plasma', n: 'Plasma core', d: 'Balanced. Good against stone.', tint: null, lv: 1, cost: null },
     { k: 'iron', n: 'Iron slug', d: 'Heavy and slow: 2 damage a hit, 3 against metal rocks.', tint: '#9aa4b0', speed: .86, lv: 1, cost: { metal: 50 } },
@@ -81,8 +94,8 @@ window.RiftBase = function (X) {
     { k: 'storage', n: 'Storage', x: .19, y: .6, crew: 'gully', line: 'Gully runs the bins. Stone, metal and ice grow a little each hour in the hydroponics and refinery.' },
     { k: 'uplink', n: 'Earth uplink', x: .5, y: .17, crew: 'quill', line: 'Quill aims the dish home. Earth pays for cargo in credits and sends blueprints back.' },
     { k: 'foundry', n: 'Foundry', x: .81, y: .6, crew: 'bo', line: 'Bo melts metal with rare finds into alloys for tier 3 refits, new ships, cores and armour.' },
-    { k: 'missions', n: 'Mission board', x: .19, y: .27, crew: 'quill', teaser: 1, line: 'Side missions: escort a probe, mine a pallasite field, recover a lost beacon. Opens in a later station update.' },
-    { k: 'raids', n: 'Raid dock', x: .81, y: .27, crew: 'nyx', teaser: 1, line: 'Timed runs into one dense field: a big haul or nothing. Opens in a later station update.' },
+    { k: 'missions', n: 'Mission board', x: .19, y: .27, crew: 'quill', line: 'Quill pins the crew’s requests here. New ones every day, a bigger one every week.' },
+    { k: 'raids', n: 'Raid dock', x: .81, y: .27, crew: 'nyx', line: 'Nyx flies you into one dense field on a clock: three levels back to back, a big haul or nothing.' },
     { k: 'defence', n: 'Defence ring', x: .5, y: .5, crew: 'rook', ring: 1, line: 'Rook watches the sky. Alloy armour on the ring decides how much a meteor shower takes from storage.' }];
   const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
 
@@ -92,9 +105,12 @@ window.RiftBase = function (X) {
     for (const x of MATS) m[x.k] = Math.max(0, Math.floor(+m[x.k] || 0));
     const b = rb.base = Object.assign({}, rb.base && typeof rb.base === 'object' ? rb.base : {});
     b.on = b.on ? 1 : 0; b.cr = Math.max(0, Math.floor(+b.cr || 0)); b.bp = Math.max(0, Math.floor(+b.bp || 0));
-    b.mod = Object.assign({ hangar: 1, storage: 1, uplink: 1, foundry: 0, defence: 0 }, b.mod || {});
+    b.mod = Object.assign({ hangar: 1, storage: 1, uplink: 1, foundry: 0, defence: 0, missions: 1, raids: 0 }, b.mod || {});
     for (const k in b.mod) b.mod[k] = Math.max(0, Math.min(3, b.mod[k] | 0));
-    for (const k of ['hangar', 'storage', 'uplink']) b.mod[k] = Math.max(1, b.mod[k]);
+    for (const k of ['hangar', 'storage', 'uplink', 'missions']) b.mod[k] = Math.max(1, b.mod[k]);
+    b.ms = b.ms && typeof b.ms === 'object' && Array.isArray(b.ms.list) ? b.ms : { d: '', list: [], rr: 0, wk: '', w: null };
+    const R = b.raid = Object.assign({ fuel: 0, best: {}, clr: {}, wk: '', sel: 0, tier: 1 }, b.raid && typeof b.raid === 'object' ? b.raid : {});
+    R.fuel = Math.max(0, R.fuel | 0); R.best = Object.assign({}, R.best); R.clr = Object.assign({}, R.clr); R.sel = Math.max(0, Math.min(2, R.sel | 0)); R.tier = Math.max(1, Math.min(3, R.tier | 0));
     b.ships = Array.isArray(b.ships) ? b.ships.filter(k => SHIP[k]) : []; if (!b.ships.includes('skiff')) b.ships.unshift('skiff');
     b.cores = Array.isArray(b.cores) ? b.cores.filter(k => CORE[k]) : []; if (!b.cores.includes('plasma')) b.cores.unshift('plasma');
     if (!b.ships.includes(b.ship)) b.ship = 'skiff'; if (!b.cores.includes(b.core)) b.core = 'plasma';
@@ -130,7 +146,7 @@ window.RiftBase = function (X) {
     at = [k.x + k.w / 2, k.y + k.h / 2]; try { salvage1(G, k) } finally { at = null }
   }
   function salvage1(G, k) {
-    if (k.k === 'B') { for (const [m, n] of ECON.boss[Math.min(4, G.L.w)]) add(G, m, n); return }
+    if (k.k === 'B') { for (const [m, n] of ECON.boss[Math.min(ECON.boss.length - 1, G.L.w)]) add(G, m, n); return }
     const kd = k.kind; if (!kd) return;
     if (k.drilled) { for (const [m, n] of ECON.drill) add(G, m, n); return }
     if (k.k === 'v') { const t = ECON.ore[kd.id]; if (t) for (const [m, n] of t) add(G, m, n); else add(G, CLS[kd.cls] || 'stone', 2); if (G.core && G.core.k === 'magnet') add(G, 'metal', 1); return }
@@ -201,7 +217,7 @@ window.RiftBase = function (X) {
     const P = cargoPack(c); if (!P) return false;
     for (const k in P.p) rb.mat[k] -= P.p[k];
     const t = now(); rb.base.out = { k: c.k, at: t, end: t + P.ms, cr: P.cr, bp: P.bp, p: P.p };
-    X.track('shipment_sent', { cargo: c.k, credits: P.cr }); X.persist(); X.sfx(220, .9, 'sine', .05, 880); return true;
+    X.track('shipment_sent', { cargo: c.k, credits: P.cr }); note('cargo'); X.persist(); X.sfx(220, .9, 'sine', .05, 880); return true;
   }
   function unload() {
     const o = rb.base.out; if (!o || now() < o.end) return false;
@@ -210,14 +226,14 @@ window.RiftBase = function (X) {
   }
   function make(ak) {
     const a = ALLOY[ak]; if (!a || lv('foundry') < a.lv || !pay(a.in)) return false;
-    rb.base.alloy[ak]++; X.track('alloy_made', { alloy: ak }); X.persist(); X.sfx(330, .25, 'sawtooth', .05, 660); return true;
+    rb.base.alloy[ak]++; X.track('alloy_made', { alloy: ak }); note('alloy'); X.persist(); X.sfx(330, .25, 'sawtooth', .05, 660); return true;
   }
   function upgrade(mk) {
     const L = lv(mk), c = ECON.module[mk] && ECON.module[mk][L + 1]; if (!c || !pay(c)) return false;
-    rb.base.mod[mk] = L + 1; X.track('module_built', { module: mk, level: L + 1 }); X.persist(); X.sfx(330, .3, 'sawtooth', .05, 990); return true;
+    rb.base.mod[mk] = L + 1; if (mk === 'raids' && !L) rb.base.raid.fuel = Math.max(rb.base.raid.fuel, ECON.fuel.start); X.track('module_built', { module: mk, level: L + 1 }); X.persist(); X.sfx(330, .3, 'sawtooth', .05, 990); return true;
   }
   function own(list, k, D, ev) {
-    const b = rb.base, have = b[list].includes(k), it = D[k]; if (!it || it.later) return false;
+    const b = rb.base, have = b[list].includes(k), it = D[k]; if (!it || it.later || (it.story && !X.storyDone())) return false;
     if (!have) { if (lv('hangar') < it.lv || !it.cost || !pay(it.cost)) return false; b[list].push(k); X.track(ev === 'ship' ? 'ship_built' : 'core_built', { k }) }
     b[ev] = k; X.track(ev === 'ship' ? 'ship_selected' : 'core_selected', { [ev]: k }); X.persist(); return true;
   }
@@ -231,6 +247,118 @@ window.RiftBase = function (X) {
     rb.base.cr += S.cr; rb.base.bp += S.bp; for (const k in S.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + S.mat[k]); X.persist(); return S;
   }
 
+  // ================= mission board: daily and weekly requests from the crew, tied to real play =================
+  function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
+  const weekOf = d => { const t = new Date(d + 'T12:00'); t.setDate(t.getDate() - (t.getDay() + 6) % 7); return t.toLocaleDateString('sv') };   // the Monday of a local date
+  const CLSN = { stone: 'stone', metal: 'metal', ice: 'ice' };
+  // each kind: who asks, in their voice (short), and what counts
+  const MKIND = {
+    break: { who: { stone: ['gully', 'Stone sells by the tonne. Break me a heap, pilot.'], metal: ['bo', 'The foundry is hungry. Metal rocks, please. Many.'], ice: ['bo', 'Ice keeps the hull cool. Bring me some, gently.'] },
+      t: m => 'Break ' + m.n + ' ' + m.x + ' rocks', d: [20, 35], w: 150 },
+    catch: { who: [['gully', 'Ore in the hand beats ore in the rock. Catch it.'], ['spark', 'Every ring I fill is a trick I keep. More ore.']], t: m => 'Catch ' + m.n + ' ore', d: [25, 40], w: 200 },
+    clean: { who: [['rook', 'Rule three: come home with every core you took.'], ['rook', 'One clean run. No losses. By the book.']], t: m => m.n > 1 ? 'Clear ' + m.n + ' levels without losing a core' : 'Clear a level without losing a core', d: [1, 1], w: 4 },
+    stage: { who: [['quill', 'My map of that stage has gaps. Fly it again for me.'], ['nyx', 'Take the new gear out where it counts.']],
+      t: m => (m.n > 1 ? 'Clear ' + m.n + ' levels' : 'Clear a level') + ' in ' + X.stageName(m.x.s) + (m.x.ship ? ' in the ' + SHIP[m.x.ship].n.toLowerCase() : m.x.core ? ' with the ' + CORE[m.x.core].n.toLowerCase() : ''), d: [1, 1], w: 5 },
+    cargo: { who: [['quill', 'Earth wants proof we’re alive. Send them a cargo.'], ['forge', 'Earth control here. Our stores are low. Ship a cargo.']], t: m => m.n > 1 ? 'Send ' + m.n + ' cargos to Earth' : 'Send a cargo to Earth', d: [1, 1], w: 3 },
+    alloy: { who: [['bo', 'The furnace is warm. Make something with it.']], t: m => 'Make ' + m.n + ' alloys at the foundry', d: [2, 3], w: 6 } };
+  const rareOpen = () => ['plat', 'oliv'].concat(rb.lvl >= 30 ? ['diam', 'dust'] : []);
+  function mkMission(seed, used, weekly) {
+    const r = seeded(seed), pool = Object.keys(MKIND).filter(k => !used.includes(k) && (k !== 'alloy' || lv('foundry') > 0));
+    const k = pool[Math.floor(r() * pool.length)] || 'catch', K = MKIND[k], m = { k, p: 0, got: 0, wk: weekly ? 1 : 0 };
+    if (k === 'break') { m.x = ['stone', 'metal', 'ice'][Math.floor(r() * 3)]; [m.crew, m.line] = K.who[m.x] }
+    else { [m.crew, m.line] = K.who[Math.floor(r() * K.who.length)] }
+    if (k === 'stage') { const open = Math.min(4, Math.floor(rb.lvl / 10)); m.x = { s: Math.floor(r() * (open + 1)) }; const sh = rb.base.ships.filter(s => s !== 'skiff'), co = rb.base.cores.filter(c => c !== 'plasma');
+      if (sh.length && (r() < .5 || !co.length)) m.x.ship = sh[Math.floor(r() * sh.length)]; else if (co.length) m.x.core = co[Math.floor(r() * co.length)] }
+    m.n = weekly ? K.w : K.d[0] + Math.floor(r() * (K.d[1] - K.d[0] + 1));
+    if (k === 'break' || k === 'catch') m.n = Math.round(m.n / 5) * 5;
+    const E = ECON.missions, rw = {};
+    if (weekly) { const W = E.weekly, c = ['stone', 'metal', 'ice'][Math.floor(r() * 3)]; rw.cr = W.cr; rw.bp = W.bp; rw[c] = W.mat; const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = W.rare }
+    else { const q = r(); if (q < .45) rw.cr = E.reward.cr[0] + Math.floor(r() * (E.reward.cr[1] - E.reward.cr[0] + 1)); else if (q < .8) rw[['stone', 'metal', 'ice'][Math.floor(r() * 3)]] = E.reward.mat[0] + Math.floor(r() * (E.reward.mat[1] - E.reward.mat[0] + 1)); else { rw.bp = 1; rw.cr = E.reward.bpCr }
+      if (r() < E.reward.rare) { const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = 1 } }
+    m.r = rw; return m;
+  }
+  function ensureMs() {
+    const M = rb.base.ms, d = X.today(), w = weekOf(d), slots = ECON.missions.daily[lv('missions')];
+    // claimed slots are remembered by date (and week), so moving the device clock back and forth cannot pay a mission twice
+    const D = M.done = M.done && typeof M.done === 'object' ? M.done : {}, was = m => { m.got = 1; m.p = m.n; return m };
+    if (M.d !== d) { M.d = d; M.rr = 0; M.list = []; }
+    while (M.list.length < slots) { const i = M.list.length, m = mkMission('ms' + d + '_' + i, M.list.map(m => m.k), 0); M.list.push(D[d + '_' + i] ? was(m) : m) }
+    if (M.wk !== w || !M.w) { M.wk = w; M.w = mkMission('mw' + w, [], 1); if (D['w' + w]) was(M.w) }
+    return M;
+  }
+  const msAll = () => { const M = ensureMs(); return M.list.concat([M.w]) };
+  const ready = () => unlocked() ? msAll().filter(m => m.p >= m.n && !m.got).length : 0;
+  // index.html and the base report play here: rock broken, ore caught, level cleared, cargo sent, alloy made
+  function note(ev, a) {
+    if (!unlocked()) return; a = a || {}; let hit = null;
+    for (const m of msAll()) {
+      if (m.got || m.p >= m.n) continue; let inc = 0;
+      if (ev === 'rock' && m.k === 'break' && CLS[a.cls] === m.x) inc = 1;
+      else if (ev === 'catch' && m.k === 'catch') inc = 1;
+      else if (ev === 'clear' && !/duel|coop|shower/.test(a.mode)) {
+        if (m.k === 'clean' && a.lost === 0) inc = 1;
+        if (m.k === 'stage' && a.w === m.x.s && (!m.x.ship || a.ship === m.x.ship) && (!m.x.core || a.core === m.x.core)) inc = 1 }
+      else if (ev === 'cargo' && m.k === 'cargo') inc = 1;
+      else if (ev === 'alloy' && m.k === 'alloy') inc = 1;
+      if (inc) { m.p = Math.min(m.n, m.p + inc); if (m.p >= m.n) hit = m }
+    }
+    if (hit) { X.toast('Mission done', '#4fd6c8', MKIND[hit.k].t(hit) + '. Claim it on the mission board.'); X.chip && X.chip() }
+    if (ev !== 'rock' && ev !== 'catch') X.persist();
+  }
+  const rewardTxt = r => Object.entries(r).map(([k, v]) => v + ' ' + nm(k, v)).join(', ');
+  function give(r) { const lost = {};
+    for (const [k, v] of Object.entries(r)) { if (k === 'cr') rb.base.cr += v; else if (k === 'bp') rb.base.bp += v; else if (MAT[k]) { const put = Math.min(v, Math.max(0, cap(k) - rb.mat[k])); rb.mat[k] += put; if (put < v) lost[k] = v - put } }
+    return lost }
+  function claim(i) {
+    const all = msAll(), m = all[i]; if (!m || m.got || m.p < m.n) return false;
+    m.got = 1; const M = rb.base.ms, D = M.done = M.done || {}; D[m.wk ? 'w' + M.wk : M.d + '_' + i] = 1;
+    const ks = Object.keys(D).sort((a, b) => a.replace(/^w/, '').localeCompare(b.replace(/^w/, ''))); while (ks.length > 40) delete D[ks.shift()];
+    const lost = give(m.r); X.track('mission_claimed', { kind: m.k, weekly: !!m.wk, crew: m.crew }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); X.chip && X.chip();
+    return { m, lost };
+  }
+  function reroll(i) {
+    const M = ensureMs(), m = M.list[i]; if (!m || m.got || m.p >= m.n || M.rr >= ECON.missions.rerolls[lv('missions')]) return false;
+    M.rr++; M.list[i] = mkMission('ms' + M.d + '_r' + M.rr + '_' + i, M.list.map(x => x.k), 0); X.track('mission_reroll', { kind: m.k }); X.persist(); return true;
+  }
+
+  // ================= raid dock: three timed raids a week, fuel per attempt, a personal board =================
+  const RMODS = { iron: { n: 'Dense iron', d: 'Iron rocks crowd the field' }, dark: { n: 'Low light', d: 'Only your core lights the field' }, fast: { n: 'Fast cores', d: 'Cores fly 20% faster' },
+    drift: { n: 'Drifting rows', d: 'The rows bob up and down' }, crust: { n: 'Thick crust', d: 'Every rock takes one more hit' }, dry: { n: 'Dry field', d: 'No ore showers' }, lean: { n: 'Two cores', d: 'You start with two cores, not three' } };
+  const RNAMES = ['Iron reef', 'Cinder lanes', 'Black shoal', 'Glass drift', 'Comet run', 'Hollow ring', 'Salt flats', 'Old quarry'];
+  function raids() {
+    const wk = weekOf(X.today()), r = seeded('raid' + wk), names = RNAMES.slice(), ks = Object.keys(RMODS), open = Math.min(4, Math.floor(rb.lvl / 10));
+    return [0, 1, 2].map(i => { const n = names.splice(Math.floor(r() * names.length), 1)[0], mods = [];
+      while (mods.length < 3) { const k = ks[Math.floor(r() * ks.length)]; if (!mods.includes(k)) mods.push(k) }
+      return { id: wk + ':' + i, i, n, w: Math.floor(r() * (open + 1)), mods, seed: 'raid' + wk + '_' + i } });
+  }
+  const fuelCap = () => ECON.fuel.cap[lv('raids')];
+  function makeFuel() {
+    const R = rb.base.raid; if (!lv('foundry') || !lv('raids') || R.fuel >= fuelCap() || !pay(ECON.fuel.in)) return false;
+    R.fuel++; X.track('fuel_made', { fuel: R.fuel }); X.persist(); X.sfx(330, .25, 'sawtooth', .05, 660); return true;
+  }
+  function startRaid(i, tier) {
+    const R = rb.base.raid, def = raids()[i]; tier = tier || R.tier;
+    if (!def || lv('raids') < tier || R.fuel < 1) return false;
+    R.fuel--; R.sel = i; R.tier = tier; X.persist(); X.track('raid_started', { raid: def.n, tier, mods: def.mods.slice(0, tier >= 3 ? 3 : 2).join(',') });
+    X.raid(def, tier); return true;
+  }
+  // a raid's mods by tier: two, or all three at tier 3
+  const raidMods = (def, tier) => def.mods.slice(0, tier >= 3 ? 3 : 2);
+  function finishRaid(def, tier, won, t, lost) {
+    const R = rb.base.raid, E = ECON.raid; t = Math.max(1, Math.round(t));
+    X.track('raid_finished', { raid: def.n, tier, won: !!won, time: t, lost });
+    if (!won) { X.persist(); return null }
+    const n = R.clr[def.id] | 0, full = n < E.full, f = Math.max(E.time[0], Math.min(E.time[1], E.par * E.parts / t)) * Math.max(E.lossMin, 1 - E.lossStep * lost) * (full ? 1 : E.after), rw = {};
+    for (const [k, v] of Object.entries(E.loot[tier])) { if (k === 'bp') { if (full) rw.bp = v } else rw[k] = Math.max(1, Math.round(v * f)) }
+    if (full && seeded(def.id + n + t)() < E.rare[tier]) rw[['plat', 'oliv', 'dust', 'diam', 'diam'][def.w] || 'plat'] = 1;
+    const lostCap = give(rw); R.clr[def.id] = n + 1;
+    { const ks = Object.keys(R.clr).sort(); while (ks.length > 30) delete R.clr[ks.shift()] }   // ten weeks of clears are plenty to stop replays
+    const B = R.best[def.id] = (R.best[def.id] || []).concat([{ t, lost, tier }]).sort((a, b) => a.t - b.t).slice(0, 3);
+    for (const id in R.best) if (id.split(':')[0] !== def.id.split(':')[0]) delete R.best[id];    // boards are per week
+    X.persist(); return { rw, f, full, rank: B.findIndex(x => x.t === t && x.lost === lost) + 1, lostCap };
+  }
+  const clock = s => { s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
+
   // ================= the base screen =================
   const UI = { sel: 'hangar', anim: null, iv: 0, cargo: 'crate' };
   const pips = n => '<span class="bpip" aria-hidden="true">' + [1, 2, 3].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
@@ -240,7 +368,7 @@ window.RiftBase = function (X) {
   function open(sel) {
     if (!unlocked()) return false;
     const st = starter(); tick();
-    if (sel && MOD[sel]) UI.sel = sel; else if (rb.base.out && now() >= rb.base.out.end) UI.sel = 'uplink'; else if (rb.base.shw && rb.base.shw.st === 'warn' && lv('defence')) UI.sel = 'defence';
+    if (sel && MOD[sel]) UI.sel = sel; else if (rb.base.out && now() >= rb.base.out.end) UI.sel = 'uplink'; else if (rb.base.shw && rb.base.shw.st === 'warn' && lv('defence')) UI.sel = 'defence'; else if (ready()) UI.sel = 'missions';
     X.show('base'); render(); X.track('base_opened', { first: !!st });
     if (st) X.toast('Your station', '#e3b95c', 'Earth sent a starter crate: ' + st.cr + ' credits and supplies.', 1);
     clearInterval(UI.iv); UI.iv = setInterval(() => { if ($('base').hidden) { clearInterval(UI.iv); return } if (rb.base.out) { renderBal(); if (UI.sel === 'uplink') renderPanel(); draw() } }, 1000);
@@ -270,6 +398,8 @@ window.RiftBase = function (X) {
   }
   const UPNOTE = {
     hangar: [, , 'Opens the interceptor, the miner, the thermal and magnetic cores', 'Opens the ice cutter and the gravity core'],
+    missions: [, , 'A fourth daily mission', 'Two rerolls a day for missions you don’t want'],
+    raids: [, 'Three raids a week, a tank for ' + ECON.fuel.cap[1] + ' fuel cells and one cell to start', 'Tier 2 raids: harder rocks, more loot and a blueprint', 'Tier 3 raids: a third modifier, the best loot, a sure rare find'],
     storage: [, , 'Room for 400 of each common material, faster growth', 'Room for 1,000, growth 2% an hour'],
     uplink: [, , 'Opens the cargo hold: 80 units, 2 blueprints', 'Opens the full freighter, flights 25% faster'],
     foundry: [, 'Makes composite, olivine steel and cryo steel', 'Adds platinum mesh and diamond plate', 'Adds stardust glass'],
@@ -282,15 +412,20 @@ window.RiftBase = function (X) {
     const has = rb.base[list].includes(it.k), on = cur === it.k, gate = lv('hangar') < it.lv;
     let act;
     if (it.later) act = '<span class="need">Later</span>';
+    else if (it.story && !X.storyDone()) act = '<span class="need">Opens after level ' + ECON.gate.lvl + '</span>';
     else if (on) act = '<span class="need on">In use</span>';
     else if (has) act = '<button class="btn tide" data-' + kind + '="' + it.k + '">Use</button>';
     else if (gate) act = '<span class="need">Needs hangar level ' + it.lv + '</span>';
     else { const sh = short(it.cost); act = sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-' + kind + '="' + it.k + '">Build</button>' }
-    return '<div class="prow' + (on ? ' sel' : '') + (it.later ? ' later' : '') + '"><canvas class="pv" width="168" height="72" data-pv="' + kind + ':' + it.k + '" aria-hidden="true"></canvas><div><b>' + it.n + '</b><p>' + it.d + '</p>' + (!has && it.cost && !it.later ? '<p class="cost">' + costTxt(it.cost) + '</p>' : '') + '</div>' + act + '</div>';
+    return '<div class="prow' + (on ? ' sel' : '') + (it.later || (it.story && !X.storyDone()) ? ' later' : '') + '"><canvas class="pv" width="168" height="72" data-pv="' + kind + ':' + it.k + '" aria-hidden="true"></canvas><div><b>' + it.n + '</b><p>' + it.d + '</p>' + (!has && it.cost && !it.later ? '<p class="cost">' + costTxt(it.cost) + '</p>' : '') + '</div>' + act + '</div>';
   }
+  const CREWN = { quill: 'Quill', bo: 'Bo', rook: 'Rook', nyx: 'Nyx', gully: 'Gully', spark: 'Spark', forge: 'Earth control' };
+  function fuelRow() { const R = rb.base.raid, full = R.fuel >= fuelCap(), sh = short(ECON.fuel.in);
+    return '<div class="list"><div class="prow alloy"><span class="ing" aria-hidden="true">' + matDot(MAT.ice.c, 1) + '<s>=</s>' + matDot('#ffb24a', 1) + '</span><div><b>Fuel cell, ' + R.fuel + ' of ' + fuelCap() + ' in the tank</b><p>' + costTxt(ECON.fuel.in) + '</p><p>For one raid at the raid dock</p></div>' +
+      (full ? '<span class="need">Tank full</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-fuel>Make</button>') + '</div></div>' }
   // rock kinds whose ore holds a material: icons and names, for the storage list
-  const srcs = k => { const R = X.rocks ? X.rocks() : []; const ids = Object.keys(ECON.ore).filter(id => ECON.ore[id].some(([m]) => m === k));
-    return ids.map(id => { const r = R.find(o => o.id === id); return '<img class="ric" src="art/meteors/' + id + '.webp" alt="" width="22" height="22">' + (r ? r.n.toLowerCase() : id) }).join(', ') };
+  const srcs = k => { const R = X.rocks ? X.rocks() : []; const ids = Object.keys(ECON.ore).filter(id => ECON.ore[id].some(([m]) => m === k) && (!/^g-/.test(id) || (rb.rocks || {})[id]));   // galaxy rocks only once met
+    return ids.map(id => { const r = R.find(o => o.id === id); return '<img class="ric" src="art/meteors/' + id + '.webp" data-rk="' + id + '" onerror="rbIco(this)" alt="" width="22" height="22">' + (r ? r.n.toLowerCase() : id) }).join(', ') };
   function renderPanel() {
     const m = MOD[UI.sel], P = $('baseP'), b = rb.base; let h = head(m);
     if (m.k === 'hangar') {
@@ -324,7 +459,7 @@ window.RiftBase = function (X) {
       else {
         h += '<div class="list">' + ALLOYS.map(a => { const gate = lv('foundry') < a.lv, sh = short(a.in);
           return '<div class="prow alloy" data-row="' + a.k + '"><span class="ing" aria-hidden="true">' + Object.keys(a.in).map(k => matDot(MAT[k].c, 1)).join('<s>+</s>') + '<s>=</s>' + matDot(a.c, 1) + '</span><div><b>' + a.n + (b.alloy[a.k] ? ', ' + b.alloy[a.k] + ' made' : '') + '</b><p>' + costTxt(a.in) + '</p><p>For ' + a.use.replace(/^./, c => c.toLowerCase()) + '</p></div>' +
-            (gate ? '<span class="need">Foundry level ' + a.lv + '</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-make="' + a.k + '">Make</button>') + '</div>' }).join('') + '</div>' + upRow('foundry');
+            (gate ? '<span class="need">Foundry level ' + a.lv + '</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-make="' + a.k + '">Make</button>') + '</div>' }).join('') + '</div>' + (lv('raids') ? fuelRow() : '') + upRow('foundry');
       }
     } else if (m.k === 'defence') {
       const s = b.shw;
@@ -336,7 +471,32 @@ window.RiftBase = function (X) {
       if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands for ' + ECON.shower.win.cr + ' credits. ' + (lossShare() > 0 ? 'Or brace and let the armour take it: you would lose ' + Math.round(lossShare() * 100) + '%.' : 'Or let it pass: nothing will be lost.') + '</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>' + (lossShare() > 0 ? 'Brace with armour' : 'Let it pass') + '</button>';
       else h += '<p class="bnote">' + (s && s.st === 'won' ? 'You broke today’s shower.' : s && s.st === 'hit' ? 'Today’s shower has passed.' : '') + ' The next warning comes tomorrow.</p>';
       if (lv('defence')) h += upRow('defence');
-    } else h += '<p class="bnote">' + (m.k === 'missions' ? 'Quill is mapping the first routes.' : 'Nyx is fitting the docking arms.') + '</p>';
+    } else if (m.k === 'missions') {
+      const M = ensureMs(), all = msAll(), first = all.findIndex(x => x.p >= x.n && !x.got), rrl = ECON.missions.rerolls[lv('missions')] - M.rr;
+      const card = (x, i) => { const done = x.p >= x.n, t = MKIND[x.k].t(x);
+        const act = x.got ? '<span class="need on">Claimed</span>' : done ? '<button class="btn ' + (i === first ? 'go' : 'tide') + '" data-claim="' + i + '">Claim</button>' : !x.wk && rrl > 0 ? '<button class="btn" data-reroll="' + i + '" aria-label="Swap for a new mission: ' + t + '">Swap</button>' : '';
+        return '<div class="msn' + (x.got ? ' got' : done ? ' done' : '') + '"><i class="crew" style="background-image:url(art/' + x.crew + '.webp)" aria-hidden="true"></i><div class="mb"><p class="mq"><b>' + CREWN[x.crew] + '.</b> ' + x.line + '</p><p class="mt">' + t + '</p>' +
+          '<div class="prog" role="progressbar" aria-label="' + t + '" aria-valuemin="0" aria-valuemax="' + x.n + '" aria-valuenow="' + x.p + '"><i style="width:' + x.p / x.n * 100 + '%"></i></div><p class="mr">' + (x.got ? 'Done' : done ? 'Ready to claim' : x.p + ' of ' + x.n) + '. Pays ' + rewardTxt(x.r) + '.</p></div>' + act + '</div>' };
+      const mid = new Date(); mid.setHours(24, 0, 0, 0);
+      h += '<h4 class="bsec">Today</h4><div class="list">' + M.list.map(card).join('') + '</div><p class="bnote">New missions in ' + mins(mid - Date.now()) + '.' + (ECON.missions.rerolls[lv('missions')] ? ' Swaps left today: ' + Math.max(0, rrl) + '.' : '') + '</p>';
+      h += '<h4 class="bsec">This week</h4><div class="list">' + card(M.w, M.list.length) + '</div>' + upRow('missions');
+    } else if (m.k === 'raids') {
+      if (!lv('raids')) h += '<p class="bnote">Each week three raids open. A raid is three levels back to back on one clock, with your cores carried through. Every attempt burns a fuel cell, made at the foundry from ice.</p>' + upRow('raids');
+      else {
+        const R = b.raid, L = raids(), tier = Math.min(R.tier, lv('raids')), sel = L[R.sel] || L[0], E = ECON.raid, nClr = R.clr[sel.id] | 0;
+        h += '<div class="fuel" aria-hidden="true">' + Array.from({ length: fuelCap() }, (_, i) => '<i' + (i < R.fuel ? ' class="on"' : '') + '></i>').join('') + '</div><p class="bnote">Fuel ' + R.fuel + ' of ' + fuelCap() + '. A raid burns one cell. ' + (lv('foundry') ? 'The foundry makes a cell from ' + ECON.fuel.in.ice + ' ice.' : 'Build the foundry to make more from ice.') + '</p>';
+        h += '<div class="copt" role="radiogroup" aria-label="Raid target">' + L.map(d => { const bst = (R.best[d.id] || [])[0];
+          return '<button class="ccard" role="radio" data-raid="' + d.i + '" aria-checked="' + (d === sel) + '"><b>' + d.n + '</b><small>' + X.stageName(d.w) + '</small><small>' + (bst ? 'Best ' + clock(bst.t) : 'No time yet') + '</small></button>' }).join('') + '</div>';
+        h += '<div class="tiers" role="radiogroup" aria-label="Tier">' + [1, 2, 3].map(t => '<button class="btn" role="radio" data-tier="' + t + '" aria-checked="' + (t === tier) + '"' + (lv('raids') < t ? ' disabled aria-label="Tier ' + t + ', needs dock level ' + t + '"' : '') + '>Tier ' + t + '</button>').join('') + '</div>';
+        const ms = raidMods(sel, tier), lt = E.loot[tier], board = R.best[sel.id] || [];
+        h += '<div class="ship rdet"><p><b>' + sel.n + ', tier ' + tier + '</b></p><ul class="rmods">' + ms.map(k => '<li><b>' + RMODS[k].n + '.</b> ' + RMODS[k].d + '.</li>').join('') + '</ul>' +
+          '<p class="bnote">' + (nClr >= E.full ? 'Cleared ' + nClr + ' times this week, so it pays ' + Math.round(E.after * 100) + '% now. ' : '') + 'At par, ' + clock(E.par * E.parts) + ' with no cores lost, it pays ' + rewardTxt(lt) + (E.rare[tier] >= 1 ? ' and a rare find' : E.rare[tier] ? ', sometimes a rare find' : '') + '. Faster runs pay up to half again; each lost core takes ' + Math.round(E.lossStep * 100) + '% off.</p>' +
+          (board.length ? '<ol class="rboard" aria-label="Your best times this week">' + board.map(x => '<li><b>' + clock(x.t) + '</b> ' + (x.lost ? x.lost + ' core' + (x.lost > 1 ? 's' : '') + ' lost' : 'no cores lost') + ', tier ' + x.tier + '</li>').join('') + '</ol>' : '<p class="bnote">No times yet. Your best three this week go here.</p>') + '</div>';
+        h += '<h4 class="bsec">Ship and core</h4><div class="pick" role="group" aria-label="Ship">' + b.ships.map(k => '<button class="btn" data-rship="' + k + '" aria-pressed="' + (b.ship === k) + '">' + SHIP[k].n + '</button>').join('') + '</div>' +
+          '<div class="pick" role="group" aria-label="Core">' + b.cores.map(k => '<button class="btn" data-rcore="' + k + '" aria-pressed="' + (b.core === k) + '">' + CORE[k].n + '</button>').join('') + '</div>';
+        h += '<button class="btn go full blaunch" data-rgo' + (R.fuel < 1 ? ' disabled' : '') + '>' + (R.fuel < 1 ? 'No fuel. Make a cell at the foundry' : 'Launch ' + sel.n.toLowerCase() + ', 1 fuel cell') + '</button>' + upRow('raids');
+      }
+    } else h += '';
     P.innerHTML = h;
     P.querySelectorAll('[data-pv]').forEach(c => { const [t, k] = c.dataset.pv.split(':'); X.preview(c.getContext('2d'), t, t === 'ship' ? SHIP[k] : CORE[k]) });
   }
@@ -386,7 +546,15 @@ window.RiftBase = function (X) {
       g.fillStyle = '#ece4d4'; g.beginPath(); g.ellipse(0, 0, R, R * .45, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4fd6c8'; g.beginPath(); g.arc(0, -R * .5, 2.5, 0, 7); g.fill();
       const o = rb.base.out; if (o) { const u = Math.max(0, Math.min(1, (now() - o.at) / Math.max(1, o.end - o.at))); g.strokeStyle = '#4fd6c8'; g.lineWidth = 3; g.beginPath(); g.arc(0, 2, R + 6, Math.PI, Math.PI + Math.PI * u); g.stroke() } },
     foundry(g, L) { box(g, -20, -12, 40, 26, '#5a4c42', '#2a1e18'); const mg = g.createRadialGradient(0, 6, 1, 0, 6, 12); mg.addColorStop(0, '#fff4d6'); mg.addColorStop(.5, '#ff7a2f'); mg.addColorStop(1, '#ff7a2f00'); g.fillStyle = mg; g.fillRect(-10, 0, 20, 12);
-      for (let i = 0; i < L; i++) { const x = -14 + i * 12; g.fillStyle = '#3a4456'; g.fillRect(x, -24, 6, 12); g.fillStyle = '#ffb24a88'; g.fillRect(x + 1, -26, 4, 2) } }
+      for (let i = 0; i < L; i++) { const x = -14 + i * 12; g.fillStyle = '#3a4456'; g.fillRect(x, -24, 6, 12); g.fillStyle = '#ffb24a88'; g.fillRect(x + 1, -26, 4, 2) } },
+    // a board with one pinned note per daily slot; a note glows when its mission is ready to claim
+    missions(g, L) { box(g, -24, -16, 48, 30, '#3a4456', '#1b212b'); const M = rb.base.ms, n = ECON.missions.daily[L];
+      for (let i = 0; i < n; i++) { const x = -19 + i * (38 / Math.max(1, n - 1)) - 4, m = M.list[i], rdy = m && m.p >= m.n && !m.got; g.fillStyle = rdy ? '#4fd6c8' : m && m.got ? '#5a6472' : '#ece4d4'; g.fillRect(x, -10, 8, 10); g.fillStyle = '#ff7a2f'; g.fillRect(x + 3, -12, 2, 2) }
+      g.fillStyle = '#e3b95c'; g.fillRect(-20, 4, 40 * Math.min(1, (M.w ? M.w.p / M.w.n : 0)), 3) },
+    // docking arms with a narrow raider; more arms with each level, fuel cells as amber lights
+    raids(g, L) { g.strokeStyle = '#8a94a2'; g.lineWidth = 3; g.lineCap = 'round'; for (let i = 0; i < L + 1; i++) { const a = -Math.PI / 2 + (i - L / 2) * .7; g.beginPath(); g.moveTo(0, 12); g.lineTo(Math.cos(a) * 24, 12 + Math.sin(a) * 22); g.stroke() }
+      g.fillStyle = '#ffb24a'; g.beginPath(); g.moveTo(0, -12); g.lineTo(7, 8); g.lineTo(-7, 8); g.fill(); g.fillStyle = '#1b212b'; g.fillRect(-2, -2, 4, 6);
+      const R = rb.base.raid; for (let i = 0; i < fuelCap(); i++) { g.fillStyle = i < R.fuel ? '#ffb24a' : '#3a4456'; g.fillRect(-15 + i * 6, 16, 4, 4) } }
   };
 
   // ================= events =================
@@ -405,9 +573,17 @@ window.RiftBase = function (X) {
     else if (D.make) { ok = make(D.make); if (ok) { pulse('foundry'); X.toast(ALLOY[D.make].n, ALLOY[D.make].c); focus = '[data-make="' + D.make + '"]' } }
     else if (D.arm) { ok = fitArmour(D.arm); focus = '[data-arm="' + D.arm + '"]' }
     else if (D.brace !== undefined) { brace(false); ok = true }
+    else if (D.claim) { const c = claim(+D.claim); ok = !!c; if (c) { pulse('missions'); const l = Object.entries(c.lost); X.toast('Mission claimed', '#e3b95c', rewardTxt(c.m.r) + (l.length ? '. Storage was full: ' + l.map(([k, n]) => n + ' ' + nm(k)).join(', ') + ' did not fit' : '')) } }
+    else if (D.reroll) { ok = reroll(+D.reroll); focus = '[data-reroll="' + D.reroll + '"]' }
+    else if (D.raid) { rb.base.raid.sel = +D.raid; ok = true; focus = '[data-raid="' + D.raid + '"]' }
+    else if (D.tier) { rb.base.raid.tier = +D.tier; ok = true; focus = '[data-tier="' + D.tier + '"]' }
+    else if (D.rship) { ok = pickShip(D.rship); focus = '[data-rship="' + D.rship + '"]' }
+    else if (D.rcore) { ok = pickCore(D.rcore); focus = '[data-rcore="' + D.rcore + '"]' }
+    else if (D.fuel !== undefined) { ok = makeFuel(); if (ok) { pulse('foundry'); X.toast('Fuel cell made', '#ffb24a'); focus = '[data-fuel]' } }
+    else if (D.rgo !== undefined) { X.persist(); startRaid(rb.base.raid.sel, rb.base.raid.tier); return }
     else if (D.shower !== undefined) { X.shower(); return }
     else if (D.launch !== undefined) { X.launch(); return }
-    if (ok) { render(); X.renderMenu(); const f = focus && $('baseP').querySelector(focus); if (f && !f.disabled) f.focus({ preventScroll: true }); else if (!b.isConnected) { const g = $('baseP').querySelector('.go,.btn:not([disabled])'); if (g) g.focus({ preventScroll: true }) } }
+    if (ok) { if (D.raid || D.tier) X.persist(); render(); X.renderMenu(); const f = focus && $('baseP').querySelector(focus); if (f && !f.disabled) f.focus({ preventScroll: true }); else if (!b.isConnected) { const g = $('baseP').querySelector('.go,.btn:not([disabled])'); if (g) g.focus({ preventScroll: true }) } }
   });
   addEventListener('resize', () => draw());
 
@@ -416,6 +592,7 @@ window.RiftBase = function (X) {
     if (!unlocked()) return null; tick(); const b = rb.base;
     if (b.out) return now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now());
     if (b.shw && b.shw.st === 'warn') return 'Meteor shower today';
+    { const n = ready(); if (n) return n === 1 ? '1 mission ready' : n + ' missions ready' }
     return b.starter ? ship().n + ', ' + core().n.toLowerCase() : 'Your station is ready';
   }
 
@@ -426,8 +603,8 @@ window.RiftBase = function (X) {
     if (r.code === 'x') return 'The miner can drill it for metal';
     return 'Sometimes leaves ' + nm(CLS[r.cls] || 'stone');
   }
-  return { ECON, MATS, MAT, leaves, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
+  return { ECON, MATS, MAT, leaves, note, ready, raids, raidMods, RMODS, finishRaid, clock, rewardTxt, ensureMs, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
     alloyFor: k => ECON.refit3[k], hasAlloy: k => (rb.base.alloy[k] | 0) > 0, useAlloy: k => { rb.base.alloy[k]--; X.persist() },
     // #test helpers
-    test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() } } };
+    test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() }, claim, reroll, makeFuel, startRaid, msAll } };
 };
