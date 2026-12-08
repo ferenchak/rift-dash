@@ -49,6 +49,13 @@ KINDS = [
     ("m-presolar", "ore", "round", "#4a4458", "#d8c8ff"), ("m-diamond", "pallasite", "jagged", "#3a3a40", "#e8f8ff"),
     ("m-rogue-iron", "iron", "slab", "#4e4a56", "#c9cfd8"), ("m-cryovolcanic", "volatile", "round", "#b8c8d8", "#ff5d73"),
     ("m-quasi", "glass", "jagged", "#3a3048", "#c8b4ff"), ("m-key-dark", "key", "debris", "#c9a040", "#4fd6c8"),
+    # galaxy chapters after the gate at Proxima b
+    ("g-sgra-1", "crust", "jagged", "#3a2620", "#ffa030"), ("g-sgra-2", "glass", "prism", "#4a3410", "#ffe0a0"),
+    ("g-sgra-3", "iron", "slab", "#3e4048", "#e8ecff"), ("g-sgra-4", "pallasite", "prism", "#24242e", "#fff6d8"),
+    ("g-lmc-1", "dust", "rubble", "#7a5a68", "#ff9ab8"), ("g-lmc-2", "ice", "round", "#e07898", "#ff5a90"),
+    ("g-lmc-3", "volatile", "jagged", "#2a2224", "#ff5030"), ("g-lmc-4", "glass", "prism", "#3a2a48", "#ffb0e0"),
+    ("g-and-1", "ice", "shard", "#4a78e0", "#c8e4ff"), ("g-and-2", "iron", "slab", "#5a5248", "#d8c8a0"),
+    ("g-and-3", "carbon", "round", "#1a1828", "#7a5aff"), ("g-and-4", "key", "debris", "#8a8ea0", "#7ad0ff"),
 ]
 # per-kind overrides so kinds that share a class still look different:
 #   base: Meshy shape to start from, scale: stretch before the wobble, deform: wobble strength,
@@ -61,9 +68,17 @@ TWEAK = {
     "m-rogue-iron": dict(base="shard", fit=(1.0, 0.5, 0.42), deform=0.05, pits=0.06, etch=0.0, dark=0.35),
     "m-ice-pebble": dict(base="round", scale=(1.0, 0.75, 0.5), deform=0.22, frost=1.0, glow=0.35),
     "m-methane": dict(base="rubble", scale=(1.0, 0.9, 0.85), deform=0.06),
+    "g-sgra-1": dict(base="jagged", scale=(1.0, 0.8, 0.7), deform=0.1, glow=0.9, dark=0.5),     # plasma-scorched
+    "g-sgra-3": dict(base="round", scale=(1.0, 0.92, 0.85), deform=0.03, pits=0.04, etch=0.55, dark=0.2),  # neutron-dense
+    "g-lmc-1": dict(base="rubble", scale=(1.0, 0.85, 0.75), deform=0.08, glow=0.3),            # nebula dust clod
+    "g-lmc-2": dict(base="round", scale=(1.0, 0.85, 0.7), deform=0.16, frost=0.2, keep=True),             # pink hydrogen ice
+    "g-lmc-3": dict(base="jagged", scale=(1.0, 0.9, 0.9), deform=0.12, vents=True, dark=0.3),  # supernova slag
+    "g-and-1": dict(base="shard", fit=(1.0, 0.45, 0.35), deform=0.04, frost=0.15, glow=0.4, keep=True),            # blue-ice spiral shard
+    "g-and-2": dict(base="comet", scale=(1.0, 0.8, 0.7), deform=0.06, pits=0.05, etch=0.3),     # ancient metal
+    "g-and-3": dict(base="round", scale=(1.0, 0.95, 0.8), deform=0.12, glow=0.6),              # void stone
     "m-cryovolcanic": dict(base="round", scale=(1.0, 1.0, 0.92), deform=0.04, vents=True, dark=0.45),
 }
-DEBRIS_STYLE = {"m-debris": "satellite", "m-key-belt": "marker", "m-key-ice": "probe", "m-key-dark": "plaque"}
+DEBRIS_STYLE = {"g-and-4": "wreck", "m-debris": "satellite", "m-key-belt": "marker", "m-key-ice": "probe", "m-key-dark": "plaque"}
 
 
 def lin(hexcol):
@@ -227,6 +242,19 @@ def make_debris(style, seed):
         bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=0.16, location=(0, 0, 0.95))
         parts.append(bpy.context.active_object)
         parts.append(box((0.5, 0.03, 0.32), (0.3, 0, 0.55)))
+    elif style == "wreck":  # a broken arc of an alien gate ring with loose plates
+        bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.16, major_segments=48, minor_segments=8)
+        ring = bpy.context.active_object
+        bm = bmesh.new()
+        bm.from_mesh(ring.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if math.atan2(v.co.y, v.co.x) < -0.6], context="VERTS")
+        bm.to_mesh(ring.data)
+        bm.free()
+        parts.append(ring)
+        for k, ang in enumerate((0.0, 1.1, 2.2)):
+            parts.append(box((0.28, 0.08, 0.5), (math.cos(ang) * 1.0, math.sin(ang) * 1.0, 0.0), (0.3 * k, 0, ang)))
+        parts.append(box((0.3, 0.22, 0.06), (0.55, -0.75, 0.25), (0.6, 0.4, 0.2)))
+        parts.append(box((0.2, 0.15, 0.05), (0.2, -0.95, -0.2), (0.2, 1.0, 0.5)))
     else:  # plaque: a probe bus with a gold plaque and a long boom
         parts.append(box((0.7, 0.5, 0.25), (0, 0, 0)))
         parts.append(box((0.45, 0.04, 0.3), (0, -0.28, 0.05)))
@@ -392,7 +420,7 @@ def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=
             band = mth("GREATER_THAN", w.outputs["Fac"], 0.975)
             lines = band if lines is None else mth("MAXIMUM", lines, band)
         col = mix(mth("MULTIPLY", lines, tw.get("etch", 0.35)), col, vc)
-    if ice and cls != "glass":   # glass keeps its own dark colour
+    if ice and cls != "glass" and not tw.get("keep"):   # glass (and "keep" kinds) hold their own colour
         col = mix((ice if cls in ("ice", "oreice") else ice * 0.3) * 0.35, col, (0.8, 0.92, 1.0))
         emit = mix(ice * 0.06, emit, (0.6, 0.85, 1.0))
     if tw.get("frost"):   # rime on the faces turned up
@@ -437,7 +465,7 @@ def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=
 
     bsdf.inputs["Metallic"].default_value = min(metal, 0.7)
     bsdf.inputs["Roughness"].default_value = max(rough, 0.3) if cls == "glass" else rough
-    if cls in ("ice", "oreice"):
+    if cls in ("ice", "oreice") and not tw.get("keep"):
         bsdf.inputs["Coat Weight"].default_value = 0.5
     if normal_img:
         nt = node("ShaderNodeTexImage", image=normal_img)
