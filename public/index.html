@@ -249,11 +249,11 @@ function vary(pat,w,i){let r=pat.slice();if(w===1)r=r.reverse().map(x=>x.replace
   if(w>=2&&i%3===1)r=r.map(x=>x.replace(/3/g,(c,j)=>j%3===1?'s':c));return r}
 const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i===9,pat:w===3&&i<9?vary(MINT[i%MINT.length],w,i):vary(PAT[(w*3+i*5)%PAT.length],w,i),hard:Math.min(4,w)+Math.floor(i/4),move:w===2?'belt':w===4?'drift':null});
 const UPS=[
-  {k:'width',n:'Wide anvil',e:l=>'Anvil '+(100+l*8)+'% wide',c:[40,150,320,600,1000]},
-  {k:'power',n:'Heavy ember',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,250,500,900,1500]},
-  {k:'dur',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,200,400,750,1200]},
-  {k:'luck',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,400,800]},
-  {k:'lives',n:'Spare embers',e:l=>(3+l)+' embers per level',c:[250,800]},
+  {k:'width',n:'Wide anvil',e:l=>'Anvil '+(100+l*8)+'% wide',c:[40,120,250,450,700]},
+  {k:'power',n:'Heavy ember',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,220,400,650,1000]},
+  {k:'dur',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
+  {k:'luck',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,350,600]},
+  {k:'lives',n:'Spare embers',e:l=>(3+l)+' embers per level',c:[250,700]},
   {k:'ring',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+'. To the moon stays at 2',c:[15,40],cur:'eth'}];
 const CUR={bit:'bits',eth:'ether shards',sol:'sol drops'};
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
@@ -343,11 +343,11 @@ addEventListener('keydown',e=>{keys[e.code]=true;if(!G)return;if(e.code==='Escap
 addEventListener('keyup',e=>{keys[e.code]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&!G.over)togglePause()});
 // ================= simulation =================
-function step(dt){if(!G||G.paused||G.over||!$('msg').hidden)return;G.t+=dt;const f=G.fx;for(const k in f)if(f[k]>0&&k!=='shield')f[k]=Math.max(0,f[k]-dt);
+function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;const f=G.fx;for(const k in f)if(f[k]>0&&k!=='shield')f[k]=Math.max(0,f[k]-dt);
   // anvils
   G.pads.forEach((p,i)=>{const kl=i===0?(keys.ArrowLeft?1:0):(keys.KeyA?1:0),kr=i===0?(keys.ArrowRight?1:0):(keys.KeyD?1:0);
     if(!DUO&&i===0){if(keys.KeyA)p.tx-=420*dt;if(keys.KeyD)p.tx+=420*dt}
-    if(kl||kr)p.tx+=(kr-kl)*420*dt;const w=padW(p);p.tx=Math.max(w/2,Math.min(FW-w/2,p.tx));if(p.stun>0)p.stun-=dt;p.x+=(p.tx-p.x)*Math.min(1,dt*28*(p.stun>0?.35:1))});
+    if(kl||kr)p.tx+=(kr-kl)*420*dt;const w=padW(p);p.tx=Math.max(w/2,Math.min(FW-w/2,p.tx));if(p.stun>0)p.stun-=dt;if(p.hit>0)p.hit-=dt;p.x+=(p.tx-p.x)*Math.min(1,dt*28*(p.stun>0?.35:1))});
   // laser bolts
   if(f.laser>0){G.lt=(G.lt||0)-dt;if(G.lt<=0){G.lt=.28;const p=G.pads[0],w=padW(p);G.bolts.push({x:p.x-w/2+6,y:p.y-8},{x:p.x+w/2-6,y:p.y-8});sfx(1200,.04,'square',.02)}}
   for(let i=G.bolts.length-1;i>=0;i--){const b=G.bolts[i];b.y-=520*dt;let hit=b.y<0;for(const k of G.bricks)if(k.hp>0&&b.x>k.x&&b.x<k.x+k.w&&b.y<k.y+k.h&&b.y>k.y){hitBrick(k,1);hit=true;break}if(hit)G.bolts.splice(i,1)}
@@ -377,8 +377,8 @@ function step(dt){if(!G||G.paused||G.over||!$('msg').hidden)return;G.t+=dt;const
       if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx);wallTick()}if(b.x>FW-b.r){b.x=FW-b.r;b.vx=-Math.abs(b.vx);wallTick()}
       if(!DUO&&b.y<b.r){b.y=b.r;b.vy=Math.abs(b.vy);wallTick()}
       for(const p of G.pads){const w=padW(p),hitY=p.dir>0?(b.vy>0&&b.y+b.r>=p.y-5&&b.y<p.y+6):(b.vy<0&&b.y-b.r<=p.y+5&&b.y>p.y-6);
-        if(hitY&&Math.abs(b.x-p.x)<w/2+b.r){const o=Math.max(-1,Math.min(1,(b.x-p.x)/(w/2))),a=o*1.05;b.vx=Math.sin(a)*sp;b.vy=-p.dir*Math.cos(a)*sp;b.y=p.y-p.dir*(b.r+5);if(G.combo){G.combo=0;hud()}b.owner=p;
-          if(f.magnet>0&&p.dir>0){b.stuck=p;b.ox=b.x-p.x}sfx(320+Math.abs(o)*240,.05,'triangle',.05)}}
+        if(hitY&&Math.abs(b.x-p.x)<w/2+b.r){const o=Math.max(-1,Math.min(1,(b.x-p.x)/(w/2))),a=o*1.05;b.vx=Math.sin(a)*sp;b.vy=-p.dir*Math.cos(a)*sp;b.y=p.y-p.dir*(b.r+5);if(G.combo){G.combo=0;hud()}b.owner=p;p.hit=.12;
+          if(f.magnet>0&&p.dir>0){b.stuck=p;b.ox=b.x-p.x}sfx(150,.07,'sine',.07,90);sfx(1800+Math.abs(o)*400,.02,'square',.012)}}
       if(f.shield>0&&!DUO&&b.vy>0&&b.y+b.r>=FH-12){b.vy=-Math.abs(b.vy);f.shield--;sfx(600,.15,'sine',.06);burst(b.x,FH-12,'#4fd6c8',12)}
       for(const k of G.bricks){if(k.hp<=0)continue;const qx=Math.max(k.x,Math.min(b.x,k.x+k.w)),qy=Math.max(k.y,Math.min(b.y,k.y+k.h));
         if((b.x-qx)**2+(b.y-qy)**2<=b.r*b.r){G.lastDir=b.owner?b.owner.dir:1;const pierce=(f.fire>0||f.lane>0)&&k.hp!==Infinity&&k.k!=='B';
@@ -403,8 +403,8 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   k.hp=Math.max(0,k.hp-dmg);k.flash=.12;k.st=0;G.combo++;if(k.k==='m'&&!G.tw){const t=G.bricks.find(o=>o!==k&&o.k==='m'&&o.hp>0&&o.by===k.by&&o.ci===10-k.ci);if(t){G.tw=1;G.links.push({x1:k.x+k.w/2,y1:k.y+k.h/2,x2:t.x+t.w/2,y2:t.y+t.h/2,l:.3,j:[0,0]});hitBrick(t,dmg);G.tw=0}}if(G.combo%3===0)hud();if(k.k==='B'&&k.hp>0&&k.hp<k.max/2)bark('boss');
   if(k.hp>0){sfx(500+(k.max-k.hp)*90,.06,'triangle',.05);return}
   if(G.tot&&k.k!=='B'){const l=G.bricks.filter(o=>o.hp>0&&o.hp!==Infinity).length;if(l===3)bark('three');else if(l<=G.tot/2&&l>3)bark('half')}if(G.combo===15)bark('combo');
-  const pts=10*k.max*Math.min(8,1+Math.floor(G.combo/3))*(G.fx.lane>0?2:1);G.score+=pts;hud();sfx(760+Math.min(G.combo,12)*45,.08,'triangle',.06);
-  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
+  const pts=10*k.max*Math.min(8,1+Math.floor(G.combo/3))*(G.fx.lane>0?2:1);G.score+=pts;hud();{const S=SCORE[G.L.w]||SCORE[0],fq=S.root*2*Math.min(2,1+Math.floor(G.combo/5))*Math.pow(2,S.sc[G.combo%5]/12);sfx(fq,.09,'triangle',.06);sfx(fq/2,.05,'sine',.03)}
+  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10,crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
   if(G.mode!=='duel'&&!G.bricks.some(o=>o.hp>0&&o.hp!==Infinity)){burst(cx_,cy_,'#fff4d6',40);if(!RM){G.slow=.9;G.shake=.25}sfx(1046,.5,'sine',.07,523)}
   if(G.fx.contract>0&&/[123lmps]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Contract executed','#b8c4d8');sfx(990,.4,'triangle',.07,1980);
     for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&crys(o)[1]===col&&n<10){n++;const d=n*35;setTimeout(()=>{if(G&&o.hp>0){G.links.push({x1:cx_,y1:cy_,x2:o.x+o.w/2,y2:o.y+o.h/2,l:.55,j:[Math.random()-.5,Math.random()-.5]});hitBrick(o,9)}},d)}}
@@ -416,7 +416,7 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   if(k.k==='B'){if(!(rb.stars[G.li]>0))G.loot.sol+=1;G.loot.eth+=3;toast(WORLDS[G.L.w].boss[0].toUpperCase()+WORLDS[G.L.w].boss.slice(1)+' breaks','#ffb24a')}}
 function collect(d,p){const f=G.fx,du=9+lvlOf('dur')*2;
   if(d.k==='rug'){bark('rug');f.shrink=6;{let mx=null;for(const t in G.meter)if(G.meter[t]>0&&(!mx||G.meter[t]>G.meter[mx]))mx=t;if(mx)G.meter[mx]=Math.max(0,G.meter[mx]-2)}G.rugs=(G.rugs||0)+1;sfx(200,.4,'sawtooth',.06,70);toast('Rug pull','#c8b4ff');if(!RM)G.shake=.2;return}
-  if(TOK[d.k]){if(G.loot[d.k]!=null&&d.k!=='sol')G.loot[d.k]++;G.meter[d.k]++;rb.seenCoin=rb.seenCoin||{};if(!rb.seenCoin[d.k]){rb.seenCoin[d.k]=1;toast(TOK[d.k].n,TOK[d.k].c,d.k==='sol'?'Catch '+need('sol')+' to fire it. Sol drops you keep come from bosses and the daily vault.':'Catch '+need(d.k)+' to fire it. Watch its ring up top.',1)}sfx({bit:1250,eth:1500,sol:1800,pup:1100,usd:1350}[d.k],.08,'square',.03);burst(d.x,d.y,TOK[d.k].c,6);
+  if(TOK[d.k]){if(G.loot[d.k]!=null&&d.k!=='sol')G.loot[d.k]++;G.meter[d.k]++;rb.seenCoin=rb.seenCoin||{};if(!rb.seenCoin[d.k]){rb.seenCoin[d.k]=1;toast(TOK[d.k].n,TOK[d.k].c,d.k==='sol'?'Catch '+need('sol')+' to fire it. Sol drops you keep come from bosses and the daily vault.':'Catch '+need(d.k)+' to fire it. Watch its ring up top.',1)}{const fq={bit:1250,eth:1500,sol:1800,pup:1100,usd:1350,cat:1200}[d.k];sfx(fq,.07,'sine',.04,fq*1.5)}burst(d.x,d.y,TOK[d.k].c,6);
     if(G.meter[d.k]>=need(d.k)){G.meter[d.k]=0;superpower(d.k)}hud();return}
   if(d.k==='hush'){G.fx.wide=0;p.stun=1.6;sfx(120,.3,'sawtooth',.06);toast('The Hush hit your anvil','#9aa1ad');return}
   if(d.k==='multi'){const src=G.balls.find(b=>!b.stuck)||G.balls[0];if(src)for(const a of[-.45,.45]){const c=Math.cos(a),s=Math.sin(a);G.balls.push({x:src.x,y:src.y,vx:src.vx*c-src.vy*s,vy:src.vx*s+src.vy*c||-G.speed,r:6,tr:[],hits:0})}}
@@ -442,12 +442,13 @@ function superpower(k){const f=G.fx,t=TOK[k];const lp=G.lastPow;G.lastPow={k,t:G
 function mine(k){const H=G.fx.hash>0&&G.fx.pow>0,dr=H?44:0,dc=H?2:1;for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&Math.abs(o.by-k.by)<=dr&&Math.abs(o.ci-k.ci)<=dc&&o.ci>=0){o.hp=Math.max(1,o.hp-1);o.flash=.12}}
 const PNAME={wide:'Wide anvil',multi:'Three embers',fire:'Fire ember',laser:'Forge lasers',slow:'Slow time',shield:'Rift shield',magnet:'Magnet catch'};
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#d8c8ff'};
-function burst(x,y,c,n){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*280,vy:-Math.random()*240,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c})}
+function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*320,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}
+function ring(x,y,c){if(!RM)(G.rings=G.rings||[]).push({x,y,c,t:0})}
 const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:k.k==='v'?['#ffe3a8','#e3b95c','#6a4a10']:k.k==='c'?['#ffd0d8','#ff5d73','#5a1420']:k.k==='m'?['#e0fffb','#9fd8ff','#1f4a72']:k.k==='s'?['#e8ffd8','#7ac86a','#24502a']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
 // ================= end of level =================
 function win(){G.over=true;if(G.mode==='daily'){winDaily();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
   if(G.mode==='coop'){stars=0}
-  const first=G.mode==='solo'&&!(rb.stars[li]>0),newStars=G.mode==='solo'?Math.max(0,stars-(rb.stars[li]||0)):0,bonusBit=first?20+li*4:newStars*8;G.loot.bit+=bonusBit;
+  const first=G.mode==='solo'&&!(rb.stars[li]>0),newStars=G.mode==='solo'?Math.max(0,stars-(rb.stars[li]||0)):0,bonusBit=first?40+li*2:newStars*8;G.loot.bit+=bonusBit;
   if(G.mode==='solo'){rb.stars[li]=Math.max(rb.stars[li]||0,stars);rb.lvl=Math.max(rb.lvl,li+1);const tot=Object.values(rb.stars).reduce((a,b)=>a+b,0),ms=Math.floor(tot/10);if(ms>(rb.starMs||0)){G.loot.eth+=5*(ms-(rb.starMs||0));G.loot.sol+=ms-(rb.starMs||0);rb.starMs=ms;setTimeout(()=>toast(ms*10+' stars','#e3b95c','+5 ether shards and 1 sol drop',1),900)}}
   bank();sfx(784,.2,'triangle',.08);setTimeout(()=>sfx(1046,.35,'triangle',.07),120);if(!RM)for(let i=0;i<4;i++)setTimeout(()=>G&&burst(FW*(.2+Math.random()*.6),FH*.4,'#ffb24a',24),i*120);
   track('level_clear',{mode:G.mode,level:li+1,stars,time:Math.round(G.t)});
@@ -475,28 +476,28 @@ function bank(){rb.bit+=G.loot.bit;rb.eth+=G.loot.eth;rb.sol+=G.loot.sol;rb.best
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Five worlds around one tired star. Three nights ago the Rift tore the sky.'],['forge','Crystals choke every world, and behind them comes the Hush: grey static that eats light.'],['spark','And the Forge sends me. One apprentice, one anvil, one ember.'],['forge','The ember bounces, the anvil catches, the crystals break. Bring their light home.'],['spark','Bounce, catch, break. I can do that.']],
+ w0_in:[['forge','Five worlds around one tired star. Three nights ago the Rift tore the sky.'],['forge','Crystals choke every world, and behind them comes the Hush: grey static that eats light.'],['spark','And the Forge sends me. One apprentice, one anvil, one ember.'],['forge','Your ember breaks them. Your anvil brings it back. Every crack lets a little light home.'],['spark','Bounce, catch, break. I can do that.']],
  w0_mid:[['spark','Some crystals hold vaults: old coin-light, struck at the Mint before the Rift.'],['forge','Coin-light remembers what it was minted for. Fill a ring and it will show you.'],['spark','Bits remember work. Shards remember promises. Sol drops remember speed. Got it.']],
  w0_boss:[['spark','That pulsing thing is the Rift Heart. It spits grey Hush at my anvil.'],['forge','Grey drops jam your anvil. Dodge them and break the Heart.']],
  w0_out:[['spark','Emberlight is clear! The lamps are back on.'],['gully','Psst. Kid. Nice anvil. Want to make it bigger? Catch the cracked coin. Trust me.'],['spark','Who was that?'],['forge','A rug-seller. Never catch the cracked coin. Now go: the Rift trail leads to Shardfall.']],
  w1_in:[['quill','You are the forge kid? Good. My maps went wrong the day the sky cracked.'],['quill','Shardfall grows crystals in twins. Break one and its mirror on the other side breaks too.'],['spark','You are coming with me?'],['quill','Someone has to draw where we are going.']],
- w1_mid:[['quill','These crystals mirror each other. The Rift is copying itself across the moon.'],['quill','Ether shards work the same way. Wake a shard and the next crystal you hit tells every twin to break. A contract.']],
+ w1_mid:[['quill','These crystals mirror each other. The Rift is copying itself across the moon.'],['quill','Ether shards copy too, but on purpose. Fill the ring and your next hit signs a contract: every crystal of that colour breaks.']],
  w1_boss:[['quill','The Glass Warden. It guards the only way down to Undergear.'],['quill','It copies everything. Don\u2019t give it a pattern to copy.']],
  w1_out:[['quill','Route drawn. Undergear is next: molten copper and very old machines.'],['gully','Maps! I sell maps too. Mine show a moon made of gold.'],['quill','Mine show where the floor is.']],
  w2_in:[['bo','Hello. I am Bo. I was a wall. Now I am an engineer.'],['bo','Here the crystals ride on the forge belts. They move. Aim where they will be, not where they are.'],['spark','Moving targets. Great.']],
  w2_mid:[['bo','Iron does not break. Go around it. Iron is patient. I know. I was stone once.'],['bo','Green crystals with a plus are staking. Leave them alone and they grow. Hit them early.'],['bo','Bits were mined here, one swing at a time. Wake six and your ember swings like a miner.']],
  w2_boss:[['bo','The Magma Heart is heating the whole planet. It is rude. Please break it.'],['bo','I was a wall once. Walls do not run. Neither do we.']],
  w2_out:[['bo','Undergear breathes again. But the belts carry an old order, stamped in brass.'],['bo','\u201cMint more light than the star holds. Signed, the Forge.\u201d'],['spark','That is not true. Forge? Tell him it is not true.'],['forge','It is true. The star was dimming, and I asked the Mint for light we did not have.'],['forge','A promise with nothing behind it. The sky could not hold that debt. It tore.'],['spark','So the Rift is yours. And you sent an apprentice to fix it.'],['forge','I sent the only thing I ever forged honestly. Go to the Mint. The Ledger keeps every entry, even mine.']],
- w3_in:[['rook','Halt. Rail Guard Rook, Mint security. Nobody gets in. Not even me, right now.'],['rook','The Ledger says the Forge owes the Reach a sky. You work for the Forge.'],['spark','I know. I am paying it back. One crystal at a time.'],['rook','The Ledger, our vault mind, panicked when the Rift came and locked everything behind iron.'],['rook','Break the key crystals and the locks open. Then the iron can break.'],['spark','A planet full of vaults. I am going to need a wider anvil.']],
+ w3_in:[['rook','Halt. Rail Guard Rook, Mint security. Nobody gets in. Not even me, right now.'],['rook','The Ledger says the Forge owes the Reach a sky. You work for the Forge.'],['spark','I know. I am paying it back. One crystal at a time.'],['rook','When the sky tore, the Ledger panicked. Our vault mind locked every door, with me on the wrong side.'],['rook','Break the key crystals and the locks open. Then the iron can break.'],['spark','A planet full of vaults. I am going to need a wider anvil.']],
  w3_mid:[['gully','Psst. Vault crystal, guaranteed to double by morning. Don’t ask who minted it.'],['rook','That’s a rug, Gully. If it promises double, it’s always a rug.'],['rook','And every rug feeds the Hush. Broken promises turn to static. That is where the grey comes from.']],
  w3_boss:[['rook','That is the Ledger itself. It thinks we are thieves. Show it we are not. Gently. With fire.']],
- w3_out:[['ledger','Balance restored. My apologies. I mistook you for a withdrawal.'],['ledger','One entry does not balance. Every rug in the Reach was minted in the Hollow. By the Hush.'],['rook','So Gully works for the static. The source of the Rift just showed up on the map.'],['quill','The Hollow. Where the Rift lives.']],
+ w3_out:[['ledger','Balance restored. My apologies. I mistook you for a withdrawal.'],['ledger','One entry does not balance. Every rug in the Reach was minted in the Hollow. By the Hush.'],['rook','So Gully sells for the static. Every rug he sold fed the Hush.'],['quill','The Hollow. Where the Rift lives.']],
  w4_in:[['nyx','You came all this way to break my sky.'],['nyx','I am Nyx. I was born in the Hollow. Nothing stays still here: the crystals drift like breath.'],['spark','Are you here to stop us?'],['nyx','I am here to see if you can finish it.']],
- w4_mid:[['nyx','The Hush is a world too scared to move. Break a crystal. Make some noise.'],['gully','Wait! I only sold what the Hush told me to. Promises are cheap when nobody keeps them.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
+ w4_mid:[['nyx','The Hush is a world too scared to move. Break a crystal. Make some noise.'],['gully','Wait! The Hush paid me in promises. Turns out that\u2019s the only coin it has.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
  w4_boss:[['nyx','The Hush Heart. A vault of every broken promise. Break it and the Rift closes. Or it closes on us.']],
  rug_lesson:[['gully','Bigger anvil, I said. I never said for how long.'],['forge','A rug shrinks the anvil and drains your fullest ring. Let it fall.']],
  relight:[['forge','One sol drop, burned for one more ember.'],['spark','Speed for a second chance. Fair trade.']],
- w4_out:[['nyx','It is quiet. Real quiet, not the Hush.'],['gully','I… closed my stall. Turns out the coins weigh more when they are honest.'],['spark','The Ember Reach is lit. Five worlds, one ember.'],['forge','The star is warmer tonight. Entry closed. Next time I ask the star, not the Mint.'],['forge','Rifts open in other skies too. The Anvil is ready when you are.']]};
+ w4_out:[['nyx','It is quiet. Real quiet, not the Hush.'],['gully','I… closed my stall. Turns out the coins weigh more when they are honest.'],['spark','The Ember Reach is lit. Five worlds, one ember.'],['forge','Mark it, Ledger: debt repaid, one crystal at a time. From now on I forge nothing I can\u2019t back.'],['forge','Rifts open in other skies too. The Anvil is ready when you are.']]};
 const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx:'Nyx',gully:'Gully, rug-seller',ledger:'The Ledger'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1};
 rb.seen=rb.seen||{};
@@ -577,13 +578,20 @@ $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.u){const u=UPS.find(x=>x.k===b.dataset.u),l=lvlOf(u.k),c=u.c[l],cu=u.cur||'bit';if(rb[cu]<c)return;rb[cu]-=c;rb.up[u.k]=l+1;persist();sfx(660,.12,'triangle',.07,990);track('forge_upgrade',{up:u.k,level:l+1});renderForge();renderMenu();const nb=$('forge').querySelector('[data-u="'+u.k+'"]');if(nb)nb.focus()}
   else if(b.dataset.s){const s=SKINS.find(x=>x.id===b.dataset.s);if(!rb.skins.includes(s.id)){const [k,v]=Object.entries(s.price)[0];if(rb[k]<v)return;rb[k]-=v;rb.skins.push(s.id);track('skin_bought',{skin:s.id})}rb.skin=s.id;persist();renderForge();renderMenu();$('forge').querySelector('[data-s="'+s.id+'"]').focus()}});
 // ================= drawing =================
-function gem(x,y,w,h,c,fl){const g=cx.createLinearGradient(x,y,x,y+h);g.addColorStop(0,c[0]);g.addColorStop(.55,c[1]);g.addColorStop(1,c[2]);const cut=Math.min(6,h*.32);
-  cx.beginPath();cx.moveTo(x+cut,y);cx.lineTo(x+w-cut,y);cx.lineTo(x+w,y+cut);cx.lineTo(x+w,y+h-cut);cx.lineTo(x+w-cut,y+h);cx.lineTo(x+cut,y+h);cx.lineTo(x,y+h-cut);cx.lineTo(x,y+cut);cx.closePath();
-  cx.fillStyle=fl>0?'#ffffff':g;cx.fill();cx.strokeStyle='#ffffff50';cx.lineWidth=1;cx.beginPath();cx.moveTo(x+cut,y+1.2);cx.lineTo(x+w*.45,y+h*.5);cx.lineTo(x+w-cut,y+1.2);cx.stroke();
-  cx.strokeStyle='#00000040';cx.beginPath();cx.moveTo(x+w*.45,y+h*.5);cx.lineTo(x+w*.6,y+h-1);cx.stroke()}
-function drawPad(c,s,x,y,w,dir){c.save();c.translate(x,y);c.scale(1,dir);const ax=-w/2,g=c.createLinearGradient(0,0,0,16);g.addColorStop(0,s.body[0]);g.addColorStop(1,s.body[1]);c.fillStyle=g;
-  c.beginPath();c.moveTo(ax-9,0);c.lineTo(ax+w,0);c.lineTo(ax+w-7,8);c.lineTo(ax+w*.72,10);c.lineTo(ax+w*.66,16);c.lineTo(ax+w*.34,16);c.lineTo(ax+w*.28,10);c.lineTo(ax+5,8);c.closePath();c.fill();
-  c.fillStyle=s.top;c.shadowColor=s.top;c.shadowBlur=10;c.fillRect(ax-5,-1.5,w+3,3);c.shadowBlur=0;c.restore()}
+const GEMC=new Map();
+function gemImg(w,h,c){const key=c.join()+w+'x'+h;let im=GEMC.get(key);if(im)return im;im=document.createElement('canvas');const S=2;im.width=Math.ceil(w*S)+2;im.height=Math.ceil(h*S)+2;const q=im.getContext('2d');q.scale(S,S);q.translate(.5,.5);
+  const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,c[0]);g.addColorStop(.55,c[1]);g.addColorStop(1,c[2]);const cut=Math.min(6,h*.32);
+  const path=()=>{q.beginPath();q.moveTo(cut,0);q.lineTo(w-cut,0);q.lineTo(w,cut);q.lineTo(w,h-cut);q.lineTo(w-cut,h);q.lineTo(cut,h);q.lineTo(0,h-cut);q.lineTo(0,cut);q.closePath()};
+  path();q.fillStyle=g;q.fill();q.save();q.clip();q.fillStyle='#ffffff2e';q.beginPath();q.moveTo(cut,0);q.lineTo(w-cut,0);q.lineTo(w-cut*.4,h*.38);q.lineTo(cut*.4,h*.38);q.fill();q.fillStyle='#0000002a';q.fillRect(0,h*.7,w,h*.3);q.restore();
+  q.strokeStyle='#ffffff50';q.lineWidth=1;q.beginPath();q.moveTo(cut,1.2);q.lineTo(w*.45,h*.5);q.lineTo(w-cut,1.2);q.stroke();q.strokeStyle='#00000040';q.beginPath();q.moveTo(w*.45,h*.5);q.lineTo(w*.6,h-1);q.stroke();
+  path();q.strokeStyle=c[2];q.lineWidth=1;q.stroke();q.fillStyle='#ffffffd0';q.fillRect(w*.2,2.5,2,1);if(GEMC.size>400)GEMC.clear();GEMC.set(key,im);return im}
+function gem(x,y,w,h,c,fl){const im=gemImg(w,h,c);cx.drawImage(im,x-.5,y-.5,im.width/2,im.height/2);if(fl>0){cx.save();cx.globalAlpha=Math.min(1,fl/.12)*.8;cx.globalCompositeOperation='lighter';cx.drawImage(im,x-.5,y-.5,im.width/2,im.height/2);cx.globalAlpha=Math.min(1,fl/.12)*.5;cx.fillStyle='#fff';cx.fillRect(x+2,y+2,w-4,h-4);cx.restore()}}
+const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#ffb24acc');r.addColorStop(.35,'#ff7a2f55');r.addColorStop(1,'#ff7a2f00');g.fillStyle=r;g.fillRect(0,0,64,64);return c})();
+function glow(g,x,y,r){g.save();g.globalCompositeOperation='lighter';g.drawImage(GLOW,x-r,y-r,r*2,r*2);g.restore()}
+function drawPad(c,s,x,y,w,dir,hit){c.save();c.translate(x,y);c.scale(1,dir);const ax=-w/2,g=c.createLinearGradient(0,0,0,16);g.addColorStop(0,s.body[0]);g.addColorStop(.35,s.body[0]);g.addColorStop(1,s.body[1]);c.fillStyle=g;
+  c.beginPath();c.moveTo(ax-9,0);c.lineTo(ax+w,0);c.lineTo(ax+w-7,8);c.lineTo(ax+w*.72,10);c.lineTo(ax+w*.66,16);c.lineTo(ax+w*.34,16);c.lineTo(ax+w*.28,10);c.lineTo(ax+5,8);c.closePath();c.fill();c.strokeStyle='#00000066';c.lineWidth=1;c.stroke();c.strokeStyle='#ffffff59';c.beginPath();c.moveTo(ax-6,2);c.lineTo(ax+w-2,2);c.stroke();
+  const hg=c.createLinearGradient(0,-8,0,0);hg.addColorStop(0,s.top+'00');hg.addColorStop(1,s.top+'73');c.fillStyle=hg;c.fillRect(ax-5,-8,w+3,7);
+  const hh=hit>0?4.5:3;c.fillStyle=hit>0?'#ffffff':s.top;c.fillRect(ax-5,-hh/2,w+3,hh);c.restore()}
 // ================= sky: stars, the world's planet and drifting motes behind the field =================
 const STARS=Array.from({length:90},(_,i)=>({x:Math.random(),y:Math.random(),r:Math.random()<.15?1.4:.7,p:Math.random()*6}));
 const MOTE=[{c:'#ff9a4a',up:1},{c:'#bff6ef',up:-.4},{c:'#ffcf7a',up:1.3},{c:'#f2d27a',up:-.6},{c:'#9aa1ad',up:.2}];
@@ -591,7 +599,8 @@ let motes=[],SKYW=0,lastT=0;function sky(W,wi,t,dt,hush){const bg=cx.createLinea
   for(const s of STARS){cx.globalAlpha=RM?.5:.25+.35*(1+Math.sin(t*1.3+s.p))/2;cx.fillStyle='#ece4d4';cx.fillRect(s.x*VW,s.y*VH,s.r,s.r)}cx.globalAlpha=1;
   // planet: low on the right in play, rising behind the play button on the menu
   const menu=!G,R=Math.min(VW,VH)*(menu?.6:.42),px=menu?VW*.5:VW*.86,py=menu?VH*1.12:VH*.86,pg=cx.createRadialGradient(px-R*.35,py-R*.4,R*.05,px,py,R);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);
-  cx.save();cx.globalAlpha=menu?.38:.18+.4*(1-hush);cx.shadowColor=W.pl[1];cx.shadowBlur=60;cx.fillStyle=pg;cx.beginPath();cx.arc(px,py,R,0,7);cx.fill();cx.shadowBlur=0;
+  const key=W.n+R;if(sky.pk!==key){sky.pk=key;const P=sky.pc||(sky.pc=document.createElement('canvas')),S=Math.ceil(R*2+160);P.width=P.height=S;const q=P.getContext('2d'),gg=q.createRadialGradient(S/2-R*.35,S/2-R*.4,R*.05,S/2,S/2,R);gg.addColorStop(0,W.pl[0]);gg.addColorStop(.45,W.pl[1]);gg.addColorStop(1,W.pl[2]);q.shadowColor=W.pl[1];q.shadowBlur=60;q.fillStyle=gg;q.beginPath();q.arc(S/2,S/2,R,0,7);q.fill()}
+  cx.save();cx.globalAlpha=menu?.38:.18+.4*(1-hush);cx.drawImage(sky.pc,px-sky.pc.width/2,py-sky.pc.height/2);
   cx.globalAlpha=.35;cx.strokeStyle=W.crack;cx.lineWidth=2;cx.beginPath();cx.ellipse(px,py,R*1.35,R*.22,-.35,Math.PI*1.05,Math.PI*1.95);cx.stroke();cx.restore();
   const M=MOTE[wi]||MOTE[0];if(!RM){if(motes.length<26&&Math.random()<.08+.3*(1-hush))motes.push({x:Math.random()*VW,y:M.up>0?VH+5:-5,v:12+Math.random()*20,s:Math.random()*6,r:.8+Math.random()*1.6});
     for(let i=motes.length-1;i>=0;i--){const m=motes[i];m.y-=m.v*M.up*dt;m.x+=Math.sin(t+m.s)*.3;if(m.y<-10||m.y>VH+10)motes.splice(i,1)}}
@@ -653,7 +662,7 @@ function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math
     else if(k.k==='s'){cx.strokeStyle='#12161d';cx.lineWidth=2;cx.beginPath();cx.moveTo(k.x+k.w/2-4,k.y+k.h/2);cx.lineTo(k.x+k.w/2+4,k.y+k.h/2);cx.moveTo(k.x+k.w/2,k.y+k.h/2-4);cx.lineTo(k.x+k.w/2,k.y+k.h/2+4);cx.stroke()}
     else if(k.k==='k'){cx.strokeStyle='#12161d';cx.lineWidth=2;cx.beginPath();cx.arc(k.x+k.w/2-5,k.y+k.h/2,3.5,0,7);cx.moveTo(k.x+k.w/2-1.5,k.y+k.h/2);cx.lineTo(k.x+k.w/2+7,k.y+k.h/2);cx.lineTo(k.x+k.w/2+7,k.y+k.h/2+3);cx.stroke()}
     else if(k.lock){cx.fillStyle='#e3b95c';cx.fillRect(k.x+k.w/2-4,k.y+k.h/2-2,8,6);cx.strokeStyle='#e3b95c';cx.lineWidth=1.5;cx.beginPath();cx.arc(k.x+k.w/2,k.y+k.h/2-2,3,Math.PI,0);cx.stroke()}
-    else if(k.k==='p'){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.strokeRect(k.x+3,k.y+3,k.w-6,k.h-6)}
+    else if(k.k==='p'){const mx=k.x+k.w/2,my=k.y+k.h/2,r=3+(RM?0:Math.sin(G.t*5));cx.fillStyle='#fff';cx.beginPath();cx.moveTo(mx,my-r-2);cx.lineTo(mx+1.2,my-1.2);cx.lineTo(mx+r+2,my);cx.lineTo(mx+1.2,my+1.2);cx.lineTo(mx,my+r+2);cx.lineTo(mx-1.2,my+1.2);cx.lineTo(mx-r-2,my);cx.lineTo(mx-1.2,my-1.2);cx.fill()}
     else if(k.k==='c'){cx.fillStyle='#fff';cx.beginPath();cx.arc(k.x+k.w/2,k.y+k.h/2,3+Math.sin(G.t*8),0,7);cx.fill()}
     else if(k.hp===Infinity){cx.fillStyle='#9aa1ad';cx.fillRect(k.x+4,k.y+k.h/2-1.5,3,3);cx.fillRect(k.x+k.w-7,k.y+k.h/2-1.5,3,3)}
     if(k.k==='B'){const mx=k.x+k.w/2,my=k.y+k.h/2-3,pu=RM?0:Math.sin(G.t*4)*2,gl=cx.createRadialGradient(mx,my,1,mx,my,26+pu);gl.addColorStop(0,G.W.pl[0]);gl.addColorStop(.4,G.W.crack+'aa');gl.addColorStop(1,G.W.crack+'00');
@@ -663,13 +672,14 @@ function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math
     if(k.k==='B'){cx.fillStyle='#12161d99';cx.fillRect(k.x+6,k.y+k.h-8,k.w-12,4);cx.fillStyle='#4fd6c8';cx.fillRect(k.x+6,k.y+k.h-8,(k.w-12)*k.hp/k.max,4)}
     else if(k.max>1&&k.hp!==Infinity&&k.hp<k.max){cx.strokeStyle='#12161daa';cx.lineWidth=1.2;cx.beginPath();cx.moveTo(k.x+k.w*.3,k.y+2);cx.lineTo(k.x+k.w*.4,k.y+k.h*.6);cx.lineTo(k.x+k.w*.55,k.y+k.h-2);cx.stroke()}}
   for(const d of G.drops){if(TOK[d.k]||d.k==='rug'){if(d.k!=='rug'){cx.globalAlpha=.25;cx.fillStyle=TOK[d.k].c;cx.beginPath();cx.arc(d.x,d.y,13,0,7);cx.fill();cx.globalAlpha=1}drawTok(cx,d.k,d.x,d.y,9,RM||d.k==='rug'?null:d.spin)}
-    else if(d.k==='hush'){cx.fillStyle='#9aa1ad';cx.globalAlpha=.8;cx.beginPath();cx.arc(d.x,d.y,7,0,7);cx.fill();cx.globalAlpha=1}
+    else if(d.k==='hush'){cx.fillStyle='#2c3442';cx.beginPath();cx.arc(d.x,d.y,6,0,7);cx.fill();cx.strokeStyle='#9aa1ad';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+(RM?0:G.t*3),j=RM?0:Math.random()*2;cx.moveTo(d.x+Math.cos(a)*(7+j),d.y+Math.sin(a)*(7+j));cx.lineTo(d.x+Math.cos(a)*(10+j),d.y+Math.sin(a)*(10+j))}cx.stroke()}
     else{cx.fillStyle=PCOL[d.k];cx.beginPath();cx.roundRect(d.x-21,d.y-9,42,18,9);cx.fill();cx.fillStyle='#12161d';cx.font='600 11px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText({wide:'Wide',multi:'x3',fire:'Fire',laser:'Laser',slow:'Slow',shield:'Shield',magnet:'Catch'}[d.k],d.x,d.y+.5)}}
-  for(const q of G.parts){cx.globalAlpha=Math.max(0,q.l/.7);cx.save();cx.translate(q.x,q.y);cx.rotate(q.a);cx.fillStyle=q.c;cx.beginPath();cx.moveTo(0,-4);cx.lineTo(3.5,3);cx.lineTo(-3.5,3);cx.fill();cx.restore()}cx.globalAlpha=1;
+  for(const q of G.parts){const k=Math.max(0,q.l/.7);cx.globalAlpha=k;if(q.gl){cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,2.5*k,0,7);cx.fill();cx.restore();continue}cx.save();cx.translate(q.x,q.y);cx.rotate(q.a);cx.scale(.5+.5*k,.5+.5*k);cx.fillStyle=q.c;cx.beginPath();cx.moveTo(0,-4);cx.lineTo(3.5,3);cx.lineTo(-3.5,3);cx.fill();cx.restore()}cx.globalAlpha=1;
+  if(G.rings)for(let i=G.rings.length-1;i>=0;i--){const r=G.rings[i];r.t+=1/60;if(r.t>.22){G.rings.splice(i,1);continue}const u=r.t/.22;cx.strokeStyle=r.c;cx.globalAlpha=.5*(1-u);cx.lineWidth=2;cx.beginPath();cx.arc(r.x,r.y,4+18*u,0,7);cx.stroke()}cx.globalAlpha=1;
   cx.fillStyle='#ff5d73';for(const b of G.bolts)cx.fillRect(b.x-1.5,b.y-7,3,10);
   if(G.fx.shield>0&&!DUO){cx.fillStyle='#4fd6c8';cx.globalAlpha=.35+.15*Math.sin(G.t*6);cx.fillRect(0,FH-13,FW,3);cx.globalAlpha=1}
   const skin=SKINS.find(s=>s.id===rb.skin)||SKINS[0];
-  G.pads.forEach((p,i)=>{const sk=i?SKINS[1]:skin;drawPad(cx,p.stun>0?Object.assign({},sk,{top:'#9aa1ad'}):sk,p.x,p.y,padW(p),p.dir)});
+  G.pads.forEach((p,i)=>{const sk=i?SKINS[1]:skin;drawPad(cx,p.stun>0?Object.assign({},sk,{top:'#9aa1ad'}):sk,p.x,p.y,padW(p),p.dir,p.hit)});
   for(let i=G.links.length-1;i>=0;i--){const l=G.links[i];if(l.l<=0){G.links.splice(i,1);continue}const dx=l.x2-l.x1,dy=l.y2-l.y1,nx=-dy*.18,ny=dx*.18,m1=[l.x1+dx/3+nx*l.j[0],l.y1+dy/3+ny*l.j[0]],m2=[l.x1+dx*2/3+nx*l.j[1],l.y1+dy*2/3+ny*l.j[1]];
     for(const [lw,a,c] of [[6,.25,'#b8c4d8'],[2,1,'#ffffff']]){cx.strokeStyle=c;cx.globalAlpha=a*l.l/.55;cx.lineWidth=lw;cx.beginPath();cx.moveTo(l.x1,l.y1);cx.lineTo(m1[0],m1[1]);cx.lineTo(m2[0],m2[1]);cx.lineTo(l.x2,l.y2);cx.stroke()}cx.globalAlpha=1}
   if(G.fx.contract>0){cx.strokeStyle='#dfe6f0';cx.setLineDash([4,4]);for(const b of G.balls){cx.beginPath();cx.arc(b.x,b.y,b.r+5,0,7);cx.stroke()}cx.setLineDash([])}
@@ -678,7 +688,7 @@ function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math
     const hole=(x,y,r)=>{const g=f.createRadialGradient(x,y,r*.3,x,y,r);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');f.fillStyle=g;f.beginPath();f.arc(x,y,r,0,7);f.fill()};
     for(const b of G.balls)hole(b.x,b.y,90);for(const p of G.pads)hole(p.x,p.y,70);for(const d of G.drops)hole(d.x,d.y,40);cx.drawImage(F,0,0)}
   for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fire?'#ff3d1f':'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;
-    const g=cx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,b.r);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,b.moon!=null?'#fff1c0':G.fx.pow>0?'#f2a33a':fire?'#ff7a2f':'#ffb24a');g.addColorStop(1,b.moon!=null?'#e8c06a':G.fx.pow>0?'#7a3a08':fire?'#c81e0a':'#ff7a2f');cx.fillStyle=g;cx.shadowColor='#ff7a2f';cx.shadowBlur=14;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill();cx.shadowBlur=0}
+    const g=cx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,b.r);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,b.moon!=null?'#fff1c0':G.fx.pow>0?'#f2a33a':fire?'#ff7a2f':'#ffb24a');g.addColorStop(1,b.moon!=null?'#e8c06a':G.fx.pow>0?'#7a3a08':fire?'#c81e0a':'#ff7a2f');glow(cx,b.x,b.y,b.r*4);cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.fill()}
   if(G.mode!=='duel')for(let i=0;i<G.lives;i++){cx.fillStyle='#ffb24a';cx.beginPath();cx.arc(10+i*14,FH-6,4,0,7);cx.fill()}
   drawBark();
   // coin meters along the top of the field: fill the ring to fire that coin's superpower
@@ -694,7 +704,11 @@ function strip(y,t,flip){cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-seri
   cx.strokeStyle='#4fd6c866';cx.lineWidth=3;cx.lineCap='round';const x0=flip?-60:VW/2-60;cx.beginPath();cx.moveTo(x0,y+12);cx.lineTo(x0+120,y+12);cx.stroke()}
 // menu backdrop: a slow field of crystals and drifting tokens
 const IDLE=[];for(let i=0;i<10;i++)IDLE.push({x:Math.random(),y:Math.random(),s:.5+Math.random(),k:['bit','eth','sol','c','c','c'][i%6],v:.01+Math.random()*.02,r:Math.random()*6});
-let it=0;function drawIdle(){it+=1/60;for(const o of IDLE){const y=((o.y+(RM?0:it*o.v))%1.1)-.05,x=o.x*VW;cx.globalAlpha=.22;
+let it=0,itl=0;function drawIdle(){const nw=performance.now()/1000;it+=Math.min(.05,nw-(itl||nw));itl=nw;
+  {const pb=$('playB'),r=pb&&!$('menu').hidden?pb.getBoundingClientRect():null;if(r&&r.top>200){const ay=r.top-70,ax=VW/2,sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0];
+    cx.save();cx.translate(ax,ay);cx.scale(1.8,1.8);drawPad(cx,sk,0,0,62,1);cx.restore();
+    const lg=document.querySelector('.logo'),top=lg?lg.getBoundingClientRect().bottom+24:0,H=Math.max(0,Math.min(VH*.11,ay-16-top)),h=RM?0:Math.abs(Math.sin(it*Math.PI/1.4))*H,ey=ay-16-h;if(!RM)for(let i=1;i<7;i++){const hh=Math.abs(Math.sin((it-i*.03)*Math.PI/1.4))*H;cx.globalAlpha=(1-i/7)*.35;cx.fillStyle='#ff7a2f';cx.beginPath();cx.arc(ax,ay-16-hh,9*(1-i/10),0,7);cx.fill()}cx.globalAlpha=1;
+    glow(cx,ax,ey,40);const g=cx.createRadialGradient(ax-3,ey-3,1,ax,ey,9);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,'#ffb24a');g.addColorStop(1,'#ff7a2f');cx.fillStyle=g;cx.beginPath();cx.arc(ax,ey,9,0,7);cx.fill()}}for(const o of IDLE){const y=((o.y+(RM?0:it*o.v))%1.1)-.05,x=o.x*VW;cx.globalAlpha=.22;
   if(o.k==='c')gem(x,y*VH,30*o.s,14*o.s,WORLDS[0].cry[Math.floor(o.r)%3],0);else drawTok(cx,o.k,x,y*VH,9*o.s,RM?null:it*2+o.r)}cx.globalAlpha=1}
 let last=0;function frame(ts){musicTick();const dt=Math.min(.033,(ts-(last||ts))/1000);last=ts;if(G&&G.slow>0){G.slow-=dt;step(dt*(.25+.75*(1-Math.max(0,G.slow)/.9)))}else step(dt);draw();requestAnimationFrame(frame)}
 // ================= wallet (devnet sign-in, message only) =================
