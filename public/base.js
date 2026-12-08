@@ -279,9 +279,11 @@ window.RiftBase = function (X) {
   }
   function ensureMs() {
     const M = rb.base.ms, d = X.today(), w = weekOf(d), slots = ECON.missions.daily[lv('missions')];
+    // claimed slots are remembered by date (and week), so moving the device clock back and forth cannot pay a mission twice
+    const D = M.done = M.done && typeof M.done === 'object' ? M.done : {}, was = m => { m.got = 1; m.p = m.n; return m };
     if (M.d !== d) { M.d = d; M.rr = 0; M.list = []; }
-    while (M.list.length < slots) M.list.push(mkMission('ms' + d + '_' + M.list.length, M.list.map(m => m.k), 0));
-    if (M.wk !== w || !M.w) { M.wk = w; M.w = mkMission('mw' + w, [], 1) }
+    while (M.list.length < slots) { const i = M.list.length, m = mkMission('ms' + d + '_' + i, M.list.map(m => m.k), 0); M.list.push(D[d + '_' + i] ? was(m) : m) }
+    if (M.wk !== w || !M.w) { M.wk = w; M.w = mkMission('mw' + w, [], 1); if (D['w' + w]) was(M.w) }
     return M;
   }
   const msAll = () => { const M = ensureMs(); return M.list.concat([M.w]) };
@@ -309,7 +311,9 @@ window.RiftBase = function (X) {
     return lost }
   function claim(i) {
     const all = msAll(), m = all[i]; if (!m || m.got || m.p < m.n) return false;
-    m.got = 1; const lost = give(m.r); X.track('mission_claimed', { kind: m.k, weekly: !!m.wk, crew: m.crew }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); X.chip && X.chip();
+    m.got = 1; const M = rb.base.ms, D = M.done = M.done || {}; D[m.wk ? 'w' + M.wk : M.d + '_' + i] = 1;
+    const ks = Object.keys(D).sort((a, b) => a.replace(/^w/, '').localeCompare(b.replace(/^w/, ''))); while (ks.length > 40) delete D[ks.shift()];
+    const lost = give(m.r); X.track('mission_claimed', { kind: m.k, weekly: !!m.wk, crew: m.crew }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); X.chip && X.chip();
     return { m, lost };
   }
   function reroll(i) {
@@ -348,6 +352,7 @@ window.RiftBase = function (X) {
     for (const [k, v] of Object.entries(E.loot[tier])) { if (k === 'bp') { if (full) rw.bp = v } else rw[k] = Math.max(1, Math.round(v * f)) }
     if (full && seeded(def.id + n + t)() < E.rare[tier]) rw[['plat', 'oliv', 'dust', 'diam', 'diam'][def.w] || 'plat'] = 1;
     const lostCap = give(rw); R.clr[def.id] = n + 1;
+    { const ks = Object.keys(R.clr).sort(); while (ks.length > 30) delete R.clr[ks.shift()] }   // ten weeks of clears are plenty to stop replays
     const B = R.best[def.id] = (R.best[def.id] || []).concat([{ t, lost, tier }]).sort((a, b) => a.t - b.t).slice(0, 3);
     for (const id in R.best) if (id.split(':')[0] !== def.id.split(':')[0]) delete R.best[id];    // boards are per week
     X.persist(); return { rw, f, full, rank: B.findIndex(x => x.t === t && x.lost === lost) + 1, lostCap };

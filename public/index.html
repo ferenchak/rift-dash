@@ -702,7 +702,7 @@ function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;i
   const B=G.boss;if(B&&B.hp>0){B.x+=B.vx*dt;if(B.x<4||B.x+B.w>FW-4){B.vx*=-1;B.x=Math.max(4,Math.min(FW-4-B.w,B.x))}
     const w=G.L.w;B.shot-=dt;if(B.shot<=0){if(w===2){B.shot=3.2;for(const o of [-40,0,40])G.drops.push({x:B.x+B.w/2+o,y:B.y+B.h,k:'hush',vy:170})}else{B.shot=w>=GW0?2:2.4-w*.3;G.drops.push({x:B.x+B.w/2,y:B.y+B.h,k:'hush',vy:150})}}
     if(w===GW0&&G.well)G.well.x+=(B.x+B.w/2-G.well.x)*Math.min(1,dt*.8);
-    if(w===GW0+1&&G.gas){B.gz=(B.gz||0)+dt;if(B.gz>7){B.gz=0;for(const z of G.gas)z.x=50+Math.random()*(FW-100);toast('The nebula shifts','#ff7ac0')}}
+    if(w===GW0+1&&G.gas){B.gz=(B.gz||0)+dt;if(B.gz>7){B.gz=0;const o=[0,1,2].sort(()=>Math.random()-.5);G.gas.forEach((z,i)=>z.x=50+(FW-100)*(o[i]+.38+Math.random()*.24)/3);toast('The nebula shifts','#ff7ac0')}}
     if(w===GW0+2){B.mj=(B.mj||0)+dt;if(B.mj>5){B.mj=0;const nx=FW-B.x-B.w;G.links.push({x1:B.x+B.w/2,y1:B.y+B.h/2,x2:nx+B.w/2,y2:B.y+B.h/2,l:.4,j:[0,0]});B.x=nx;B.vx*=-1;B.flash=.2}}
     if(w===1){B.sp=(B.sp||0)+dt;if(B.sp>7){B.sp=0;const alive=G.bricks.filter(o=>o.glass&&o.hp>0).length;for(let i=0;i<4&&alive+i<12;i++){const x=Math.max(2,Math.min(FW-34,B.x+B.w/2-66+i*33));G.bricks.push({x,y:B.y+B.h+12,bx:null,by:B.y+B.h+12,ci:-1,w:29,h:18,hp:1,max:1,tier:1,k:'1',flash:.2,glass:1})}}
       if(B.hp<B.max/2){const bl=G.balls.find(o=>!o.stuck);if(bl)B.x+=((FW-bl.x)-B.w/2-B.x)*dt*1.5;B.vx=0}}
@@ -723,7 +723,7 @@ function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;i
   for(let bi=G.balls.length-1;bi>=0;bi--){const b=G.balls[bi];
     if(b.stuck){const p=b.stuck;b.x=Math.max(b.r,Math.min(FW-b.r,p.x+b.ox));b.y=p.y-p.dir*12;continue}
     if(G.core.k==='gravity'&&b.vy<0&&b.moon==null)bend(b,dt);if(G.well)wellBend(b,dt);
-    const spb=G.gas&&inGas(b)?sp*.6:sp,v=Math.hypot(b.vx,b.vy)||1;b.vx=b.vx/v*spb;b.vy=b.vy/v*spb;
+    const spb=G.gas&&inGas(b)?sp*.7:sp,v=Math.hypot(b.vx,b.vy)||1;b.vx=b.vx/v*spb;b.vy=b.vy/v*spb;
     if(Math.abs(b.vy)<spb*.25){b.vy=Math.sign(b.vy||-1)*spb*.25;const nv=Math.sqrt(spb*spb-b.vy*b.vy);b.vx=Math.sign(b.vx||1)*nv}
     const n=Math.ceil(sp*dt/3);
     for(let s=0;s<n;s++){b.x+=b.vx*dt/n;b.y+=b.vy*dt/n;
@@ -856,7 +856,8 @@ function bank(){rb.bit+=G.loot.bit;rb.eth+=G.loot.eth;rb.sol+=G.loot.sol;rb.best
 // ================= galaxy rules on the field: gravity well (Milky Way core), nebula gas (LMC), twin field (Andromeda) =================
 function setupRule(L){G.well=G.gas=G.mirQ=null;if(!L.rule)return;const r=seeded('rule'+L.gi),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h),G.boss?G.boss.y+G.boss.h:0);
   if(L.rule==='well')G.well={x:FW/2+(r()-.5)*90,y:Math.min(FH-200,low+80),R:115};
-  if(L.rule==='gas'){G.gas=[];for(let i=0;i<3;i++)G.gas.push({x:50+(FW-100)*(i+.2+r()*.6)/3,y:Math.min(FH-180,low+40+r()*Math.max(30,FH-240-low)),rx:44+r()*22,ry:28+r()*14,ph:r()*6})}
+  // three pink zones with clear lanes between them, staggered in height so they never form one wall under the field
+  if(L.rule==='gas'){G.gas=[];const y0=Math.min(FH-220,low+50),sp=Math.max(30,FH-250-low);for(let i=0;i<3;i++)G.gas.push({x:50+(FW-100)*(i+.38+r()*.24)/3,y:Math.min(FH-180,y0+(i%2?.55+r()*.45:r()*.4)*sp),rx:30+r()*10,ry:24+r()*10,ph:r()*6})}
   if(L.rule==='twin')G.mirQ=[]}
 const inGas=b=>G.gas.some(z=>((b.x-z.x)/z.rx)**2+((b.y-z.y)/z.ry)**2<1);
 // the well turns the core's velocity towards it, harder the closer it flies; speed never changes, so nothing can orbit
@@ -1190,7 +1191,10 @@ Object.assign(STAGEFAR,{
     sun(g,W*.84,H*(pt?.64:.72),M*.006,'#fff0d8',10);sun(g,W*.865,H*(pt?.655:.735),M*.005,'#c8d8ff',8)},
   gate(g,W,H,r,M){STAGEFAR.centauri(g,W,H,r,M);const G0=gateRing(W,H);g.save();g.strokeStyle='#5a3e28';g.lineWidth=G0.R*.07;g.beginPath();g.arc(G0.x,G0.y,G0.R,0,7);g.stroke();g.strokeStyle='rgba(255,214,150,.6)';g.lineWidth=2;g.beginPath();g.arc(G0.x,G0.y,G0.R*1.04,0,7);g.stroke();
     for(let i=0;i<24;i++){const a=i/24*6.283;g.fillStyle=i%3?'#3a2a1e':'#4fd6c8';g.fillRect(G0.x+Math.cos(a)*G0.R-3,G0.y+Math.sin(a)*G0.R-3,6,6)}g.restore()}});
-function gateRing(W,H){const pt=W<H;return {x:W*.5,y:H*(pt?.36:.42),R:Math.min(W,H)*(pt?.36:.28)}}
+// where the ring is: in the painted mid layer (art/bg/gate-mid*.webp, scrolled like every mid layer) once it is loaded, else in the drawn sky
+function gateRing(W,H){const mi=bgImg('gate','mid');if(mi){const ph=mi.width===mi.height,lh=mi.height*W/mi.width,y=FLY.y1*(lh/1024)%lh;let best=null;
+    for(let k=-1;k<=Math.ceil(H/lh)+1;k++){const cy=y+k*lh+.29*lh;if(best==null||Math.abs(cy-H*.4)<Math.abs(best-H*.4))best=cy}return {x:W*.75,y:best,R:W*(ph?.225:.127)}}
+  const pt=W<H;return {x:W*.5,y:H*(pt?.36:.42),R:Math.min(W,H)*(pt?.36:.28)}}
 function farLayer(wi,W,H){const k=wi+'_'+W+'x'+H;farLayer.c=farLayer.c||{};let c=farLayer.c[k];if(c)return c;if(Object.keys(farLayer.c).length>6)farLayer.c={};
   const d=Math.min(2,devicePixelRatio||1);c=document.createElement('canvas');c.width=Math.round(W*d);c.height=Math.round(H*d);const g=c.getContext('2d');g.scale(d,d);const Wd=WORLDS[wi],st=Wd.st,r=seeded('far'+st),M=Math.min(W,H)*1.6;
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,Wd.bg[0]);bg.addColorStop(1,Wd.bg[1]);g.fillStyle=bg;g.fillRect(0,0,W,H);

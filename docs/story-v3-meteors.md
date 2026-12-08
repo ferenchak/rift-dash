@@ -199,7 +199,7 @@ Numbers are in `ECON` in `public/base.js` (`missions`, `fuel`, `raid`, `gate`, m
 - **Relay gate** (section 12): after level 50 the long-range ship is built in the hangar (6 blueprints, 150 credits,
   40 metal). Flying it to the ring plays the gate scene and opens three chapters of ten seeded levels with a boss:
   *Milky Way core* (`sgra`, a gravity well turns the core towards the black hole when it flies close; boss: the horizon
-  knot, which drags the well along), *Large Magellanic Cloud* (`lmc`, pink nebula gas slows the core to 60%; boss: the
+  knot, which drags the well along), *Large Magellanic Cloud* (`lmc`, pink nebula gas slows the core to 70%; boss: the
   Tarantula heart, which moves the gas), *Andromeda* (`andromeda`, a broken plain rock comes back once in its mirror
   column; boss: the twin warden, which jumps to its own mirror). Rocks: `g-sgra-1..4`, `g-lmc-1..4`, `g-and-1..4`
   (1, 2, 3 hits and an ore rock each; the other codes come from the Long Dark set). Models and icons are used as soon as

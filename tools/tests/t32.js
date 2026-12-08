@@ -39,6 +39,7 @@ const before=await p.evaluate(()=>JSON.stringify([__rb.rb.base.cr,__rb.rb.base.b
 await p.click("[data-claim=\"1\"]");await settle(p,400);
 chk('claimed',await p.evaluate(b=>__rb.base.msAll()[1].got===1&&JSON.stringify([__rb.rb.base.cr,__rb.rb.base.bp,__rb.rb.mat])!==b,before));
 chk('mission_claimed event',ev.includes('mission_claimed'),ev.slice(-5));
+chk('no second claim after a clock change',await p.evaluate(()=>{const M=__rb.rb.base.ms;M.d='2000-01-01';M.wk='';const L=__rb.base.msAll();return L[1].got===1&&__rb.base.claim(1)===false}));
 // ---- raid dock
 await p.click('[data-mod="raids"]');await settle(p);await p.screenshot({path:O+'r32_raid_unbuilt_'+tag+'.png'});
 await p.click('[data-up="raids"]');await settle(p,400);chk('dock built',await p.evaluate(()=>__rb.rb.base.mod.raids===1&&__rb.rb.base.raid.fuel===1));
@@ -77,7 +78,7 @@ await settle(p,1200);await p.screenshot({path:O+'r32_sgra_'+tag+'.png'});
 const gw=await finish(p);chk('sgra level won',gw&&gw.won,gw);await settle(p,900);await p.evaluate(()=>document.getElementById('msg').hidden=true);
 // gas
 await p.evaluate(()=>{__rb.rb.seen.g6_in=1;__rb.newGame('galaxy',10)});await settle(p,300);
-const gas=await p.evaluate(()=>{const G=__rb.G,z=G.gas[0],b=G.balls[0];b.stuck=null;G.launched=1;b.x=z.x;b.y=z.y;b.vx=100;b.vy=-200;__rb.step(1/60);const v1=Math.hypot(b.vx,b.vy);b.x=z.x;b.y=z.y+z.ry*3;__rb.step(1/60);const v2=Math.hypot(b.vx,b.vy);b.x=170;b.y=500;b.vy=280;return [Math.round(v1),Math.round(v2),G.gas.length]});chk('gas slows',gas[2]===3&&gas[0]<gas[1]*.7,gas);
+const gas=await p.evaluate(()=>{const G=__rb.G,z=G.gas[0],b=G.balls[0];b.stuck=null;G.launched=1;b.x=z.x;b.y=z.y;b.vx=100;b.vy=-200;__rb.step(1/60);const v1=Math.hypot(b.vx,b.vy);b.x=z.x;b.y=z.y+z.ry*3;__rb.step(1/60);const v2=Math.hypot(b.vx,b.vy);b.x=170;b.y=500;b.vy=280;return [Math.round(v1),Math.round(v2),G.gas.length]});chk('gas slows',gas[2]===3&&gas[0]<gas[1]*.8,gas);
 await settle(p,1500);await p.screenshot({path:O+'r32_lmc_'+tag+'.png'});
 const lw=await finish(p);chk('lmc level won',lw&&lw.won,lw);await settle(p,900);await p.evaluate(()=>document.getElementById('msg').hidden=true);
 // twin field
