@@ -26,7 +26,7 @@ http.createServer(async (req, res) => {
     await stat(file);
     let body = await readFile(file);
     const type = TYPES[extname(file)] || 'application/octet-stream';
-    if (file.endsWith('index.html') && RPC) body = Buffer.from(body.toString().replace('<head>', `<head><script>window.RIFT_RPC=${JSON.stringify(RPC)}</script>`));
+    if (file.endsWith('.html') && RPC) body = Buffer.from(body.toString().replace('<head>', `<head><script>window.RIFT_RPC=${JSON.stringify(RPC)}</script>`));
     res.writeHead(200, { 'content-type': type, 'cache-control': type.startsWith('text/html') ? 'no-cache' : 'public, max-age=86400' });
     res.end(body);
   } catch { res.writeHead(404, { 'content-type': 'text/plain' }); res.end('Not found'); }
