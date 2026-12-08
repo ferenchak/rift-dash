@@ -1,6 +1,6 @@
 // Rift Breaker: the play field in 3D (three.js r187).
 // The 2D simulation in index.html stays the source of truth. This module only reads the game
-// state each frame and draws it: crystals, the skiff, cores, coins, the boss standee and shards.
+// state each frame and draws it: meteoroids, the skiff, cores, coins, the boss body, rock chunks and dust.
 // Camera: orthographic, tilted back by TILT so tops and front faces show, mapped so that a point
 // at logical (x, y) and height z lands on exactly the same screen pixel as the 2D drawing.
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const TILT = 30 * Math.PI / 180, TAN = Math.tan(TILT), COS = Math.cos(TILT);
 const M = 30;                                   // margin around the field, in logical units
-const CAP = 320, SHARDS = 200, CORES = 14, COINS = 24;
+const CAP = 160, SHARDS = 220, CORES = 14, COINS = 24;
 const COIN_KEYS = ['bit', 'eth', 'sol', 'pup', 'usd', 'cat', 'rug'];
 
 export function create(env) {
@@ -39,7 +39,7 @@ export function create(env) {
   const wx = x => x - FW / 2, wy = (y, z) => FH / 2 - y - z * TAN;
 
   // ---------- lights: sky/ground fill, warm key with the one shadow, teal rim ----------
-  scene.add(new THREE.HemisphereLight(0xd6e4ff, 0x1a0f0a, 0.45));
+  const hemi = new THREE.HemisphereLight(0xd6e4ff, 0x1a0f0a, 0.45); scene.add(hemi);
   const key = new THREE.DirectionalLight(0xffd6a8, 1.6);
   key.position.set(-160, -240, 420); key.target.position.set(0, 0, 0);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
@@ -57,77 +57,119 @@ export function create(env) {
   const hitLight = new THREE.PointLight(0xfff1d0, 0, 90, 1.5); scene.add(hitLight);
   const breakLight = new THREE.PointLight(0xffd08a, 0, 110, 1.5); breakLight.userData.t = 9; scene.add(breakLight);
 
-  // ---------- crystals: faceted hex prisms, one InstancedMesh, colour + inner glow per instance ----------
-  const BW = FW / 11 - 4, BH = 18, GH = 7;      // standard crystal size and height
-  // a cut gem: hex outline walls up to a girdle, then six crown facets up to a small table.
-  // Vertex colour darkens toward the base so every crystal keeps the 2D light-to-dark read.
-  function gemGeo(w, h, H, c) {
-    const a = w / 2, b = h / 2, g = H * 0.42, ta = a - Math.min(7, a * .5), tb = b * 0.38, tc = c * .7;
-    const P = [[-a, 0], [-a + c, b], [a - c, b], [a, 0], [a - c, -b], [-a + c, -b]];
-    const T = [[-ta, 0], [-ta + tc, tb], [ta - tc, tb], [ta, 0], [ta - tc, -tb], [-ta + tc, -tb]];
-    const pos = [], colr = [], O = new THREE.Vector3(0, 0, H * .3), A = new THREE.Vector3(), B2 = new THREE.Vector3(), C = new THREE.Vector3(), n = new THREE.Vector3(), d = new THREE.Vector3();
-    const tri = (p1, s1, p2, s2, p3, s3) => {
-      A.set(...p1); B2.set(...p2); C.set(...p3); n.subVectors(B2, A).cross(d.subVectors(C, A)); d.copy(A).add(B2).add(C).multiplyScalar(1 / 3).sub(O);
-      if (n.dot(d) < 0) { pos.push(...p1, ...p3, ...p2); colr.push(s1, s1, s1, s3, s3, s3, s2, s2, s2) } else { pos.push(...p1, ...p2, ...p3); colr.push(s1, s1, s1, s2, s2, s2, s3, s3, s3) }
+  // ---------- meteoroids: seeded rock shapes, one InstancedMesh per shape, look per instance ----------
+  // Every rock fits the same box as a brick: half extents 1.5 x 1 x 1 in its own units, scaled by the
+  // brick height, long axis along x. It tumbles about that long axis so its outline on screen stays put.
+  const BW = FW / 11 - 4, BH = 18;              // standard brick size
+  function hash3(seed) { let h = seed | 0; return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
+  function noise3(seed) {                        // small value noise, enough for lumps and craters
+    const r = hash3(seed * 7919 + 13), P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = r();
+    const h = (x, y, z) => P[((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 511];
+    const s = t => t * t * (3 - 2 * t), l = (a, b, t) => a + (b - a) * t;
+    return (x, y, z) => {
+      const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), fx = s(x - X), fy = s(y - Y), fz = s(z - Z);
+      return l(l(l(h(X, Y, Z), h(X + 1, Y, Z), fx), l(h(X, Y + 1, Z), h(X + 1, Y + 1, Z), fx), fy), l(l(h(X, Y, Z + 1), h(X + 1, Y, Z + 1), fx), l(h(X, Y + 1, Z + 1), h(X + 1, Y + 1, Z + 1), fx), fy), fz);
     };
-    for (let i = 0; i < 6; i++) {
-      const j = (i + 1) % 6, b0 = [...P[i], 0], b1 = [...P[j], 0], g0 = [...P[i], g], g1 = [...P[j], g], t0 = [...T[i], H], t1 = [...T[j], H];
-      tri(b0, .5, b1, .5, g1, .78); tri(b0, .5, g1, .78, g0, .78);
-      tri(g0, .8, g1, .8, t1, 1); tri(g0, .8, t1, 1, t0, 1);
-      tri([0, 0, H], 1.08, t0, 1, t1, 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
-    geo.computeVertexNormals(); return geo;
   }
-  const crystalGeo = gemGeo(BW, BH, GH, 5.5);
-  const glowAttr = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1);
-  crystalGeo.setAttribute('aGlow', glowAttr);
-  const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.34, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.12, flatShading: true, emissive: 0xffffff, envMapIntensity: 0.55 });
-  const glowShader = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fres = pow(1.0 - saturate(abs(normal.z)), 2.0);\n totalEmissiveRadiance = vColor.rgb * (vGlow + 0.55 * fres) + vec3(max(vGlow - 1.0, 0.0));');
+  // fit a geometry into the box [-fx,fx] x [-fy,fy] x [-fz,fz]
+  function fitBox(g, fx, fy, fz) { g.computeBoundingBox(); const b = g.boundingBox, c = new THREE.Vector3(), s = new THREE.Vector3(); b.getCenter(c); b.getSize(s); g.translate(-c.x, -c.y, -c.z); g.scale(2 * fx / s.x, 2 * fy / s.y, 2 * fz / s.z); g.computeVertexNormals(); g.computeBoundingSphere(); return g }
+  function rockGeo(seed, o) {
+    const g = (o.base || new THREE.IcosahedronGeometry(1, o.detail == null ? 2 : o.detail)), p = g.attributes.position, n = noise3(seed), r = hash3(seed);
+    const cr = []; for (let i = 0; i < (o.craters || 0); i++) { const v = new THREE.Vector3(r() - .5, r() - .5, r() - .5).normalize(); cr.push([v, .82 + r() * .1, .1 + r() * .1]) }
+    const v = new THREE.Vector3(), u = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i); u.copy(v).normalize(); const f = o.freq || 1.6;
+      let d = 1 + (o.amp || .2) * (n(u.x * f + 7, u.y * f + 3, u.z * f) * 2 - 1) + (o.amp2 || 0) * (n(u.x * f * 3, u.y * f * 3 + 9, u.z * f * 3) * 2 - 1);
+      for (const [c, cs, dep] of cr) { const t = u.dot(c); if (t > cs) { const k = (t - cs) / (1 - cs); d -= dep * Math.sin(Math.min(1, k * 1.25) * Math.PI) * .6 } }
+      if (o.pinch) d *= 1 - o.pinch * Math.exp(-((u.x * 2.6) ** 2));
+      v.multiplyScalar(d); p.setXYZ(i, v.x * (o.sx || 1), v.y * (o.sy || 1), v.z * (o.sz || 1));
+    }
+    return fitBox(g, ...(o.fit || [1.5, 1, 1]));
+  }
+  function debrisGeo() {                         // a dead satellite: a box body and two solar panels
+    const parts = [new THREE.BoxGeometry(1, .9, .9), new THREE.BoxGeometry(1.15, .95, .06).translate(1.1, 0, 0), new THREE.BoxGeometry(1.15, .95, .06).translate(-1.1, 0, 0), new THREE.CylinderGeometry(.08, .08, .5).rotateX(Math.PI / 2).translate(0, 0, .6)];
+    const pos = []; for (const q of parts) { const g = q.toNonIndexed(); pos.push(...g.attributes.position.array) }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return fitBox(g, 1.5, .95, .7);
+  }
+  const SHAPES = ['round', 'jagged', 'rubble', 'slab', 'shard', 'prism', 'comet', 'debris', 'pebble', 'lump'];
+  const shapeGeo = {
+    round: rockGeo(11, { amp: .22, freq: 1.5, craters: 4, sx: 1.3 }),
+    jagged: rockGeo(23, { detail: 1, amp: .34, freq: 2.1, craters: 1, sx: 1.4 }),
+    rubble: rockGeo(37, { amp: .18, amp2: .16, freq: 2.4, sx: 1.25 }),
+    slab: rockGeo(41, { detail: 1, amp: .1, freq: 1.2, sx: 1.4, sz: .6, fit: [1.5, 1, .8] }),
+    shard: rockGeo(53, { detail: 1, amp: .22, freq: 1.8, sx: 2.2, sy: .7, sz: .7, fit: [1.55, .8, .8] }),
+    prism: rockGeo(61, { base: new THREE.OctahedronGeometry(1, 1), amp: .1, freq: 2.2, sx: 1.8, fit: [1.5, .95, .95] }),
+    comet: rockGeo(71, { amp: .16, freq: 1.7, pinch: .32, sx: 1.6, craters: 2 }),
+    debris: debrisGeo(),
+    pebble: rockGeo(83, { detail: 1, amp: .14, freq: 1.4, sx: 1.2, fit: [1.25, .85, .85] }),
+    lump: rockGeo(97, { amp: .28, freq: 1.2, craters: 2, sx: 1.35 }),
   };
-  crystalMat.onBeforeCompile = glowShader;
-  const crystals = new THREE.InstancedMesh(crystalGeo, crystalMat, CAP);
-  crystals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  crystals.castShadow = true; crystals.frustumCulled = false; crystals.count = 0;
-  crystals.setColorAt(0, new THREE.Color()); crystals.instanceColor.setUsage(THREE.DynamicDrawUsage);
-  scene.add(crystals);
-  // The shadow pass shares one depth material between all casters; switching between instanced (with and
-  // without instance colour) and plain meshes makes three rebuild its program state every draw. One depth
-  // material per variant keeps each program stable.
+  // per-instance look: aPBR = metalness, roughness, flash glow, ice rim; aFX = veins, spots, pulse, seed; aVein = vein / spot colour
+  const rockShader = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;
+float rh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(rh(i + vec3(0,0,1)), rh(i + vec3(1,0,1)), f.x), mix(rh(i + vec3(0,1,1)), rh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+ vec3 rq = vObj * 2.2 + vFX.w * 5.0;
+ float grain = rn(rq * 3.1) * 0.6 + rn(rq * 7.3) * 0.4;
+ diffuseColor.rgb *= 0.72 + 0.5 * grain;
+ float spot = smoothstep(0.74, 0.8, rn(rq * 2.6 + 11.0));
+ diffuseColor.rgb = mix(diffuseColor.rgb, vVein, spot * vFX.y * 0.75);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vPBR.x;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(vPBR.y, 0.12, spot * vFX.y);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+ float fres = pow(1.0 - saturate(abs(normal.z)), 2.0);
+ float vein = 1.0 - smoothstep(0.0, 0.07, abs(rn(rq * 1.2 + 3.0) - 0.5));
+ totalEmissiveRadiance = vVein * (vein * vFX.x * 1.4 + spot * vFX.y * 0.35 + vFX.z) + vec3(0.6, 0.85, 1.0) * fres * vPBR.w * 0.7 + diffuseColor.rgb * vPBR.z + vec3(max(vPBR.z - 1.0, 0.0));`);
+  };
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
+  rockMat.onBeforeCompile = rockShader;
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
-  crystals.customDepthMaterial = depthInstC;
+  function rockMesh(geo, cap, mat) {
+    const a = (n, k) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at); return at };
+    const im = new THREE.InstancedMesh(geo, mat || rockMat, cap);
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0;
+    im.setColorAt(0, new THREE.Color()); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = depthInstC;
+    im.userData = { pbr: a(4, 'aPBR'), fx: a(4, 'aFX'), vein: a(3, 'aVein') }; scene.add(im); return im;
+  }
+  const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP);
+  // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
+  const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
+  function putRock(im, i, k, m, glow, pulse) {
+    const d = im.userData, r = k.rk || ROCK0, p = r.p;
+    im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : C(r.c));
+    d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], k.lock ? .9 : p[3], pulse, ((k.seed || 0) % 97) / 9.7);
+    const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
+  }
+  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = true }
 
-  // belt rails: a dark track under each moving row, so the row reads as one carriage
+  // drift lanes: a faint track under each moving row, so the row reads as one lane
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
   const railMat = new THREE.MeshStandardMaterial({ color: 0x232a35, metalness: 0.8, roughness: 0.35, emissive: 0x4fd6c8, emissiveIntensity: 0.06 });
   const rails = new THREE.InstancedMesh(railGeo, railMat, 24); rails.instanceMatrix.setUsage(THREE.DynamicDrawUsage); rails.frustumCulled = false; rails.count = 0; rails.receiveShadow = true;
   scene.add(rails);
   const rowL = new Float32Array(24), rowR = new Float32Array(24), rowY = new Float32Array(24); let rowN = 0;
-  // indestructible crystals read as dark forged metal
-  const metalGeo = gemGeo(BW, BH, GH + 1, 3);
-  const metalMat = new THREE.MeshStandardMaterial({ color: 0x5a6472, vertexColors: true, metalness: 0.9, roughness: 0.32, flatShading: true, envMapIntensity: 1.2 });
-  const metals = new THREE.InstancedMesh(metalGeo, metalMat, 160);
-  metals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  metals.castShadow = true; metals.frustumCulled = false; metals.count = 0; metals.customDepthMaterial = depthInst;
-  scene.add(metals);
 
-  // ---------- shards: pooled rigid pieces that tumble, bounce on the floor and shrink away ----------
-  const shardGeo = new THREE.OctahedronGeometry(1, 0); shardGeo.scale(1, 0.62, 1.35);
-  const shardMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.05, clearcoat: 1, flatShading: true, emissive: 0xffffff, emissiveIntensity: 0.5 });
-  const shardGlow = new THREE.InstancedBufferAttribute(new Float32Array(SHARDS), 1);
-  shardGeo.setAttribute('aGlow', shardGlow);
-  shardMat.onBeforeCompile = glowShader;
-  const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS);
-  shards.instanceMatrix.setUsage(THREE.DynamicDrawUsage); shards.castShadow = true; shards.frustumCulled = false; shards.count = 0;
-  shards.setColorAt(0, new THREE.Color()); shards.instanceColor.setUsage(THREE.DynamicDrawUsage); shards.customDepthMaterial = depthInstC;
-  scene.add(shards);
-  const S = { n: 0, p: new Float32Array(SHARDS * 3), v: new Float32Array(SHARDS * 3), q: [], w: new Float32Array(SHARDS * 3), l: new Float32Array(SHARDS), l0: new Float32Array(SHARDS), s: new Float32Array(SHARDS * 3), c: [] };
-  for (let i = 0; i < SHARDS; i++) { S.q.push(new THREE.Quaternion()); S.c.push(new THREE.Color()) }
+  // ---------- chunks: pooled rock pieces that tumble, bounce on the floor and shrink away ----------
+  const chunkGeo = rockGeo(5, { detail: 0, amp: .3, freq: 2.5, fit: [1, .8, .7] });
+  const shards = rockMesh(chunkGeo, SHARDS);
+  const S = { n: 0, p: new Float32Array(SHARDS * 3), v: new Float32Array(SHARDS * 3), q: [], w: new Float32Array(SHARDS * 3), l: new Float32Array(SHARDS), l0: new Float32Array(SHARDS), s: new Float32Array(SHARDS * 3), c: [], k: [] };
+  for (let i = 0; i < SHARDS; i++) { S.q.push(new THREE.Quaternion()); S.c.push(new THREE.Color()); S.k.push(null) }
+
+  // ---------- dust: soft points that puff out of a break and fade ----------
+  const DUST = 420, dustGeo = new THREE.BufferGeometry();
+  const D = { n: 0, p: new Float32Array(DUST * 3), v: new Float32Array(DUST * 3), l: new Float32Array(DUST), l0: new Float32Array(DUST), c: new Float32Array(DUST * 4), sz: new Float32Array(DUST), s0: new Float32Array(DUST) };
+  const dPos = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3).setUsage(THREE.DynamicDrawUsage), dCol = new THREE.BufferAttribute(new Float32Array(DUST * 4), 4).setUsage(THREE.DynamicDrawUsage), dSz = new THREE.BufferAttribute(new Float32Array(DUST), 1).setUsage(THREE.DynamicDrawUsage);
+  dustGeo.setAttribute('position', dPos); dustGeo.setAttribute('aCol', dCol); dustGeo.setAttribute('aSize', dSz); dustGeo.setDrawRange(0, 0);
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 1 } },
+    vertexShader: 'attribute vec4 aCol; attribute float aSize; uniform float uScale; varying vec4 vC; void main(){ vC = aCol; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale; }',
+    fragmentShader: 'varying vec4 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.2, d); gl_FragColor = vec4(vC.rgb, vC.a * a); }' });
+  const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.renderOrder = 2; scene.add(dust);
 
   // ---------- skiff: a raised centre body with the canopy and two drooping wings with engine nacelles ----------
   // Only the wings change length with the paddle width; the body, nacelles and caps keep their size.
@@ -208,14 +250,15 @@ export function create(env) {
   // ---------- coins: one InstancedMesh per coin type, filled when its GLB arrives ----------
   const coins = {}, coinReady = {};
 
-  // ---------- boss standee: the 2D boss render on an upright card that casts a shadow ----------
-  const bossMat = new THREE.MeshStandardMaterial({ transparent: true, alphaTest: 0.08, roughness: 0.6, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.55, side: THREE.DoubleSide });
-  const boss = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), bossMat);
-  boss.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.3 });
-  boss.castShadow = true; boss.visible = false; boss.rotation.x = TILT; scene.add(boss);
+  // ---------- bosses: a giant rock per world (comet fragment, metal world, contact binary, rogue nucleus, gate warden) ----------
+  const bossMat = rockMat.clone(); bossMat.onBeforeCompile = rockShader; bossMat.transparent = true;
+  const bossGeo = [rockGeo(101, { detail: 3, amp: .3, freq: 1.3, craters: 5, sx: 1.5 }), rockGeo(103, { detail: 3, amp: .14, amp2: .05, freq: 1.1, craters: 4, sx: 1.6 }),
+    rockGeo(107, { detail: 3, amp: .12, freq: 1.4, pinch: .62, sx: 2.3 }), rockGeo(109, { detail: 3, amp: .25, freq: 1.6, sx: 1.9, craters: 3 }), rockGeo(113, { detail: 3, amp: .2, amp2: .06, freq: 1.8, craters: 2, sx: 1.4 })];
+  const bosses = bossGeo.map(g => { const m = rockMesh(g, 1, bossMat); m.visible = false; return m });
+  const BOSSLOOK = [{ s: 'lump', c: '#5a524a', v: '#cfeeff', p: [0, .9, 0, .3, .35, 0] }, { s: 'slab', c: '#8a8e96', v: '#ffd08a', p: [.92, .3, .12, 0, 0, 0] },
+    { s: 'comet', c: '#c4927a', v: '#fff4e8', p: [0, .75, 0, .45, .3, 0] }, { s: 'shard', c: '#3e3a44', v: '#9fe0ff', p: [.1, .6, .55, .4, .6, 0] }, { s: 'jagged', c: '#6a5a4e', v: '#ffd08a', p: [.6, .45, .9, 0, 0, .3] }];
   const bossGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   bossGlow.visible = false; scene.add(bossGlow);
-  let bossImg = null;
 
   // ---------- loading ----------
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -242,14 +285,22 @@ export function create(env) {
     scene.add(im); coins[k] = im;
     renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { coinReady[k] = true });   // compile off the frame, then show
   }).catch(() => { }));
+  // GLB hook: env.models maps a rock kind id to a model url (null = procedural). A loaded model becomes its own
+  // InstancedMesh, fitted to the same 1.5 x 1 x 1 box, and that kind switches to it.
+  const modelShape = {};
+  for (const [id, url] of Object.entries(env.models || {})) if (url) loads.push(loader.loadAsync(url).then(gl => {
+    const m = firstMesh(gl.scene); if (!m) return;
+    const geo = fitBox(m.geometry.clone().applyMatrix4(m.matrixWorld).toNonIndexed(), 1.5, 1, 1); for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
+    const name = 'glb:' + id; rocks[name] = rockMesh(geo, CAP); SHAPES.push(name); modelShape[id] = name;
+  }).catch(() => { }));
   const ready = Promise.all(loads);
   // compile every material once up front, so the first hit, shatter or second skiff does not hitch
   {
     const hidden = [];
     scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true } });
-    crystals.count = metals.count = shards.count = rails.count = 1;
+    for (const s of SHAPES) rocks[s].count = 1; for (const b of bosses) b.count = 1; shards.count = rails.count = 1; dustGeo.setDrawRange(0, 1);
     try { renderer.compile(scene, camera) } catch (e) { broken = true }
-    crystals.count = metals.count = shards.count = rails.count = 0;
+    for (const s of SHAPES) rocks[s].count = 0; shards.count = rails.count = 0; dustGeo.setDrawRange(0, 0);
     for (const o of hidden) o.visible = false;
   }
 
@@ -262,7 +313,7 @@ export function create(env) {
     const x = FX - M * SC, y = FY - M * SC, w = (FW + 2 * M) * SC, h = (FH + 2 * M) * SC;
     rect = { x, y, w, h };
     Object.assign(canvas.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-    renderer.setPixelRatio(pr); renderer.setSize(Math.round(w), Math.round(h), false); dirty = true;
+    renderer.setPixelRatio(pr); renderer.setSize(Math.round(w), Math.round(h), false); dustMat.uniforms.uScale.value = SC * pr; dirty = true;
   }
 
   // ---------- per-frame scratch (no allocations in the loop) ----------
@@ -274,47 +325,72 @@ export function create(env) {
   const brickCol = (k, crys) => { const m = k.hp === Infinity; if (k._ck !== k.k || k._ct !== k.tier || k._cm !== m) { const c = crys(k); k._ck = k.k; k._ct = k.tier; k._cm = m; k._c0 = c[0]; k._c1 = c[1] } };
   const qFace = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
   const upAxis = new THREE.Vector3(0, COS, Math.sin(TILT)), ax = new THREE.Vector3();
-  let time = 0, visible = false, dirty = true;
+  let time = 0, visible = false, dirty = true, litBy = null;
 
-  function spawnShards(k, cx, cy, c0, c1, RM) {
-    breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(c1); breakLight.userData.t = 0;
-    const n = RM ? 3 : 8 + ((k.w | 0) % 3);
+  function spawnShards(k, cx, cy, c0, c1, RM, big) {
+    const r = k.rk || ROCK0, metal = k.hp === Infinity;
+    breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0;
+    const n = RM ? 3 : (big ? 16 : 7 + ((k.w | 0) % 3));
     for (let j = 0; j < n; j++) {
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
-      const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : 55 + Math.random() * 95;
-      S.p[i * 3] = cx + Math.cos(a) * k.w * .25; S.p[i * 3 + 1] = cy + Math.sin(a) * k.h * .2; S.p[i * 3 + 2] = 4 + Math.random() * 4;
-      S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 20); S.v[i * 3 + 2] = RM ? 20 : 90 + Math.random() * 120;
-      S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 22); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 22); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 16);
+      const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : (45 + Math.random() * 85) * (big ? 1.4 : 1);
+      S.p[i * 3] = cx + Math.cos(a) * k.w * .22; S.p[i * 3 + 1] = cy + Math.sin(a) * k.h * .2; S.p[i * 3 + 2] = 5 + Math.random() * 5;
+      S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
+      S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 12);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
-      const big = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50); S.s[i * 3] = 3.4 * big; S.s[i * 3 + 1] = 3.4 * big; S.s[i * 3 + 2] = 3.4 * big;
-      S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .5;
-      S.c[i].copy(C(j % 3 === 0 ? c0 : c1));
+      const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : 1), sq = .7 + Math.random() * .5;
+      S.s[i * 3] = 3.2 * sz; S.s[i * 3 + 1] = 3.2 * sz * sq; S.s[i * 3 + 2] = 3.2 * sz * (1.6 - sq);
+      S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .6;
+      S.c[i].copy(C(r.c)); if (j % 3 === 0) S.c[i].lerp(C(c0), .35); S.k[i] = r;
     }
+    // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter
+    const nd = RM ? 6 : big ? 60 : 22, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(C(r.c)).lerp(white, bright ? .55 : .25);
+    for (let j = 0; j < nd; j++) {
+      const i = D.n < DUST ? D.n++ : (Math.random() * DUST) | 0, a = Math.random() * Math.PI * 2, sp = (RM ? 6 : 18 + Math.random() * 46) * (big ? 1.6 : 1);
+      D.p[i * 3] = cx + (Math.random() - .5) * k.w * .5; D.p[i * 3 + 1] = cy + (Math.random() - .5) * k.h * .5; D.p[i * 3 + 2] = 6 + Math.random() * 6;
+      D.v[i * 3] = Math.cos(a) * sp; D.v[i * 3 + 1] = Math.sin(a) * sp; D.v[i * 3 + 2] = 4 + Math.random() * 18;
+      D.l[i] = D.l0[i] = RM ? .5 : .7 + Math.random() * .8; D.s0[i] = (big ? 10 : 5) + Math.random() * 8;
+      D.c[i * 4] = dc.r; D.c[i * 4 + 1] = dc.g; D.c[i * 4 + 2] = dc.b; D.c[i * 4 + 3] = bright ? .75 : .55;
+    }
+    if (metal) S.n = S.n;                         // iron never breaks; kept for unlocked locks
   }
   function stepShards(dt) {
     let w = 0;
     for (let i = 0; i < S.n; i++) {
       S.l[i] -= dt; if (S.l[i] <= 0) continue;
-      // compact live shards to the front of the pool
       if (w !== i) {
         for (let a = 0; a < 3; a++) { S.p[w * 3 + a] = S.p[i * 3 + a]; S.v[w * 3 + a] = S.v[i * 3 + a]; S.w[w * 3 + a] = S.w[i * 3 + a]; S.s[w * 3 + a] = S.s[i * 3 + a] }
-        S.l[w] = S.l[i]; S.l0[w] = S.l0[i]; S.q[w].copy(S.q[i]); S.c[w].copy(S.c[i]);
+        S.l[w] = S.l[i]; S.l0[w] = S.l0[i]; S.q[w].copy(S.q[i]); S.c[w].copy(S.c[i]); S.k[w] = S.k[i];
       }
       const o = w * 3;
-      S.v[o + 2] -= 560 * dt;
+      S.v[o + 2] -= 520 * dt;
       S.p[o] += S.v[o] * dt; S.p[o + 1] += S.v[o + 1] * dt; S.p[o + 2] += S.v[o + 2] * dt;
-      const fl = S.s[o + 2] * .6;
-      if (S.p[o + 2] < fl) { S.p[o + 2] = fl; if (S.v[o + 2] < 0) { S.v[o + 2] *= -0.38; S.v[o] *= .72; S.v[o + 1] *= .72; S.w[o] *= .6; S.w[o + 1] *= .6; S.w[o + 2] *= .6 } }
+      const fl = S.s[o + 2] * .5;
+      if (S.p[o + 2] < fl) { S.p[o + 2] = fl; if (S.v[o + 2] < 0) { S.v[o + 2] *= -0.3; S.v[o] *= .65; S.v[o + 1] *= .65; S.w[o] *= .5; S.w[o + 1] *= .5; S.w[o + 2] *= .5 } }
       const wl = Math.hypot(S.w[o], S.w[o + 1], S.w[o + 2]);
       if (wl > 1e-4) { v3.set(S.w[o] / wl, S.w[o + 1] / wl, S.w[o + 2] / wl); q.setFromAxisAngle(v3, wl * dt); S.q[w].premultiply(q) }
-      const life = S.l[w] / S.l0[w], k = life < .35 ? life / .35 : 1;
+      const life = S.l[w] / S.l0[w], k = life < .35 ? life / .35 : 1, r = S.k[w] || ROCK0, p = r.p, d = shards.userData;
       v3.set(wx(S.p[o]), wy(S.p[o + 1], 0), S.p[o + 2]);
       sc3.set(S.s[o] * k, S.s[o + 1] * k, S.s[o + 2] * k);
-      m4.compose(v3, S.q[w], sc3); shards.setMatrixAt(w, m4); shards.setColorAt(w, S.c[w]); shardGlow.array[w] = .6 + .6 * k;
+      m4.compose(v3, S.q[w], sc3); shards.setMatrixAt(w, m4); shards.setColorAt(w, S.c[w]);
+      const hot = Math.max(0, life - .6) * 1.2;
+      d.pbr.setXYZW(w, p[0], p[1], hot, p[4]); d.fx.setXYZW(w, p[2], p[3], p[5] * .5, w % 7); const vc = C(r.v); d.vein.setXYZ(w, vc.r, vc.g, vc.b);
       w++;
     }
-    S.n = w; shards.count = w;
-    shards.instanceMatrix.needsUpdate = true; if (shards.instanceColor) shards.instanceColor.needsUpdate = true; shardGlow.needsUpdate = true;
+    S.n = w; shards.count = w; flushRock(shards);
+    // dust
+    let n = 0;
+    for (let i = 0; i < D.n; i++) {
+      D.l[i] -= dt; if (D.l[i] <= 0) continue;
+      if (n !== i) { for (let a = 0; a < 3; a++) { D.p[n * 3 + a] = D.p[i * 3 + a]; D.v[n * 3 + a] = D.v[i * 3 + a] } for (let a = 0; a < 4; a++) D.c[n * 4 + a] = D.c[i * 4 + a]; D.l[n] = D.l[i]; D.l0[n] = D.l0[i]; D.s0[n] = D.s0[i] }
+      const o = n * 3, drag = Math.exp(-dt * 2.2); D.v[o] *= drag; D.v[o + 1] *= drag; D.v[o + 2] *= drag;
+      D.p[o] += D.v[o] * dt; D.p[o + 1] += D.v[o + 1] * dt; D.p[o + 2] += D.v[o + 2] * dt;
+      const u = 1 - D.l[n] / D.l0[n];
+      dPos.setXYZ(n, wx(D.p[o]), wy(D.p[o + 1], D.p[o + 2]), D.p[o + 2]);
+      dCol.setXYZW(n, D.c[n * 4], D.c[n * 4 + 1], D.c[n * 4 + 2], D.c[n * 4 + 3] * (1 - u) * Math.min(1, u * 8));
+      dSz.setX(n, D.s0[n] * (1 + u * 1.6)); n++;
+    }
+    D.n = n; dustGeo.setDrawRange(0, n); dPos.needsUpdate = dCol.needsUpdate = dSz.needsUpdate = true;
   }
 
   // ---------- the frame ----------
@@ -327,43 +403,36 @@ export function create(env) {
     ema += (dt * 1000 - ema) * .05;
     if (!o.hq && quality < 2 && ema > 24) { if (++slowN > 120) { slowN = 0; ema = 16; quality++; if (quality === 1) resize(...last); else { key.castShadow = false; floorShadow.visible = false } } } else slowN = 0;
     time += dt;
+    // each stage lights the field its own way: [key colour, key intensity, rim colour, rim intensity]
+    if (o.light && o.light !== litBy) { litBy = o.light; key.color.copy(C(o.light[0])); key.intensity = o.light[1]; rim.color.copy(C(o.light[2])); rim.intensity = o.light[3]; hemi.color.copy(C(o.light[0])).lerp(white, .4) }
     if (!visible) { canvas.style.visibility = 'visible'; visible = true }
 
-    // crystals
-    let n = 0, nm = 0;
+    // meteoroids
+    for (const s of SHAPES) rocks[s].count = 0;
     const B = G.boss;
     for (let i = 0; i < G.bricks.length; i++) {
       const k = G.bricks[i];
       if (k.k === 'B') continue;
-      const alive = k.hp > 0;
-      if (!alive) {
+      if (k.hp <= 0) {
         if (!k._dead) { k._dead = 1; brickCol(k, o.crys); spawnShards(k, k.x + k.w / 2, k.y + k.h / 2, k._c0, k._c1, RM) }
         continue;
       }
       k._dead = 0;
       if (k.flash !== k._pf) { if (k.flash > (k._pf || 0) + 1e-4) k._ht = time; k._pf = k.flash }
-      const ht = time - (k._ht == null ? -9 : k._ht);
-      const metal = k.hp === Infinity;
-      const tier = metal ? 1 : Math.max(1, Math.min(3, k.tier || 1));
-      const hz = metal ? 1 : 0.86 + tier * 0.17;
-      let sx = k.w / BW, sy = 1, sz = hz;
-      if (!RM && ht < .32) { const u = ht / .32, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .08 * d; sz *= 1 - .22 * d }
-      const top = (metal ? GH + 1 : GH) * sz;
-      v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, top), 0);
-      if (!RM && ht < .2) v3.z -= 1.2 * (1 - ht / .2);
-      q.identity(); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
-      if (metal) { metals.setMatrixAt(nm++, m4); continue }
-      crystals.setMatrixAt(n, m4);
-      brickCol(k, o.crys); col.copy(C(k._c1));
+      const ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0, im = (r.id && rocks[modelShape[r.id]]) || rocks[r.s] || rocks.round;
+      if (im.count >= CAP) continue;
       const dmg = k.max !== Infinity && k.max > 1 ? 1 - k.hp / k.max : 0;
-      if (k.lock) col.lerp(col2.set(0x3a4456), .5);
-      crystals.setColorAt(n, col);
-      const shimmer = RM ? 0 : .07 * Math.sin(time * 1.6 + k.x * .05 + k.y * .09);
-      glowAttr.array[n] = .24 + tier * .06 + shimmer - dmg * .1 + (k.flash > 0 ? 1.6 * Math.min(1, k.flash / .12) : 0);
-      n++;
-      if (n >= CAP) break;
+      let s = (k.h / 2) * 1.08 * (1 - dmg * .1), sx = (k.w / BW) * s, sy = s, sz = s;
+      if (!RM && ht < .3) { const u = ht / .3, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .1 * d; sz *= 1 - .18 * d }
+      const zc = sz * (r.s === 'slab' || r.s === 'debris' ? .85 : 1);
+      v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, zc), zc);
+      const seed = k.seed || 0, spd = RM ? 0 : (.25 + (seed % 7) * .06) * (seed % 2 ? 1 : -1);
+      e3.set((seed % 13) * .48 + time * spd, 0, ((seed % 5) - 2) * .06 + (RM ? 0 : Math.sin(time * .5 + seed) * .05));
+      q.setFromEuler(e3); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
+      const fl = k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0, pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
+      putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse);
     }
-    crystals.count = n; metals.count = nm;
+    for (const s of SHAPES) flushRock(rocks[s]);
     rowN = 0;
     if (o.move === 'belt') {
       for (let i = 0; i < G.bricks.length; i++) {
@@ -373,30 +442,30 @@ export function create(env) {
         if (k.x < rowL[r]) rowL[r] = k.x; if (k.x + k.w > rowR[r]) rowR[r] = k.x + k.w;
       }
       for (let r = 0; r < rowN; r++) {
-        v3.set(wx((rowL[r] + rowR[r]) / 2), wy(rowY[r] + BH / 2, 2.2), 0);
-        q.identity(); sc3.set(rowR[r] - rowL[r] + 10, 6, 2.2); m4.compose(v3, q, sc3); rails.setMatrixAt(r, m4);
+        v3.set(wx((rowL[r] + rowR[r]) / 2), wy(rowY[r] + BH / 2, .6), 0);
+        q.identity(); sc3.set(rowR[r] - rowL[r] + 10, 3, .6); m4.compose(v3, q, sc3); rails.setMatrixAt(r, m4);
       }
     }
     rails.count = rowN; rails.instanceMatrix.needsUpdate = true;
-    crystals.instanceMatrix.needsUpdate = true; crystals.instanceColor.needsUpdate = true; glowAttr.needsUpdate = true;
-    metals.instanceMatrix.needsUpdate = true;
-    if (B && B.hp <= 0 && !B._dead) { B._dead = 1; spawnShards(B, B.x + B.w / 2, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM); spawnShards(B, B.x + B.w / 2, B.y + B.h / 2, '#ffb24a', '#4a1a08', RM) }
+    if (B && B.hp <= 0 && !B._dead) { B._dead = 1; const bk = { rk: BOSSLOOK[o.bossW || 0], w: B.w, h: B.h }; spawnShards(bk, B.x + B.w / 2, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1); spawnShards(bk, B.x + B.w / 2 - 20, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1) }
     stepShards(dt);
 
-    // boss standee
-    const bim = o.bossImg;
-    if (B && B.hp > 0 && bim) {
-      if (bossImg !== bim) { bossImg = bim; if (bossMat.map) bossMat.map.dispose(); const t = new THREE.Texture(bim); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; bossMat.map = t; bossMat.emissiveMap = t; boss.customDepthMaterial.map = t; bossMat.needsUpdate = true; boss.customDepthMaterial.needsUpdate = true }
-      const s = Math.min(B.w * 1.15 / bim.width, B.h * 1.9 / bim.height), dw = bim.width * s, dh = bim.height * s;
-      const pu = RM ? 0 : Math.sin(G.t * 4) * .03;
-      boss.scale.set(dw * (1 + pu), dh * COS * (1 + pu), 1);
-      const zc = dh * COS / 2 * Math.sin(TILT) + 16;
-      boss.position.set(wx(B.x + B.w / 2), wy(B.y + B.h / 2, zc), zc);
-      bossMat.opacity = B.fade > 0 ? .2 : 1; bossMat.transparent = true;
-      bossMat.emissiveIntensity = .55 + (B.flash > 0 ? 1.4 * Math.min(1, B.flash / .12) : 0);
-      boss.visible = true;
-      bossGlow.visible = true; bossGlow.material.color.copy(C(o.glowCol || '#ff7a2f')); bossGlow.position.set(boss.position.x, boss.position.y + 4, 2); bossGlow.scale.set(B.w * 1.7 * (1 + pu * 2), B.w * 1.4 * (1 + pu * 2), 1); bossGlow.material.opacity = .55;
-    } else boss.visible = bossGlow.visible = false;
+    // boss: one giant body per world
+    const bw = o.bossW || 0;
+    for (let i = 0; i < bosses.length; i++) bosses[i].visible = false; bossGlow.visible = false;
+    if (B && B.hp > 0) {
+      const im = bosses[bw] || bosses[0], r = BOSSLOOK[bw] || BOSSLOOK[0];
+      if (B.flash !== B._pf) { if (B.flash > (B._pf || 0) + 1e-4) B._ht = time; B._pf = B.flash }
+      const ht = time - (B._ht == null ? -9 : B._ht), sh = !RM && ht < .25 ? Math.exp(-ht * 14) * 2.2 : 0;
+      const s = B.h * .8, zc = s + 4;
+      v3.set(wx(B.x + B.w / 2) + sh * Math.sin(time * 90), wy(B.y + B.h / 2, zc), zc);
+      e3.set(RM ? .4 : time * .22, RM ? 0 : Math.sin(time * .3) * .25, bw === 2 ? (RM ? 0 : Math.sin(time * .4) * .2) : 0);
+      q.setFromEuler(e3); sc3.set(s * B.w / 92 * 1.05, s, s); m4.compose(v3, q, sc3);
+      im.count = 1; im.visible = true;
+      putRock(im, 0, { rk: r, lock: B.lock, seed: 3 }, m4, B.flash > 0 ? 1.2 * Math.min(1, B.flash / .12) : 0, r.p[5] ? r.p[5] * (RM ? .5 : .5 + .4 * Math.sin(time * 2.2)) : 0);
+      flushRock(im); bossMat.opacity = B.fade > 0 ? .2 : 1;
+      bossGlow.visible = true; bossGlow.material.color.copy(C(o.glowCol || '#ff7a2f')); bossGlow.position.set(v3.x, v3.y + 4, 1); bossGlow.scale.set(B.w * 1.8, B.w * 1.3, 1); bossGlow.material.opacity = B.fade > 0 ? .15 : .45;
+    }
 
     // skiffs
     for (let i = 0; i < 2; i++) {
@@ -484,6 +553,6 @@ export function create(env) {
     renderer.render(scene, camera);
     if (broken) throw new Error('shader compile failed');
   }
-  function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; for (const s of skiffs) { s.px = null; s.w = 0 } } }
+  function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; D.n = 0; dustGeo.setDrawRange(0, 0); for (const s of skiffs) { s.px = null; s.w = 0 } } }
   return { renderer, scene, camera, render, resize, hide, ready, coinReady, get rect() { return rect } };
 }
