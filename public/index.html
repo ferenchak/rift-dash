@@ -107,6 +107,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .pl:focus-visible{outline:2px solid var(--tide);outline-offset:3px}
 .pln{font:800 26px var(--display);margin:10px 0 0}
 .buy{font-size:13px;color:var(--muted);margin:8px 0 0}.btn.sm{min-height:36px;padding:4px 12px;font-size:13px;margin-left:6px}
+.relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.relic{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--muted);text-align:center;line-height:1.2}.relic canvas{width:48px;height:48px}.relic.on{color:var(--bone)}.pln small{font:500 13px var(--ui);color:var(--muted);margin-left:6px}
 .btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
@@ -152,6 +153,9 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <h3 class="pln" id="wName"></h3>
     <p id="wDesc"></p>
     <div class="lvls" id="lvGrid"></div>
+    <h3 class="pln" style="margin-top:22px">Relic shelf <small id="relN"></small></h3>
+    <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Keepsakes the Rift left behind. They stay on your shelf and can’t be traded.</p>
+    <div class="relics" id="relGrid"></div>
   </div></div>
 
   <div class="layer dim" id="forge" hidden><div class="panel">
@@ -408,10 +412,10 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   k.hp=Math.max(0,k.hp-dmg);k.flash=.12;k.st=0;G.combo++;if(k.k==='m'&&!G.tw){const t=G.bricks.find(o=>o!==k&&o.k==='m'&&o.hp>0&&o.by===k.by&&o.ci===10-k.ci);if(t){G.tw=1;G.links.push({x1:k.x+k.w/2,y1:k.y+k.h/2,x2:t.x+t.w/2,y2:t.y+t.h/2,l:.3,j:[0,0]});hitBrick(t,dmg);G.tw=0}}if(G.combo%3===0)hud();if(k.k==='B'&&k.hp>0&&k.hp<k.max/2)bark('boss');
   if(k.hp>0){sfx(500+(k.max-k.hp)*90,.06,'triangle',.05);return}
   if(G.tot&&k.k!=='B'){const l=G.bricks.filter(o=>o.hp>0&&o.hp!==Infinity).length;if(l===3)bark('three');else if(l<=G.tot/2&&l>3)bark('half')}if(G.combo===15)bark('combo');
-  if(k.k==='h'&&k.w>=18){const hw=k.w/2-1;for(const j of [0,1])G.bricks.push({x:k.x+j*(hw+2),y:k.y,bx:k.bx!=null?k.bx+j*(hw+2):null,by:k.by,ci:-1,w:hw,h:k.h,hp:1,max:1,tier:1,k:hw>=18?'h':'1',flash:.15});G.halv=(G.halv||0)+1;rb.halv=(rb.halv||0)+1;if(G.halv===1)bark('halve');track('halving',{n:rb.halv})}
+  if(k.k==='h'&&k.w>=18){const hw=k.w/2-1;for(const j of [0,1])G.bricks.push({x:k.x+j*(hw+2),y:k.y,bx:k.bx!=null?k.bx+j*(hw+2):null,by:k.by,ci:-1,w:hw,h:k.h,hp:1,max:1,tier:1,k:hw>=18?'h':'1',flash:.15});G.halv=(G.halv||0)+1;rb.halv=(rb.halv||0)+1;if(rb.halv>=100)grant('halv');if(G.halv===1)bark('halve');track('halving',{n:rb.halv})}
   if(k.k==='n'){G.cons=(G.cons||[]).filter(t=>G.t-t.t<4);G.cons.push({t:G.t,k});if(G.cons.length>=2&&!G.final){G.final=1;const rows=new Set(G.bricks.filter(o=>o.k==='n').map(o=>o.by));let n=0;const g=G;
       for(const o of G.bricks)if(o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&rows.has(o.by)){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},n*30)}
-      toast('Block finalized','#b8c4d8');sfx(1320,.4,'triangle',.07,660);bark('final');track('consensus',{ok:1})}}
+      toast('Block finalized','#b8c4d8');grant('final');sfx(1320,.4,'triangle',.07,660);bark('final');track('consensus',{ok:1})}}
   const pts=10*k.max*Math.min(8,1+Math.floor(G.combo/3))*(G.fx.lane>0?2:1);G.score+=pts;hud();{const S=SCORE[G.L.w]||SCORE[0],fq=S.root*2*Math.min(2,1+Math.floor(G.combo/5))*Math.pow(2,S.sc[G.combo%5]/12);sfx(fq,.09,'triangle',.06);sfx(fq/2,.05,'sine',.03)}
   const cx_=k.x+k.w/2,cy_=k.y+k.h/2;burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10,crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
   if(G.mode!=='duel'&&!G.bricks.some(o=>o.hp>0&&o.hp!==Infinity)){burst(cx_,cy_,'#fff4d6',40);if(!RM){G.slow=.9;G.shake=.25}sfx(1046,.5,'sine',.07,523)}
@@ -422,7 +426,7 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   if(k.k==='p'||(k.k!=='B'&&Math.random()<.04)){const P=['wide','multi','fire','laser','slow','shield','magnet'];G.drops.push({x:cx_,y:cy_,k:P[Math.floor(Math.random()*P.length)]})}
   if(k.k==='c'){sfx(90,.35,'sawtooth',.08,40);for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&Math.abs(o.x+o.w/2-cx_)<o.w*1.6&&Math.abs(o.y+o.h/2-cy_)<o.h*2.4)(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},60))(G)}
   if(k.k==='k'&&!G.bricks.some(o=>o.k==='k'&&o.hp>0)){for(const o of G.bricks)if(o.lock){if(o.k==='B'){o.lock=0;continue}o.lock=false;o.hp=o.max=2;o.k='l';o.flash=.3}toast('The locks open','#e3b95c');sfx(660,.3,'triangle',.07,1320)}
-  if(k.k==='B'){if(!(rb.stars[G.li]>0))G.loot.sol+=1;G.loot.eth+=3;toast(WORLDS[G.L.w].boss[0].toUpperCase()+WORLDS[G.L.w].boss.slice(1)+' breaks','#ffb24a')}}
+  if(k.k==='B'){if(G.mode==='solo')grant(['heart','lens','cog','seal','bell'][G.L.w]);if(!(rb.stars[G.li]>0))G.loot.sol+=1;G.loot.eth+=3;toast(WORLDS[G.L.w].boss[0].toUpperCase()+WORLDS[G.L.w].boss.slice(1)+' breaks','#ffb24a')}}
 function collect(d,p){const f=G.fx,du=9+lvlOf('dur')*2,M=G.mode==='duel'?(p.meter=p.meter||{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0}):G.meter;p.got=(p.got||0)+1;
   if(d.k==='rug'){bark('rug');if(G.mode==='duel')p.shrink=6;else f.shrink=6;{let mx=null;for(const t in M)if(M[t]>0&&(!mx||M[t]>M[mx]))mx=t;if(mx)M[mx]=Math.max(0,M[mx]-2)}G.rugs=(G.rugs||0)+1;sfx(200,.4,'sawtooth',.06,70);toast('Rug pull','#c8b4ff');if(!RM)G.shake=.2;return}
   if(TOK[d.k]){if(G.loot[d.k]!=null&&d.k!=='sol')G.loot[d.k]++;M[d.k]++;rb.seenCoin=rb.seenCoin||{};if(!rb.seenCoin[d.k]){rb.seenCoin[d.k]=1;toast(TOK[d.k].n,TOK[d.k].c,d.k==='sol'?'Catch '+need('sol')+' to fire it. Sol drops you keep come from bosses and the daily vault.':'Catch '+need(d.k)+' to fire it. Watch its ring up top.',1)}{const fq={bit:1250,eth:1500,sol:1800,pup:1100,usd:1350,cat:1200}[d.k];sfx(fq,.07,'sine',.04,fq*1.5)}burst(d.x,d.y,TOK[d.k].c,6);
@@ -443,7 +447,7 @@ function rollTok(w){const r=Math.random();return r<.40?'bit':r<.58?'usd':r<.74?'
 const COMBO={'bit+sol':{n:'Hashrate',d:'Proof of work and Fast lane: mining reaches two crystals out and the rows around it',c:'#ffb24a'},
  'eth+pup':{n:'Airdrop contract',d:'Each moon ember chains its first hit to five crystals of that colour',c:'#d8c8ff'},
  'pup+usd':{n:'Soft landing',d:'Moon embers bounce off the floor until they burn out',c:'#5aa88a'}};
-function superpower(k,pp){const f=G.fx,t=TOK[k];pp=pp||G.pads[0];const lp=G.lastPow;G.lastPow={k,t:G.t};if(lp&&lp.k!==k&&G.t-lp.t<4){const ck=[lp.k,k].sort().join('+'),C=COMBO[ck];if(C){setTimeout(()=>{if(!G)return;toast(C.n,C.c,(rb.seenCombo||{})[ck]?null:C.d,1);rb.seenCombo=rb.seenCombo||{};rb.seenCombo[ck]=1;track('combo',{c:ck});
+function superpower(k,pp){const f=G.fx,t=TOK[k];pp=pp||G.pads[0];const lp=G.lastPow;G.lastPow={k,t:G.t};if(lp&&lp.k!==k&&G.t-lp.t<4){const ck=[lp.k,k].sort().join('+'),C=COMBO[ck];if(C){setTimeout(()=>{if(!G)return;toast(C.n,C.c,(rb.seenCombo||{})[ck]?null:C.d,1);rb.seenCombo=rb.seenCombo||{};rb.seenCombo[ck]=1;track('combo',{c:ck});grant({'bit+sol':'coil','eth+pup':'kite','pup+usd':'cushion'}[ck]);
    if(ck==='bit+sol')f.hash=8;else if(ck==='eth+pup'){for(const b of G.balls)if(b.moon!=null)b.ct=1}else if(ck==='pup+usd')f.soft=9},0)}}G.flashT=.6;G.flashC=t.c;sfx(440,.5,'triangle',.08,1760);setTimeout(()=>sfx(1320,.3,'sine',.05),150);rb.seenPow=rb.seenPow||{};if(!rb.seenPow[k]&&!RM)G.slow=.9;toast(t.n,t.c,rb.seenPow[k]?null:t.d,1);rb.seenPow[k]=1;track('superpower',{coin:k});
   if(k==='bit')f.pow=8;else if(k==='eth')f.contract=1;else if(k==='sol')f.lane=7;
   else if(k==='pup'){const p=pp;for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.32;G.balls.push({x:p.x,y:p.y-14*p.dir,vx:Math.cos(a)*G.speed,vy:Math.sin(a)*G.speed*p.dir,owner:p,r:4.5,tr:[],hits:0,moon:9})}}
@@ -468,7 +472,7 @@ function win(){G.over=true;if(G.mode==='daily'){winDaily();return}const L=G.L,li
     (next?'<button class="btn go" data-a="next">Next level</button>':'')+'<button class="btn" data-a="again">Play again</button>'+(L.boss&&save.wallet&&!STORE?'<button class="btn tide" data-a="receipt">Sign a Ledger receipt</button>':'')+'<button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')),RM?50:700);
   G.card=G.mode==='coop'?{title:'Vault cracked together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?WORLDS[L.w].n+' is free':WORLDS[L.w].n+' '+(L.i+1),stars,score:G.score}}
 function fail(){G.over=true;if(G.mode==='daily'){failDaily();return}bank();track('level_fail',{mode:G.mode,level:G.li+1});if(G.rugs&&!rb.seen.rug_lesson){talk('rug_lesson',fail2);return}fail2()}
-function winDaily(){const s=G.day||dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);let sl='';if(first){const yd=new Date(s.d+'T12:00');yd.setDate(yd.getDate()-1);const y=yd.toLocaleDateString('sv');rb.streak=rb.streak&&rb.streak.last===y?{n:rb.streak.n+1,last:s.d}:{n:1,last:s.d};const n=rb.streak.n,bonus=30+10*Math.min(6,n-1),sb=1+(n%7===0?2:0);G.loot.bit+=bonus;G.loot.sol+=sb;sl=' Day '+n+' in a row. Bonus: '+bonus+' bits and '+sb+' sol drop'+(sb>1?'s':'')+'.'}bank();G.card={title:'Daily vault, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
+function winDaily(){const s=G.day||dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);let sl='';if(first){const yd=new Date(s.d+'T12:00');yd.setDate(yd.getDate()-1);const y=yd.toLocaleDateString('sv');rb.streak=rb.streak&&rb.streak.last===y?{n:rb.streak.n+1,last:s.d}:{n:1,last:s.d};const n=rb.streak.n;if(n>=7)grant('lamp7');if(n>=30)grant('lamp30');const bonus=30+10*Math.min(6,n-1),sb=1+(n%7===0?2:0);G.loot.bit+=bonus;G.loot.sol+=sb;sl=' Day '+n+' in a row. Bonus: '+bonus+' bits and '+sb+' sol drop'+(sb>1?'s':'')+'.'}bank();G.card={title:'Daily vault, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
   sfx(784,.2,'triangle',.08);msg('<h2 class="st">Vault cracked</h2><p>Daily vault cleared in '+s.best+' s on try '+s.tries+'.'+sl+'</p>'+lootHTML(),'<button class="btn go" data-a="shareday">Share result</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
 function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();renderDay();const left=3-s.tries;
   msg('<h2 class="st">The vault held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new vault opens tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
@@ -559,7 +563,7 @@ function shareCard(){const c=document.createElement('canvas');c.width=1080;c.hei
   g.shadowColor='#000a';g.shadowBlur=18;if(k.stars==null){g.font='700 60px Sora,sans-serif';g.fillStyle='#e3b95c';let ln='',yy=700;for(const w of (k.line||'').split(' ')){if(g.measureText(ln+w).width>900){g.fillText(ln,80,yy);ln='';yy+=74}ln+=w+' '}g.fillText(ln,80,yy)}else{g.font='800 120px Sora,sans-serif';g.fillStyle='#e3b95c';g.fillText('\u2605'.repeat(k.stars),80,760);g.fillStyle='#ffffff22';g.fillText('\u2605'.repeat(3-k.stars),80+120*k.stars,760)}
   if(!k.duel){g.font='600 56px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('Score '+k.score.toLocaleString('en'),80,880)}
   if(!k.duel){let x=100;for(const t of ['bit','eth','sol']){drawTok(g,t,x,980,34);g.font='600 48px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('+'+G.loot[t],x+50,998);x+=260}}
-  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One ember. Five worlds. Zero rugs.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
+  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One ember. Five worlds. Zero rugs.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';{const rn=Object.keys(rb.relics||{}).length;if(rn&&!k.duel){g.fillStyle='#e3b95c';g.font='600 38px Sora,sans-serif';g.fillText('Relics '+rn+' of '+RELICS.length,80,1130);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif'}}g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
   track('share_card',{title:k.title});
   c.toBlob(async b=>{const f=new File([b],'rift-breaker.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Rift Breaker: '+k.title});return}}catch(e){return}
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rift-breaker.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
@@ -574,7 +578,20 @@ $('playB').onclick=()=>{initAudio();play(Math.min(rb.lvl,LEVELS.length-1))};
 $('sndB').onclick=()=>{save.mute=!save.mute;persist();renderMenu();if(save.mute)musicStop();else{initAudio();musicFor(G?WORLDS.indexOf(G.W):0)}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show('menu')});
 let wTab=0;
-function renderLevels(){const open=w=>w*10<=rb.lvl;
+const RELICS=[{id:'heart',n:'Heart shard',h:'Free Emberlight',w:0},{id:'lens',n:'Warden lens',h:'Free Shardfall',w:1},{id:'cog',n:'Magma cog',h:'Free Undergear',w:2},{id:'seal',n:'Ledger seal',h:'Free the Mint',w:3},{id:'bell',n:'Hush bell',h:'Free the Hollow',w:4},
+ {id:'lamp7',n:'Seven-day lamp',h:'Clear the daily vault 7 days in a row',w:0},{id:'lamp30',n:'Thirty-day lamp',h:'Clear the daily vault 30 days in a row',w:3},
+ {id:'coil',n:'Hashrate coil',h:'Fire the Hashrate combo',w:2},{id:'kite',n:'Airdrop kite',h:'Fire the Airdrop contract combo',w:1},{id:'cushion',n:'Soft cushion',h:'Fire the Soft landing combo',w:4},
+ {id:'final',n:'First finality',h:'Finalize a block of validators',w:3},{id:'halv',n:'Halving shard',h:'Split 100 halving crystals',w:1}];
+function grant(id){rb.relics=rb.relics||{};if(rb.relics[id])return;const R=RELICS.find(r=>r.id===id);if(!R)return;rb.relics[id]=1;persist();track('relic_found',{id});
+  setTimeout(()=>toast('Relic found','#e3b95c',R.n+'. It is on your shelf in the Star map.',1),600)}
+function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0,0,96,96);g.save();g.translate(48,48);
+  if(on){const gr=g.createRadialGradient(-10,-12,4,0,0,40);gr.addColorStop(0,W.pl[0]);gr.addColorStop(.55,W.pl[1]);gr.addColorStop(1,W.pl[2]);g.fillStyle=gr}else{g.fillStyle='#ffffff08'}
+  g.strokeStyle=on?W.crack:'#3a4456';g.lineWidth=3;g.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283-Math.PI/2,r=i%2?30:38;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fill();g.stroke();
+  if(on){g.strokeStyle='#ffffffaa';g.lineWidth=2;g.beginPath();g.moveTo(-14,-20);g.lineTo(0,0);g.lineTo(14,-20);g.moveTo(0,0);g.lineTo(0,26);g.stroke()}g.restore()}
+function renderRelics(){rb.relics=rb.relics||{};const n=Object.keys(rb.relics).length;$('relN').textContent=n+' of '+RELICS.length;
+  $('relGrid').innerHTML=RELICS.map(R=>{const on=!!rb.relics[R.id];return '<div class="relic'+(on?' on':'')+'" aria-label="'+(on?R.n:'Not found yet: '+R.h)+'" title="'+(on?R.n:R.h)+'"><canvas width="96" height="96" data-r="'+R.id+'"></canvas>'+(on?R.n:'<span style="opacity:.7">'+R.h+'</span>')+'</div>'}).join('');
+  $('relGrid').querySelectorAll('canvas').forEach(c=>{const R=RELICS.find(r=>r.id===c.dataset.r);relicArt(c,R,!!rb.relics[R.id])})}
+function renderLevels(){renderRelics();const open=w=>w*10<=rb.lvl;
   $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"></button>').join('');
   $('wName').textContent=WORLDS[wTab].n;$('wDesc').textContent=WORLDS[wTab].d;
   $('lvGrid').innerHTML=LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+', '+(rb.stars[i]||0)+' stars">'+(L.boss?'♦':L.i+1)+'<small>'+'★'.repeat(rb.stars[i]||0)+'</small></button>').join('')}
@@ -737,7 +754,7 @@ function b58(u){let d=[0];for(const b of u){let c=b;for(let j=0;j<d.length;j++){
 const prov=()=>(window.phantom&&window.phantom.solana)||window.solflare||window.backpack||window.solana||null;
 function wRender(){$('wStat').textContent=save.wallet?'Connected: '+save.wallet.slice(0,4)+'…'+save.wallet.slice(-4)+(signed?'. Signed in.':''):'No wallet connected.';$('wSign').disabled=!save.wallet}
 const STORE=!!window.RIFT_STORE||/[?&]store\b/.test(location.search);
-if(STORE){$('walB').hidden=true;$('note').textContent='Bits, shards and drops are game coins. They can\u2019t be bought, sold or cashed out.'}
+if(STORE){$('walB').hidden=true;$('note').textContent='Bits, shards and drops are game coins. They can\u2019t be bought, sold or cashed out. Relics are keepsakes and can\u2019t be traded.'}
 $('walB').onclick=()=>{wRender();show('wallet')};
 $('wConn').onclick=async()=>{const p=prov();if(!p){$('wStat').textContent='No Solana wallet found. Open the game in a browser with Phantom, Solflare or Backpack.';return}
   try{const r=await p.connect();save.wallet=(r&&r.publicKey||p.publicKey).toString();persist();wRender();track('wallet_connected')}catch(e){$('wStat').textContent='Connection was cancelled.'}};
