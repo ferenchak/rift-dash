@@ -461,7 +461,7 @@ function layout(){const r=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=inner
   const top=Math.max(56,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+56),strip=TOUCH?Math.max(84,VH*.12):18,strip2=DUO&&TOUCH?strip:0;
   STRIP=strip;const avH=VH-top-strip-strip2-8,avW=VW-16;SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC)}
 // ================= 3D field: three.js loads on the first game; any failure falls back to the 2D drawing =================
-let R3=null,R3L=0,R3S=0;
+let R3=null,R3L=0,R3S=0;const R3HQ=/[?&]hq\b/.test(location.search);const NOPART={};let R3O=null;
 function load3D(){if(R3L||/[?&]flat\b/.test(location.search))return;R3L=1;
   import('./field3d.js').then(m=>{try{const c=$('gl');R3=m.create({FW,FH,canvas:c});R3.resize(FX,FY,SC);
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3S=1});c.addEventListener('webglcontextrestored',()=>{R3S=0});if(location.hash==='#test')window.__r3=R3}catch(e){R3=null;console.warn('3D field off:',e&&e.message)}}).catch(e=>console.warn('3D field off:',e&&e.message))}
@@ -970,7 +970,8 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   // 3D: trails and glows stay on the back canvas, the 3D layer renders the bodies, everything after goes on the front canvas
   if(D3){const fi=G.fx.fire>0||G.fx.lane>0;for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fi?'#ff3d1f':'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;glow(cx,b.x,b.y,b.r*4)}
     cx.restore();cx=cxF;cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);const gs=$('gl').style;gs.transform=shx||shy?'translate('+(shx*SC).toFixed(1)+'px,'+(shy*SC).toFixed(1)+'px)':'';
-    try{R3.render(G,{dt,RM,crys,padW,skin:SKINS.find(s=>s.id===rb.skin)||SKINS[0],skin2:SKINS[1],part:G.mode==='duel'?{}:(rb.part||{}),bossImg:bim,glowCol:G.W.crack})}catch(e){console.warn('3D field off:',e&&e.message);R3.hide();R3=null}}
+    const o=R3O||(R3O={crys,padW,skin2:SKINS[1],hq:R3HQ});o.dt=dt;o.RM=RM;o.skin=SKINS.find(s=>s.id===rb.skin)||SKINS[0];o.part=G.mode==='duel'?NOPART:(rb.part||NOPART);o.bossImg=bim;o.glowCol=G.W.crack;o.move=G.L.move;o.idle=!!G.paused;
+    try{R3.render(G,o)}catch(e){console.warn('3D field off:',e&&e.message);R3.hide();R3=null}}
   const D3c=D3&&R3?R3.coinReady:null,D3b=D3&&!!R3&&!!bim;
   for(const k of G.bricks){if(k.hp<=0)continue;const bi=k.k==='B'&&bim;if(k.k==='B'){cx.save();if(k.fade>0)cx.globalAlpha=.2}if(bi){if(!D3b)drawBoss(k,bi)}else if(!D3)gem(k.x,k.y,k.w,k.h,crys(k),k.flash);if(!D3&&/[123]/.test(k.k)&&k.tier>1){cx.fillStyle='#12161d99';for(let i=0;i<k.tier-1;i++)cx.fillRect(k.x+k.w/2-1.5+(i-(k.tier-2)/2)*6,k.y+k.h-6,3,3)}if(k.hp!==Infinity&&k.hp<k.max&&k.k!=='B'){const d=1-k.hp/k.max;cx.strokeStyle='#ffffffb0';cx.lineWidth=1;cx.beginPath();cx.moveTo(k.x+k.w*.2,k.y+3);cx.lineTo(k.x+k.w*.35,k.y+k.h*.6);if(d>.34){cx.moveTo(k.x+k.w*.8,k.y+k.h-3);cx.lineTo(k.x+k.w*.62,k.y+k.h*.35)}if(d>.6){cx.moveTo(k.x+4,k.y+k.h*.5);cx.lineTo(k.x+k.w-4,k.y+k.h*.45)}cx.stroke()}
     if(k.k==='v'){drawTok(cx,'bit',k.x+k.w/2,k.y+k.h/2,6)}

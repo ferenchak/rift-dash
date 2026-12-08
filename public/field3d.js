@@ -39,8 +39,8 @@ export function create(env) {
   const wx = x => x - FW / 2, wy = (y, z) => FH / 2 - y - z * TAN;
 
   // ---------- lights: sky/ground fill, warm key with the one shadow, teal rim ----------
-  scene.add(new THREE.HemisphereLight(0xd6e4ff, 0x1a0f0a, 0.55));
-  const key = new THREE.DirectionalLight(0xffd6a8, 1.9);
+  scene.add(new THREE.HemisphereLight(0xd6e4ff, 0x1a0f0a, 0.45));
+  const key = new THREE.DirectionalLight(0xffd6a8, 1.6);
   key.position.set(-160, -240, 420); key.target.position.set(0, 0, 0);
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -260, right: 260, top: 340, bottom: -340, near: 50, far: 1100 });
@@ -55,6 +55,7 @@ export function create(env) {
   const coreLights = [];
   for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa24a, 0, 120, 1.5); scene.add(l); coreLights.push(l) }
   const hitLight = new THREE.PointLight(0xfff1d0, 0, 90, 1.5); scene.add(hitLight);
+  const breakLight = new THREE.PointLight(0xffd08a, 0, 110, 1.5); breakLight.userData.t = 9; scene.add(breakLight);
 
   // ---------- crystals: faceted hex prisms, one InstancedMesh, colour + inner glow per instance ----------
   const BW = FW / 11 - 4, BH = 18, GH = 7;      // standard crystal size and height
@@ -82,7 +83,7 @@ export function create(env) {
   const crystalGeo = gemGeo(BW, BH, GH, 5.5);
   const glowAttr = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1);
   crystalGeo.setAttribute('aGlow', glowAttr);
-  const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.3, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.1, flatShading: true, emissive: 0xffffff, envMapIntensity: 0.55 });
+  const crystalMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.34, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.12, flatShading: true, emissive: 0xffffff, envMapIntensity: 0.55 });
   const glowShader = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
@@ -96,6 +97,12 @@ export function create(env) {
   crystals.setColorAt(0, new THREE.Color()); crystals.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(crystals);
 
+  // belt rails: a dark track under each moving row, so the row reads as one carriage
+  const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x232a35, metalness: 0.8, roughness: 0.35, emissive: 0x4fd6c8, emissiveIntensity: 0.06 });
+  const rails = new THREE.InstancedMesh(railGeo, railMat, 24); rails.instanceMatrix.setUsage(THREE.DynamicDrawUsage); rails.frustumCulled = false; rails.count = 0; rails.receiveShadow = true;
+  scene.add(rails);
+  const rowL = new Float32Array(24), rowR = new Float32Array(24), rowY = new Float32Array(24); let rowN = 0;
   // indestructible crystals read as dark forged metal
   const metalGeo = gemGeo(BW, BH, GH + 1, 3);
   const metalMat = new THREE.MeshStandardMaterial({ color: 0x5a6472, vertexColors: true, metalness: 0.9, roughness: 0.32, flatShading: true, envMapIntensity: 1.2 });
@@ -227,19 +234,30 @@ export function create(env) {
     const r = Math.max(sz.x, sz.y, sz.z) / 2; geo.scale(1 / r, 1 / r, 1 / r);
     const mat = m.material.clone(); mat.envMapIntensity = 1.6; mat.emissive = new THREE.Color(0xffffff); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.35;
     const im = new THREE.InstancedMesh(geo, mat, COINS); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0;
-    scene.add(im); coins[k] = im; coinReady[k] = true;
+    scene.add(im); coins[k] = im;
+    renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { coinReady[k] = true });   // compile off the frame, then show
   }).catch(() => { }));
   const ready = Promise.all(loads);
+  // compile every material once up front, so the first hit, shatter or second skiff does not hitch
+  {
+    const hidden = [];
+    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true } });
+    crystals.count = metals.count = shards.count = rails.count = 1;
+    try { renderer.compile(scene, camera) } catch (e) { broken = true }
+    crystals.count = metals.count = shards.count = rails.count = 0;
+    for (const o of hidden) o.visible = false;
+  }
 
   // ---------- sizing ----------
-  let rect = { x: 0, y: 0, w: 1, h: 1 };
+  let rect = { x: 0, y: 0, w: 1, h: 1 }, last = [0, 0, 1], quality = 0, ema = 16, slowN = 0;
   function resize(FX, FY, SC) {
+    last = [FX, FY, SC];
     const phone = Math.min(innerWidth, innerHeight) < 600 || matchMedia('(pointer:coarse)').matches;
-    const pr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+    const pr = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2, quality ? 1 : 9);
     const x = FX - M * SC, y = FY - M * SC, w = (FW + 2 * M) * SC, h = (FH + 2 * M) * SC;
     rect = { x, y, w, h };
     Object.assign(canvas.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
-    renderer.setPixelRatio(pr); renderer.setSize(Math.round(w), Math.round(h), false);
+    renderer.setPixelRatio(pr); renderer.setSize(Math.round(w), Math.round(h), false); dirty = true;
   }
 
   // ---------- per-frame scratch (no allocations in the loop) ----------
@@ -247,9 +265,10 @@ export function create(env) {
   const col = new THREE.Color(), col2 = new THREE.Color(), white = new THREE.Color(0xffffff);
   const qFace = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
   const upAxis = new THREE.Vector3(0, COS, Math.sin(TILT)), ax = new THREE.Vector3();
-  let time = 0, visible = false;
+  let time = 0, visible = false, dirty = true;
 
   function spawnShards(k, cx, cy, c0, c1, RM) {
+    breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(c1); breakLight.userData.t = 0;
     const n = RM ? 3 : 8 + ((k.w | 0) % 3);
     for (let j = 0; j < n; j++) {
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
@@ -258,7 +277,7 @@ export function create(env) {
       S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 20); S.v[i * 3 + 2] = RM ? 20 : 90 + Math.random() * 120;
       S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 22); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 22); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 16);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
-      const big = 1 + Math.random() * .9; S.s[i * 3] = 2.6 * big; S.s[i * 3 + 1] = 2.6 * big; S.s[i * 3 + 2] = 2.6 * big;
+      const big = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50); S.s[i * 3] = 3.4 * big; S.s[i * 3 + 1] = 3.4 * big; S.s[i * 3 + 2] = 3.4 * big;
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .5;
       S.c[i].set(j % 3 === 0 ? c0 : c1);
     }
@@ -282,7 +301,7 @@ export function create(env) {
       const life = S.l[w] / S.l0[w], k = life < .35 ? life / .35 : 1;
       v3.set(wx(S.p[o]), wy(S.p[o + 1], 0), S.p[o + 2]);
       sc3.set(S.s[o] * k, S.s[o + 1] * k, S.s[o + 2] * k);
-      m4.compose(v3, S.q[w], sc3); shards.setMatrixAt(w, m4); shards.setColorAt(w, S.c[w]); shardGlow.array[w] = .35 + .5 * k;
+      m4.compose(v3, S.q[w], sc3); shards.setMatrixAt(w, m4); shards.setColorAt(w, S.c[w]); shardGlow.array[w] = .6 + .6 * k;
       w++;
     }
     S.n = w; shards.count = w;
@@ -292,7 +311,12 @@ export function create(env) {
   // ---------- the frame ----------
   function render(G, o) {
     // o: { dt, RM, crys, padW, skin, part, now }
+    if (o.idle && !dirty && visible) return;                 // paused: the canvas keeps its last frame
+    dirty = false;
     const dt = Math.min(.05, o.dt || 0.016), RM = o.RM;
+    // adaptive quality: if frames stay slow for ~2 s, drop to pixel ratio 1, then turn the shadow off
+    ema += (dt * 1000 - ema) * .05;
+    if (!o.hq && quality < 2 && ema > 24) { if (++slowN > 120) { slowN = 0; ema = 16; quality++; if (quality === 1) resize(...last); else { key.castShadow = false; floorShadow.visible = false } } } else slowN = 0;
     time += dt;
     if (!visible) { canvas.style.visibility = 'visible'; visible = true }
 
@@ -327,11 +351,25 @@ export function create(env) {
       if (k.lock) col.lerp(col2.set(0x3a4456), .5);
       crystals.setColorAt(n, col);
       const shimmer = RM ? 0 : .07 * Math.sin(time * 1.6 + k.x * .05 + k.y * .09);
-      glowAttr.array[n] = .2 + tier * .06 + shimmer - dmg * .1 + (k.flash > 0 ? 1.6 * Math.min(1, k.flash / .12) : 0);
+      glowAttr.array[n] = .24 + tier * .06 + shimmer - dmg * .1 + (k.flash > 0 ? 1.6 * Math.min(1, k.flash / .12) : 0);
       n++;
       if (n >= CAP) break;
     }
     crystals.count = n; metals.count = nm;
+    rowN = 0;
+    if (o.move === 'belt') {
+      for (let i = 0; i < G.bricks.length; i++) {
+        const k = G.bricks[i]; if (k.k === 'B' || k.bx == null || k.hp <= 0) continue;
+        let r = 0; while (r < rowN && rowY[r] !== k.by) r++;
+        if (r === rowN) { if (rowN >= 24) continue; rowN++; rowY[r] = k.by; rowL[r] = 1e9; rowR[r] = -1e9 }
+        if (k.x < rowL[r]) rowL[r] = k.x; if (k.x + k.w > rowR[r]) rowR[r] = k.x + k.w;
+      }
+      for (let r = 0; r < rowN; r++) {
+        v3.set(wx((rowL[r] + rowR[r]) / 2), wy(rowY[r] + BH / 2, 2.2), 0);
+        q.identity(); sc3.set(rowR[r] - rowL[r] + 10, 6, 2.2); m4.compose(v3, q, sc3); rails.setMatrixAt(r, m4);
+      }
+    }
+    rails.count = rowN; rails.instanceMatrix.needsUpdate = true;
     crystals.instanceMatrix.needsUpdate = true; crystals.instanceColor.needsUpdate = true; glowAttr.needsUpdate = true;
     metals.instanceMatrix.needsUpdate = true;
     if (B && B.hp <= 0 && !B._dead) { B._dead = 1; spawnShards(B, B.x + B.w / 2, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM); spawnShards(B, B.x + B.w / 2, B.y + B.h / 2, '#ffb24a', '#4a1a08', RM) }
@@ -398,6 +436,7 @@ export function create(env) {
       const surge = i === 0 && G.surge > 0;
       s.top.emissive.set(surge ? 0x4fd6c8 : 0x000000); s.top.emissiveIntensity = surge ? .35 + (RM ? 0 : .15 * Math.sin(time * 8)) : 0;
     }
+    breakLight.userData.t += dt; { const u = breakLight.userData.t / .26; breakLight.intensity = u < 1 ? (1 - u) * (1 - u) * (RM ? 140 : 520) : 0 }
     if (hitLight.userData.t != null) { hitLight.userData.t += dt; const u = hitLight.userData.t / .18; hitLight.intensity = u < 1 ? (1 - u) * (RM ? 120 : 420) : 0 }
 
     // cores
@@ -435,6 +474,6 @@ export function create(env) {
     renderer.render(scene, camera);
     if (broken) throw new Error('shader compile failed');
   }
-  function hide() { if (visible) { canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; for (const s of skiffs) { s.px = null; s.w = 0 } } }
+  function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; for (const s of skiffs) { s.px = null; s.w = 0 } } }
   return { renderer, scene, camera, render, resize, hide, ready, coinReady, get rect() { return rect } };
 }
