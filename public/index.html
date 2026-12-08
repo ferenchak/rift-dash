@@ -41,20 +41,53 @@ button{font-family:inherit;color:inherit}
 .panel p{margin:4px 0 14px;color:#d8d1c3}
 .x{position:absolute;top:12px;right:12px;width:44px;min-height:44px;padding:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-/* menu */
-#menu{justify-content:space-between}
-.top{width:100%;display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+/* menu: top bar, a stage with the world and the skiff, and a thumb zone */
+#menu{justify-content:flex-start;align-items:stretch;padding-top:max(6px,env(safe-area-inset-top));overflow:hidden}
+.top{height:56px;flex:none;display:flex;gap:8px;align-items:center;width:min(1280px,100%);margin:0 auto}
 .top .sp{flex:1}
 .pill{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px 0 8px;border-radius:999px;background:#1b212be6;border:1px solid var(--line);font:600 14px var(--ui);white-space:nowrap;font-variant-numeric:tabular-nums}
 .tok{width:20px;height:20px;flex:none;display:inline-block}
-.logo{text-align:center;margin:4vh 0 0;font:800 clamp(56px,15vw,104px)/.9 var(--display)}
-.logo b{display:block;background:linear-gradient(180deg,#fff,#d9cfb6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo b+b{background:linear-gradient(180deg,#ffd08a,var(--heat));-webkit-background-clip:text;background-clip:text}
-.logo span{display:block;font:500 15px var(--ui);color:var(--muted);margin-top:12px}
-.mbot{width:min(440px,100%);display:grid;gap:10px}
-.play{min-height:60px;font-size:19px;border-radius:16px}
+.chip,.curp,.icon{height:44px;border-radius:999px;background:#1b212be6;border:1px solid var(--line);color:var(--bone);cursor:pointer;display:inline-flex;align-items:center;font:600 14px var(--ui)}
+.chip{gap:2px;padding:0 10px 0 3px}.chip canvas{width:36px;height:36px}.chip .tok{width:20px;height:20px}.chip .tok canvas{width:100%;height:100%;display:block}
+.curp{gap:12px;padding:0 12px;white-space:nowrap;font-variant-numeric:tabular-nums}.curp>span{display:inline-flex;gap:5px;align-items:center}.curp .tok{width:18px;height:18px}
+.icon{width:44px;justify-content:center;padding:0;flex:none}.icon svg{width:20px;height:20px}
+.chip:hover,.curp:hover,.icon:hover{border-color:#4a5568}
+.chip:focus-visible,.curp:focus-visible,.icon:focus-visible,.tile:focus-visible,.sw:focus-visible{outline:2px solid var(--tide);outline-offset:3px}
+.mwrap{flex:1;display:flex;flex-direction:column;min-height:0;width:min(1280px,100%);margin:0 auto}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding-top:1.5vh}
+.logo{margin:0;font:800 44px/1 var(--display);white-space:nowrap}.logo b{font-weight:800;color:var(--bone)}.logo b+b{color:transparent;background:linear-gradient(180deg,#ffd08a,var(--heat));-webkit-background-clip:text;background-clip:text}
+.where{margin:6px 0 10px;color:#c9c1b2;font-size:14px}
+.rail{list-style:none;margin:0;padding:0;display:flex;gap:7px;align-items:flex-start}
+.rail li{width:24px;display:grid;justify-items:center;gap:3px}
+.rail i{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);background:#0b0e13aa;position:relative;display:block}
+.rail .done i{background:#4fd6c844;border-color:var(--tide)}.rail .cur i{border-color:var(--heat);box-shadow:0 0 0 3px #ff7a2f33;background:#ff7a2f33}
+.rail .boss i{background:radial-gradient(circle at 35% 35%,#ffd08a,#c86a2a 60%,#3a1a10)}.rail .boss i::after{content:'';position:absolute;left:-7px;right:-7px;top:6px;height:5px;border:1.5px solid #ece4d4aa;border-radius:50%;transform:rotate(-18deg)}
+.rail .boss.done i{background:radial-gradient(circle at 35% 35%,#e9fffb,var(--tide) 60%,#1b3a3a)}
+.rail s{display:flex;gap:2px;height:4px;text-decoration:none}.rail s b{width:4px;height:4px;border-radius:50%;background:var(--gold)}
+.rail .lit i{animation:nodeOn .6s var(--ease) both}@keyframes nodeOn{from{background:#0b0e13;box-shadow:0 0 0 0 #4fd6c8}60%{box-shadow:0 0 0 8px #4fd6c800}to{background:#4fd6c844}}
+.rfx .rail .lit i{animation:none}@media (prefers-reduced-motion:reduce){.rail .lit i{animation:none}}
+.mbot{width:100%;display:grid;gap:10px;flex:none;padding-bottom:4px}
+.play{min-height:64px;border-radius:16px;flex-direction:column;gap:0;line-height:1.25}.play span{font-size:18px;font-weight:600}.play small{font:500 13px var(--ui);opacity:.8}
+.btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;min-height:52px;border-color:var(--line2);gap:12px}.btn.daily small{font:500 13px var(--ui);color:var(--muted);text-align:right}
+.btn.daily.goal{border-color:var(--gold)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{min-height:72px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--surf2);color:var(--bone);cursor:pointer;font:inherit}
+.tile:hover{background:#28313f}.tile b{font-weight:600;font-size:15px}.tile small{font-size:13px;color:var(--muted);line-height:1.3}.tile small.rdy{color:var(--tide)}.tile.goal{border-color:var(--gold)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.note{font-size:13px;color:var(--muted);text-align:center;text-shadow:0 1px 6px #000}
+.note{font-size:13px;color:var(--muted);text-align:center;margin:0;text-shadow:0 1px 6px #000}
+@media (min-width:900px){.mwrap{flex-direction:row;align-items:stretch;gap:32px}.stage{padding-top:4vh}.logo{font-size:56px}
+  .mbot{width:400px;align-content:center;padding-bottom:6vh}}
+/* sheets: Forge, Star map, Profile, coins and settings slide over the stage so the skiff stays in view */
+.sheet{background:#0b0e1399;backdrop-filter:none;justify-content:flex-end;padding:0}
+.sheet>.panel{width:100%;max-width:560px;max-height:90%;border-radius:20px 20px 0 0;text-align:left;padding:18px 16px max(18px,env(safe-area-inset-bottom));border-bottom:0}
+.sheet .panel h2{padding-right:52px}
+@media (min-width:900px){.sheet{align-items:flex-end;justify-content:stretch}.sheet>.panel{width:440px;max-width:440px;height:100%;max-height:none;border-radius:0;border:0;border-left:1px solid var(--line);padding:22px 22px 28px}}
+.bal{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px;font:600 14px var(--ui);color:var(--bone)}.bal span{display:inline-flex;gap:5px;align-items:center}
+.set{display:grid;gap:10px;margin-top:10px}.sw{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surf2);color:var(--bone);font:600 15px var(--ui);cursor:pointer}
+.sw em{font-style:normal;font-weight:500;font-size:14px;color:var(--muted)}.sw[aria-checked=true] em{color:var(--tide)}
+.kv{display:grid;gap:8px;margin:8px 0 14px}.kv div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.kv dt{color:var(--muted);font-size:14px}.kv dd{margin:0;font-weight:600;display:inline-flex;gap:6px;align-items:center;text-align:right}
+.curl{display:grid;gap:10px;margin:8px 0 12px}.curl div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;align-items:center}.curl .tok{width:28px;height:28px;grid-row:span 2}.curl b{font-weight:600}.curl small{color:var(--muted);font-size:13px}
+.sheet .list .btn,.sheet .full{width:100%}
 /* levels */
 .lvls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
 .lv{aspect-ratio:1;border-radius:12px;border:1px solid var(--line2);background:var(--bg);display:grid;place-items:center;align-content:center;gap:2px;font:600 16px var(--ui);color:var(--bone);cursor:pointer}
@@ -62,7 +95,7 @@ button{font-family:inherit;color:inherit}
 .lv[disabled]{color:var(--dim);cursor:not-allowed;background:#161b23}
 .lv.boss{border-color:#ff7a2f99}
 .tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:6px 0}
-.tabs button{min-height:44px;padding:0 12px;font-size:13px}
+.tabs button{min-height:44px;padding:0 14px;font-size:14px}
 .tabs .on{border-color:var(--tide);color:var(--tide)}
 /* upgrades and styles */
 .list{display:grid;gap:8px;text-align:left}
@@ -114,12 +147,15 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .planets:before{content:'';position:absolute;left:8%;right:8%;top:50%;border-top:1px dashed var(--line2)}
 .pl{position:relative;width:54px;height:54px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset -8px -8px 16px #0008}
 .pl[disabled]{filter:grayscale(1) brightness(.45);cursor:not-allowed}
+.pnm{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font:500 11px var(--ui);color:var(--muted);white-space:nowrap}.pl.on .pnm{color:var(--tide)}.pl[disabled] .pnm{color:#c9c1b2}
+.planets{margin-bottom:26px!important}
+.bossm{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd08a,#c86a2a 60%,#3a1a10);position:relative;display:block}.bossm::after{content:'';position:absolute;left:-7px;right:-7px;top:6px;height:5px;border:1.5px solid #ece4d4aa;border-radius:50%;transform:rotate(-18deg)}
 .pl.on{border-color:var(--tide);box-shadow:inset -8px -8px 16px #0008,0 0 0 4px #4fd6c833}
 .pl:focus-visible{outline:2px solid var(--tide);outline-offset:3px}
 .pln{font:800 26px var(--display);margin:10px 0 0}
 .buy{font-size:13px;color:var(--muted);margin:8px 0 0}.btn.sm{min-height:44px;padding:4px 12px;font-size:13px;margin-left:6px}
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.relic{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-align:center;line-height:1.2}.relic canvas{width:48px;height:48px}.relic.on{color:var(--bone)}.pln small{font:500 13px var(--ui);color:var(--muted);margin-left:6px}
-.recap{margin:6px 0 12px;text-align:left;font-size:14px;color:var(--muted)}.recap summary{cursor:pointer;color:var(--bone);min-height:44px;display:flex;align-items:center}.recap li{margin:6px 0}.recap .btn{min-height:44px;padding:2px 10px;font-size:13px;margin-left:6px}
+.recap{margin:6px 0 12px;text-align:left;font-size:14px;color:var(--muted)}.recap summary{cursor:pointer;color:var(--bone);min-height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border:1px solid var(--line2);border-radius:12px;background:var(--surf2);font-weight:600;list-style:none}.recap summary::-webkit-details-marker{display:none}.recap summary::after{content:'+';color:var(--tide);font-size:20px}.recap[open] summary::after{content:'\2212'}.recap li{margin:6px 0}.recap .btn{min-height:44px;padding:2px 10px;font-size:13px;margin-left:6px}
 .btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%);white-space:nowrap}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -132,7 +168,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .bayin{width:min(560px,100%);display:flex;flex-direction:column;gap:10px;min-height:100%;position:relative}
 .bayhd{display:flex;align-items:center;gap:12px;min-height:52px;padding-right:52px}.bayhd h2{margin:0;font-size:32px;line-height:1.05}.bayhd .x{top:4px;right:0}
 .bal{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;font:600 14px var(--ui);color:var(--bone)}.bal span{display:inline-flex;gap:5px;align-items:center}
-.baycv{position:relative;height:clamp(190px,30vh,280px);border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#0e1218,#151b24);overflow:hidden}
+.baycv{flex:none;position:relative;height:clamp(190px,30vh,280px);border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#0e1218,#151b24);overflow:hidden}
 .baycv canvas{position:absolute;inset:0;width:100%;height:100%}
 .hot{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:1px solid #4fd6c833;background:none;cursor:pointer;padding:0;display:grid;place-items:center}
 .hot i{width:10px;height:10px;border-radius:50%;background:var(--tide)}.hot.off i{background:var(--line2)}.hot[aria-pressed=true]{border-color:var(--tide);box-shadow:0 0 0 3px #4fd6c833}
@@ -141,7 +177,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .prow.sel{border-color:var(--tide)}.prow b{font-weight:600}.prow p{margin:0;font-size:13px;color:var(--muted)}.prow .btn{min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap}
 .prow .need{font-size:13px;color:var(--muted);text-align:right;max-width:9.5em}
-.bayact{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:auto;padding-top:6px}.bayact .btn{min-height:56px}.bayact .go:only-child,.bayact [hidden]+.go{grid-column:1/-1}
+.bayact{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:auto;padding:10px 0 4px;position:sticky;bottom:0;background:linear-gradient(180deg,#0b0e1300,#0b0e13 30%)}.bayact .btn{min-height:56px}.bayact .go:only-child,.bayact [hidden]+.go{grid-column:1/-1}
 /* calibration: dark like the boot screen, one Forge line per step */
 #calib{position:fixed;inset:0;z-index:39;background:#05070a;display:flex;flex-direction:column;overflow-y:auto;padding:max(6px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .cbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:56px;width:min(720px,100%);margin:0 auto}
@@ -180,26 +216,57 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 
   <div class="layer" id="menu">
     <div class="top">
-      <button class="btn tide" id="walB">Wallet</button><span class="sp"></span>
-      <span class="pill"><i class="tok" data-tok="bit"></i><span id="mBit">0</span></span>
-      <span class="pill"><i class="tok" data-tok="eth"></i><span id="mEth">0</span></span>
-      <span class="pill"><i class="tok" data-tok="sol"></i><span id="mSol">0</span></span>
-      <button class="btn" id="sndB" aria-label="Mute sound" style="width:48px;padding:0">♪</button>
+      <button class="chip" id="profB" aria-label="Profile"><canvas id="sigil" width="72" height="72" aria-hidden="true"></canvas><i class="tok" id="pc1"></i><i class="tok" id="pc2"></i></button>
+      <span class="sp"></span>
+      <button class="curp" id="curB"><span><i class="tok" data-tok="bit"></i><span id="mBit">0</span></span><span><i class="tok" data-tok="eth"></i><span id="mEth">0</span></span><span><i class="tok" data-tok="sol"></i><span id="mSol">0</span></span></button>
+      <button class="icon" id="setB" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button>
     </div>
-    <h1 class="logo"><b>Rift</b><b>Breaker</b><span>Five worlds, one core. Break the Rift before the Hush eats the light.</span></h1>
-    <div class="mbot">
-      <button class="btn go play" id="playB">Play level 1</button>
-      <button class="btn daily" id="dayB">Daily vault<small id="dayS">3 tries left</small></button>
-      <div class="grid3">
-        <button class="btn" id="lvlB">Star map</button>
-        <button class="btn" id="upB">Forge</button>
-        <button class="btn" id="duoB">Duo</button>
+    <div class="mwrap">
+      <div class="stage" id="stage">
+        <h1 class="logo"><b>Rift</b> <b>Breaker</b></h1>
+        <p class="where" id="mWhere"></p>
+        <ol class="rail" id="rail"></ol>
       </div>
-      <p class="note" id="note">Bits, ether shards and sol drops are story currency. They aren’t crypto and has no cash value.</p>
+      <div class="mbot">
+        <button class="btn go play" id="playB"><span id="playT">Begin the story</span><small id="playS">Lumen, level 1</small></button>
+        <button class="btn daily" id="dayB"><span>Daily vault</span><small id="dayS">3 tries left</small></button>
+        <div class="tiles" id="tiles">
+          <button class="tile" id="upB"><b>Forge</b><small id="upS"></small></button>
+          <button class="tile" id="lvlB"><b>Star map</b><small id="lvlS"></small></button>
+          <button class="tile" id="duoB"><b>Duo</b><small>Two players</small></button>
+          <button class="tile" id="relB"><b id="relT">Relics</b><small id="relS"></small></button>
+        </div>
+        <p class="note" id="note">Bits, ether shards and sol drops are story currency. They aren’t crypto and have no cash value.</p>
+      </div>
     </div>
   </div>
 
-  <div class="layer dim" id="levels" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Star map">
+  <div class="layer dim sheet" id="prof" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pH">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 class="st" id="pH">Spark</h2>
+    <dl class="kv" id="pKv"></dl>
+    <div class="list"><button class="btn" id="pRel">Open the relic shelf</button><button class="btn" id="pCal">Recalibrate Spark</button><button class="btn tide" id="walB">Wallet sign-in</button></div>
+    <p class="buy" id="pWal">Optional. Sign in on Solana devnet to get the Ledger skiff. It costs nothing and sends no transaction.</p>
+  </div></div>
+
+  <div class="layer dim sheet" id="curs" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="cuH">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 class="st" id="cuH">Your coins</h2>
+    <div class="curl" id="cuL"></div>
+    <p class="buy" id="note2">Bits, ether shards and sol drops are story currency. They aren’t crypto and have no cash value.</p>
+  </div></div>
+
+  <div class="layer dim sheet" id="sets" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sH">
+    <button class="btn x" data-close aria-label="Close">✕</button>
+    <h2 class="st" id="sH">Settings</h2>
+    <div class="set">
+      <button class="sw" id="sndB" role="switch" aria-checked="true">Sound<em id="sndE">On</em></button>
+      <button class="sw" id="rfxB" role="switch" aria-checked="false">Reduced effects<em id="rfxE">Off</em></button>
+      <button class="btn full" id="recalB">Recalibrate Spark</button>
+    </div>
+  </div></div>
+
+  <div class="layer dim sheet" id="levels" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Star map">
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st">Star map</h2>
     <div class="planets" id="wTabs"></div>
@@ -212,11 +279,14 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <div class="relics" id="relGrid"></div>
   </div></div>
 
-  <div class="layer dim" id="forge" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Forge">
+  <div class="layer dim sheet" id="forge" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="fH">
     <button class="btn x" data-close aria-label="Close">✕</button>
-    <h2 class="st">The forge</h2>
-    <h4 class="sec">Upgrades</h4><div class="list" id="upList"></div>
-    <h4 class="sec">Skiffs</h4><div class="cards" id="skinList"></div>
+    <h2 class="st" id="fH">The forge</h2>
+    <p class="bal" id="fBal"></p>
+    <div class="tabs" role="tablist" aria-label="Forge"><button class="btn on" role="tab" data-ft="skiff" aria-selected="true">Skiff</button><button class="btn" role="tab" data-ft="core" aria-selected="false">Core and rings</button><button class="btn" role="tab" data-ft="paint" aria-selected="false">Paint</button></div>
+    <div id="ft_skiff" role="tabpanel"><div class="list" id="partList"></div><button class="btn tide full" id="fBay" style="margin-top:10px">Open the refit bay</button></div>
+    <div id="ft_core" role="tabpanel" hidden><div class="list" id="upList"></div></div>
+    <div id="ft_paint" role="tabpanel" hidden><div class="cards" id="skinList"></div></div>
   </div></div>
 
   <div class="layer dim" id="duo" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Duo">
@@ -256,12 +326,12 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const cv=$('cv'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('cv'),cx=cv.getContext('2d'),RMQ=matchMedia('(prefers-reduced-motion: reduce)').matches;let RM=RMQ;
 const TOUCH=matchMedia('(pointer: coarse)').matches;
 // ================= save (shared with Rift Dash on this device) =================
 let save={};try{save=JSON.parse(localStorage.getItem('riftdash2')||'{}')}catch(e){}
 const rb=save.rb=Object.assign({lvl:0,stars:{},up:{},bit:0,eth:0,sol:0,skin:'forge',skins:['forge'],best:0,duo:0},save.rb||{});
-rb.v=rb.v||1;
+rb.v=rb.v||1;if(rb.rfx){RM=true;document.documentElement.classList.add('rfx')}
 // skiff refits: four parts, three tiers. Hull replaces the old Wide skiff upgrade (tier = ceil(width*3/5)); the old width is kept as a floor.
 if(!rb.part||typeof rb.part!=='object')rb.part={hull:Math.min(3,Math.ceil(((rb.up&&rb.up.width)||0)*3/5))};for(const k of ['hull','thr','cra','shd'])rb.part[k]=Math.max(0,Math.min(3,rb.part[k]|0));rb.free=rb.free|0;
 for(const c of ['bit','eth','sol'])rb[c]=Math.max(0,+rb[c]||0);
@@ -326,11 +396,11 @@ function vary(pat,w,i){let r=pat.slice();if(w===1)r=r.reverse().map(x=>x.replace
 const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i===9,pat:w===3&&i<9?vary(MINT[i%MINT.length],w,i):vary(PAT[(w*3+i*5)%PAT.length],w,i),hard:Math.min(4,w)+Math.floor(i/4),move:w===2?'belt':w===4?'drift':null});
 const UPS=[
   {k:'width',n:'Wide skiff',e:l=>'Skiff '+(100+l*8)+'% wide',c:[40,120,250,450,700]},
-  {k:'power',n:'Heavy core',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,220,400,650,1000]},
-  {k:'dur',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
-  {k:'luck',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,350,600]},
-  {k:'lives',n:'Spare cores',e:l=>(3+l)+' cores per level',c:[250,700]},
-  {k:'ring',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+' (to the moon stays at 2)',c:[15,40],cur:'eth'}];
+  {k:'power',v:l=>l>=5?'every hit double':l?'every '+['','fifth','fourth','third','second'][l]+' hit double':'normal damage',n:'Heavy core',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,220,400,650,1000]},
+  {k:'dur',v:l=>(9+l*2)+' s power-ups',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
+  {k:'luck',v:l=>(100+l*20)+'% vault coins',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,350,600]},
+  {k:'lives',v:l=>(3+l)+' cores',n:'Spare cores',e:l=>(3+l)+' cores per level',c:[250,700]},
+  {k:'ring',v:l=>l?l+' fewer coin'+(l>1?'s':'')+' per ring':'full rings',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+' (to the moon stays at 2)',c:[15,40],cur:'eth'}];
 const CUR={bit:'bits',eth:'ether shards',sol:'sol drops'};
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
@@ -388,7 +458,7 @@ function genL(seed,hard,wf){const r=seeded(seed),w0=Math.floor(r()*5),w=wf==null
   for(let y=0;y<n;y++){let half='';for(let x=0;x<6;x++){const q=r();half+=q<.16?'.':q<.24?'x':q<.34?'v':q<.4?'p':q<.7?'1':q<.9?'2':'3'}rows.push(half+[...half.slice(0,5)].reverse().join(''))}
   return {w,i:0,boss:false,pat:rows,hard,move:w===2?'belt':w===4?'drift':null}}
 function dayState(){const d=today();if(!rb.day||rb.day.d!==d)rb.day={d,tries:0,done:false,best:null,log:[]};return rb.day}
-function renderDay(){if(rb.lvl<2){$('dayS').textContent='Opens after level 2';$('dayB').disabled=true;return}const s=dayState();$('dayS').textContent=s.done?(rb.streak&&rb.streak.last===s.d?'Cleared. Day '+rb.streak.n+' in a row':'Cleared today'):(3-s.tries)+' tries left';$('dayB').disabled=!s.done&&s.tries>=3}
+function renderDay(){if(rb.lvl<2){$('dayS').textContent='Opens after level 2';$('dayB').disabled=true;return}const s=dayState();const stk=rb.streak&&rb.streak.n>1&&(rb.streak.last===s.d||rb.streak.last===new Date(Date.now()-864e5).toLocaleDateString('sv'))?rb.streak.n:0;$('dayS').textContent=s.done?(rb.streak&&rb.streak.last===s.d?'Cleared, day '+rb.streak.n+' in a row':'Cleared today'):(3-s.tries)+' tr'+(3-s.tries===1?'y':'ies')+' left'+(stk?', day '+(stk+(rb.streak.last===s.d?0:1))+' in a row':'');$('dayB').disabled=!s.done&&s.tries>=3}
 $('dayB').onclick=()=>{const s=dayState();if(s.done){shareDaily();return}if(s.tries>=3)return;s.tries++;persist();initAudio();track('daily_start',{tries:s.tries});newGame('daily',0)};
 function dayText(){const s=dayState();return 'Rift Breaker daily vault '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne core. Five worlds. Zero rugs.\n'+location.origin}
 async function shareDaily(){const t=dayText();try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast('Copied','#4fd6c8')}catch(e){}}
@@ -421,7 +491,7 @@ cv.addEventListener('pointermove',e=>{if(!G)return;const t=touches[e.pointerId];
 function upP(e){const t=touches[e.pointerId];if(!t)return;delete touches[e.pointerId];if(!t.moved&&performance.now()-t.t<350)launch(t.p)}
 cv.addEventListener('pointerup',upP);cv.addEventListener('pointercancel',upP);
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyM'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$('sndB').click();return}
-  if(e.code==='Escape'&&!G&&!TK){const o=['levels','forge','duo','wallet','bay'].find(l=>!$(l).hidden);if(o){show('menu');$({levels:'lvlB',forge:'upB',duo:'duoB',wallet:'walB',bay:'upB'}[o]).focus()}return}if(!G)return;if((e.code==='Escape'||e.code==='KeyP')&&!TK){togglePause();return}if(G.paused||G.over||TK||!$('msg').hidden)return;
+  if(e.code==='Escape'&&!G&&!TK){const o=['levels','forge','duo','wallet','bay','prof','curs','sets'].find(l=>!$(l).hidden);if(o){show('menu');$({levels:'lvlB',forge:'upB',duo:'duoB',wallet:'profB',bay:'upB',prof:'profB',curs:'curB',sets:'setB'}[o]).focus()}return}if(!G)return;if((e.code==='Escape'||e.code==='KeyP')&&!TK){togglePause();return}if(G.paused||G.over||TK||!$('msg').hidden)return;
   if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();initAudio();launch(G.pads[0])}if(e.code==='KeyW'&&G.pads[1])launch(G.pads[1]);
   if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -540,7 +610,7 @@ function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.pus
 function ring(x,y,c){if(!RM)(G.rings=G.rings||[]).push({x,y,c,t:0})}
 const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:k.k==='v'?['#ffe3a8','#e3b95c','#6a4a10']:k.k==='c'?['#ffd0d8','#ff5d73','#5a1420']:k.k==='h'?['#fff1c0','#f2a33a','#6a3a08']:k.k==='n'?['#f4f7fb','#b8c4d8','#4a566a']:k.k==='m'?['#e0fffb','#9fd8ff','#1f4a72']:k.k==='s'?['#e8ffd8','#7ac86a','#24502a']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
 // ================= end of level =================
-function win(){G.over=true;if(G.mode==='daily'){winDaily();return}if(G.mode==='depth'){winDepth();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
+function win(){G.over=true;G.won=1;if(G.mode==='daily'){winDaily();return}if(G.mode==='depth'){winDepth();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
   if(G.mode==='coop'){stars=0;const dd=today();if(rb.coopDay!==dd){rb.coopDay=dd;G.loot.bit+=25}}
   const first=G.mode==='solo'&&!(rb.stars[li]>0),newStars=G.mode==='solo'?Math.max(0,stars-(rb.stars[li]||0)):0,bonusBit=first?40+li*2:newStars*8;G.loot.bit+=bonusBit;
   if(first&&(li===19||li===39)){rb.free=(rb.free|0)+1;setTimeout(()=>toast('Free refit earned','#4fd6c8','Fit any open part tier for nothing in the refit bay.',1),1400)}
@@ -633,7 +703,7 @@ function play(li){G=null;DUO=false;layout();SKYW=LEVELS[li].w;const L=LEVELS[li]
   const P=L.pat.join(''),q=[id,P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};if(id&&id.endsWith('_in')&&q[0]===id)arrive(L.w,go);else go()}
 
 // ================= ui =================
-const LAYERS=['menu','levels','forge','duo','wallet','msg','credits','bay'];
+const LAYERS=['menu','levels','forge','duo','wallet','msg','credits','bay','prof','curs','sets'];
 function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
 function msg(html,btns){$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
@@ -654,7 +724,8 @@ function toast(t,col,sm,hi){TQ.push([t,col,sm,hi]);if(TQ.length>3)TQ.splice(0,TQ
 function nextToast(){const q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;const d=document.createElement('div');d.className='toast'+(q[3]?' hi':'');d.style.color=q[1]||'#ffb24a';d.textContent=q[0];
   if(q[2]){const m=document.createElement('small');m.textContent=q[2];d.appendChild(m)}$('toasts').appendChild(d);setTimeout(()=>d.remove(),q[2]?2200:1300);setTimeout(nextToast,q[2]?1500:700)}
 function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3));$('hCombo').hidden=!(cm>=2&&G.mode!=='duel');$('hCombo').textContent='x'+cm;$('hScore').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.score.toLocaleString('en')}
-function toMenu(){G=null;DUO=false;layout();renderMenu();show('menu')}
+function toMenu(){const lit=G&&G.won&&G.mode==='solo'?G.li:null;G=null;DUO=false;layout();if(lit!=null)MFX={w:LEVELS[lit].w,n:lit%10,t0:performance.now()/1000+.15};renderMenu(lit);show('menu')}
+let MFX=null;
 // ================= share card (1080x1350) =================
 function shareCard(){const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),W=G.W,k=G.card||{title:'Daily vault',stars:0,score:G.score};
   const bg=g.createLinearGradient(0,0,0,1350);bg.addColorStop(0,W.bg[0]);bg.addColorStop(1,W.bg[1]);g.fillStyle=bg;g.fillRect(0,0,1080,1350);
@@ -675,9 +746,38 @@ async function receipt(){const p=prov();if(!p||!save.wallet){toast('Connect a wa
   const m='Ledger receipt: '+W.n+' cleared, '+(k.stars||0)+' stars.\nWallet: '+save.wallet+'\nSolana devnet. This signature costs nothing and sends no transaction.\nIssued At: '+new Date().toISOString();
   try{const r=await p.signMessage(new TextEncoder().encode(m),'utf8');const sig=b58(new Uint8Array((r&&r.signature)||r||[]));rb.receipts=rb.receipts||{};rb.receipts[W.n]={stars:k.stars||0,sig:sig.slice(0,16)};persist();
     track('ledger_receipt',{world:W.n});toast('Receipt signed','#4fd6c8','The Ledger wrote '+W.n+' into its book.',1);const b=$('msgP').querySelector('[data-a=receipt]');if(b){b.disabled=true;b.textContent='Receipt signed'}}catch(e){toast('Signing was cancelled','#9aa1ad')}}
-function renderMenu(){renderDay();$('walB').style.visibility=rb.lvl>=10||save.wallet?'':'hidden';SKYW=Math.min(4,Math.floor(Math.min(rb.lvl,LEVELS.length-1)/10));$('mBit').textContent=rb.bit;$('mEth').textContent=rb.eth;$('mSol').textContent=rb.sol;$('sndB').setAttribute('aria-pressed',String(!!save.mute));$('sndB').style.opacity=save.mute?.6:1;
-  const n=Math.min(rb.lvl,LEVELS.length-1),L=LEVELS[n];$('playB').textContent=rb.lvl>=LEVELS.length?'Rift depths, depth '+((rb.depth||0)+1):rb.lvl===0?'Begin the story':L.boss?'Face '+WORLDS[L.w].boss:WORLDS[L.w].n+', level '+(L.i+1)}
+function renderMenu(lit){renderDay();$('mBit').textContent=rb.bit;$('mEth').textContent=rb.eth;$('mSol').textContent=rb.sol;
+  $('curB').setAttribute('aria-label',rb.bit+' bits, '+rb.eth+' ether shards, '+rb.sol+' sol drops');
+  $('sndB').setAttribute('aria-checked',String(!save.mute));$('sndE').textContent=save.mute?'Off':'On';$('rfxB').setAttribute('aria-checked',String(!!rb.rfx));$('rfxE').textContent=rb.rfx?'On':'Off';
+  const cal=rb.cal||CAL0;['pc1','pc2'].forEach((id,i)=>{const el=$(id),k=cal.coins[i];if(el.dataset.k!==k){el.dataset.k=k;el.innerHTML='<canvas width="36" height="36"></canvas>';drawTok(el.firstChild.getContext('2d'),k,18,18,15)}});
+  $('profB').setAttribute('aria-label','Profile. Coins: '+TOK[cal.coins[0]].n+' and '+TOK[cal.coins[1]].n);sigil($('sigil'));
+  const done=rb.lvl>=LEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=LEVELS[n],w=L.w,W=WORLDS[w];SKYW=w;
+  $('mWhere').textContent=done?'The Reach is lit. The Rift goes deeper.':W.n+', chapter '+(w+1)+' of 5';
+  let ws=0;$('rail').innerHTML=Array.from({length:10},(_,i)=>{const li=w*10+i,st=rb.stars[li]||0;ws+=st;return '<li class="'+(li<rb.lvl?'done':'')+(li===rb.lvl?' cur':'')+(i===9?' boss':'')+(li===lit?' lit':'')+'"><i></i><s>'+'<b></b>'.repeat(st)+'</s></li>'}).join('');
+  $('rail').setAttribute('aria-label',done?'All five worlds cleared':W.n+': level '+(L.i+1)+' of 10 next, '+ws+' of 30 stars here');
+  $('playT').textContent=done?'Enter the Rift depths':rb.lvl===0?'Begin the story':'Continue story';
+  $('playS').textContent=done?'Depth '+((rb.depth||0)+1):L.boss?W.n+', boss: '+W.boss:W.n+', level '+(L.i+1);
+  const ready=readyParts().length+UPS.filter(u=>u.k!=='width'&&lvlOf(u.k)<u.c.length&&rb[u.cur||'bit']>=u.c[lvlOf(u.k)]).length;
+  $('upS').textContent=ready?ready+' ready':'Refits and paint';$('upS').className=ready?'rdy':'';
+  const tot=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length;$('lvlS').textContent=tot+' of 150 stars';
+  $('relT').textContent=done?'Rift depths':'Relics';$('relS').textContent=done?(rb.depth?'Deepest: depth '+rb.depth:'Endless, seeded levels'):rn+' of '+RELICS.length+' found';
+  const goal=cal.goal,first={story:'lvlB',collect:'relB'}[goal];const T=$('tiles'),ord=['upB','lvlB','duoB','relB'];if(first){ord.splice(ord.indexOf(first),1);ord.unshift(first)}ord.forEach(id=>{T.appendChild($(id));$(id).classList.toggle('goal',id===first)});
+  $('dayB').classList.toggle('goal',goal==='scores');$('note').hidden=rb.lvl>=3}
 $('playB').onclick=()=>{initAudio();if(rb.lvl>=LEVELS.length)playDepth((rb.depth||0)+1);else play(Math.min(rb.lvl,LEVELS.length-1))};
+function sigil(c){if(!c||c.dataset.on)return;c.dataset.on=1;const g=c.getContext('2d'),r=36;g.clearRect(0,0,72,72);g.strokeStyle='#4fd6c8';g.lineWidth=3;g.beginPath();g.arc(r,r,27,0,7);g.stroke();
+  const gr=g.createRadialGradient(r-4,r-4,2,r,r,20);gr.addColorStop(0,'#fff4d6');gr.addColorStop(.5,'#ffb24a');gr.addColorStop(1,'#ff7a2f');g.fillStyle=gr;g.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2-Math.PI/2,rr=i%2?7:19;g.lineTo(r+Math.cos(a)*rr,r+Math.sin(a)*rr)}g.closePath();g.fill()}
+$('profB').onclick=()=>{const cal=rb.cal||CAL0,tot=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,ic=k=>'<i class="tok" data-tok2="'+k+'"></i>';
+  $('pKv').innerHTML='<div><dt>Stars</dt><dd>'+tot+' of 150</dd></div><div><dt>Relics</dt><dd>'+rn+' of '+RELICS.length+'</dd></div><div><dt>Coins you trust</dt><dd>'+ic(cal.coins[0])+ic(cal.coins[1])+TOK[cal.coins[0]].n+', '+TOK[cal.coins[1]].n+'</dd></div><div><dt>Flying style</dt><dd>'+STY[cal.style].n+'</dd></div><div><dt>Here for</dt><dd>'+GOAL[cal.goal].n+'</dd></div>';
+  tok2($('pKv'));const wal=!STORE;$('walB').hidden=!wal;$('pWal').hidden=!wal;show('prof')};
+function tok2(el){el.querySelectorAll('[data-tok2]').forEach(e=>{if(e.firstChild)return;const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='100%';e.appendChild(c);drawTok(c.getContext('2d'),e.dataset.tok2,20,20,17)})}
+$('curB').onclick=()=>{const src={bit:'Vault crystals, coin rings and first clears',eth:'Bosses, star milestones and the daily vault',sol:'Bosses, the daily vault and every 10 stars'};
+  $('cuL').innerHTML=['bit','eth','sol'].map(k=>'<div><i class="tok" data-tok2="'+k+'"></i><b>'+rb[k]+' '+curN(k,rb[k])+'</b><small>'+src[k]+'</small></div>').join('');tok2($('cuL'));show('curs')};
+$('setB').onclick=()=>{renderMenu();show('sets')};
+$('rfxB').onclick=()=>{rb.rfx=!rb.rfx;RM=RMQ||rb.rfx;document.documentElement.classList.toggle('rfx',!!rb.rfx);persist();renderMenu()};
+const recal=()=>{show(null);openCalib(()=>{toMenu()},true)};$('recalB').onclick=recal;$('pCal').onclick=recal;
+$('pRel').onclick=()=>{wTab=LEVELS[Math.min(rb.lvl,LEVELS.length-1)].w;renderLevels();show('levels');$('relH').scrollIntoView({block:'start'});$('relH').setAttribute('tabindex','-1');$('relH').focus({preventScroll:true})};
+$('relB').onclick=()=>{if(rb.lvl>=LEVELS.length){initAudio();playDepth((rb.depth||0)+1);return}$('pRel').onclick()};
+$('fBay').onclick=()=>openBay();
 $('sndB').onclick=()=>{save.mute=!save.mute;persist();renderMenu();if(save.mute)musicStop();else{initAudio();musicFor(G?WORLDS.indexOf(G.W):0)}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show('menu')});
 let wTab=0;
@@ -698,20 +798,28 @@ const RECAP=['Relay one is open, Lumen breathes, and a voice in the static calle
 function renderRecap(){const seen=RECAP.map((_,i)=>rb.seen['w'+i+'_out']);$('recap').hidden=!seen.some(Boolean);$('recapL').innerHTML=RECAP.map((t,i)=>seen[i]?'<li>'+t+'<button class="btn" data-replay="w'+i+'_out">Replay</button></li>':'').join('')}
 $('recapL').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(!b)return;SKYW=+b.dataset.replay[1];show(null);talk(b.dataset.replay,()=>{renderLevels();show('levels')},true)});
 function renderLevels(){renderRelics();renderRecap();const open=w=>w*10<=rb.lvl;
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"></button>').join('');
+  $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"><span class="pnm" aria-hidden="true">'+w.n+'</span></button>').join('');
   $('wName').textContent=WORLDS[wTab].n;$('wDesc').textContent=WORLDS[wTab].d;
-  $('lvGrid').innerHTML=LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+', '+(rb.stars[i]||0)+' stars">'+(L.boss?'♦':L.i+1)+'<small>'+'★'.repeat(rb.stars[i]||0)+'</small></button>').join('')}
+  $('lvGrid').innerHTML=LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+', '+(rb.stars[i]||0)+' stars">'+(L.boss?'<i class="bossm" aria-hidden="true"></i>':L.i+1)+'<small>'+'★'.repeat(rb.stars[i]||0)+'</small></button>').join('')}
 $('lvlB').onclick=()=>{wTab=LEVELS[Math.min(rb.lvl,LEVELS.length-1)].w;renderLevels();show('levels')};
 $('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wTab=+b.dataset.w;renderLevels()}else if(b.dataset.l){initAudio();play(+b.dataset.l)}});
 $('duoB').onclick=()=>show('duo');$('duelB').onclick=()=>{initAudio();newGame('duel',0)};$('coopB').onclick=()=>{initAudio();newGame('coop',0)};
-function renderForge(){$('upList').innerHTML=UPS.filter(u=>u.k!=='width').map(u=>{const l=lvlOf(u.k),max=l>=u.c.length,c=u.c[l];
-  return '<div class="upg"><div><b>'+u.n+'</b><p>'+u.e(l)+(max?'':'. Next: '+u.e(l+1).replace(/^./,c=>c.toLowerCase()))+'</p><div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
-    (max?'<span class="pill">Max</span>':(cu=>'<button class="btn '+(rb[cu]>=c?'go':'')+'" data-u="'+u.k+'"'+(rb[cu]>=c?'':' disabled')+'>'+c+' '+CUR[cu]+'</button>')(u.cur||'bit'))+'</div>'}).join('');
+let fTab='skiff';
+function renderForge(){const rec=readyParts()[0]||null,cheap=UPS.filter(u=>u.k!=='width'&&lvlOf(u.k)<u.c.length&&rb[u.cur||'bit']>=u.c[lvlOf(u.k)]).sort((a,b)=>a.c[lvlOf(a.k)]-b.c[lvlOf(b.k)])[0],recU=rec?null:cheap&&cheap.k;
+  $('fBal').innerHTML=['bit','eth','sol'].map(k=>'<span><i class="tok" data-tok2="'+k+'"></i>'+rb[k]+' '+curN(k,rb[k])+'</span>').join('');$('fBal').setAttribute('aria-label',rb.bit+' bits, '+rb.eth+' ether shards, '+rb.sol+' sol drops');tok2($('fBal'));
+  document.querySelectorAll('[data-ft]').forEach(b=>{const on=b.dataset.ft===fTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));$('ft_'+b.dataset.ft).hidden=!on});
+  $('partList').innerHTML=PK.map(k=>{const S=partState(k),t=S.t,act=S.s==='max'?'<span class="need">Fully fitted</span>':S.s==='gate'||S.s==='short'?'<span class="need">'+S.why+'</span>':'<button class="btn '+(k===rec?'go':'tide')+'" data-pf="'+k+'">'+(S.s==='voucher'?'Fit free part':S.s==='free'?'Fit free':'Fit tier '+S.n)+'</button>';
+    return '<div class="prow"><div><b>'+PART[k].n+(t?', tier '+t:'')+'</b><p>'+(t?'Now '+PDESC[k](t).replace(/^./,c=>c.toLowerCase()):PDESC[k](0))+(S.n?', next '+PDESC[k](S.n).replace(/^./,c=>c.toLowerCase()):'')+'</p>'+(S.s==='ok'?'<p>'+costTxt(S.n)+'</p>':'')+'<div class="pips">'+[1,2,3].map(i=>'<i class="'+(i<=t?'on':'')+'"></i>').join('')+'</div></div>'+act+'</div>'}).join('');
+  $('upList').innerHTML=UPS.filter(u=>u.k!=='width').map(u=>{const l=lvlOf(u.k),max=l>=u.c.length,c=u.c[l],cu=u.cur||'bit',can=!max&&rb[cu]>=c;
+    return '<div class="prow"><div><b>'+u.n+'</b><p>Now '+u.v(l)+(max?'':', next '+u.v(l+1))+'</p>'+(can?'<p>'+c+' '+curN(cu,c)+'</p>':'')+'<div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
+      (max?'<span class="need">Maxed</span>':can?'<button class="btn '+(u.k===recU?'go':'tide')+'" data-u="'+u.k+'">Forge</button>':'<span class="need">Needs '+(c-rb[cu])+' more '+curN(cu,c-rb[cu])+'</span>')+'</div>'}).join('');
   $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
-    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.wallet?'Sign in with a wallet':pr[1]+' '+({eth:'ether shards',sol:'sol drops'}[pr[0]]))+'</small></button>'}).join('');
+    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.wallet?'Sign in with a wallet':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
   $('skinList').querySelectorAll('[data-skin]').forEach(c=>{const g=c.getContext('2d');drawPad(g,SKINS.find(s=>s.id===c.dataset.skin),80,18,110,1)})}
-$('upB').onclick=()=>{renderForge();show('forge')};
+$('upB').onclick=()=>{fTab='skiff';renderForge();show('forge')};
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.ft){fTab=b.dataset.ft;renderForge();b.focus();return}
+  if(b.dataset.pf){const k=b.dataset.pf;openBay();setTimeout(()=>buyPart(k),RM?30:250);return}
   if(b.dataset.u){const u=UPS.find(x=>x.k===b.dataset.u),l=lvlOf(u.k),c=u.c[l],cu=u.cur||'bit';if(rb[cu]<c)return;rb[cu]-=c;rb.up[u.k]=l+1;persist();sfx(660,.12,'triangle',.07,990);track('forge_upgrade',{up:u.k,level:l+1});renderForge();renderMenu();const nb=$('forge').querySelector('[data-u="'+u.k+'"]');if(nb)nb.focus()}
   else if(b.dataset.s){const s=SKINS.find(x=>x.id===b.dataset.s);if(!rb.skins.includes(s.id)){const [k,v]=Object.entries(s.price)[0];if(rb[k]<v)return;rb[k]-=v;rb.skins.push(s.id);track('skin_bought',{skin:s.id})}rb.skin=s.id;persist();renderForge();renderMenu();$('forge').querySelector('[data-s="'+s.id+'"]').focus()}});
 // ================= drawing =================
@@ -735,9 +843,9 @@ const MOTE=[{c:'#ff9a4a',up:1},{c:'#bff6ef',up:-.4},{c:'#ffcf7a',up:1.3},{c:'#f2
 let motes=[],SKYW=0,lastT=0;function sky(W,wi,t,dt,hush){const bg=cx.createLinearGradient(0,0,0,VH);bg.addColorStop(0,W.bg[0]);bg.addColorStop(1,W.bg[1]);cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   for(const s of STARS){cx.globalAlpha=RM?.5:.25+.35*(1+Math.sin(t*1.3+s.p))/2;cx.fillStyle='#ece4d4';cx.fillRect(s.x*VW,s.y*VH,s.r,s.r)}cx.globalAlpha=1;
   // planet: low on the right in play, rising behind the play button on the menu
-  const menu=!G,stage=!G&&(ARR||TK),R=Math.min(VW,VH)*(menu?.6:.42),px=menu?VW*.5:VW*.86,py=menu?VH*1.12:VH*.86,pg=cx.createRadialGradient(px-R*.35,py-R*.4,R*.05,px,py,R);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);
+  const menu=!G,stage=!G&&(ARR||TK),MP=menu?menuPlanet():null,R=menu?MP.R:Math.min(VW,VH)*.42,px=menu?MP.x:VW*.86,py=menu?MP.y:VH*.86,pg=cx.createRadialGradient(px-R*.35,py-R*.4,R*.05,px,py,R);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);
   const key=W.n+R;if(sky.pk!==key){sky.pk=key;const P=sky.pc||(sky.pc=document.createElement('canvas')),S=Math.ceil(R*2+160);P.width=P.height=S;const q=P.getContext('2d'),gg=q.createRadialGradient(S/2-R*.35,S/2-R*.4,R*.05,S/2,S/2,R);gg.addColorStop(0,W.pl[0]);gg.addColorStop(.45,W.pl[1]);gg.addColorStop(1,W.pl[2]);q.shadowColor=W.pl[1];q.shadowBlur=60;q.fillStyle=gg;q.beginPath();q.arc(S/2,S/2,R,0,7);q.fill()}
-  if(!stage){cx.save();cx.globalAlpha=menu?.38:.18+.4*(1-hush);cx.drawImage(sky.pc,px-sky.pc.width/2,py-sky.pc.height/2);
+  if(!stage){cx.save();cx.globalAlpha=menu?.62:.18+.4*(1-hush);cx.drawImage(sky.pc,px-sky.pc.width/2,py-sky.pc.height/2);
   cx.globalAlpha=.35;cx.strokeStyle=W.crack;cx.lineWidth=2;cx.beginPath();cx.ellipse(px,py,R*1.35,R*.22,-.35,Math.PI*1.05,Math.PI*1.95);cx.stroke();cx.restore();}
   const M=MOTE[wi]||MOTE[0];if(!RM){if(motes.length<26&&Math.random()<.08+.3*(1-hush))motes.push({x:Math.random()*VW,y:M.up>0?VH+5:-5,v:12+Math.random()*20,s:Math.random()*6,r:.8+Math.random()*1.6});
     for(let i=motes.length-1;i>=0;i--){const m=motes[i];m.y-=m.v*M.up*dt;m.x+=Math.sin(t+m.s)*.3;if(m.y<-10||m.y>VH+10)motes.splice(i,1)}}
@@ -880,13 +988,17 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
 function strip(y,t,flip){cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,flip?0:VW/2,y-10);
   cx.strokeStyle='#4fd6c866';cx.lineWidth=3;cx.lineCap='round';const x0=flip?-60:VW/2-60;cx.beginPath();cx.moveTo(x0,y+12);cx.lineTo(x0+120,y+12);cx.stroke()}
 // menu backdrop: a slow field of crystals and drifting tokens
-const IDLE=[];for(let i=0;i<10;i++)IDLE.push({x:Math.random(),y:Math.random(),s:.5+Math.random(),k:['bit','eth','sol','c','c','c'][i%6],v:.01+Math.random()*.02,r:Math.random()*6});
-let it=0,itl=0;function drawIdle(){const nw=performance.now()/1000;it+=Math.min(.05,nw-(itl||nw));itl=nw;
-  {const pb=$('playB'),r=pb&&!$('menu').hidden?pb.getBoundingClientRect():null;if(r&&r.top>200){const ay=r.top-70,ax=VW/2,sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0];
-    cx.save();cx.translate(ax,ay);cx.scale(1.8,1.8);drawPad(cx,sk,0,0,62,1);cx.restore();
-    const lg=document.querySelector('.logo'),top=lg?lg.getBoundingClientRect().bottom+24:0,H=Math.max(0,Math.min(VH*.11,ay-16-top)),h=RM?0:Math.abs(Math.sin(it*Math.PI/1.4))*H,ey=ay-16-h;if(!RM)for(let i=1;i<7;i++){const hh=Math.abs(Math.sin((it-i*.03)*Math.PI/1.4))*H;cx.globalAlpha=(1-i/7)*.35;cx.fillStyle='#ff7a2f';cx.beginPath();cx.arc(ax,ay-16-hh,9*(1-i/10),0,7);cx.fill()}cx.globalAlpha=1;
-    glow(cx,ax,ey,40);const g=cx.createRadialGradient(ax-3,ey-3,1,ax,ey,9);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,'#ffb24a');g.addColorStop(1,'#ff7a2f');cx.fillStyle=g;cx.beginPath();cx.arc(ax,ey,9,0,7);cx.fill()}}for(const o of IDLE){const y=((o.y+(RM?0:it*o.v))%1.1)-.05,x=o.x*VW;cx.globalAlpha=.22;
-  if(o.k==='c')gem(x,y*VH,30*o.s,14*o.s,WORLDS[0].cry[Math.floor(o.r)%3],0);else drawTok(cx,o.k,x,y*VH,9*o.s,RM?null:it*2+o.r)}cx.globalAlpha=1}
+let STG=null;function stageBox(){const st=$('stage');if(st&&!$('menu').hidden){const r=st.getBoundingClientRect();if(r.height>40)STG={x:r.left,y:r.top,w:r.width,h:r.height}}return STG||{x:0,y:VH*.08,w:VW,h:VH*.45}}
+function drawIdle(){if(!$('calib').hidden||!$('boot').hidden)return;const B=stageBox(),W=WORLDS[SKYW]||WORLDS[0],P=menuPlanet(),now=performance.now()/1000;
+  // districts: one light per cleared level of this world; the newest turns on over 600 ms when you come back from a clear
+  const cl=Math.max(0,Math.min(10,rb.lvl-SKYW*10)),r=seeded('dist'+SKYW);cx.save();
+  for(let i=0;i<10;i++){const a=-Math.PI/2+(r()-.5)*1.7,rr=P.R*(.78+r()*.16),x=P.x+Math.cos(a)*rr,y=P.y+Math.sin(a)*rr;if(i>=cl||y>VH)continue;
+    let k=1;if(MFX&&MFX.w===SKYW&&MFX.n===i){const e=now-MFX.t0;k=RM?1:Math.max(0,Math.min(1,e/.6));if(e>.6)MFX=null}
+    cx.globalAlpha=.9*k;glow(cx,x,y,14);cx.fillStyle='#fff4d6';cx.beginPath();cx.arc(x,y,2.2,0,7);cx.fill()}
+  cx.restore();const sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0],sy=Math.min(P.y-P.R-36,B.y+B.h-30),sc=Math.min(2.4,B.w/150);
+  if(sy>B.y+150){cx.save();cx.translate(B.x+B.w/2,sy);cx.scale(sc,sc);drawSkiff(cx,sk,0,0,rb.part,{});cx.restore();
+    const g=cx.createRadialGradient(B.x+B.w/2-2,sy-14*sc-2,1,B.x+B.w/2,sy-14*sc,7*sc/1.6);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,'#ffb24a');g.addColorStop(1,'#ff7a2f');glow(cx,B.x+B.w/2,sy-14*sc,30);cx.fillStyle=g;cx.beginPath();cx.arc(B.x+B.w/2,sy-14*sc,4.5*sc/1.4,0,7);cx.fill()}}
+function menuPlanet(){const B=stageBox(),R=Math.max(120,Math.min(B.w*.62,B.h*.62,420));return{x:B.x+B.w/2,y:B.y+B.h+R*.55,R}}
 let last=0;function frame(ts){musicTick();const dt=Math.min(.033,(ts-(last||ts))/1000);last=ts;if(G&&G.slowS>0){G.slowS-=dt;step(dt*.35)}else if(G&&G.slow>0){G.slow-=dt;step(dt*(.25+.75*(1-Math.max(0,G.slow)/.9)))}else step(dt);draw();requestAnimationFrame(frame)}
 // ================= calibration: three questions after the cold open, a plan, a short legend =================
 const PK=['hull','thr','cra','shd'],PART={hull:{n:'Hull'},thr:{n:'Thrusters'},cra:{n:'Catch cradle'},shd:{n:'Shield'}};
@@ -923,7 +1035,7 @@ $('cBody').addEventListener('click',e=>{const b=e.target.closest('.ccard');if(!b
     if(C.coins.length===2){C.st=1;setTimeout(()=>{if(CAL===C&&C.st===1)calStep()},RM?0:260)}return}
   if(b.dataset.s){C.style=b.dataset.s;C.st=2}else if(b.dataset.g){C.goal=b.dataset.g;C.st=3;C.c={coins:C.coins.slice(),style:C.style,goal:C.goal}}sfx(900,.05,'sine',.04);calStep()});
 $('cBack').onclick=()=>{if(!CAL||!CAL.st)return;CAL.st--;if(CAL.st===0)CAL.coins=CAL.coins.slice(0,1);calStep()};
-$('cSkip').onclick=()=>{if(!CAL)return;calDone(Object.assign({},CAL0,{coins:CAL0.coins.slice()}),true)};
+$('cSkip').onclick=()=>{if(!CAL)return;if(CAL.re){$('calib').hidden=true;const t=CAL.then;CAL=null;t&&t();return}calDone(Object.assign({},CAL0,{coins:CAL0.coins.slice()}),true)};
 // the skiff with its fitted parts: thrusters under the ends, cradle arms on top, a shield arc below
 function drawSkiff(c,s,x,y,T,o){o=o||{};const HW=[70,77,85,95],w=o.w||HW[Math.min(3,T.hull|0)],gh=o.ghost,col=k=>o.tint&&(!o.only||o.only===k)?o.tint:null;
   c.save();c.translate(x,y);if(gh){c.globalAlpha=.3;s={top:'#ece4d4',body:['#ece4d4','#6f6a62']}}
@@ -942,8 +1054,8 @@ const effT=k=>{const t=tierOf(k);return G&&G.surge>0&&t>0?Math.min(3,t+1):t},boo
 function hullW(sur){const t=sur?effT('hull'):tierOf('hull');return Math.max(HULLW[t],70*(1+((rb.up&&rb.up.width)||0)*.08))*(sur?boost('hull'):1)}
 const thrK=()=>THRK[effT('thr')]*boost('thr'),thrD=()=>THRD[effT('thr')]*boost('thr'),shdN=()=>{const t=tierOf('shd');return t>=3?2:t?1:0};
 const PDESC={hull:t=>Math.round(hullW(0)>HULLW[t]&&t===tierOf('hull')?hullW(0):HULLW[t])+' u wide',thr:t=>'Steer speed '+THRK[t]+(t>=3?', edge hits steer 15% more':''),
-  cra:t=>t?'Catch box +'+CRAB[t]+' px'+(CRAP[t]?', '+CRAP[t]+' px coin pull':'')+(t>=3?', rugs warn early':''):'No cradle yet',shd:t=>['No floor shield','1 floor shield per level','1 shield that recharges once after 40 s','2 floor shields per level'][t]};
-const PNUM={hull:(a,b)=>'Hull '+Math.round(Math.max(HULLW[a],a?0:70))+' → '+HULLW[b],thr:(a,b)=>'Thrusters '+THRK[a]+' → '+THRK[b],cra:(a,b)=>b===3?'Cradle pull '+CRAP[a]+' → '+CRAP[b]+' px':'Catch box +'+CRAB[a]+' → +'+CRAB[b]+' px',shd:(a,b)=>b===2?'Shield recharges once':'Shields '+shN(a)+' → '+shN(b)};
+  cra:t=>t?'Catch box +'+CRAB[t]+' px'+(CRAP[t]?', '+CRAP[t]+' px coin pull':'')+(t>=3?', rugs warn early':''):'No cradle yet',shd:t=>['No floor shield','1 floor shield per level','1 shield, recharges once at 40 s','2 floor shields per level'][t]};
+const PNUM={hull:(a,b)=>'Hull '+Math.round(Math.max(HULLW[a],a?0:70))+' → '+HULLW[b],thr:(a,b)=>'Thrusters '+THRK[a]+' → '+THRK[b],cra:(a,b)=>a===0?'Catch cradle fitted, catch box +'+CRAB[b]+' px':b===3?'Cradle pull '+CRAP[a]+' → '+CRAP[b]+' px':'Catch box +'+CRAB[a]+' → +'+CRAB[b]+' px',shd:(a,b)=>b===2?'Shield recharges once':'Shields '+shN(a)+' → '+shN(b)};
 const shN=t=>t>=3?2:t?1:0;
 function vPending(){return !!(rb.cal&&rb.cal.voucher&&!rb.vUsed&&rb.lvl>=3&&tierOf(rb.cal.voucher)===0)}
 // recalibrating moves the free part only while it is still at tier 1
@@ -1004,7 +1116,7 @@ function b58(u){let d=[0];for(const b of u){let c=b;for(let j=0;j<d.length;j++){
 const prov=()=>(window.phantom&&window.phantom.solana)||window.solflare||window.backpack||window.solana||null;
 function wRender(){$('wStat').textContent=save.wallet?'Connected: '+save.wallet.slice(0,4)+'…'+save.wallet.slice(-4)+(signed?'. Signed in.':''):'No wallet connected.';$('wSign').disabled=!save.wallet}
 const STORE=!!window.RIFT_STORE||/[?&]store\b/.test(location.search);
-if(STORE){$('walB').hidden=true;$('note').textContent='Bits, shards and drops are game coins. They can\u2019t be bought, sold or cashed out. Relics are keepsakes and can\u2019t be traded.'}
+if(STORE){$('walB').hidden=true;$('note2').textContent=$('note').textContent='Bits, shards and drops are game coins. They can\u2019t be bought, sold or cashed out. Relics are keepsakes and can\u2019t be traded.'}
 $('walB').onclick=()=>{wRender();show('wallet')};
 $('wConn').onclick=async()=>{const p=prov();if(!p){$('wStat').textContent='No Solana wallet found. Open the game in a browser with Phantom, Solflare or Backpack.';return}
   try{const r=await p.connect();save.wallet=(r&&r.publicKey||p.publicKey).toString();persist();wRender();track('wallet_connected')}catch(e){$('wStat').textContent='Connection was cancelled.'}};
