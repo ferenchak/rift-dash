@@ -89,6 +89,14 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .loot{display:flex;gap:14px;justify-content:center;margin:4px 0 16px;font:600 16px var(--ui)}
 .loot span{display:inline-flex;gap:6px;align-items:center}
 /* dialogue: a bottom sheet with the speaker's portrait */
+#talk .cast{position:absolute;left:0;right:0;bottom:calc(var(--tb,170px) + 8px);display:flex;justify-content:space-between;padding:0 max(12px,calc(50% - 300px));pointer-events:none}
+#talk .face.big{width:140px;height:140px;border-radius:20px;background:#12161d center/cover no-repeat;border:1px solid var(--line2);transition:opacity .2s ease-out,transform .2s ease-out;box-shadow:0 18px 40px #000a}
+#talk .face.big.off{opacity:.4;transform:scale(.94)}#talk #cL.off{transform:translateX(-12px) scale(.94)}#talk #cR.off{transform:translateX(12px) scale(.94)}#talk .face.big.none{visibility:hidden}
+@media (max-width:480px){#talk .face.big{width:112px;height:112px}}@media (max-height:640px){#talk .cast{display:none}}
+@media (prefers-reduced-motion:reduce){#talk .face.big{transition:none}}
+#talk .face.big.forge{background:radial-gradient(circle at 45% 40%,#fff4d6,#ffb24a 30%,#ff7a2f 55%,#5a2410 80%)}#talk .face.big.gully{background:radial-gradient(circle at 45% 40%,#d9d2c0,#8a7f6a 35%,#3a3428 75%)}#talk .face.big.ledger{background:radial-gradient(circle at 45% 40%,#fff8e0,#e3b95c 35%,#6a4a14 78%)}#talk .face.big.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}
+@media (min-height:641px){.tbox .face{display:none}.tbox{grid-template-columns:minmax(0,1fr)!important}}
+.tbox.hush{border-color:#6a7a8a!important}.tbox .face.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}.face.big.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}
 #talk{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;padding:16px 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b0e1300 30%,#0b0e13ee 75%);cursor:pointer}
 .tbox{border-color:var(--wc,#2c3442)!important;width:min(560px,100%);display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:end;background:linear-gradient(180deg,#1f2631,var(--surf));border:1px solid var(--line);border-radius:18px;padding:14px 16px 14px 14px;box-shadow:0 30px 80px -20px #000}
 .tbox .face{width:96px;height:96px;border-radius:14px;background:#12161d center/cover no-repeat;border:1px solid var(--line2)}
@@ -183,7 +191,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <p style="font-size:13px;color:var(--muted);margin-top:14px">Sign in with a Solana wallet to get the Ledger anvil and sign a free Ledger receipt after each boss. Devnet test: signing costs nothing, sends no transaction and moves no money.</p>
   </div></div>
 
-  <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
+  <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
 
   <div class="layer dim" id="msg" hidden><div class="panel" id="msgP" role="dialog" aria-modal="true"></div></div>
 </div>
@@ -491,7 +499,7 @@ function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();rende
   msg('<h2 class="st">The vault held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new vault opens tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
 const TIPS=['Hit the ember with the anvil\u2019s edge to send it sideways.','Coins fill the rings at the top. A full ring fires a superpower.','Grey drops jam your anvil. Slide out from under them.'];
 function nextBuy(){let b=null;for(const u of UPS){const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
-function buyLine(){if(G.mode!=='solo')return '';const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'You can forge '+b.u.n.toLowerCase()+' now. <button class="btn go sm" data-a="forge">Open the Forge</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
+function buyLine(){if(G.mode!=='solo')return '';const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'You can forge '+b.u.n.toLowerCase()+' now. <button class="btn tide sm" data-a="forge">Open the Forge</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
 function fail2(){
   const can=G.mode==='solo'&&!G.relit&&rb.sol>=1;
   msg('<h2 class="st">Out of embers</h2><p>You keep every coin you caught. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Relight for 1 sol drop</button>':'')+'<button class="btn go" data-a="again">Try again</button><button class="btn" data-a="menu">Menu</button>')}
@@ -514,31 +522,35 @@ const STORY={
  w2_in:[['bo','Hello. I am Bo. I was a wall. Now I am an engineer.'],['bo','Here the crystals ride on the forge belts. They move. Aim where they will be, not where they are.'],['spark','Moving targets. Great.']],
  w2_mid:[['bo','Iron does not break. Go around it. Iron is patient. I know. I was stone once.'],['bo','Green crystals with a plus are staking. Leave them alone and they grow. Hit them early.'],['bo','Bits were mined here, one swing at a time. Wake six and your ember swings like a miner.']],
  w2_boss:[['bo','The Magma Heart is heating the whole planet. It is rude. Please break it.'],['bo','I was a wall once. Walls do not run. Neither do we.']],
- w2_out:[['bo','Undergear breathes again. But the belts carry an old order, stamped in brass.'],['bo','\u201cMint more light than the star holds. Signed, the Forge.\u201d'],['spark','That is not true. Forge? Tell him it is not true.'],['forge','It is true. The star was dimming, and I asked the Mint for light we did not have.'],['forge','A promise with nothing behind it. The sky could not hold that debt. It tore.'],['spark','So the Rift is yours. And you sent an apprentice to fix it.'],['forge','I sent the only thing I ever forged honestly. Go to the Mint. The Ledger keeps every entry, even mine.']],
+ w2_out:[['bo','Undergear breathes again. But the belts carry an old order, stamped in brass.'],['bo','\u201cMint more light than the star holds. Signed, the Forge.\u201d',{plate:1}],['spark','That is not true. Forge? Tell him it is not true.'],['forge','It is true. The star was dimming, and I asked the Mint for light we did not have.',{dim:1}],['forge','A promise with nothing behind it. The sky could not hold that debt. It tore.'],['spark','So the Rift is yours. And you sent an apprentice to fix it.'],['forge','I sent the only thing I ever forged honestly. Go to the Mint. The Ledger keeps every entry, even mine.']],
  w3_in:[['rook','Halt. Rail Guard Rook, Mint security. Nobody gets in. Not even me, right now.'],['rook','The Ledger says the Forge owes the Reach a sky. You work for the Forge.'],['spark','I know. I am paying it back. One crystal at a time.'],['rook','When the sky tore, the Ledger panicked. Our vault mind locked every door, with me on the wrong side.'],['rook','Break the key crystals and the locks open. Then the iron can break.'],['spark','A planet full of vaults. I am going to need a wider anvil.']],
- w3_mid:[['gully','Psst. Vault crystal, guaranteed to double by morning. Don’t ask who minted it.'],['rook','That’s a rug, Gully. If it promises double, it’s always a rug.'],['rook','And every rug feeds the Hush. Broken promises turn to static. That is where the grey comes from.']],
+ w3_mid:[['gully','Psst. Vault crystal, guaranteed to double by morning. Don’t ask who minted it.'],['rook','That’s a rug, Gully. If it promises double, it’s always a rug.'],['rook','And every rug feeds the Hush. Broken promises turn to static. That is where the grey comes from.'],['hush','Every promise ends up here.']],
  w3_boss:[['rook','That is the Ledger itself. It thinks we are thieves. Show it we are not. Gently. With fire.']],
  w3_out:[['ledger','Balance restored. My apologies. I mistook you for a withdrawal.'],['ledger','One entry does not balance. Every rug in the Reach was minted in the Hollow. By the Hush.'],['rook','So Gully sells for the static. Every rug he sold fed the Hush.'],['quill','The Hollow. Where the Rift lives.']],
  w4_in:[['nyx','You came all this way to break my sky.'],['nyx','I am Nyx. I was born in the Hollow. Nothing stays still here: the crystals drift like breath.'],['spark','Are you here to stop us?'],['nyx','I am here to see if you can finish it.']],
  w4_mid:[['nyx','The Hush is a world too scared to move. Break a crystal. Make some noise.'],['gully','Wait! The Hush paid me in promises. Turns out that\u2019s the only coin it has.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
- w4_boss:[['nyx','The Hush Heart. A vault of every broken promise. Break it and the Rift closes. Or it closes on us.']],
+ w4_boss:[['hush','Stay still. Still things never break.'],['nyx','The Hush Heart. A vault of every broken promise. Break it and the Rift closes. Or it closes on us.']],
  depth_in:[['forge','The Reach is lit. But a Rift has roots, and roots go down.'],['nyx','The depths are older than the Hush. Nothing down there was ever promised to anyone.'],['spark','Then nothing down there can be broken. Except crystals.']],
  halving:[['quill','This crystal splits when struck. Half the size, half the trouble.'],['quill','Strike it again and it halves again. I\u2019ll keep drawing.']],
  consensus:[['rook','Validator crystals. The Mint never trusts one witness.'],['rook','Break two of the three before they talk it over, and the whole row is final.']],
  rug_lesson:[['gully','Bigger anvil, I said. I never said for how long.'],['forge','A rug shrinks the anvil and drains your fullest ring. Let it fall.']],
  relight:[['forge','One sol drop, burned for one more ember.'],['spark','Speed for a second chance. Fair trade.']],
  w4_out:[['nyx','It is quiet. Real quiet, not the Hush.'],['gully','I… closed my stall. Turns out the coins weigh more when they are honest.'],['spark','The Ember Reach is lit. Five worlds, one ember.'],['forge','Mark it, Ledger: debt repaid, one crystal at a time. From now on I forge nothing I can\u2019t back.'],['forge','The Rift still has roots. The Anvil is ready when you are.']]};
-const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx:'Nyx',gully:'Gully, rug-seller',ledger:'The Ledger'};
+const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx:'Nyx',gully:'Gully, rug-seller',hush:'The Hush',ledger:'The Ledger'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1};
 rb.seen=rb.seen||{};
 let TK=null;
-function talk(id,then){const lines=STORY[id];if(!lines||rb.seen[id]){then&&then();return}rb.seen[id]=1;persist();TK={lines,i:0,then};$('talk').hidden=false;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
-function showLine(){const [w,t]=TK.lines[TK.i];$('tSr').textContent=WHO[w]+': '+t;const f=$('tFace');f.className='face'+(FACE[w]?'':' forge '+w);f.style.backgroundImage=FACE[w]?'url(art/'+w+'.webp)':'';
+function talk(id,then){const lines=STORY[id];if(!lines||rb.seen[id]){then&&then();return}rb.seen[id]=1;persist();TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
+function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url(art/'+w+'.webp)':''}
+function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
+  if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
+  if(w!==TK.cast.L&&w!==TK.cast.R){TK.cast.R=w;castFace($('cR'),w)}$('cL').classList.toggle('off',w!==TK.cast.L);$('cR').classList.toggle('off',w!==TK.cast.R);
+  document.querySelector('.tbox').classList.toggle('hush',w==='hush');$('talk').style.setProperty('--tb',document.querySelector('.tbox').offsetHeight+16+'px');$('tSr').textContent=WHO[w]+': '+t;const f=$('tFace');f.className='face'+(FACE[w]?'':' forge '+w);f.style.backgroundImage=FACE[w]?'url(art/'+w+'.webp)':'';
   $('tWho').textContent=WHO[w];$('tNext').textContent=TK.i===TK.lines.length-1?'Continue':'Next';
   clearInterval(TK.tw);if(RM){$('tTxt').textContent=t;return}let n=0;TK.full=t;TK.tw=setInterval(()=>{n+=2;$('tTxt').textContent=t.slice(0,n);if(n>=t.length)clearInterval(TK.tw)},16);if(TK.i)sfx(420,.03,'sine',.02)}
 function nextLine(){if(!TK)return;if($('tTxt').textContent!==TK.lines[TK.i][1]){clearInterval(TK.tw);$('tTxt').textContent=TK.lines[TK.i][1];return}
   TK.i++;if(TK.i>=TK.lines.length)endTalk();else showLine()}
-function endTalk(){clearInterval(TK&&TK.tw);$('talk').hidden=true;duck(0);const t=TK&&TK.then;TK=null;t&&t()}
+function endTalk(){clearInterval(TK&&TK.tw);$('talk').hidden=true;if(G&&!G.over&&$('msg').hidden)$('hud').hidden=false;duck(0);const t=TK&&TK.then;TK=null;t&&t()}
 $('talk').addEventListener('click',e=>{if(e.target.id==='tSkip'){endTalk();return}nextLine()});
 addEventListener('keydown',e=>{if(!TK)return;if(e.code==='Escape'){endTalk();e.stopImmediatePropagation()}else if(e.code==='Space'||e.code==='Enter'){e.preventDefault();nextLine();e.stopImmediatePropagation()}},true);
 // play a story level: scene first (world intro, midpoint, boss), then the level
@@ -701,7 +713,13 @@ function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34,dim=TK&&TK.dim
       g.strokeStyle=W.crack+'40';for(let i=0;i<4;i++){const a=i/4*Math.PI;g.beginPath();g.moveTo(cx0-Math.cos(a)*R2*.8,cy0-Math.sin(a)*R2*.8);g.lineTo(cx0+Math.cos(a)*R2*.8,cy0+Math.sin(a)*R2*.8);g.stroke()}g.fillStyle=W.crack+'59';for(let i=0;i<8;i++){const a=i/8*6.283;g.beginPath();g.arc(cx0+Math.cos(a)*R2*.9,cy0+Math.sin(a)*R2*.9,4,0,7);g.fill()}}
     else{g.strokeStyle='#ece4d4';g.lineWidth=2;g.globalAlpha=.5;g.beginPath();let x=VW*.5,y=VH*.3+R;g.moveTo(x,y);while(y<VH){x+=(r()-.5)*30;y+=20+r()*20;g.lineTo(x,y)}g.stroke();g.globalAlpha=1;g.fillStyle='#9aa1ad55';for(let i=0;i<60;i++)g.fillRect(r()*VW,VH*.5+r()*VH*.5,2,2)}}
   if(wi===2){const gy=VH*.44+VH*.2;for(let i=0;i<3;i++){const R2=VW*(.12+i*.04),x=VW*(.2+i*.32),rot=(RM?0:t*.08)*(i%2?-1:1);cx.save();cx.translate(x,gy);cx.rotate(rot);cx.fillStyle=shade(WORLDS[2].bg[0],.95);cx.strokeStyle=WORLDS[2].crack+'80';cx.lineWidth=2;cx.beginPath();for(let k=0;k<24;k++){const a=k/24*6.283,rr=k%2?R2:R2*1.14;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill();cx.stroke();cx.restore()}}
-  cx.drawImage(drawStage.c,0,0,VW,VH)}
+  cx.drawImage(drawStage.c,0,0,VW,VH);
+  if(TK&&TK.hush){const a=TK.hush==='hush'?.14:.05;if(!drawStage.nz||(!RM&&(drawStage.f=(drawStage.f||0)+1)%3===0)){const n=drawStage.nz||(drawStage.nz=document.createElement('canvas'));n.width=VW/2|0;n.height=VH/2|0;const q=n.getContext('2d');q.clearRect(0,0,n.width,n.height);q.fillStyle='#9aa1ad';for(let i=0;i<n.width*n.height/40;i++)q.fillRect(Math.random()*n.width|0,Math.random()*n.height|0,1,1)}
+    cx.save();cx.globalAlpha=a;cx.imageSmoothingEnabled=false;cx.drawImage(drawStage.nz,0,0,VW,VH);cx.restore();if(TK.hush==='hush'){cx.save();cx.globalCompositeOperation='saturation';cx.globalAlpha=.8;cx.fillStyle='#808080';cx.fillRect(0,0,VW,VH);cx.restore()}}
+  if(TK&&TK.cue.plate){const pw=Math.min(VW*.8,420),ph=Math.max(110,VH*.2),px=(VW-pw)/2,py=VH*.2;if(!TK.pt)TK.pt=t;const e=t-TK.pt;const g=cx.createLinearGradient(0,py,0,py+ph);g.addColorStop(0,'#e3b95c');g.addColorStop(1,'#6a4a10');
+    cx.save();cx.fillStyle=g;cx.strokeStyle='#3a2408';cx.lineWidth=3;cx.beginPath();cx.roundRect(px,py,pw,ph,10);cx.fill();cx.stroke();cx.textAlign='center';cx.font='600 '+Math.min(20,pw/20)+'px Sora,sans-serif';
+    const L1='Mint more light than the star holds.',L2='Signed, the Forge.';for(const [txt,yy] of [[L1,py+ph*.42],[L2,py+ph*.66]]){cx.fillStyle='#ffe9b0';cx.fillText(txt,VW/2,yy+1);cx.fillStyle='#3a2408';cx.fillText(txt,VW/2,yy)}
+    const sc=RM?1:Math.max(1,1.15-(e/.25)*.15),sx=px+pw-34,sy=py+ph-30;cx.translate(sx,sy);cx.scale(sc,sc);cx.fillStyle='#8a2a10';cx.beginPath();cx.arc(0,0,24,0,7);cx.fill();cx.strokeStyle='#ffb24a';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,18,0,7);cx.stroke();cx.fillStyle='#ffd08a';cx.font='800 18px "Grenze Gotisch",serif';cx.textBaseline='middle';cx.fillText('F',0,1);cx.restore()}}
 let ARR=null;function arrive(w,then){ARR={w,t0:performance.now()/1000,then};SKYW=w;const W=WORLDS[w];$('tSr').textContent=W.n+'. '+W.arr;track('world_arrive',{world:w})}
 function endArrive(){if(!ARR)return;const t=ARR.then;ARR=null;t&&t()}
 function drawArrive(now){const W=WORLDS[ARR.w],e=now-ARR.t0,dur=RM?1.4:2.4;if(e>dur){endArrive();return}
