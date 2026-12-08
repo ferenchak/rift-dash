@@ -225,11 +225,11 @@ function sfx(f,d=.08,type='triangle',v=.05,slide){if(!ac||save.mute)return;const
 // Four worlds, ten levels each; every tenth is a boss: the Rift Heart, a crystal that moves and fights back.
 // The Ember Reach: five worlds around one tired star. Ten levels each; the tenth is the world's boss.
 const WORLDS=[
-  {n:'Emberlight',d:'Forge world, home of the Anvil. Crystals and the first vaults.',bg:['#1d2633','#12161d'],crack:'#ff7a2f',pl:['#ffd08a','#ff7a2f','#5a2410'],boss:'the Rift Heart',hero:'spark',cry:[['#ffd08a','#ff7a2f','#8a3412'],['#7fe6da','#4fd6c8','#1f7a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
-  {n:'Shardfall',d:'A glass moon. Crystals grow in clusters.',bg:['#173a44','#0c1820'],crack:'#4fd6c8',pl:['#e0fffb','#4fd6c8','#1f4a52'],boss:'the Glass Warden',hero:'quill',cry:[['#c8fff8','#4fd6c8','#1f6a64'],['#9fd8ff','#4f9ad6','#1f4a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
-  {n:'Undergear',d:'Molten copper and old machines. Crystals ride the belts.',bg:['#3a1a10','#140c0a'],crack:'#ffb24a',pl:['#ffcf9a','#c8642a','#3a1408'],boss:'the Magma Heart',hero:'bo',cry:[['#ffcf9a','#c8642a','#5a2410'],['#ffe08a','#e3b95c','#6a4a10'],['#ffd08a','#ff7a2f','#8a3412']]},
-  {n:'The Mint',d:'A vault planet. Break key crystals to open the iron locks.',bg:['#2a2416','#100d08'],crack:'#e3b95c',pl:['#fff1c0','#e3b95c','#4a3408'],boss:'the Ledger',hero:'rook',cry:[['#fff1c0','#e3b95c','#6a4a10'],['#eef2f8','#b8c4d8','#5a667a'],['#ffd08a','#ff7a2f','#8a3412']]},
-  {n:'The Hollow',d:'Where the Rift lives. Crystals drift like breath.',bg:['#0f1a22','#06090d'],crack:'#ece4d4',pl:['#ece4d4','#6a7a8a','#12161d'],boss:'the Hush Heart',hero:'nyx',cry:[['#ece4d4','#a9a195','#4a463f'],['#7fe6da','#4fd6c8','#1f7a72'],['#d8c8ff','#9a86d6','#3e2f72']]}];
+  {n:'Emberlight',arr:'The forge world. Its lamps went out three nights ago.',d:'Forge world, home of the Anvil. Crystals and the first vaults.',bg:['#1d2633','#12161d'],crack:'#ff7a2f',pl:['#ffd08a','#ff7a2f','#5a2410'],boss:'the Rift Heart',hero:'spark',cry:[['#ffd08a','#ff7a2f','#8a3412'],['#7fe6da','#4fd6c8','#1f7a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
+  {n:'Shardfall',arr:'A glass moon. Every crystal here has a twin.',d:'A glass moon. Crystals grow in clusters.',bg:['#173a44','#0c1820'],crack:'#4fd6c8',pl:['#e0fffb','#4fd6c8','#1f4a52'],boss:'the Glass Warden',hero:'quill',cry:[['#c8fff8','#4fd6c8','#1f6a64'],['#9fd8ff','#4f9ad6','#1f4a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
+  {n:'Undergear',arr:'Old machines still turning. Something is stamped on the belts.',d:'Molten copper and old machines. Crystals ride the belts.',bg:['#3a1a10','#140c0a'],crack:'#ffb24a',pl:['#ffcf9a','#c8642a','#3a1408'],boss:'the Magma Heart',hero:'bo',cry:[['#ffcf9a','#c8642a','#5a2410'],['#ffe08a','#e3b95c','#6a4a10'],['#ffd08a','#ff7a2f','#8a3412']]},
+  {n:'The Mint',arr:'Every vault is locked. Every debt is written down.',d:'A vault planet. Break key crystals to open the iron locks.',bg:['#2a2416','#100d08'],crack:'#e3b95c',pl:['#fff1c0','#e3b95c','#4a3408'],boss:'the Ledger',hero:'rook',cry:[['#fff1c0','#e3b95c','#6a4a10'],['#eef2f8','#b8c4d8','#5a667a'],['#ffd08a','#ff7a2f','#8a3412']]},
+  {n:'The Hollow',arr:'Where the Rift was born. Listen: it is very quiet.',d:'Where the Rift lives. Crystals drift like breath.',bg:['#0f1a22','#06090d'],crack:'#ece4d4',pl:['#ece4d4','#6a7a8a','#12161d'],boss:'the Hush Heart',hero:'nyx',cry:[['#ece4d4','#a9a195','#4a463f'],['#7fe6da','#4fd6c8','#1f7a72'],['#d8c8ff','#9a86d6','#3e2f72']]}];
 // layouts: 11 columns. 1-3 crystal hp, x iron, v vault (tokens), p power crystal, c rift core (explodes), k key crystal (opens iron locks), . empty
 const PAT=[
  ['11111111111','11111111111','1p1v111v1p1','11111111111'],
@@ -543,7 +543,7 @@ $('talk').addEventListener('click',e=>{if(e.target.id==='tSkip'){endTalk();retur
 addEventListener('keydown',e=>{if(!TK)return;if(e.code==='Escape'){endTalk();e.stopImmediatePropagation()}else if(e.code==='Space'||e.code==='Enter'){e.preventDefault();nextLine();e.stopImmediatePropagation()}},true);
 // play a story level: scene first (world intro, midpoint, boss), then the level
 function play(li){SKYW=LEVELS[li].w;const L=LEVELS[li],id=L.i===0?'w'+L.w+'_in':(L.w===0?L.i===1:L.i===5)?'w'+L.w+'_mid':L.boss?'w'+L.w+'_boss':null;show(null);
-  const P=L.pat.join(''),q=[id,P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};go()}
+  const P=L.pat.join(''),q=[id,P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};if(id&&id.endsWith('_in')&&q[0]===id)arrive(L.w,go);else go()}
 
 // ================= ui =================
 const LAYERS=['menu','levels','forge','duo','wallet','msg'];
@@ -644,10 +644,10 @@ const MOTE=[{c:'#ff9a4a',up:1},{c:'#bff6ef',up:-.4},{c:'#ffcf7a',up:1.3},{c:'#f2
 let motes=[],SKYW=0,lastT=0;function sky(W,wi,t,dt,hush){const bg=cx.createLinearGradient(0,0,0,VH);bg.addColorStop(0,W.bg[0]);bg.addColorStop(1,W.bg[1]);cx.fillStyle=bg;cx.fillRect(0,0,VW,VH);
   for(const s of STARS){cx.globalAlpha=RM?.5:.25+.35*(1+Math.sin(t*1.3+s.p))/2;cx.fillStyle='#ece4d4';cx.fillRect(s.x*VW,s.y*VH,s.r,s.r)}cx.globalAlpha=1;
   // planet: low on the right in play, rising behind the play button on the menu
-  const menu=!G,R=Math.min(VW,VH)*(menu?.6:.42),px=menu?VW*.5:VW*.86,py=menu?VH*1.12:VH*.86,pg=cx.createRadialGradient(px-R*.35,py-R*.4,R*.05,px,py,R);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);
+  const menu=!G,stage=!G&&(ARR||TK),R=Math.min(VW,VH)*(menu?.6:.42),px=menu?VW*.5:VW*.86,py=menu?VH*1.12:VH*.86,pg=cx.createRadialGradient(px-R*.35,py-R*.4,R*.05,px,py,R);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);
   const key=W.n+R;if(sky.pk!==key){sky.pk=key;const P=sky.pc||(sky.pc=document.createElement('canvas')),S=Math.ceil(R*2+160);P.width=P.height=S;const q=P.getContext('2d'),gg=q.createRadialGradient(S/2-R*.35,S/2-R*.4,R*.05,S/2,S/2,R);gg.addColorStop(0,W.pl[0]);gg.addColorStop(.45,W.pl[1]);gg.addColorStop(1,W.pl[2]);q.shadowColor=W.pl[1];q.shadowBlur=60;q.fillStyle=gg;q.beginPath();q.arc(S/2,S/2,R,0,7);q.fill()}
-  cx.save();cx.globalAlpha=menu?.38:.18+.4*(1-hush);cx.drawImage(sky.pc,px-sky.pc.width/2,py-sky.pc.height/2);
-  cx.globalAlpha=.35;cx.strokeStyle=W.crack;cx.lineWidth=2;cx.beginPath();cx.ellipse(px,py,R*1.35,R*.22,-.35,Math.PI*1.05,Math.PI*1.95);cx.stroke();cx.restore();
+  if(!stage){cx.save();cx.globalAlpha=menu?.38:.18+.4*(1-hush);cx.drawImage(sky.pc,px-sky.pc.width/2,py-sky.pc.height/2);
+  cx.globalAlpha=.35;cx.strokeStyle=W.crack;cx.lineWidth=2;cx.beginPath();cx.ellipse(px,py,R*1.35,R*.22,-.35,Math.PI*1.05,Math.PI*1.95);cx.stroke();cx.restore();}
   const M=MOTE[wi]||MOTE[0];if(!RM){if(motes.length<26&&Math.random()<.08+.3*(1-hush))motes.push({x:Math.random()*VW,y:M.up>0?VH+5:-5,v:12+Math.random()*20,s:Math.random()*6,r:.8+Math.random()*1.6});
     for(let i=motes.length-1;i>=0;i--){const m=motes[i];m.y-=m.v*M.up*dt;m.x+=Math.sin(t+m.s)*.3;if(m.y<-10||m.y>VH+10)motes.splice(i,1)}}
   cx.fillStyle=M.c;for(const m of motes){cx.globalAlpha=.55;cx.beginPath();cx.arc(m.x,m.y,m.r,0,7);cx.fill()}cx.globalAlpha=1;
@@ -687,11 +687,35 @@ function sidePanels(){if(!SIDE())return;const pw=Math.min(260,FX-40),lx=FX-pw-24
   cx.restore()}
 function fissure(r,w,y0,amp){const pts=[];for(let i=0;i<14;i++)pts.push([w*.03+w*.94*i/13,y0+(r()-.5)*2*amp]);const br=[];for(let b=0;b<2;b++){const a=pts[3+Math.floor(r()*8)];let x=a[0],y=a[1];const p=[[x,y]];const dy=r()<.5?-1:1;for(let k=0;k<4;k++){x+=(r()-.3)*22;y+=dy*(8+r()*12);p.push([x,y])}br.push(p)}return [pts,...br]}
 function strokeRift(g,R){for(const p of R){g.beginPath();g.moveTo(p[0][0],p[0][1]);for(const q of p)g.lineTo(q[0],q[1]);g.stroke()}}
+// ================= story staging: a backdrop per world behind scenes, and a title card on arrival =================
+function shade(hex,k){const n=parseInt(hex.slice(1),16),r=(n>>16)*k,g=(n>>8&255)*k,b=(n&255)*k;return 'rgb('+(r|0)+','+(g|0)+','+(b|0)+')'}
+function planetAt(W,x,y,R,a){const g=cx.createRadialGradient(x-R*.35,y-R*.4,R*.05,x,y,R);g.addColorStop(0,W.pl[0]);g.addColorStop(.45,W.pl[1]);g.addColorStop(1,W.pl[2]);cx.save();cx.globalAlpha=a;cx.fillStyle=g;cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();
+  cx.globalAlpha=a*.6;cx.strokeStyle=W.crack;cx.lineWidth=2;cx.beginPath();cx.ellipse(x,y,R*1.35,R*.22,-.35,Math.PI*1.05,Math.PI*1.95);cx.stroke();cx.restore()}
+function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34,dim=TK&&TK.dim?.15:.55;planetAt(W,VW*.5,VH*.3,R,dim);
+  const key=wi+'_'+VW+'x'+VH;if(drawStage.k!==key){drawStage.k=key;const c=drawStage.c||(drawStage.c=document.createElement('canvas'));c.width=VW;c.height=VH;const g=c.getContext('2d'),gy=VH*.44,dark=shade(W.bg[0],.95);
+    g.fillStyle=dark;g.strokeStyle=W.crack+'80';g.lineWidth=2;const r=seeded('stage'+wi);
+    if(wi===0){g.fillRect(0,gy+VH*.12,VW,VH);for(let i=0;i<5;i++){const w=VW*(.05+r()*.03),h=VH*(.18+r()*.16),x=VW*(.08+i*.2)+r()*20;g.fillRect(x,gy+VH*.12-h,w,h);g.strokeRect(x,gy+VH*.12-h,w,h);const gr=g.createRadialGradient(x+w/2,gy+VH*.12-h,0,x+w/2,gy+VH*.12-h,14);gr.addColorStop(0,'#ff7a2f');gr.addColorStop(1,'#ff7a2f00');g.fillStyle=gr;g.fillRect(x+w/2-14,gy+VH*.12-h-14,28,28);g.fillStyle=dark}}
+    else if(wi===1){g.fillRect(0,gy+VH*.15,VW,VH);for(let i=0;i<9;i++){const x=VW*(i/8)+r()*20-10,h=VH*(.12+r()*.22),w=VW*(.03+r()*.03),b=gy+VH*.15;g.beginPath();g.moveTo(x-w,b);g.lineTo(x,b-h);g.lineTo(x+w,b);g.closePath();g.globalAlpha=.85;g.fill();g.globalAlpha=1;g.stroke();g.fillStyle=W.pl[1]+'1f';g.fill();g.fillStyle=dark}}
+    else if(wi===2){g.fillRect(0,gy+VH*.2,VW,VH);g.beginPath();g.moveTo(0,gy+VH*.2);g.lineTo(VW,gy+VH*.2);g.stroke()}
+    else if(wi===3){const b=gy+VH*.18;g.fillRect(0,b,VW,VH);const R2=VW*.28,cx0=VW/2,cy0=b-R2*.2;g.fillRect(cx0-R2*1.55,b-R2*1.6,R2*.32,R2*1.6);g.fillRect(cx0+R2*1.23,b-R2*1.6,R2*.32,R2*1.6);g.beginPath();g.arc(cx0,cy0,R2,0,7);g.fill();g.stroke();
+      g.strokeStyle=W.crack+'40';for(let i=0;i<4;i++){const a=i/4*Math.PI;g.beginPath();g.moveTo(cx0-Math.cos(a)*R2*.8,cy0-Math.sin(a)*R2*.8);g.lineTo(cx0+Math.cos(a)*R2*.8,cy0+Math.sin(a)*R2*.8);g.stroke()}g.fillStyle=W.crack+'59';for(let i=0;i<8;i++){const a=i/8*6.283;g.beginPath();g.arc(cx0+Math.cos(a)*R2*.9,cy0+Math.sin(a)*R2*.9,4,0,7);g.fill()}}
+    else{g.strokeStyle='#ece4d4';g.lineWidth=2;g.globalAlpha=.5;g.beginPath();let x=VW*.5,y=VH*.3+R;g.moveTo(x,y);while(y<VH){x+=(r()-.5)*30;y+=20+r()*20;g.lineTo(x,y)}g.stroke();g.globalAlpha=1;g.fillStyle='#9aa1ad55';for(let i=0;i<60;i++)g.fillRect(r()*VW,VH*.5+r()*VH*.5,2,2)}}
+  if(wi===2){const gy=VH*.44+VH*.2;for(let i=0;i<3;i++){const R2=VW*(.12+i*.04),x=VW*(.2+i*.32),rot=(RM?0:t*.08)*(i%2?-1:1);cx.save();cx.translate(x,gy);cx.rotate(rot);cx.fillStyle=shade(WORLDS[2].bg[0],.95);cx.strokeStyle=WORLDS[2].crack+'80';cx.lineWidth=2;cx.beginPath();for(let k=0;k<24;k++){const a=k/24*6.283,rr=k%2?R2:R2*1.14;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.closePath();cx.fill();cx.stroke();cx.restore()}}
+  cx.drawImage(drawStage.c,0,0,VW,VH)}
+let ARR=null;function arrive(w,then){ARR={w,t0:performance.now()/1000,then};SKYW=w;const W=WORLDS[w];$('tSr').textContent=W.n+'. '+W.arr;track('world_arrive',{world:w})}
+function endArrive(){if(!ARR)return;const t=ARR.then;ARR=null;t&&t()}
+function drawArrive(now){const W=WORLDS[ARR.w],e=now-ARR.t0,dur=RM?1.4:2.4;if(e>dur){endArrive();return}
+  const R=Math.min(VW,VH)*.34,u=RM?1:Math.min(1,e/1.2),ease=1-Math.pow(1-u,3);planetAt(W,VW*.5,VH*.38,R*(.2+.8*ease),.75);
+  const a1=RM?1:Math.max(0,Math.min(1,(e-.6)/.4)),a2=RM?1:Math.max(0,Math.min(1,(e-1)/.4)),fo=RM?1:Math.min(1,(dur-e)/.3);cx.save();cx.textAlign='center';cx.shadowColor='#000';cx.shadowBlur=18;
+  cx.globalAlpha=a1*fo;cx.fillStyle='#ece4d4';cx.font='800 '+Math.min(56,VW*.13)+'px "Grenze Gotisch",serif';cx.fillText(W.n,VW/2,VH*.38+R+70);
+  cx.globalAlpha=a2*fo;cx.fillStyle='#c9c1b2';cx.font='500 18px Sora,sans-serif';{let ln='',yy=VH*.38+R+104;for(const w of W.arr.split(' ')){if(cx.measureText(ln+w).width>VW-48){cx.fillText(ln.trim(),VW/2,yy);ln='';yy+=26}ln+=w+' '}cx.fillText(ln.trim(),VW/2,yy)}cx.restore()}
+addEventListener('pointerdown',()=>{if(ARR)endArrive()});addEventListener('keydown',e=>{if(ARR&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();endArrive()}},true);
 function draw(){cx.clearRect(0,0,VW,VH);const W=G?G.W:WORLDS[SKYW];const wi=Math.max(0,WORLDS.indexOf(W));if(wi!==sky.w){motes=[];sky.w=wi}
   const now=performance.now()/1000,dt=Math.min(.05,now-(lastT||now));lastT=now;let hush=0;
   if(G){const tot=G.bricks.filter(k=>k.max!==Infinity).length||1,left=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity).length;G.left=left;G.tot=tot;const tg=G.mode==='duel'?0:left/tot;
     G.hushV=G.hushV==null?tg:RM?tg:G.hushV+(tg-G.hushV)*Math.min(1,dt*2.5);hush=G.hushV}
   sky(W,wi,now,dt,hush);
+  if(ARR){drawArrive(now);return}if(TK){drawStage(wi,now);return}
   $('talk').style.setProperty('--wc',W.crack+'66');
   if(!G){if(!TK)drawIdle();return}
   // control strips
