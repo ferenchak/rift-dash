@@ -130,7 +130,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
-  const rockMatS = rockMat.clone(); rockMatS.flatShading = false; rockMatS.onBeforeCompile = rockShader;   // model rocks: smooth normals
+  const rockMatS = rockMat.clone(); rockMatS.flatShading = false; rockMatS.vertexColors = true; rockMatS.onBeforeCompile = rockShader;   // model rocks: smooth normals
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
   function rockMesh(geo, cap, mat) {
     const a = (n, k) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at); return at };
@@ -307,9 +307,10 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       out.push(modelReq[id] = loader.loadAsync(url).then(gl => {
         const m = firstMesh(gl.scene); if (!m || broken) return;
         // positions come quantized (int16, normalized): copy them to floats first, or the node's dequantize scale clamps them to a cube
-        const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = src.attributes.position, f = new Float32Array(P.count * 3);
-        for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i) }
-        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(f, 3));
+        // COLOR_0 carries baked ambient occlusion (grey); it darkens crevices under the per-instance colour
+        const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = src.attributes.position, A = src.attributes.color, f = new Float32Array(P.count * 3), ac = new Float32Array(P.count * 3).fill(1);
+        for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i); if (A) { ac[i * 3] = A.getX(i); ac[i * 3 + 1] = A.getY(i); ac[i * 3 + 2] = A.getZ(i) } }
+        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(f, 3)); g0.setAttribute('color', new THREE.BufferAttribute(ac, 3));
         // smooth normals: the models carry their own lumps and craters, flat facets on top of them read as noise at brick size
         const geo = mergeVertices(fitBox(g0.applyMatrix4(m.matrixWorld), 1.5, 1, 1), 1e-4); geo.computeVertexNormals();
         // and lean them half way towards the outward direction of the rock's box, so small dents don't turn into dark pits
