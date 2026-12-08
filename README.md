@@ -1,15 +1,20 @@
 # Rift Breaker
 
-A story-driven brick-breaker set in the far-future Reach, five worlds around one tired star. You play Spark, a pilot AI restored from backup, with one skiff and one core, sent to clear the crystal choking the Chain of light relays, and to find out why the Rift is signed with its own key. Each world adds its own rule: twin crystals, moving belts, locked vaults, a fog that hides the field. Catch falling coins to fill rings and fire superpowers. Finish the story, then descend into the Rift depths. Coins are story currency with no cash value.
+A story-driven brick-breaker on a real route through space. You are Spark, the pilot AI of the skiff *Long Shot*, flying from Earth to Proxima b at Alpha Centauri, 4.24 light years out, where a signal keeps calling you by name. Every belt of rock on the way has to be broken through: the Perseid stream in Earth orbit, the main asteroid belt, the Kuiper belt's ice, the Oort cloud and the dark between stars, then the approach to Alpha Centauri. Each stage adds its own rule: binary rocks, drifting ice lanes, iron walls opened by old beacons, flares that hide the field. Catch the ore that falls to fill rings and fire superpowers. Reach Proxima b, then fly the deep route. Ore is game currency with no cash value.
 
-- Five worlds, each with its own rule and a boss at the end
-- A short story between levels, with three twists about who tore the Chain
-- Coin rings that fire superpowers, and combos when two fill together
-- A daily vault: one shared layout, three tries a day
-- Two players on one screen: duel, or clear a vault together
+- Five stages of ten levels, each ending in one giant body: a comet fragment, a metal world, a contact binary, a rogue nucleus, the gate warden
+- Forty kinds of meteoroid, ten per layer, each with its own look and a short card the first time you meet it
+- The main screen is the flight: the sky behind the skiff changes with the stage you have reached
+- A short story between levels, with three twists about who flew this way first
+- A daily shower: one shared layout, three tries a day
+- Two players on one screen: duel, or clear a field together
+
+Story and rock list: `docs/story-v3-meteors.md`.
 
 ## Code
 - `public/index.html` is the whole game (vanilla JS, canvas 2D). Portraits are in `public/art/`.
+- `public/field3d.js` draws the play field in 3D (three.js r187): procedural meteoroids, the skiff, cores, ore and the boss. `METEOR_MODELS` in `index.html` maps a rock kind to a GLB to replace its procedural shape.
+- Stage skies: `art/bg/<stage>-<far|mid|near>.webp` (stage = stream, belt, ice, dark, centauri) are used when present; otherwise the sky is drawn procedurally.
 - `server.mjs` serves `public/` and injects `window.RIFT_RPC` from `SOLANA_RPC` if set.
 - Run locally: `npm start`, then open http://localhost:3000. Add `#test` to expose `window.__rb` for headless tests.
 
