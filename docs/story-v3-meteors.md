@@ -109,3 +109,56 @@ The "real basis" column is the real class of meteorite or asteroid the look is b
 
 Only data and art: world names, level texts, colours and the picture for each brick type.
 Collision, levels, upgrades and menus stay as they are.
+
+## 6. The main screen is the flight (Ярослав, 8 Dec)
+
+There is no separate "menu world": the main screen always shows the skiff flying, and the
+view behind it changes with the stage the player has reached (Earth limb → the Belt with Mars
+→ Neptune and the ice → the dark with Alpha Centauri ahead). The level map, the upgrades and
+the base open as panels over that moving scene. When a world is cleared, the background
+"arrives" at the next one with a short fly-through.
+
+## 7. Rewards and upgrades (run power)
+
+Rocks drop resources, and resources buy upgrades. This extends the four refit slots the game
+already has (`rb.part`: hull, thrusters, cradle, shield, three tiers each):
+
+| Upgrade | Effect | Slot today |
+|---|---|---|
+| Hull | Wider skiff, more hit points | hull |
+| Thrusters | Faster skiff, better control | thr |
+| Cradle | Core speed and power (faster, harder-hitting core) | cra |
+| Shield | Shield line under the skiff, recharges | shd |
+| Spare cores | Extra lives at the start of a level | new |
+| Drill | Cuts through iron (`x`) once per level | new |
+
+## 8. The base: your home between flights
+
+The base is a station that grows as you go. Everything here is in-game resources only.
+
+- **Hangar:** choose a ship (skiff variants: fast, heavy, wide), fit refits, paint.
+- **Depot:** the resources brought back from runs (stone, metal, ice, rare: platinum,
+  olivine, diamond, stardust). Resources left in the depot for a while earn a small bonus
+  (a "deposit"), so there is a reason to save instead of spending at once.
+- **Send to Earth:** ship a cargo of resources home; Earth answers with credits and new
+  blueprints. This is the main way to unlock the next station module.
+- **Station modules (built with credits):**
+  - *Foundry:* makes **alloys** from metal plus rare finds (e.g. nickel-iron + olivine →
+    olivine steel). Alloys are needed for higher refit tiers and for armour that survives
+    the harder rocks of later worlds.
+  - *Mission board:* side missions (escort a probe, mine a pallasite field, recover a lost
+    beacon) with fixed rewards.
+  - *Raid dock:* harder runs into one dense field on a timer, a big payout or nothing.
+  - *Defence ring:* every so often a **meteor shower** hits the base. Alloy armour on the
+    station decides how much damage it takes; the player can also fly a short defence
+    level to break the incoming rocks.
+- **Story beats** live here too: the crew from story v2 (Quill, Bo, Rook, Nyx, Gully) can be
+  the base's cartographer, engineer, security chief, scout and trader.
+
+## 9. Order of work (proposal)
+
+1. Main screen as flight scene with stage backgrounds (Blender backdrops, free).
+2. 40 rocks: art and brick mapping (needs the credit decision in section 4).
+3. Base screen: hangar + depot + send to Earth (the core loop), then foundry and alloys.
+4. Missions, raids and base meteor showers.
+5. 3D skiff and core layer (Three.js) on top of all of this.
