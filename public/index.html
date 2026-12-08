@@ -312,8 +312,9 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-window.THREE=Object.assign({},THREE,{EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GLTFLoader,RoomEnvironment});window.MeshoptDecoder=MeshoptDecoder;
+window.THREE=Object.assign({},THREE,{DRACOLoader,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,GLTFLoader,RoomEnvironment});window.MeshoptDecoder=MeshoptDecoder;
 {
 const $=id=>document.getElementById(id);
 const stage=$('stage'),cvs=$('gl');
@@ -531,17 +532,27 @@ function placeProps(n){
   if(n==='crystals'||n==='forge_machine'){const k=n==='crystals'?1:2;for(const d of TH.deco[k]){d.children.forEach(x=>x.visible=false);d.userData.spin=null;const o=propClone(n);o.rotation.y=Math.random()*6;d.add(o)}}}
 // Street chunks built and light-baked in Blender (art-src/chunks/build_chunk.py). Each chunk is 32 m of track,
 // platforms, buildings and lamps; six of them loop under the runner and replace the code-built street.
-function loadChunks(){const L=new T.GLTFLoader();L.setMeshoptDecoder(window.MeshoptDecoder);
-  L.load('models/chunks/chunk_emberlight.glb',gl=>{const ex=gl.scene.userData||{};
-    new T.TextureLoader().load('models/chunks/'+(ex.lightmap||'chunk_emberlight_lightmap.webp'),lm=>{lm.flipY=false;lm.colorSpace=T.SRGBColorSpace;lm.channel=ex.lightmapUV??1;
+// one chunk set per world, loaded on demand (Draco geometry); the current world's set loops, the others wait hidden
+const CHN=['emberlight','shardfall','undergear','hollow'],CHW={};let chunkCur=-1,draco=null;
+function loadChunks(){loadChunk(0)}
+function loadChunk(i){if(CHW[i]||!T.GLTFLoader)return;CHW[i]={loading:1};const L=new T.GLTFLoader();L.setMeshoptDecoder(window.MeshoptDecoder);
+  if(!draco){draco=new T.DRACOLoader();draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/libs/draco/gltf/')}L.setDRACOLoader(draco);
+  const n='chunk_'+CHN[i];
+  L.load('models/chunks/'+n+'.glb',gl=>{const ex=gl.scene.userData||{};
+    new T.TextureLoader().load('models/chunks/'+(ex.lightmap||n+'_lightmap.webp'),lm=>{lm.flipY=false;lm.colorSpace=T.SRGBColorSpace;lm.channel=ex.lightmapUV??1;
       const k=(ex.lightmapIntensity||2.5)*Math.PI*.28;
-      gl.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.material.lightMap=lm;o.material.lightMapIntensity=k;o.material.metalness=Math.min(o.material.metalness,.35);o.material.roughness=Math.max(o.material.roughness,.6);if(/rail|rust|metal|steel/i.test(o.material.name||'')||/rail/i.test(o.name||''))o.material.color.setHex(0x8d9299);o.material.needsUpdate=true}});
-      sharpen(gl.scene);const b=new T.Box3().setFromObject(gl.scene),len=b.max.z-b.min.z;
-      for(let i=0;i<6;i++){const c=gl.scene.clone();const g=new T.Group();g.add(c);c.position.z=-b.max.z;g.position.z=24-i*len;g.userData.len=len;scene.add(g);CHK.push(g)}
-      const decoSet=new Set(TH.deco.flat());
-      floor.visible=false;HU.track.forEach(m=>m.visible=false);
-      for(const g of scen)if(!g.userData.float)g.children.forEach(c=>{if(!decoSet.has(c))c.visible=false});
-      for(const d of TH.deco.flat())d.position.x=Math.sign(d.position.x)*10.6})},undefined,()=>{})}
+      gl.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;const m=o.material;m.lightMap=lm;m.lightMapIntensity=k;m.metalness=Math.min(m.metalness,.35);if(!m.emissiveMap)m.roughness=Math.max(m.roughness,.6);if(/rail|rust|metal|steel/i.test(m.name||'')||/rail/i.test(o.name||''))m.color.setHex(0x8d9299);m.needsUpdate=true}});
+      sharpen(gl.scene);const b=new T.Box3().setFromObject(gl.scene),len=ex.length||b.max.z-b.min.z,gs=[];
+      for(let c=0;c<6;c++){const cl=c?gl.scene.clone():gl.scene,g=new T.Group();g.add(cl);cl.position.z=-b.max.z;g.position.z=24-c*len;g.userData.len=len;g.visible=false;scene.add(g);gs.push(g)}
+      CHW[i]={gs,len,ex};
+      if(chunkCur<0){const decoSet=new Set(TH.deco.flat());floor.visible=false;HU.track.forEach(m=>m.visible=false);
+        for(const g of scen)if(!g.userData.float)g.children.forEach(c=>{if(!decoSet.has(c))c.visible=false});
+        for(const d of TH.deco.flat())d.position.x=Math.sign(d.position.x)*10.6}
+      if(i===theme||chunkCur<0)useChunks(i);
+      setTimeout(()=>loadChunk((i+1)%4),1500)})},undefined,()=>{CHW[i]=null})}
+function useChunks(i){const w=CHW[i];if(!w||!w.gs)return;const prev=CHW[chunkCur];
+  if(prev&&prev.gs&&chunkCur!==i)prev.gs.forEach(g=>g.visible=false);
+  w.gs.forEach((g,c)=>{g.position.z=24-c*w.len;g.visible=true});CHK.length=0;CHK.push(...w.gs);chunkCur=i}
 function moveChunks(mv){if(!CHK.length)return;const n=CHK.length,len=CHK[0].userData.len;for(const g of CHK){g.position.z+=mv;if(g.position.z>24+len)g.position.z-=n*len}}
 // one clip at a time, cross-faded: run (speed-matched), jump and slide stretched to the real air and slide time, knock once on a crash
 function heroWant(){if(state==='dying'||state==='over')return'knock';if(state==='menu')return'run';
@@ -557,7 +568,7 @@ function tickModels(dt){for(const id in GLBS){const g=GLBS[id];if(!g.mixer||!rig
     a.setEffectiveWeight(1);a.play();prev.crossFadeTo(a,want==='knock'?.08:want==='run'&&g.cur==='knock'?.3:.14,false);g.cur=want}
   if(want==='run')g.acts.run.setEffectiveTimeScale(state==='menu'?(RM?0:.3):state==='count'?.9:Math.min(1.6,Math.max(.9,speed/19)));
   g.mixer.update(state==='pause'?0:dt)}}
-function applyTheme(i){theme=i;const t=THEMES[i];scene.background.setHex(t.fog);scene.fog.color.setHex(t.fog);hemi.color.setHex(t.hemi);sky.material.map=TH.sky[i];sky.material.needsUpdate=true;
+function applyTheme(i){theme=i;setTimeout(()=>{if(theme!==i)return;if(CHW[i]&&CHW[i].gs)useChunks(i);else loadChunk(i)},0);const t=THEMES[i];scene.background.setHex(t.fog);scene.fog.color.setHex(t.fog);hemi.color.setHex(t.hemi);sky.material.map=TH.sky[i];sky.material.needsUpdate=true;
   floor.material.map=TH.fl[i];floor.material.needsUpdate=true;TH.wall.color.setHex(t.wall);TH.wallD.color.copy(new T.Color(t.wall).multiplyScalar(.75));
   TH.tow.forEach((m,k)=>m.color.setHex(t.tow[k]));TH.roof.forEach((m,k)=>m.color.setHex(t.roof[k]));TH.deco.forEach((a,k)=>a.forEach(d=>d.visible=k===t.deco));$('hMap').textContent=t.n}
 
