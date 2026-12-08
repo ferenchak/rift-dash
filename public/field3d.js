@@ -96,6 +96,11 @@ export function create(env) {
   crystals.castShadow = true; crystals.frustumCulled = false; crystals.count = 0;
   crystals.setColorAt(0, new THREE.Color()); crystals.instanceColor.setUsage(THREE.DynamicDrawUsage);
   scene.add(crystals);
+  // The shadow pass shares one depth material between all casters; switching between instanced (with and
+  // without instance colour) and plain meshes makes three rebuild its program state every draw. One depth
+  // material per variant keeps each program stable.
+  const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
+  crystals.customDepthMaterial = depthInstC;
 
   // belt rails: a dark track under each moving row, so the row reads as one carriage
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
@@ -108,7 +113,7 @@ export function create(env) {
   const metalMat = new THREE.MeshStandardMaterial({ color: 0x5a6472, vertexColors: true, metalness: 0.9, roughness: 0.32, flatShading: true, envMapIntensity: 1.2 });
   const metals = new THREE.InstancedMesh(metalGeo, metalMat, 160);
   metals.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  metals.castShadow = true; metals.frustumCulled = false; metals.count = 0;
+  metals.castShadow = true; metals.frustumCulled = false; metals.count = 0; metals.customDepthMaterial = depthInst;
   scene.add(metals);
 
   // ---------- shards: pooled rigid pieces that tumble, bounce on the floor and shrink away ----------
@@ -119,7 +124,7 @@ export function create(env) {
   shardMat.onBeforeCompile = glowShader;
   const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS);
   shards.instanceMatrix.setUsage(THREE.DynamicDrawUsage); shards.castShadow = true; shards.frustumCulled = false; shards.count = 0;
-  shards.setColorAt(0, new THREE.Color()); shards.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  shards.setColorAt(0, new THREE.Color()); shards.instanceColor.setUsage(THREE.DynamicDrawUsage); shards.customDepthMaterial = depthInstC;
   scene.add(shards);
   const S = { n: 0, p: new Float32Array(SHARDS * 3), v: new Float32Array(SHARDS * 3), q: [], w: new Float32Array(SHARDS * 3), l: new Float32Array(SHARDS), l0: new Float32Array(SHARDS), s: new Float32Array(SHARDS * 3), c: [] };
   for (let i = 0; i < SHARDS; i++) { S.q.push(new THREE.Quaternion()); S.c.push(new THREE.Color()) }
@@ -233,7 +238,7 @@ export function create(env) {
     if (sz.y < sz.z && sz.y < sz.x) geo.rotateX(Math.PI / 2);   // the thin axis becomes z (face toward +z)
     const r = Math.max(sz.x, sz.y, sz.z) / 2; geo.scale(1 / r, 1 / r, 1 / r);
     const mat = m.material.clone(); mat.envMapIntensity = 1.6; mat.emissive = new THREE.Color(0xffffff); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0.35;
-    const im = new THREE.InstancedMesh(geo, mat, COINS); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0;
+    const im = new THREE.InstancedMesh(geo, mat, COINS); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0; im.customDepthMaterial = depthInst;
     scene.add(im); coins[k] = im;
     renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { coinReady[k] = true });   // compile off the frame, then show
   }).catch(() => { }));
@@ -263,6 +268,10 @@ export function create(env) {
   // ---------- per-frame scratch (no allocations in the loop) ----------
   const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), sc3 = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e3 = new THREE.Euler();
   const col = new THREE.Color(), col2 = new THREE.Color(), white = new THREE.Color(0xffffff);
+  const colCache = new Map();                    // css colour string -> Color, so the frame never parses strings
+  const C = str => { let c = colCache.get(str); if (!c) { c = new THREE.Color(str); colCache.set(str, c) } return c };
+  // per-crystal colours, refreshed only when what they depend on changes (crys() builds a new array per call)
+  const brickCol = (k, crys) => { const m = k.hp === Infinity; if (k._ck !== k.k || k._ct !== k.tier || k._cm !== m) { const c = crys(k); k._ck = k.k; k._ct = k.tier; k._cm = m; k._c0 = c[0]; k._c1 = c[1] } };
   const qFace = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
   const upAxis = new THREE.Vector3(0, COS, Math.sin(TILT)), ax = new THREE.Vector3();
   let time = 0, visible = false, dirty = true;
@@ -279,7 +288,7 @@ export function create(env) {
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
       const big = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50); S.s[i * 3] = 3.4 * big; S.s[i * 3 + 1] = 3.4 * big; S.s[i * 3 + 2] = 3.4 * big;
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .5;
-      S.c[i].set(j % 3 === 0 ? c0 : c1);
+      S.c[i].copy(C(j % 3 === 0 ? c0 : c1));
     }
   }
   function stepShards(dt) {
@@ -311,7 +320,7 @@ export function create(env) {
   // ---------- the frame ----------
   function render(G, o) {
     // o: { dt, RM, crys, padW, skin, part, now }
-    if (o.idle && !dirty && visible) return;                 // paused: the canvas keeps its last frame
+    if (o.idle && !dirty && visible && S.n === 0) return;    // paused, over or a message up: the canvas keeps its last frame
     dirty = false;
     const dt = Math.min(.05, o.dt || 0.016), RM = o.RM;
     // adaptive quality: if frames stay slow for ~2 s, drop to pixel ratio 1, then turn the shadow off
@@ -328,12 +337,11 @@ export function create(env) {
       if (k.k === 'B') continue;
       const alive = k.hp > 0;
       if (!alive) {
-        if (!k._dead) { k._dead = 1; const c = o.crys(k); spawnShards(k, k.x + k.w / 2, k.y + k.h / 2, c[0], c[1], RM) }
+        if (!k._dead) { k._dead = 1; brickCol(k, o.crys); spawnShards(k, k.x + k.w / 2, k.y + k.h / 2, k._c0, k._c1, RM) }
         continue;
       }
       k._dead = 0;
-      if (k.flash > (k._pf || 0) + 1e-4) k._ht = time;
-      k._pf = k.flash;
+      if (k.flash !== k._pf) { if (k.flash > (k._pf || 0) + 1e-4) k._ht = time; k._pf = k.flash }
       const ht = time - (k._ht == null ? -9 : k._ht);
       const metal = k.hp === Infinity;
       const tier = metal ? 1 : Math.max(1, Math.min(3, k.tier || 1));
@@ -346,7 +354,7 @@ export function create(env) {
       q.identity(); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
       if (metal) { metals.setMatrixAt(nm++, m4); continue }
       crystals.setMatrixAt(n, m4);
-      const c = o.crys(k); col.set(c[1]);
+      brickCol(k, o.crys); col.copy(C(k._c1));
       const dmg = k.max !== Infinity && k.max > 1 ? 1 - k.hp / k.max : 0;
       if (k.lock) col.lerp(col2.set(0x3a4456), .5);
       crystals.setColorAt(n, col);
@@ -387,7 +395,7 @@ export function create(env) {
       bossMat.opacity = B.fade > 0 ? .2 : 1; bossMat.transparent = true;
       bossMat.emissiveIntensity = .55 + (B.flash > 0 ? 1.4 * Math.min(1, B.flash / .12) : 0);
       boss.visible = true;
-      bossGlow.visible = true; bossGlow.material.color.set(o.glowCol || '#ff7a2f'); bossGlow.position.set(boss.position.x, boss.position.y + 4, 2); bossGlow.scale.set(B.w * 1.7 * (1 + pu * 2), B.w * 1.4 * (1 + pu * 2), 1); bossGlow.material.opacity = .55;
+      bossGlow.visible = true; bossGlow.material.color.copy(C(o.glowCol || '#ff7a2f')); bossGlow.position.set(boss.position.x, boss.position.y + 4, 2); bossGlow.scale.set(B.w * 1.7 * (1 + pu * 2), B.w * 1.4 * (1 + pu * 2), 1); bossGlow.material.opacity = .55;
     } else boss.visible = bossGlow.visible = false;
 
     // skiffs
@@ -402,7 +410,7 @@ export function create(env) {
       const sk = i ? o.skin2 : o.skin, skey = sk.id + (p.stun > 0 ? 's' : '');
       if (s.skin !== skey) {
         s.skin = skey; s.top.color.set(sk.body[0]); s.side.color.set(sk.body[1]); s.deckMat.color.set(sk.body[0]).lerp(white, .3);
-        s.stripMat.emissive.set(p.stun > 0 ? '#9aa1ad' : sk.top);
+        s.stripMat.emissive.copy(C(p.stun > 0 ? '#9aa1ad' : sk.top));
       }
       // velocity from the logical position (the physics owns x)
       if (s.px == null) s.px = p.x;
@@ -430,7 +438,7 @@ export function create(env) {
       s.nozMat.emissiveIntensity = 1.2 + spd * 2.5;
       const hk = s.hitT < .14 ? 1 - s.hitT / .14 : 0;
       s.stripMat.emissiveIntensity = 2.2 + hk * 6;
-      if (hk > 0) s.stripMat.emissive.copy(white); else if (s.skin === skey) s.stripMat.emissive.set(p.stun > 0 ? '#9aa1ad' : sk.top);
+      if (hk > 0) s.stripMat.emissive.copy(white); else s.stripMat.emissive.copy(C(p.stun > 0 ? '#9aa1ad' : sk.top));
       const cra = i === 0 ? (o.part.cra | 0) : 0;
       s.arms[0].visible = s.arms[1].visible = cra > 0; if (cra) { const sc = .8 + cra * .2; s.arms[0].scale.setScalar(sc); s.arms[1].scale.setScalar(sc) }
       const surge = i === 0 && G.surge > 0;
@@ -445,7 +453,9 @@ export function create(env) {
       const c = cores[i], b = G.balls[i];
       if (!b) { c.g.visible = false; continue }
       c.g.visible = true;
-      const R = b.r * 1.3, z = b.r + 4;
+      const out = b.y > FH ? (b.y - FH) / 20 : b.y < 0 ? -b.y / 20 : 0;   // leaving the field: shrink to nothing by the cut-off
+      if (out >= 1) { c.g.visible = false; continue }
+      const R = b.r * 1.3 * (1 - out), z = b.r + 4;
       c.g.position.set(wx(b.x), wy(b.y, z), z); c.g.scale.setScalar(R);
       const sp = Math.hypot(b.vx || 0, b.vy || 0);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
@@ -455,7 +465,7 @@ export function create(env) {
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
       if (li < 3 && (b.main || li === 0)) {
         const L = coreLights[li++]; L.position.set(wx(b.x), wy(b.y, z + 10), z + 10);
-        L.color.set(tint != null ? tint : 0xffa24a); L.intensity = b.moon != null ? 90 : 220;
+        L.color.set(tint != null ? tint : 0xffa24a); L.intensity = (b.moon != null ? 90 : 220) * (1 - out);
       }
     }
     for (; li < 3; li++) coreLights[li].intensity = 0;
