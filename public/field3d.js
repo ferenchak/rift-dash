@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const TILT = 30 * Math.PI / 180, TAN = Math.tan(TILT), COS = Math.cos(TILT);
@@ -129,6 +130,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
+  const rockMatS = rockMat.clone(); rockMatS.flatShading = false; rockMatS.onBeforeCompile = rockShader;   // model rocks: smooth normals
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
   function rockMesh(geo, cap, mat) {
     const a = (n, k) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at); return at };
@@ -294,14 +296,33 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     scene.add(im); coins[k] = im;
     renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { coinReady[k] = true });   // compile off the frame, then show
   }).catch(() => { }));
-  // GLB hook: env.models maps a rock kind id to a model url (null = procedural). A loaded model becomes its own
-  // InstancedMesh, fitted to the same 1.5 x 1 x 1 box, and that kind switches to it.
-  const modelShape = {};
-  for (const [id, url] of Object.entries(env.models || {})) if (url) loads.push(loader.loadAsync(url).then(gl => {
-    const m = firstMesh(gl.scene); if (!m) return;
-    const geo = fitBox(m.geometry.clone().applyMatrix4(m.matrixWorld).toNonIndexed(), 1.5, 1, 1); for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
-    const name = 'glb:' + id; rocks[name] = rockMesh(geo, CAP); SHAPES.push(name); modelShape[id] = name;
-  }).catch(() => { }));
+  // GLB hook: a rock kind id -> model url (null = procedural). Models load lazily: useModels() is called per level with
+  // only the kinds on that field. A loaded model becomes its own InstancedMesh, fitted to the same 1.5 x 1 x 1 box; its
+  // shader is compiled off the frame and only then does that kind switch over, so until then it stays procedural.
+  const modelShape = {}, modelReq = {};
+  function useModels(map) {
+    const out = [];
+    for (const [id, url] of Object.entries(map || {})) {
+      if (!url || modelReq[id]) { if (modelReq[id]) out.push(modelReq[id]); continue }
+      out.push(modelReq[id] = loader.loadAsync(url).then(gl => {
+        const m = firstMesh(gl.scene); if (!m || broken) return;
+        // positions come quantized (int16, normalized): copy them to floats first, or the node's dequantize scale clamps them to a cube
+        const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = src.attributes.position, f = new Float32Array(P.count * 3);
+        for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i) }
+        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(f, 3));
+        // smooth normals: the models carry their own lumps and craters, flat facets on top of them read as noise at brick size
+        const geo = mergeVertices(fitBox(g0.applyMatrix4(m.matrixWorld), 1.5, 1, 1), 1e-4); geo.computeVertexNormals();
+        // and lean them half way towards the outward direction of the rock's box, so small dents don't turn into dark pits
+        { const P2 = geo.attributes.position, N = geo.attributes.normal, v = new THREE.Vector3(), n = new THREE.Vector3();
+          for (let i = 0; i < N.count; i++) { v.set(P2.getX(i) / 2.25, P2.getY(i), P2.getZ(i)).normalize(); n.fromBufferAttribute(N, i).lerp(v, .5).normalize(); N.setXYZ(i, n.x, n.y, n.z) } }
+        gl.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) { for (const v of Object.values(mt)) if (v && v.isTexture) v.dispose(); mt.dispose() } } });
+        const name = 'glb:' + id, im = rockMesh(geo, CAP, rockMatS); rocks[name] = im; SHAPES.push(name);
+        return renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { modelShape[id] = name; dirty = true });
+      }).catch(() => { }));
+    }
+    return Promise.all(out);
+  }
+  if (env.models) useModels(env.models);
   const ready = Promise.all(loads);
   // compile every material once up front, so the first hit, shatter or second skiff does not hitch
   {
@@ -570,5 +591,5 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     if (broken) throw new Error('shader compile failed');
   }
   function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; D.n = 0; dustGeo.setDrawRange(0, 0); for (const s of skiffs) { s.px = null; s.w = 0 } } }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, get rect() { return rect } };
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, useModels, modelShape, get rect() { return rect } };
 }

@@ -33,7 +33,7 @@ window.RiftBase = function (X) {
       uplink: [null, null, { cr: 70, bp: 1 }, { cr: 180, bp: 2 }],
       foundry: [null, { cr: 80 }, { cr: 120, bp: 2 }, { cr: 220, bp: 4 }],
       defence: [null, { cr: 100, bp: 1 }, { cr: 160, bp: 2 }, { cr: 260, bp: 4 }] },
-    shower: { delayH: 4, loss: .15, armourFull: 6, win: { cr: 25, mat: { stone: 10, metal: 6 } } },
+    shower: { delayH: 4, graceH: 72, loss: .15, armourFull: 6, win: { cr: 25, mat: { stone: 10, metal: 6 } } },
     refit3: { hull: 'comp', thr: 'osteel', cra: 'pmesh', shd: 'dplate' }   // tier 3 refits also need one alloy
   };
 
@@ -100,7 +100,9 @@ window.RiftBase = function (X) {
     if (!b.ships.includes(b.ship)) b.ship = 'skiff'; if (!b.cores.includes(b.core)) b.core = 'plasma';
     b.alloy = Object.assign({}, b.alloy || {}); for (const a of ALLOYS) b.alloy[a.k] = Math.max(0, b.alloy[a.k] | 0);
     b.arm = Math.max(0, Math.min(6, b.arm | 0)); b.frac = Object.assign({}, b.frac || {}); b.seen = Object.assign({}, b.seen || {});
-    if (b.out && !(b.out.end > 0)) b.out = null;
+    if (b.out && !(b.out.end > 0 && b.out.at > 0 && b.out.p)) b.out = null;
+    const t0 = Date.now() + (b.skew || 0);
+    if (b.out && b.out.end - t0 > 2 * 36e5) { const d = b.out.end - b.out.at; b.out.at = t0; b.out.end = t0 + Math.min(d, 36e5) }
   }
   norm();
 
@@ -119,10 +121,15 @@ window.RiftBase = function (X) {
   }
 
   // ================= salvage during a level =================
-  function add(G, k, n) { const M = G.mat || (G.mat = {}); M[k] = (M[k] || 0) + n;
+  // every unit also goes on G.matFx (kind, count, where it broke) so index.html can fly it to the HUD
+  let at = null;
+  function add(G, k, n) { const M = G.mat || (G.mat = {}); M[k] = (M[k] || 0) + n; if (at) (G.matFx || (G.matFx = [])).push({ k, n, c: MAT[k].c, x: at[0], y: at[1] });
     if (MAT[k].rare && !rb.base.seen[k]) { rb.base.seen[k] = 1; X.toast(MAT[k].n + ' found', MAT[k].c, 'A rare find. It goes to your station storage.', 1) } }
   function salvage(G, k) {
     if (!G || G.mode === 'duel') return;
+    at = [k.x + k.w / 2, k.y + k.h / 2]; try { salvage1(G, k) } finally { at = null }
+  }
+  function salvage1(G, k) {
     if (k.k === 'B') { for (const [m, n] of ECON.boss[Math.min(4, G.L.w)]) add(G, m, n); return }
     const kd = k.kind; if (!kd) return;
     if (k.drilled) { for (const [m, n] of ECON.drill) add(G, m, n); return }
@@ -144,7 +151,9 @@ window.RiftBase = function (X) {
   function tick() {
     if (!unlocked() || !rb.base.starter) return;   // growth and showers start with the first visit
     const b = rb.base, t = now();
-    if (!b.tick) b.tick = t;
+    if (!b.tick || !(b.tick > 0)) b.tick = t;
+    if (!(b.since > 0)) b.since = t;
+    // a clock set back does not move the mark back: growth waits until real time passes the last tick again
     const h = Math.min(ECON.growthMaxH, Math.max(0, (t - b.tick) / 36e5)), r = ECON.growth[lv('storage')], grew = {};
     if (h > 0) {
       for (const k of ['stone', 'metal', 'ice']) {
@@ -153,20 +162,23 @@ window.RiftBase = function (X) {
       }
       if (h >= 1 && Object.keys(grew).length) grewNote = grew;
     }
-    b.tick = t;
-    // one shower warning a day; if nobody answers it, it hits a few hours later and the armour decides the loss
+    b.tick = Math.max(b.tick, t);
+    // one shower warning a day, from the second day of the station on; if nobody answers it, it hits a few hours later
+    // and the armour decides the loss. During the first days (grace) a shower only warns: nothing is lost.
     const d = X.today();
-    if (!b.shw || b.shw.d !== d) b.shw = { d, at: t + ECON.shower.delayH * 36e5, st: 'warn' };
-    if (b.shw.st === 'warn' && t >= b.shw.at) brace(true);
+    if ((!b.shw || b.shw.d !== d) && new Date(b.since).toLocaleDateString('sv') !== d) b.shw = { d, at: t + ECON.shower.delayH * 36e5, st: 'warn' };
+    if (b.shw && b.shw.st === 'warn' && b.shw.at - t > ECON.shower.delayH * 36e5) b.shw.at = t + ECON.shower.delayH * 36e5;   // clock set back
+    if (b.shw && b.shw.st === 'warn' && t >= b.shw.at) brace(true);
     X.persist();
   }
   const armMax = () => lv('defence') * 2;
-  const lossShare = () => ECON.shower.loss * Math.max(0, 1 - Math.min(rb.base.arm, armMax()) / ECON.shower.armourFull);
+  const graceLeft = () => Math.max(0, (rb.base.since || now()) + ECON.shower.graceH * 36e5 - now());
+  const lossShare = () => graceLeft() > 0 ? 0 : ECON.shower.loss * Math.max(0, 1 - Math.min(rb.base.arm, armMax()) / ECON.shower.armourFull);
   function brace(auto) {
     const s = rb.base.shw; if (!s || s.st !== 'warn') return;
     const f = lossShare(), lost = {};
     for (const k of ['stone', 'metal', 'ice']) { const n = Math.floor(rb.mat[k] * f); if (n) { rb.mat[k] -= n; lost[k] = n } }
-    s.st = 'hit'; s.lost = lost; s.auto = auto ? 1 : 0; X.track('shower_brace', { armour: rb.base.arm, auto: !!auto }); X.persist();
+    s.st = 'hit'; s.lost = lost; s.auto = auto ? 1 : 0; s.grace = graceLeft() > 0 ? 1 : 0; X.track('shower_brace', { armour: rb.base.arm, auto: !!auto }); X.persist();
   }
   function showerWon() {
     const s = rb.base.shw; if (!s || s.st !== 'warn') return null;
@@ -241,8 +253,8 @@ window.RiftBase = function (X) {
       (b.out ? '<span>' + (now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now())) + '</span>' : '');
     const s = b.shw, w = $('baseWarn');
     w.hidden = !(s && (s.st === 'warn' || (s.st === 'hit' && s.lost && !s.told)));
-    if (s && s.st === 'warn') w.innerHTML = '<b>Meteor shower today.</b> It reaches the station in ' + mins(s.at - now()) + '. <button class="btn sm" data-mod="defence">Get ready</button>';
-    else if (s && s.st === 'hit') { const l = Object.entries(s.lost || {}); w.innerHTML = '<b>The shower hit.</b> ' + (l.length ? 'Storage lost ' + l.map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.' : 'The armour held. Nothing was lost.'); s.told = 1; X.persist() }
+    if (s && s.st === 'warn') w.innerHTML = '<b>Meteor shower today.</b> It reaches the station in ' + mins(s.at - now()) + '. ' + (graceLeft() > s.at - now() ? 'Rook’s crew can still catch this one, so nothing will be lost. ' : '') + '<button class="btn sm" data-mod="defence">Get ready</button>';
+    else if (s && s.st === 'hit') { const l = Object.entries(s.lost || {}); w.innerHTML = '<b>The shower passed.</b> ' + (l.length ? 'Storage lost ' + l.map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.' : s.grace ? 'Rook’s crew caught it. Nothing was lost.' : 'The armour held. Nothing was lost.'); s.told = 1; X.persist() }
   }
   function render() {
     renderBal();
@@ -276,6 +288,9 @@ window.RiftBase = function (X) {
     else { const sh = short(it.cost); act = sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-' + kind + '="' + it.k + '">Build</button>' }
     return '<div class="prow' + (on ? ' sel' : '') + (it.later ? ' later' : '') + '"><canvas class="pv" width="168" height="72" data-pv="' + kind + ':' + it.k + '" aria-hidden="true"></canvas><div><b>' + it.n + '</b><p>' + it.d + '</p>' + (!has && it.cost && !it.later ? '<p class="cost">' + costTxt(it.cost) + '</p>' : '') + '</div>' + act + '</div>';
   }
+  // rock kinds whose ore holds a material: icons and names, for the storage list
+  const srcs = k => { const R = X.rocks ? X.rocks() : []; const ids = Object.keys(ECON.ore).filter(id => ECON.ore[id].some(([m]) => m === k));
+    return ids.map(id => { const r = R.find(o => o.id === id); return '<img class="ric" src="art/meteors/' + id + '.webp" alt="" width="22" height="22">' + (r ? r.n.toLowerCase() : id) }).join(', ') };
   function renderPanel() {
     const m = MOD[UI.sel], P = $('baseP'), b = rb.base; let h = head(m);
     if (m.k === 'hangar') {
@@ -283,7 +298,7 @@ window.RiftBase = function (X) {
       h += '<h4 class="bsec">Core</h4><div class="list">' + CORES.map(c => itemRow(c, 'cores', b.core, 'core')).join('') + '</div>' + upRow('hangar');
       h += '<button class="btn go full blaunch" data-launch>' + X.launchText() + ' in the ' + ship().n.toLowerCase().replace('breaker ', '') + '</button>';
     } else if (m.k === 'storage') {
-      h += '<ul class="mats">' + MATS.map(x => { const n = rb.mat[x.k], c = cap(x.k); return '<li>' + matDot(x.c, 1) + '<span><b>' + x.n + '</b><small>' + (x.rare ? 'Rare' : 'Grows ' + (ECON.growth[lv('storage')] * 100) + '% an hour') + '</small></span><em>' + n + ' / ' + c + '</em><i class="bar" aria-hidden="true"><i style="width:' + Math.min(100, n / c * 100) + '%;background:' + x.c + '"></i></i></li>' }).join('') + '</ul>';
+      h += '<ul class="mats">' + MATS.map(x => { const n = rb.mat[x.k], c = cap(x.k); return '<li>' + matDot(x.c, 1) + '<span><b>' + x.n + '</b><small>' + (x.rare ? 'Rare, from ' + srcs(x.k) : 'Grows ' + (ECON.growth[lv('storage')] * 100) + '% an hour') + '</small></span><em>' + n + ' / ' + c + '</em><i class="bar" aria-hidden="true"><i style="width:' + Math.min(100, n / c * 100) + '%;background:' + x.c + '"></i></i></li>' }).join('') + '</ul>';
       if (grewNote) h += '<p class="bnote">While you were away the hydroponics and refinery added ' + Object.entries(grewNote).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.</p>';
       h += '<p class="bnote">Growth counts up to 24 hours away. Full bins stop growing.</p>';
       const al = ALLOYS.filter(a => b.alloy[a.k]); if (al.length) h += '<h4 class="bsec">Alloys</h4><ul class="mats">' + al.map(a => '<li>' + matDot(a.c, 1) + '<span><b>' + a.n + '</b><small>' + a.use + '</small></span><em>' + b.alloy[a.k] + '</em></li>').join('') + '</ul>';
@@ -291,7 +306,7 @@ window.RiftBase = function (X) {
     } else if (m.k === 'uplink') {
       const o = b.out;
       if (o) {
-        const u = Math.min(1, (now() - o.at) / (o.end - o.at)), done = u >= 1;
+        const u = Math.max(0, Math.min(1, (now() - o.at) / Math.max(1, o.end - o.at))), done = now() >= o.end;
         h += '<div class="ship"><p><b>' + (done ? 'The shipment reached Earth' : 'Shipment on its way') + '</b></p><p>' + Object.entries(o.p).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '. Earth pays ' + o.cr + ' credits and ' + o.bp + ' ' + nm('bp', o.bp) + '.</p>' +
           '<div class="prog" role="progressbar" aria-label="Shipment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(u * 100) + '"><i style="width:' + u * 100 + '%"></i></div><p class="bnote">' + (done ? 'Ready to unload.' : 'Lands in ' + mins(o.end - now()) + '.') + '</p></div>';
         if (done) h += '<button class="btn go full" data-unload>Unload ' + o.cr + ' credits</button>';
@@ -313,10 +328,12 @@ window.RiftBase = function (X) {
       }
     } else if (m.k === 'defence') {
       const s = b.shw;
-      if (!lv('defence')) h += '<p class="bnote">Without the ring, a shower takes ' + Math.round(ECON.shower.loss * 100) + '% of your stone, metal and ice. You can still fly out and break it.</p>' + upRow('defence', !(s && s.st === 'warn'));
+      const gl = graceLeft();
+      if (gl > 0) h += '<p class="bnote">For the next ' + mins(gl) + ' Rook’s crew catches what gets through, so showers only warn you. After that, a shower takes up to ' + Math.round(ECON.shower.loss * 100) + '% of your stone, metal and ice unless the ring is armoured.</p>';
+      if (!lv('defence')) h += (gl > 0 ? '' : '<p class="bnote">Without the ring, a shower takes ' + Math.round(ECON.shower.loss * 100) + '% of your stone, metal and ice. You can still fly out and break it.</p>') + upRow('defence', !(s && s.st === 'warn'));
       else h += '<div class="armour" aria-label="Armour ' + b.arm + ' of ' + armMax() + '">' + Array.from({ length: 6 }, (_, i) => '<i class="' + (i < b.arm ? 'on' : i < armMax() ? '' : 'off') + '"></i>').join('') + '</div><p class="bnote">Armour ' + b.arm + ' of ' + armMax() + '. A shower would take ' + Math.round(lossShare() * 100) + '% of your stone, metal and ice.</p>' +
         (b.arm < armMax() ? '<div class="row bfit"><button class="btn" data-arm="comp"' + (b.alloy.comp ? '' : ' disabled') + '>Fit composite, +1 (' + b.alloy.comp + ')</button><button class="btn" data-arm="dplate"' + (b.alloy.dplate ? '' : ' disabled') + '>Fit diamond plate, +2 (' + b.alloy.dplate + ')</button></div>' : '');
-      if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands: no loss and ' + ECON.shower.win.cr + ' credits. Or brace and let the armour take it.</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>Brace with armour</button>';
+      if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands for ' + ECON.shower.win.cr + ' credits. ' + (lossShare() > 0 ? 'Or brace and let the armour take it: you would lose ' + Math.round(lossShare() * 100) + '%.' : 'Or let it pass: nothing will be lost.') + '</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>' + (lossShare() > 0 ? 'Brace with armour' : 'Let it pass') + '</button>';
       else h += '<p class="bnote">' + (s && s.st === 'won' ? 'You broke today’s shower.' : s && s.st === 'hit' ? 'Today’s shower has passed.' : '') + ' The next warning comes tomorrow.</p>';
       if (lv('defence')) h += upRow('defence');
     } else h += '<p class="bnote">' + (m.k === 'missions' ? 'Quill is mapping the first routes.' : 'Nyx is fitting the docking arms.') + '</p>';
@@ -331,6 +348,7 @@ window.RiftBase = function (X) {
     if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d) }
     const g = c.getContext('2d'), W = r.width, H = r.height, s = Math.min(W / 360, H / 330), P = m => [m.x * W, m.y * H], t = performance.now() / 1000;
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    $('baseHot').style.setProperty('--bs', Math.max(1, Math.min(1.7, s)).toFixed(2));   // slots grow with the drawings on big maps
     // sky: the stage planet low on one side, a few stars
     const pl = X.planet(); const pr = Math.max(W, H) * .5, pg = g.createRadialGradient(W * .05 - pr * .3, H * 1.05 - pr * .3, pr * .1, W * .05, H * 1.05, pr);
     pg.addColorStop(0, pl[0]); pg.addColorStop(.5, pl[1]); pg.addColorStop(1, pl[2]); g.globalAlpha = .35; g.fillStyle = pg; g.beginPath(); g.arc(W * .05, H * 1.05, pr, 0, 7); g.fill(); g.globalAlpha = 1;
@@ -366,7 +384,7 @@ window.RiftBase = function (X) {
       box(g, x - 7, -16, 14, 32, '#4a5568', '#222a36'); g.fillStyle = ['#b8a890', '#9aa4b0', '#bfe6f8', '#b8d84a'][i]; g.globalAlpha = .8; g.fillRect(x - 5, 14 - 28 * f, 10, 28 * f); g.globalAlpha = 1 } },
     uplink(g, L, t) { const R = 10 + L * 4; g.strokeStyle = '#8a94a2'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, 2); g.stroke();
       g.fillStyle = '#ece4d4'; g.beginPath(); g.ellipse(0, 0, R, R * .45, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4fd6c8'; g.beginPath(); g.arc(0, -R * .5, 2.5, 0, 7); g.fill();
-      const o = rb.base.out; if (o) { const u = Math.min(1, (now() - o.at) / (o.end - o.at)); g.strokeStyle = '#4fd6c8'; g.lineWidth = 3; g.beginPath(); g.arc(0, 2, R + 6, Math.PI, Math.PI + Math.PI * u); g.stroke() } },
+      const o = rb.base.out; if (o) { const u = Math.max(0, Math.min(1, (now() - o.at) / Math.max(1, o.end - o.at))); g.strokeStyle = '#4fd6c8'; g.lineWidth = 3; g.beginPath(); g.arc(0, 2, R + 6, Math.PI, Math.PI + Math.PI * u); g.stroke() } },
     foundry(g, L) { box(g, -20, -12, 40, 26, '#5a4c42', '#2a1e18'); const mg = g.createRadialGradient(0, 6, 1, 0, 6, 12); mg.addColorStop(0, '#fff4d6'); mg.addColorStop(.5, '#ff7a2f'); mg.addColorStop(1, '#ff7a2f00'); g.fillStyle = mg; g.fillRect(-10, 0, 20, 12);
       for (let i = 0; i < L; i++) { const x = -14 + i * 12; g.fillStyle = '#3a4456'; g.fillRect(x, -24, 6, 12); g.fillStyle = '#ffb24a88'; g.fillRect(x + 1, -26, 4, 2) } }
   };
@@ -401,7 +419,14 @@ window.RiftBase = function (X) {
     return b.starter ? ship().n + ', ' + core().n.toLowerCase() : 'Your station is ready';
   }
 
-  return { ECON, MATS, MAT, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
+  // what a rock kind leaves, in words, for the star map's rock list
+  function leaves(r) {
+    const list = a => a.map(([k, n]) => n + ' ' + nm(k)).join(' and ');
+    if (r.code === 'v') return 'Leaves ' + (ECON.ore[r.id] ? list(ECON.ore[r.id]) : '2 ' + nm(CLS[r.cls] || 'stone'));
+    if (r.code === 'x') return 'The miner can drill it for metal';
+    return 'Sometimes leaves ' + nm(CLS[r.cls] || 'stone');
+  }
+  return { ECON, MATS, MAT, leaves, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
     alloyFor: k => ECON.refit3[k], hasAlloy: k => (rb.base.alloy[k] | 0) > 0, useAlloy: k => { rb.base.alloy[k]--; X.persist() },
     // #test helpers
     test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() } } };
