@@ -177,7 +177,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .prow.sel{border-color:var(--tide)}.prow b{font-weight:600}.prow p{margin:0;font-size:13px;color:var(--muted)}.prow .btn{min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap}
 .prow .need{font-size:13px;color:var(--muted);text-align:right;max-width:9.5em}
-.bayact{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:auto;padding:10px 0 4px;position:sticky;bottom:0;background:linear-gradient(180deg,#0b0e1300,#0b0e13 30%)}.bayact .btn{min-height:56px}.bayact .go:only-child,.bayact [hidden]+.go{grid-column:1/-1}
+.bayact{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:auto;padding:10px 0 4px;position:sticky;bottom:0;background:linear-gradient(180deg,#0b0e1300,#0b0e13 30%)}.bayact .btn{min-height:56px}.bayact .btn:only-child,.bayact [hidden]+.btn{grid-column:1/-1}
 /* calibration: dark like the boot screen, one Forge line per step */
 #calib{position:fixed;inset:0;z-index:39;background:#05070a;display:flex;flex-direction:column;overflow-y:auto;padding:max(6px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .cbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:56px;width:min(720px,100%);margin:0 auto}
@@ -441,7 +441,7 @@ document.querySelectorAll('[data-tok]').forEach(el=>{const c=document.createElem
 const FW=360,FH=580;let VW=0,VH=0,SC=1,FX=0,FY=0,STRIP=0,DUO=false;
 function layout(){const r=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*r;cv.height=VH*r;cx.setTransform(r,0,0,r,0,0);
   const top=Math.max(56,(parseFloat(getComputedStyle(document.body).paddingTop)||0)+56),strip=TOUCH?Math.max(84,VH*.12):18,strip2=DUO&&TOUCH?strip:0;
-  STRIP=strip;const avH=VH-top-strip-strip2-8,avW=VW-16;SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2}
+  STRIP=strip;const avH=VH-top-strip-strip2-8,avW=VW-16;SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px'}
 addEventListener('resize',layout);layout();
 // ================= game state =================
 let G=null;
@@ -490,14 +490,14 @@ cv.addEventListener('pointermove',e=>{if(!G)return;const t=touches[e.pointerId];
   if(!t)return;const dx=(e.clientX-t.x0)/SC*(t.p===G.pads[0]&&G.mode!=='duel'?thrD():1.25);if(Math.abs(dx)>3)t.moved=true;t.p.tx=t.px+dx*(t.p.dir<0&&TOUCH?-1:1)});
 function upP(e){const t=touches[e.pointerId];if(!t)return;delete touches[e.pointerId];if(!t.moved&&performance.now()-t.t<350)launch(t.p)}
 cv.addEventListener('pointerup',upP);cv.addEventListener('pointercancel',upP);
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyM'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$('sndB').click();return}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&CAL){if(CAL.re)calClose();else if(CAL.st)$('cBack').click();return}if(e.code==='KeyM'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){$('sndB').click();return}
   if(e.code==='Escape'&&!G&&!TK){const o=['levels','forge','duo','wallet','bay','prof','curs','sets'].find(l=>!$(l).hidden);if(o){show('menu');$({levels:'lvlB',forge:'upB',duo:'duoB',wallet:'profB',bay:'upB',prof:'profB',curs:'curB',sets:'setB'}[o]).focus()}return}if(!G)return;if((e.code==='Escape'||e.code==='KeyP')&&!TK){togglePause();return}if(G.paused||G.over||TK||!$('msg').hidden)return;
   if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();initAudio();launch(G.pads[0])}if(e.code==='KeyW'&&G.pads[1])launch(G.pads[1]);
   if(['ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.code]=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&!G.paused&&!G.over&&!TK)togglePause()});
 // ================= simulation =================
-function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;const f=G.fx;if(G.surge>0){G.surge-=dt;if(G.surge<=0)$('hSurge').hidden=true}
+function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;G.t+=dt;const f=G.fx;if(G.surge>0)G.surge-=dt;if($('hSurge').hidden!==!(G.surge>0))$('hSurge').hidden=!(G.surge>0);
   if(!DUO&&!G.shRe&&tierOf('shd')>=2&&G.t>40&&f.shield===0){G.shRe=1;f.shield=1;toast('Shield recharged','#4fd6c8')}for(const k in f)if(f[k]>0&&k!=='shield')f[k]=Math.max(0,f[k]-dt);
   // anvils
   G.pads.forEach((p,i)=>{const kl=i===0?(keys.ArrowLeft?1:0):(keys.KeyA?1:0),kr=i===0?(keys.ArrowRight?1:0):(keys.KeyD?1:0);
@@ -704,8 +704,8 @@ function play(li){G=null;DUO=false;layout();SKYW=LEVELS[li].w;const L=LEVELS[li]
 
 // ================= ui =================
 const LAYERS=['menu','levels','forge','duo','wallet','msg','credits','bay','prof','curs','sets'];
-function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
-function msg(html,btns){$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
+function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;$('hSurge').hidden=true;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
+function msg(html,btns){$('hSurge').hidden=true;$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
   const b=$('msgP').querySelector('button');if(b)b.focus()}
 $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
@@ -757,8 +757,8 @@ function renderMenu(lit){renderDay();$('mBit').textContent=rb.bit;$('mEth').text
   $('rail').setAttribute('aria-label',done?'All five worlds cleared':W.n+': level '+(L.i+1)+' of 10 next, '+ws+' of 30 stars here');
   $('playT').textContent=done?'Enter the Rift depths':rb.lvl===0?'Begin the story':'Continue story';
   $('playS').textContent=done?'Depth '+((rb.depth||0)+1):L.boss?W.n+', boss: '+W.boss:W.n+', level '+(L.i+1);
-  const ready=readyParts().length+UPS.filter(u=>u.k!=='width'&&lvlOf(u.k)<u.c.length&&rb[u.cur||'bit']>=u.c[lvlOf(u.k)]).length;
-  $('upS').textContent=ready?ready+' ready':'Refits and paint';$('upS').className=ready?'rdy':'';
+  const rp=readyParts().length,ru=UPS.some(u=>u.k!=='width'&&lvlOf(u.k)<u.c.length&&rb[u.cur||'bit']>=u.c[lvlOf(u.k)]),ready=rp||ru;
+  $('upS').textContent=rp?'Refit ready':ru?'Upgrade ready':'Refits and paint';$('upS').className=ready?'rdy':'';
   const tot=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length;$('lvlS').textContent=tot+' of 150 stars';
   $('relT').textContent=done?'Rift depths':'Relics';$('relS').textContent=done?(rb.depth?'Deepest: depth '+rb.depth:'Endless, seeded levels'):rn+' of '+RELICS.length+' found';
   const goal=cal.goal,first={story:'lvlB',collect:'relB'}[goal];const T=$('tiles'),ord=['upB','lvlB','duoB','relB'];if(first){ord.splice(ord.indexOf(first),1);ord.unshift(first)}ord.forEach(id=>{T.appendChild($(id));$(id).classList.toggle('goal',id===first)});
@@ -819,7 +819,7 @@ function renderForge(){const rec=readyParts()[0]||null,cheap=UPS.filter(u=>u.k!=
 $('upB').onclick=()=>{fTab='skiff';renderForge();show('forge')};
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.ft){fTab=b.dataset.ft;renderForge();b.focus();return}
-  if(b.dataset.pf){const k=b.dataset.pf;openBay();setTimeout(()=>buyPart(k),RM?30:250);return}
+  if(b.dataset.pf){const k=b.dataset.pf;openBay();setTimeout(()=>{if(!$('bay').hidden)buyPart(k)},RM?30:250);return}
   if(b.dataset.u){const u=UPS.find(x=>x.k===b.dataset.u),l=lvlOf(u.k),c=u.c[l],cu=u.cur||'bit';if(rb[cu]<c)return;rb[cu]-=c;rb.up[u.k]=l+1;persist();sfx(660,.12,'triangle',.07,990);track('forge_upgrade',{up:u.k,level:l+1});renderForge();renderMenu();const nb=$('forge').querySelector('[data-u="'+u.k+'"]');if(nb)nb.focus()}
   else if(b.dataset.s){const s=SKINS.find(x=>x.id===b.dataset.s);if(!rb.skins.includes(s.id)){const [k,v]=Object.entries(s.price)[0];if(rb[k]<v)return;rb[k]-=v;rb.skins.push(s.id);track('skin_bought',{skin:s.id})}rb.skin=s.id;persist();renderForge();renderMenu();$('forge').querySelector('[data-s="'+s.id+'"]').focus()}});
 // ================= drawing =================
@@ -1012,7 +1012,8 @@ function calPlan(c){const v=STY[c.style].p,a1=AFF[c.coins[0]],a2=AFF[c.coins[1]]
   return {v,nx,path:PART[v].n+' first, '+PART[nx].n+' next',chase:C?C.n+': fire '+TOK[c.coins[0]].n+' and '+TOK[c.coins[1]].n+' close together':TOK[lo].n+', its ring fills with '+TOK[lo].need+' coins',
     mode:{story:'Story, Lumen',scores:'Daily vault, starting today',collect:'Relic hunt'}[c.goal]}}
 let CAL=null;
-function openCalib(then,re){CAL={st:0,coins:[],style:null,goal:null,then,re};$('calib').hidden=false;calStep()}
+function openCalib(then,re){CAL={st:0,coins:[],style:null,goal:null,then,re};$('menu').inert=true;$('calib').hidden=false;calStep()}
+function calClose(){$('calib').hidden=true;$('menu').inert=false;const t=CAL.then;CAL=null;t&&t()}
 function calStep(){const C=CAL,B=$('cBody');$('cBack').style.visibility=C.st>0?'':'hidden';$('cSkip').style.visibility=C.st<3?'':'hidden';$('cStep').textContent=C.st<3?'Step '+(C.st+1)+' of 3':'Your plan';
   const head=(f,q,h)=>'<p class="cforge"><i aria-hidden="true"></i><span><span class="sr">The Forge: </span>'+f+'</span></p><h2 id="cQ">'+q+'</h2>'+(h?'<p id="cHint">'+h+'</p>':'');
   if(C.st===0){B.innerHTML=head('Your coin keys came back scrambled. Tell me which two to trust first.','Which light do you trust?','Pick two. They show up more often and sit first in your rings.')+'<div class="copts" role="group" aria-label="Coins">'+Object.keys(TOK).map(k=>'<button class="ccard" data-c="'+k+'" aria-pressed="'+C.coins.includes(k)+'"><canvas width="64" height="64" data-ct="'+k+'"></canvas><b>'+TOK[k].n+'</b><small>'+CLINE[k]+'</small></button>').join('')+'</div>';
@@ -1028,14 +1029,13 @@ function calStep(){const C=CAL,B=$('cBody');$('cBack').style.visibility=C.st>0?'
       if(on){drawSkiff(g,sk,0,0,T0,{});drawSkiff(g,sk,0,0,Object.assign({},T0,{[P.v]:1}),{only:P.v,tint:'#4fd6c8'})}else drawSkiff(g,sk,0,0,T0,{ghost:1});g.restore()}
     $('cGo').onclick=()=>calDone(C.c,false)}
   const f=B.querySelector('#cGo')||B.querySelector('.ccard[aria-pressed=true]')||B.querySelector('.ccard');if(f)f.focus({preventScroll:true});$('calib').scrollTop=0}
-function calDone(c,skipped){rb.cal=Object.assign({},c,{voucher:STY[c.style].p,at:Date.now()});if(typeof calVoucher==='function')calVoucher();persist();track('calibrated',{coins:c.coins.join('+'),style:c.style,goal:c.goal,skipped:skipped?1:0});
-  $('calib').hidden=true;const t=CAL.then;CAL=null;t&&t()}
+function calDone(c,skipped){rb.cal=Object.assign({},c,{voucher:STY[c.style].p,at:Date.now()});if(typeof calVoucher==='function')calVoucher();persist();track('calibrated',{coins:c.coins.join('+'),style:c.style,goal:c.goal,skipped:skipped?1:0});calClose()}
 $('cBody').addEventListener('click',e=>{const b=e.target.closest('.ccard');if(!b||!CAL)return;const C=CAL;
   if(b.dataset.c){const k=b.dataset.c,i=C.coins.indexOf(k);if(i>=0)C.coins.splice(i,1);else if(C.coins.length<2)C.coins.push(k);b.setAttribute('aria-pressed',String(C.coins.includes(k)));sfx(900,.05,'sine',.04);
     if(C.coins.length===2){C.st=1;setTimeout(()=>{if(CAL===C&&C.st===1)calStep()},RM?0:260)}return}
   if(b.dataset.s){C.style=b.dataset.s;C.st=2}else if(b.dataset.g){C.goal=b.dataset.g;C.st=3;C.c={coins:C.coins.slice(),style:C.style,goal:C.goal}}sfx(900,.05,'sine',.04);calStep()});
 $('cBack').onclick=()=>{if(!CAL||!CAL.st)return;CAL.st--;if(CAL.st===0)CAL.coins=CAL.coins.slice(0,1);calStep()};
-$('cSkip').onclick=()=>{if(!CAL)return;if(CAL.re){$('calib').hidden=true;const t=CAL.then;CAL=null;t&&t();return}calDone(Object.assign({},CAL0,{coins:CAL0.coins.slice()}),true)};
+$('cSkip').onclick=()=>{if(!CAL)return;if(CAL.re){calClose();return}calDone(Object.assign({},CAL0,{coins:CAL0.coins.slice()}),true)};
 // the skiff with its fitted parts: thrusters under the ends, cradle arms on top, a shield arc below
 function drawSkiff(c,s,x,y,T,o){o=o||{};const HW=[70,77,85,95],w=o.w||HW[Math.min(3,T.hull|0)],gh=o.ghost,col=k=>o.tint&&(!o.only||o.only===k)?o.tint:null;
   c.save();c.translate(x,y);if(gh){c.globalAlpha=.3;s={top:'#ece4d4',body:['#ece4d4','#6f6a62']}}
@@ -1124,7 +1124,7 @@ $('wSign').onclick=async()=>{const p=prov();if(!p||!save.wallet)return;const non
   const m='Rift Breaker wants you to sign in with your Solana account:\n'+save.wallet+'\n\nSign in on Solana devnet. This request costs nothing and sends no transaction.\n\nChain: devnet\nNonce: '+nonce+'\nIssued At: '+new Date().toISOString();
   try{await p.signMessage(new TextEncoder().encode(m),'utf8');signed=true;save.signed=save.wallet;if(!rb.skins.includes('ledger')){rb.skins.push('ledger');toast('Ledger skiff unlocked','#e3b95c','Find it in the Forge.',1)}persist();wRender();track('wallet_signed_in')}catch(e){$('wStat').textContent='Signing was cancelled.'}};
 renderMenu();requestAnimationFrame(frame);if(/[?&]duel\b/.test(location.search))show('duo');track('game_open');
-if(rb.lvl===0&&!rb.seen.boot&&(location.hash!=='#test'||/[?&]boot\b/.test(location.search))){const B=$('boot');B.hidden=false;
+if(rb.lvl===0&&!rb.seen.boot&&(location.hash!=='#test'||/[?&]boot\b/.test(location.search))){const B=$('boot');B.hidden=false;$('menu').inert=true;
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(iv);setTimeout(done,700)}},55)};
   type($('bt1'),'Backup restored.',()=>type($('bt2'),'Relay one: dark. Lumen: nine million breathing.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;persist();B.hidden=true;track('boot_wake');initAudio();openCalib(()=>play(0))}}
