@@ -77,7 +77,7 @@ button{font-family:inherit;color:inherit}
 .card[disabled]{cursor:not-allowed;color:var(--dim)}
 h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 /* in-game hud */
-#hud.duo{top:auto;bottom:10px;padding:0 10px;width:auto;gap:8px}#hud.duo .lvl{display:none}
+#hud.duo{top:auto;bottom:10px;padding:0 10px;width:auto;gap:8px;left:50%;right:auto;transform:translateX(-50%)}#hud.duo #hScore{font-size:18px;padding:5px 14px}#hud.duo .lvl{display:none}
 #hud{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 10px 0;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:2}
 #hud .btn{pointer-events:auto;min-height:44px;width:44px;padding:0}
 #hud .lvl{flex:1;text-align:center;font:800 24px var(--display)}
@@ -153,7 +153,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
         <button class="btn" id="upB">Forge</button>
         <button class="btn" id="duoB">Duo</button>
       </div>
-      <p class="note" id="note">Coin-light is a story currency. It isn’t crypto and has no cash value.</p>
+      <p class="note" id="note">Bits, ether shards and sol drops are story currency. They aren’t crypto and has no cash value.</p>
     </div>
   </div>
 
@@ -180,7 +180,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
   <div class="layer dim" id="duo" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Duo">
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st">Two players</h2>
-    <p>One screen, two anvils: one at the bottom, one at the top. On a phone, sit face to face and steer from your own strip. On a computer, player one uses the mouse or arrows, player two uses A and D.</p>
+    <p>One screen, two anvils: one at the bottom, one at the top. On a phone, sit face to face and steer from your own strip. On a computer, player one uses the mouse or arrows, player two uses A and D, and W to launch.</p>
     <div class="list">
       <button class="btn go" id="duelB">Duel: first to 5 points</button>
       <button class="btn" id="coopB">Co-op: clear the vault together</button>
@@ -275,7 +275,7 @@ const UPS=[
   {k:'dur',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
   {k:'luck',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,350,600]},
   {k:'lives',n:'Spare embers',e:l=>(3+l)+' embers per level',c:[250,700]},
-  {k:'ring',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+'. To the moon stays at 2',c:[15,40],cur:'eth'}];
+  {k:'ring',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+' (to the moon stays at 2)',c:[15,40],cur:'eth'}];
 const CUR={bit:'bits',eth:'ether shards',sol:'sol drops'};
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
@@ -505,14 +505,14 @@ function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();rende
   msg('<h2 class="st">The vault held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new vault opens tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
 const TIPS=['Hit the ember with the anvil\u2019s edge to send it sideways.','Coins fill the rings at the top. A full ring fires a superpower.','Grey drops jam your anvil. Slide out from under them.'];
 function nextBuy(){let b=null;for(const u of UPS){const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
-function buyLine(){if(G.mode!=='solo')return '';const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'You can forge '+b.u.n.toLowerCase()+' now. <button class="btn tide sm" data-a="forge">Open the Forge</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
+function buyLine(){if(G.mode!=='solo')return '';const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'Ready to forge: '+b.u.n+'. <button class="btn tide sm" data-a="forge">Open the Forge</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
 function fail2(){
   const can=G.mode==='solo'&&!G.relit&&rb.sol>=1;
   msg('<h2 class="st">Out of embers</h2><p>You keep every coin you caught. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Relight for 1 sol drop</button>':'')+'<button class="btn go" data-a="again">Try again</button><button class="btn" data-a="menu">Menu</button>')}
 function endDuel(){G.over=true;const w=G.pts[0]>G.pts[1]?'Bottom player wins':'Top player wins';rb.duo++;const dd=today();rb.duoDay=rb.duoDay&&rb.duoDay.d===dd?rb.duoDay:{d:dd,n:0};let bon='Practice, no bonus today.';if(rb.duoDay.n<3){rb.duoDay.n++;G.loot.bit+=10;bon='Winner bonus: 10 bits.'}bank();track('duel_end',{score:G.pts.join(':'),rally:G.rally||0,secs:Math.round(G.t)});
   G.card={title:'Duel, '+G.pts[0]+' : '+G.pts[1],stars:null,line:w+'. Longest rally '+(G.rally||0),score:0,duel:1};
   msg('<h2 class="st">'+w+'</h2><p class="st" style="font-size:44px;margin:0">'+G.pts[0]+' : '+G.pts[1]+'</p><p>Longest rally '+(G.rally||0)+'. Catches: bottom '+(G.pads[0].got||0)+', top '+(G.pads[1].got||0)+'. '+bon+'</p>','<button class="btn go" data-a="again">Rematch</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
-function lootHTML(){const l=G.loot;return '<div class="loot">'+['bit','eth','sol'].map(k=>'<span><i class="tok" data-tok2="'+k+'"></i>+'+l[k]+'</span>').join('')+'</div>'}
+function lootHTML(){const l=G.loot;return '<div class="loot">'+['bit','eth','sol'].filter(k=>l[k]||k==='bit').map(k=>'<span><i class="tok" data-tok2="'+k+'"></i>+'+l[k]+'</span>').join('')+'</div>'}
 function bank(){rb.bit+=G.loot.bit;rb.eth+=G.loot.eth;rb.sol+=G.loot.sol;rb.best=Math.max(rb.best,G.score);persist()}
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
@@ -573,7 +573,7 @@ function play(li){G=null;DUO=false;layout();SKYW=LEVELS[li].w;const L=LEVELS[li]
 
 // ================= ui =================
 const LAYERS=['menu','levels','forge','duo','wallet','msg','credits'];
-function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;if(id){const f=[...$(id).querySelectorAll('.go,.pl.on,.btn:not(.x):not([disabled]),.btn')].find(b=>b.getClientRects().length);if(f)f.focus({preventScroll:true})}}
+function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
 function msg(html,btns){$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
   const b=$('msgP').querySelector('button');if(b)b.focus()}
@@ -643,7 +643,7 @@ $('lvlB').onclick=()=>{wTab=LEVELS[Math.min(rb.lvl,LEVELS.length-1)].w;renderLev
 $('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wTab=+b.dataset.w;renderLevels()}else if(b.dataset.l){initAudio();play(+b.dataset.l)}});
 $('duoB').onclick=()=>show('duo');$('duelB').onclick=()=>{initAudio();newGame('duel',0)};$('coopB').onclick=()=>{initAudio();newGame('coop',0)};
 function renderForge(){$('upList').innerHTML=UPS.map(u=>{const l=lvlOf(u.k),max=l>=u.c.length,c=u.c[l];
-  return '<div class="upg"><div><b>'+u.n+'</b><p>'+u.e(l)+(max?'':'. Next: '+u.e(l+1).toLowerCase())+'</p><div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
+  return '<div class="upg"><div><b>'+u.n+'</b><p>'+u.e(l)+(max?'':'. Next: '+u.e(l+1).replace(/^./,c=>c.toLowerCase()))+'</p><div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
     (max?'<span class="pill">Max</span>':(cu=>'<button class="btn '+(rb[cu]>=c?'go':'')+'" data-u="'+u.k+'"'+(rb[cu]>=c?'':' disabled')+'>'+c+' '+CUR[cu]+'</button>')(u.cur||'bit'))+'</div>'}).join('');
   $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
     return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.wallet?'Sign in with a wallet':pr[1]+' '+({eth:'ether shards',sol:'sol drops'}[pr[0]]))+'</small></button>'}).join('');
@@ -812,7 +812,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   if(G.flashT>0){cx.fillStyle=G.flashC;cx.globalAlpha=Math.max(0,G.flashT)*(RM?.08:.35);cx.fillRect(0,0,FW,FH);cx.globalAlpha=1}
   // active charms
   let ax=FW-8;for(const k of['fire','laser','slow','wide','magnet','pow','lane','shrink']){const v=G.fx[k];if(v>0){cx.fillStyle=PCOL[k];cx.globalAlpha=.9;cx.fillRect(ax-28,FH-9,28*Math.min(1,v/(9+lvlOf('dur')*2)),3);cx.globalAlpha=1;ax-=34}}
-  if(!G.launched&&G.balls.some(b=>b.stuck)&&$('msg').hidden&&!G.paused){cx.fillStyle='#ece4d4cc';cx.font='500 13px Sora,sans-serif';cx.textAlign='center';cx.fillText(TOUCH?'Tap to launch':'Click or press Space to launch',FW/2,DUO?FH/2+70:FH-80)}
+  if((!G.launched||(G.lost&&G.balls.length===1))&&G.balls.some(b=>b.stuck)&&$('msg').hidden&&!G.paused){cx.fillStyle='#ece4d4cc';cx.font='500 13px Sora,sans-serif';cx.textAlign='center';cx.fillText(TOUCH?'Tap to launch':DUO?'Player 1: Space to launch. Player 2: W':'Click or press Space to launch',FW/2,DUO?FH/2+70:FH-80)}
   cx.restore()}
 function strip(y,t,flip){cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,flip?0:VW/2,y-10);
   cx.strokeStyle='#4fd6c866';cx.lineWidth=3;cx.lineCap='round';const x0=flip?-60:VW/2-60;cx.beginPath();cx.moveTo(x0,y+12);cx.lineTo(x0+120,y+12);cx.stroke()}
