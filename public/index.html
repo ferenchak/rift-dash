@@ -97,6 +97,8 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 #talk .face.big.forge{background:radial-gradient(circle at 45% 40%,#fff4d6,#ffb24a 30%,#ff7a2f 55%,#5a2410 80%)}#talk .face.big.gully{background:radial-gradient(circle at 45% 40%,#d9d2c0,#8a7f6a 35%,#3a3428 75%)}#talk .face.big.ledger{background:radial-gradient(circle at 45% 40%,#fff8e0,#e3b95c 35%,#6a4a14 78%)}#talk .face.big.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}
 @media (min-height:641px){.tbox .face{display:none}.tbox{grid-template-columns:minmax(0,1fr)!important}}
 .tbox.hush{border-color:#6a7a8a!important}.tbox .face.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}.face.big.hush{background:repeating-linear-gradient(0deg,#2c3442 0 2px,#3a4456 2px 4px)}
+#credits{background:#0b0e13;overflow:hidden;z-index:7}#credits .roll{position:absolute;left:0;right:0;top:100%;text-align:center;padding:0 24px;font:500 18px/1.6 var(--ui);color:var(--bone)}
+#credits .roll h2{font:800 44px var(--display);margin:0 0 30px}#credits .roll p{margin:0 0 26px}#credits .roll .face{width:72px;height:72px;border-radius:14px;margin:0 auto 8px;background:center/cover no-repeat}#credits .roll small{color:var(--muted);display:block}
 #talk{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;padding:16px 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#0b0e1300 30%,#0b0e13ee 75%);cursor:pointer}
 .tbox{border-color:var(--wc,#2c3442)!important;width:min(560px,100%);display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:end;background:linear-gradient(180deg,#1f2631,var(--surf));border:1px solid var(--line);border-radius:18px;padding:14px 16px 14px 14px;box-shadow:0 30px 80px -20px #000}
 .tbox .face{width:96px;height:96px;border-radius:14px;background:#12161d center/cover no-repeat;border:1px solid var(--line2)}
@@ -116,6 +118,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .pln{font:800 26px var(--display);margin:10px 0 0}
 .buy{font-size:13px;color:var(--muted);margin:8px 0 0}.btn.sm{min-height:44px;padding:4px 12px;font-size:13px;margin-left:6px}
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.relic{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-align:center;line-height:1.2}.relic canvas{width:48px;height:48px}.relic.on{color:var(--bone)}.pln small{font:500 13px var(--ui);color:var(--muted);margin-left:6px}
+.recap{margin:6px 0 12px;text-align:left;font-size:14px;color:var(--muted)}.recap summary{cursor:pointer;color:var(--bone);min-height:44px;display:flex;align-items:center}.recap li{margin:6px 0}.recap .btn{min-height:36px;padding:2px 10px;font-size:13px;margin-left:6px}
 .btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
@@ -160,6 +163,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <div class="planets" id="wTabs"></div>
     <h3 class="pln" id="wName"></h3>
     <p id="wDesc"></p>
+    <details id="recap" class="recap"><summary>Story so far</summary><ol id="recapL"></ol></details>
     <div class="lvls" id="lvGrid"></div>
     <h3 class="pln" id="relH" style="margin-top:22px">Relic shelf <small id="relN"></small></h3>
     <p style="font-size:13px;color:var(--muted);margin:0 0 10px">Keepsakes the Rift left behind. They stay on your shelf and can’t be traded.</p>
@@ -193,6 +197,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 
   <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
 
+  <div class="layer" id="credits" hidden role="dialog" aria-modal="true" aria-label="Credits"><div class="roll" id="roll"></div><button class="btn" id="crSkip" style="position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom))">Skip</button></div>
   <div class="layer dim" id="msg" hidden><div class="panel" id="msgP" role="dialog" aria-modal="true"></div></div>
 </div>
 
@@ -280,6 +285,7 @@ const SKINS=[
   {id:'bone',n:'Moonbone anvil',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{eth:35}},
   {id:'sol',n:'Sunforge anvil',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{sol:3}},
   {id:'void',n:'Void anvil',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{sol:8}},
+  {id:'reach',n:'Reach anvil',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
   {id:'ledger',n:'Ledger anvil',top:'#e3b95c',body:['#2a3a44','#12161d'],price:null,wallet:1}];
 const lvlOf=k=>rb.up[k]||0;
 // ================= tokens (original game coins, no real logos) =================
@@ -482,9 +488,9 @@ function win(){G.over=true;if(G.mode==='daily'){winDaily();return}if(G.mode==='d
   track('level_clear',{mode:G.mode,level:li+1,stars,time:Math.round(G.t)});
   const next=G.mode==='solo'&&li+1<LEVELS.length;
   const out=G.mode==='solo'&&L.boss?'w'+L.w+'_out':null;
-  setTimeout(()=>talk(out,()=>msg('<h2 class="st">'+(G.mode==='coop'?'Vault cracked':L.boss?WORLDS[L.w].n+' is free':'Level cleared')+'</h2>'+(G.mode==='solo'?'<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>':'')+
+  const fin=out==='w4_out'&&!rb.seen.credits;setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>msg('<h2 class="st">'+(G.mode==='coop'?'Vault cracked':L.boss?WORLDS[L.w].n+' is free':'Level cleared')+'</h2>'+(G.mode==='solo'?'<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>':'')+
     '<p>Score '+G.score.toLocaleString('en')+(first?'. First clear bonus: '+bonusBit+' bits.':'.')+'</p>'+lootHTML()+buyLine(),
-    (next?'<button class="btn go" data-a="next">Next level</button>':'')+'<button class="btn" data-a="again">Play again</button>'+(L.boss&&save.wallet&&!STORE?'<button class="btn tide" data-a="receipt">Sign a Ledger receipt</button>':'')+'<button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')),RM?50:700);
+    (next?'<button class="btn go" data-a="next">Next level</button>':G.mode==='solo'&&li===LEVELS.length-1?'<button class="btn go" data-a="deeper0">Enter the Rift depths</button>':'')+'<button class="btn" data-a="again">Play again</button>'+(L.boss&&save.wallet&&!STORE?'<button class="btn tide" data-a="receipt">Sign a Ledger receipt</button>':'')+'<button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>'))),RM?50:700);
   G.card=G.mode==='coop'?{title:'Vault cracked together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?WORLDS[L.w].n+' is free':WORLDS[L.w].n+' '+(L.i+1),stars,score:G.score}}
 function fail(){G.over=true;if(G.mode==='daily'){failDaily();return}if(G.mode==='depth'){failDepth();return}bank();track('level_fail',{mode:G.mode,level:G.li+1});if(G.rugs&&!rb.seen.rug_lesson){talk('rug_lesson',fail2);return}fail2()}
 function winDepth(){const n=G.li,first=n>(rb.depth||0),b=Math.round((40+4*Math.min(n,25))*(first?1:.25));G.loot.bit+=b;if(n%5===0)G.loot.eth+=first?2:1;rb.depth=Math.max(rb.depth||0,n);
@@ -540,7 +546,15 @@ const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1};
 rb.seen=rb.seen||{};
 let TK=null;
-function talk(id,then){const lines=STORY[id];if(!lines||rb.seen[id]){then&&then();return}rb.seen[id]=1;persist();TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
+function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.sol+=1;persist();
+  const st=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,F=k=>'<div class="face" style="background-image:url(art/'+k+'.webp)"></div>';
+  const pages=['<h2>The Ember Reach is lit.</h2>','<p>'+F('spark')+'Spark, apprentice.</p><p>'+F('quill')+'Quill, mapmaker.</p><p>'+F('bo')+'Bo, who was once a wall.</p>','<p>'+F('rook')+'Rook of the Rail Guard.</p><p>'+F('nyx')+'Nyx of the Hollow.</p><p>The Ledger, who keeps every entry.</p>',
+    '<p>Gully, who closed his stall.</p><p>The Forge, who paid the debt.</p>','<p>Relics found: '+rn+' of '+RELICS.length+'.<small>Stars: '+st+' of 150.</small></p><p>For finishing the story: the Reach anvil, the Relit star relic and 1 sol drop.</p>','<p>The Rift still has roots.<br>The Anvil is ready when you are.</p>'];
+  const R=$('roll');show(null);$('credits').hidden=false;$('crSkip').focus();let done=false;const end=()=>{if(done)return;done=true;$('credits').hidden=true;R.getAnimations().forEach(a=>a.cancel());then&&then()};
+  $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
+  if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
+  R.style.top='100%';R.innerHTML=pages.join('<div style="height:40px"></div>');const h=R.offsetHeight+innerHeight;const an=R.animate([{transform:'translateY(0)'},{transform:'translateY(-'+h+'px)'}],{duration:36000,easing:'linear',fill:'forwards'});an.onfinish=end}
+function talk(id,then,force){const lines=STORY[id];if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
 function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url(art/'+w+'.webp)':''}
 function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
   if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
@@ -558,7 +572,7 @@ function play(li){SKYW=LEVELS[li].w;const L=LEVELS[li],id=L.i===0?'w'+L.w+'_in':
   const P=L.pat.join(''),q=[id,P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};if(id&&id.endsWith('_in')&&q[0]===id)arrive(L.w,go);else go()}
 
 // ================= ui =================
-const LAYERS=['menu','levels','forge','duo','wallet','msg'];
+const LAYERS=['menu','levels','forge','duo','wallet','msg','credits'];
 function show(id){for(const l of LAYERS)$(l).hidden=l!==id;$('hud').hidden=true;if(id){const f=$(id).querySelector('.go')||$(id).querySelector('.btn:not(.x):not([disabled])')||$(id).querySelector('.btn');if(f)f.focus({preventScroll:true})}}
 function msg(html,btns){$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
@@ -569,7 +583,7 @@ $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   $('msg').hidden=true;
   if(a==='relight'){rb.sol--;G.loot={bit:0,eth:0,sol:0};const firstRelight=!rb.seen.relight;persist();G.over=false;G.relit=1;G.lives=1;serve(G.pads[0]);$('hud').hidden=false;track('relight');renderMenu();if(firstRelight)talk('relight');return}
   if(a==='forge'){toMenu();renderForge();show('forge');return}
-  if(a==='daytry'){$('dayB').click();return}if(a==='deeper'){playDepth(G.li+1);return}if(a==='depthagain'){playDepth(G.li);return}
+  if(a==='daytry'){$('dayB').click();return}if(a==='deeper'){playDepth(G.li+1);return}if(a==='deeper0'){playDepth((rb.depth||0)+1);return}if(a==='depthagain'){playDepth(G.li);return}
   if(a==='resume'){G.paused=false;$('hud').hidden=false}else if(a==='next')play(G.li+1);else if(a==='again')newGame(G.mode,G.li);else if(a==='menu'){if(G&&!G.over){bank();if(G.mode==='daily'){(G.day||dayState()).log.push('\u2B1B');persist()}}toMenu()}});
 function togglePause(){if(!G||G.over)return;if(G.paused){G.paused=false;$('msg').hidden=true;return}G.paused=true;msg('<h2 class="st">Paused</h2>','<button class="btn go" data-a="resume">Resume</button><button class="btn" data-a="sound">'+(save.mute?'Sound on':'Sound off')+'</button><button class="btn" data-a="menu">Menu</button>')}
 $('pauseB').onclick=togglePause;
@@ -608,7 +622,7 @@ let wTab=0;
 const RELICS=[{id:'heart',n:'Heart shard',h:'Free Emberlight',w:0},{id:'lens',n:'Warden lens',h:'Free Shardfall',w:1},{id:'cog',n:'Magma cog',h:'Free Undergear',w:2},{id:'seal',n:'Ledger seal',h:'Free the Mint',w:3},{id:'bell',n:'Hush bell',h:'Free the Hollow',w:4},
  {id:'lamp7',n:'Seven-day lamp',h:'Clear the daily vault 7 days in a row',w:0},{id:'lamp30',n:'Thirty-day lamp',h:'Clear the daily vault 30 days in a row',w:3},
  {id:'coil',n:'Hashrate coil',h:'Fire the Hashrate combo',w:2},{id:'kite',n:'Airdrop kite',h:'Fire the Airdrop contract combo',w:1},{id:'cushion',n:'Soft cushion',h:'Fire the Soft landing combo',w:4},
- {id:'depth10',n:'Depth ten',h:'Clear depth 10 of the Rift depths',w:4},{id:'depth25',n:'Depth twenty-five',h:'Clear depth 25 of the Rift depths',w:2},{id:'final',n:'First finality',h:'Finalize a block of validators',w:3},{id:'halv',n:'Halving shard',h:'Split 100 halving crystals',w:1}];
+ {id:'star',n:'Relit star',h:'Finish the story',w:0},{id:'depth10',n:'Depth ten',h:'Clear depth 10 of the Rift depths',w:4},{id:'depth25',n:'Depth twenty-five',h:'Clear depth 25 of the Rift depths',w:2},{id:'final',n:'First finality',h:'Finalize a block of validators',w:3},{id:'halv',n:'Halving shard',h:'Split 100 halving crystals',w:1}];
 function grant(id){rb.relics=rb.relics||{};if(rb.relics[id])return;const R=RELICS.find(r=>r.id===id);if(!R)return;rb.relics[id]=1;persist();track('relic_found',{id});
   setTimeout(()=>toast('Relic found','#e3b95c',R.n+'. It is on your shelf in the Star map.',1),600)}
 function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0,0,96,96);g.save();g.translate(48,48);
@@ -618,7 +632,10 @@ function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0
 function renderRelics(){rb.relics=rb.relics||{};const n=Object.keys(rb.relics).length;for(const e of [$('relH'),$('relH').nextElementSibling,$('relGrid')])e.hidden=!n;$('relN').textContent=n+' of '+RELICS.length;
   $('relGrid').innerHTML=RELICS.map(R=>{const on=!!rb.relics[R.id];return '<div class="relic'+(on?' on':'')+'" aria-label="'+(on?R.n:'Not found yet: '+R.h)+'" title="'+(on?R.n:R.h)+'"><canvas width="96" height="96" data-r="'+R.id+'"></canvas>'+(on?R.n:'<span style="opacity:.7">'+R.h+'</span>')+'</div>'}).join('');
   $('relGrid').querySelectorAll('canvas').forEach(c=>{const R=RELICS.find(r=>r.id===c.dataset.r);relicArt(c,R,!!rb.relics[R.id])})}
-function renderLevels(){renderRelics();const open=w=>w*10<=rb.lvl;
+const RECAP=['The Rift tore the sky; Emberlight\u2019s lamps are back on.','Quill drew the way through the glass moon.','The belts carried the Forge\u2019s order: the Rift is a debt.','The Ledger traced every rug to the Hush.','The Hush Heart broke. The Reach is quiet.'];
+function renderRecap(){const seen=RECAP.map((_,i)=>rb.seen['w'+i+'_out']);$('recap').hidden=!seen.some(Boolean);$('recapL').innerHTML=RECAP.map((t,i)=>seen[i]?'<li>'+t+'<button class="btn" data-replay="w'+i+'_out">Replay</button></li>':'').join('')}
+$('recapL').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(!b)return;SKYW=+b.dataset.replay[1];show(null);talk(b.dataset.replay,()=>{renderLevels();show('levels')},true)});
+function renderLevels(){renderRelics();renderRecap();const open=w=>w*10<=rb.lvl;
   $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"></button>').join('');
   $('wName').textContent=WORLDS[wTab].n;$('wDesc').textContent=WORLDS[wTab].d;
   $('lvGrid').innerHTML=LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+', '+(rb.stars[i]||0)+' stars">'+(L.boss?'♦':L.i+1)+'<small>'+'★'.repeat(rb.stars[i]||0)+'</small></button>').join('')}
@@ -629,7 +646,7 @@ function renderForge(){$('upList').innerHTML=UPS.map(u=>{const l=lvlOf(u.k),max=
   return '<div class="upg"><div><b>'+u.n+'</b><p>'+u.e(l)+(max?'':'. Next: '+u.e(l+1).toLowerCase())+'</p><div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
     (max?'<span class="pill">Max</span>':(cu=>'<button class="btn '+(rb[cu]>=c?'go':'')+'" data-u="'+u.k+'"'+(rb[cu]>=c?'':' disabled')+'>'+c+' '+CUR[cu]+'</button>')(u.cur||'bit'))+'</div>'}).join('');
   $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
-    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.wallet?'Sign in with a wallet':pr[1]+' '+({eth:'ether shards',sol:'sol drops'}[pr[0]]))+'</small></button>'}).join('');
+    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.wallet?'Sign in with a wallet':pr[1]+' '+({eth:'ether shards',sol:'sol drops'}[pr[0]]))+'</small></button>'}).join('');
   $('skinList').querySelectorAll('[data-skin]').forEach(c=>{const g=c.getContext('2d');drawPad(g,SKINS.find(s=>s.id===c.dataset.skin),80,18,110,1)})}
 $('upB').onclick=()=>{renderForge();show('forge')};
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
