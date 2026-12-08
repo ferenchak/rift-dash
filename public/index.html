@@ -106,6 +106,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .pl.on{border-color:var(--tide);box-shadow:inset -8px -8px 16px #0008,0 0 0 4px #4fd6c833}
 .pl:focus-visible{outline:2px solid var(--tide);outline-offset:3px}
 .pln{font:800 26px var(--display);margin:10px 0 0}
+.btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 </style>
@@ -133,6 +134,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <h1 class="logo"><b>Rift</b><b>Breaker</b><span>Five worlds, one ember. Break the Rift before the Hush eats the light.</span></h1>
     <div class="mbot">
       <button class="btn go play" id="playB">Play level 1</button>
+      <button class="btn daily" id="dayB">Daily vault<small id="dayS">3 tries left</small></button>
       <div class="grid3">
         <button class="btn" id="lvlB">Star map</button>
         <button class="btn" id="upB">Forge</button>
@@ -289,7 +291,18 @@ function layout(){const r=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=inner
 addEventListener('resize',layout);layout();
 // ================= game state =================
 let G=null;
-function newGame(mode,li){DUO=mode!=='solo';layout();setTimeout(()=>musicFor(G?WORLDS.indexOf(G.W):0),0);const L=mode==='solo'?LEVELS[li]:{w:mode==='duel'?0:3,i:0,boss:false,pat:mode==='duel'?['.x.x.x.x.x.','11111111111','2v2p2c2p2v2','11111111111','.x.x.x.x.x.']:PAT[9],hard:0};
+// ================= daily vault: one seeded layout a day, 3 tries, first clear pays 30 bits and 1 sol drop =================
+function today(){return new Date().toISOString().slice(0,10)}
+function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
+function dailyL(){const r=seeded('rb'+today()),w=Math.floor(r()*5),rows=[],n=5+Math.floor(r()*3);
+  for(let y=0;y<n;y++){let half='';for(let x=0;x<6;x++){const q=r();half+=q<.16?'.':q<.24?'x':q<.34?'v':q<.4?'p':q<.7?'1':q<.9?'2':'3'}rows.push(half+[...half.slice(0,5)].reverse().join(''))}
+  return {w,i:0,boss:false,pat:rows,hard:3,move:w===2?'belt':w===4?'drift':null}}
+function dayState(){const d=today();if(!rb.day||rb.day.d!==d)rb.day={d,tries:0,done:false,best:null,log:[]};return rb.day}
+function renderDay(){const s=dayState();$('dayS').textContent=s.done?'Cleared today'+(s.best?' in '+s.best+' s':''):(3-s.tries)+' tries left';$('dayB').disabled=!s.done&&s.tries>=3}
+$('dayB').onclick=()=>{const s=dayState();if(s.done){shareDaily();return}if(s.tries>=3)return;s.tries++;persist();initAudio();track('daily_start',{tries:s.tries});newGame('daily',0)};
+function dayText(){const s=dayState();return 'Rift Breaker daily vault '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne ember. Five worlds. Zero rugs.\n'+location.origin}
+async function shareDaily(){const t=dayText();try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast('Copied','#4fd6c8')}catch(e){}}
+function newGame(mode,li){DUO=mode==='duel'||mode==='coop';layout();setTimeout(()=>musicFor(G?WORLDS.indexOf(G.W):0),0);const L=mode==='solo'?LEVELS[li]:mode==='daily'?dailyL():{w:mode==='duel'?0:3,i:0,boss:false,pat:mode==='duel'?['.x.x.x.x.x.','11111111111','2v2p2c2p2v2','11111111111','.x.x.x.x.x.']:PAT[9],hard:0};
   G={mode,li,L,links:[],flashT:0,W:WORLDS[L.w],bricks:[],balls:[],drops:[],parts:[],bolts:[],t:0,score:0,combo:0,lives:3+lvlOf('lives'),lost:0,loot:{bit:0,eth:0,sol:0},
     pads:[mkPad(FH-46,1)],fx:{wide:0,fire:0,laser:0,slow:0,shield:0,magnet:0,pow:0,lane:0,shrink:0,contract:0},meter:{bit:0,eth:0,sol:0,pup:0,usd:0},airT:30,shake:0,hits:0,pts:[0,0],over:false,boss:null};
   if(DUO)G.pads.push(mkPad(46,-1));
@@ -298,7 +311,7 @@ function newGame(mode,li){DUO=mode!=='solo';layout();setTimeout(()=>musicFor(G?W
   rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:1,hp=ch==='x'?Infinity:ch==='k'?1:Math.min(5,base+(ch==='v'?1:0)+Math.floor(L.hard/2));
     G.bricks.push({x:ci*bw+2,y:y0+ri*(bh+4),bx:ci*bw+2,by:y0+ri*(bh+4),ci,w:bw-4,h:bh,hp,max:hp,k:ch,flash:0,lock:keyed&&ch==='x'})}));
   if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+4)+20,w:92,h:40,hp:28+L.w*10,max:28+L.w*10,k:'B',flash:0,vx:60+L.w*15,shot:2};G.bricks.push(G.boss)}
-  for(const p of G.pads)serve(p);G.speed=280+L.hard*14;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
+  for(const p of G.pads)serve(p);G.speed=280+L.hard*14;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='daily'?'Daily vault':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
   track('level_start',{mode,level:li+1})}
 function mkPad(y,dir){return{x:FW/2,y,w:70*(1+lvlOf('width')*.08),dir,tx:FW/2,hold:null}}
 function serve(p){const b={x:p.x,y:p.y-p.dir*12,vx:0,vy:0,r:6,tr:[],stuck:p,ox:0,hits:0};G.balls.push(b)}
@@ -409,7 +422,7 @@ const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'
 function burst(x,y,c,n){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*280,vy:-Math.random()*240,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c})}
 const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:k.k==='v'?['#ffe3a8','#e3b95c','#6a4a10']:k.k==='c'?['#ffd0d8','#ff5d73','#5a1420']:G.W.cry[Math.min(2,Math.max(0,k.hp-1))];
 // ================= end of level =================
-function win(){G.over=true;const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
+function win(){G.over=true;if(G.mode==='daily'){winDaily();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
   if(G.mode==='coop'){stars=0}
   const first=G.mode==='solo'&&!(rb.stars[li]>0),newStars=G.mode==='solo'?Math.max(0,stars-(rb.stars[li]||0)):0,bonusBit=first?20+li*4:newStars*8;G.loot.bit+=bonusBit;
   if(G.mode==='solo'){rb.stars[li]=Math.max(rb.stars[li]||0,stars);rb.lvl=Math.max(rb.lvl,li+1);const tot=Object.values(rb.stars).reduce((a,b)=>a+b,0),ms=Math.floor(tot/10);if(ms>(rb.starMs||0)){G.loot.eth+=5*(ms-(rb.starMs||0));rb.starMs=ms;setTimeout(()=>toast(ms*10+' stars','#e3b95c','+5 ether shards',1),900)}}
@@ -419,8 +432,13 @@ function win(){G.over=true;const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++
   const out=G.mode==='solo'&&L.boss?'w'+L.w+'_out':null;
   setTimeout(()=>talk(out,()=>msg('<h2 class="st">'+(G.mode==='coop'?'Vault cracked':L.boss?WORLDS[L.w].n+' is free':'Level cleared')+'</h2>'+(G.mode==='solo'?'<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>':'')+
     '<p>Score '+G.score.toLocaleString('en')+(first?'. First clear bonus: '+bonusBit+' bits.':'.')+'</p>'+lootHTML(),
-    (next?'<button class="btn go" data-a="next">Next level</button>':'')+'<button class="btn" data-a="again">Play again</button><button class="btn" data-a="menu">Menu</button>')),RM?50:700)}
-function fail(){G.over=true;bank();track('level_fail',{mode:G.mode,level:G.li+1});if(G.rugs&&!rb.seen.rug_lesson){talk('rug_lesson',fail2);return}fail2()}
+    (next?'<button class="btn go" data-a="next">Next level</button>':'')+'<button class="btn" data-a="again">Play again</button>'+(L.boss&&save.wallet&&!STORE?'<button class="btn tide" data-a="receipt">Sign a Ledger receipt</button>':'')+'<button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')),RM?50:700);
+  G.card={title:G.mode==='coop'?'Vault cracked':L.boss?WORLDS[L.w].n+' is free':WORLDS[L.w].n+' '+(L.i+1),stars,score:G.score}}
+function fail(){G.over=true;if(G.mode==='daily'){failDaily();return}bank();track('level_fail',{mode:G.mode,level:G.li+1});if(G.rugs&&!rb.seen.rug_lesson){talk('rug_lesson',fail2);return}fail2()}
+function winDaily(){const s=dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);if(first){G.loot.bit+=30;G.loot.sol+=1}bank();G.card={title:'Daily vault, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
+  sfx(784,.2,'triangle',.08);msg('<h2 class="st">Vault cracked</h2><p>Daily vault cleared in '+s.best+' s on try '+s.tries+'.'+(first?' Bonus: 30 bits and 1 sol drop.':'')+'</p>'+lootHTML(),'<button class="btn go" data-a="shareday">Share result</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
+function failDaily(){const s=dayState();s.log.push('\u2B1B');bank();renderDay();const left=3-s.tries;
+  msg('<h2 class="st">The vault held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new vault opens tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
 function fail2(){
   const can=G.mode==='solo'&&!G.relit&&rb.sol>=1;
   msg('<h2 class="st">Out of embers</h2><p>You keep every coin you caught.</p>'+lootHTML(),(can?'<button class="btn tide" data-a="relight">Relight for 1 sol drop</button>':'')+'<button class="btn go" data-a="again">Try again</button><button class="btn" data-a="menu">Menu</button>')}
@@ -478,6 +496,7 @@ function msg(html,btns){$('msgP').innerHTML=html+'<div class="row" style="margin
   const b=$('msgP').querySelector('button');if(b)b.focus()}
 $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;$('msg').hidden=true;
   if(a==='relight'){rb.sol--;G.loot={bit:0,eth:0,sol:0};const firstRelight=!rb.seen.relight;persist();G.over=false;G.relit=1;G.lives=1;serve(G.pads[0]);$('hud').hidden=false;track('relight');renderMenu();if(firstRelight)talk('relight');return}
+  if(a==='shareday'){shareDaily();return}if(a==='daytry'){$('dayB').click();return}if(a==='card'){shareCard();return}if(a==='receipt'){receipt();return}
   if(a==='resume'){G.paused=false;$('hud').hidden=false}else if(a==='next')play(G.li+1);else if(a==='again')newGame(G.mode,G.li);else if(a==='menu')toMenu()});
 function togglePause(){if(!G||G.over)return;if(G.paused){G.paused=false;$('msg').hidden=true;return}G.paused=true;msg('<h2 class="st">Paused</h2>','<button class="btn go" data-a="resume">Resume</button><button class="btn" data-a="menu">Menu</button>')}
 $('pauseB').onclick=togglePause;
@@ -487,7 +506,27 @@ function nextToast(){const q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;con
   if(q[2]){const m=document.createElement('small');m.textContent=q[2];d.appendChild(m)}$('toasts').appendChild(d);setTimeout(()=>d.remove(),q[2]?2200:1300);setTimeout(nextToast,q[2]?1500:700)}
 function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3));$('hCombo').hidden=!(cm>=2&&G.mode!=='duel');$('hCombo').textContent='x'+cm;$('hScore').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.score.toLocaleString('en')}
 function toMenu(){G=null;DUO=false;layout();renderMenu();show('menu')}
-function renderMenu(){$('mBit').textContent=rb.bit;$('mEth').textContent=rb.eth;$('mSol').textContent=rb.sol;$('sndB').style.opacity=save.mute?.5:1;
+// ================= share card (1080x1350) =================
+function shareCard(){const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),W=G.W,k=G.card||{title:'Daily vault',stars:0,score:G.score};
+  const bg=g.createLinearGradient(0,0,0,1350);bg.addColorStop(0,W.bg[0]);bg.addColorStop(1,W.bg[1]);g.fillStyle=bg;g.fillRect(0,0,1080,1350);
+  for(const s of STARS){g.globalAlpha=.5;g.fillStyle='#ece4d4';g.fillRect(s.x*1080,s.y*1350,s.r*2.5,s.r*2.5)}g.globalAlpha=1;
+  const pg=g.createRadialGradient(700,900,40,820,1050,520);pg.addColorStop(0,W.pl[0]);pg.addColorStop(.45,W.pl[1]);pg.addColorStop(1,W.pl[2]);g.globalAlpha=.8;g.fillStyle=pg;g.beginPath();g.arc(820,1050,520,0,7);g.fill();g.globalAlpha=1;
+  g.strokeStyle=W.crack;g.lineWidth=10;g.beginPath();g.moveTo(80,620);g.lineTo(380,470);g.lineTo(450,560);g.lineTo(760,360);g.lineTo(1000,410);g.stroke();
+  g.fillStyle='#ece4d4';g.textAlign='left';g.font='800 130px "Grenze Gotisch",serif';g.fillText('Rift Breaker',80,210);
+  g.font='600 64px Sora,sans-serif';g.fillStyle=W.crack;g.fillText(k.title,80,330);
+  g.shadowColor='#000a';g.shadowBlur=18;if(k.stars==null){g.font='700 72px Sora,sans-serif';g.fillStyle='#e3b95c';g.fillText(k.line||'',80,760)}else{g.font='800 120px Sora,sans-serif';g.fillStyle='#e3b95c';g.fillText('\u2605'.repeat(k.stars),80,760);g.fillStyle='#ffffff22';g.fillText('\u2605'.repeat(3-k.stars),80+120*k.stars,760)}
+  g.font='600 56px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('Score '+k.score.toLocaleString('en'),80,880);
+  let x=100;for(const t of ['bit','eth','sol']){drawTok(g,t,x,980,34);g.font='600 48px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('+'+G.loot[t],x+50,998);x+=260}
+  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One ember. Five worlds. Zero rugs.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';g.fillText(location.host,80,1270);
+  track('share_card',{title:k.title});
+  c.toBlob(async b=>{const f=new File([b],'rift-breaker.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Rift Breaker: '+k.title});return}}catch(e){return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rift-breaker.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
+// ================= Ledger receipt: a free devnet signature after a boss, no transaction =================
+async function receipt(){const p=prov();if(!p||!save.wallet){toast('Connect a wallet first','#4fd6c8');return}const W=G.W,k=G.card||{};
+  const m='Ledger receipt: '+W.n+' cleared, '+(k.stars||0)+' stars.\nWallet: '+save.wallet+'\nSolana devnet. This signature costs nothing and sends no transaction.\nIssued At: '+new Date().toISOString();
+  try{const r=await p.signMessage(new TextEncoder().encode(m),'utf8');const sig=b58(new Uint8Array((r&&r.signature)||r||[]));rb.receipts=rb.receipts||{};rb.receipts[W.n]={stars:k.stars||0,sig:sig.slice(0,16)};persist();
+    track('ledger_receipt',{world:W.n});toast('Receipt signed','#4fd6c8','The Ledger wrote '+W.n+' into its book.',1);const b=$('msgP').querySelector('[data-a=receipt]');if(b){b.disabled=true;b.textContent='Receipt signed'}}catch(e){toast('Signing was cancelled','#9aa1ad')}}
+function renderMenu(){renderDay();$('mBit').textContent=rb.bit;$('mEth').textContent=rb.eth;$('mSol').textContent=rb.sol;$('sndB').style.opacity=save.mute?.5:1;
   const n=Math.min(rb.lvl,LEVELS.length-1),L=LEVELS[n];$('playB').textContent=rb.lvl>=LEVELS.length?'Replay the Hollow':rb.lvl===0?'Begin the story':L.boss?'Face '+WORLDS[L.w].boss:WORLDS[L.w].n+', level '+(L.i+1)}
 $('playB').onclick=()=>{initAudio();play(Math.min(rb.lvl,LEVELS.length-1))};
 $('sndB').onclick=()=>{save.mute=!save.mute;persist();renderMenu();if(save.mute)musicStop();else{initAudio();musicFor(G?WORLDS.indexOf(G.W):0)}};
