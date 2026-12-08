@@ -380,11 +380,11 @@ function sfx(f,d=.08,type='triangle',v=.05,slide){if(!ac||save.mute)return;const
 // Story v3, "Through the belts": the skiff Long Shot flies from Earth to Alpha Centauri, breaking a way through every
 // layer of rock on the route. Five stages of ten levels; the tenth is a single giant body. See docs/story-v3-meteors.md.
 const WORLDS=[
-  {n:'The Stream',st:'stream',arr:'Earth below. Comet dust ahead, burning where it meets the air.',d:'Earth orbit and the Perseid stream, dust shed by comet Swift–Tuttle. Dead satellites drift in the lanes.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
-  {n:'The Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'The main asteroid belt, between Mars and Jupiter. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
-  {n:'The Ice Line',st:'ice',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'The Kuiper belt: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
-  {n:'The Long Dark',st:'dark',arr:'The Oort cloud. Never seen, only counted from the comets it throws at us.',d:'The Oort cloud and the gap between stars. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
-  {n:'Alpha Centauri',st:'centauri',arr:'Two golden suns, a small red one, and a planet that has been calling us by name.',d:'The approach to Proxima b. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
+  {n:'The Stream',sn:'Stream',st:'stream',arr:'Earth below. Comet dust ahead, burning where it meets the air.',d:'Earth orbit and the Perseid stream, dust shed by comet Swift–Tuttle. Dead satellites drift in the lanes.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
+  {n:'The Belt',sn:'Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'The main asteroid belt, between Mars and Jupiter. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
+  {n:'The Ice Line',sn:'Ice Line',st:'ice',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'The Kuiper belt: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
+  {n:'The Long Dark',sn:'Long Dark',st:'dark',arr:'The Oort cloud. Never seen, only counted from the comets it throws at us.',d:'The Oort cloud and the gap between stars. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
+  {n:'Alpha Centauri',sn:'Centauri',st:'centauri',arr:'Two golden suns, a small red one, and a planet that has been calling us by name.',d:'The approach to Proxima b. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
 // Forty rocks, ten per layer (docs/story-v3-meteors.md, section 3). Each one reuses a brick code, so the rules stay the same:
 // 1-3 breakable, x iron (can't break), v ore (pays out), p power-up, c volatile (bursts), k beacon (opens the iron).
 // Alpha Centauri reuses the Long Dark set, lit by its suns. Fields: id, name, code, class, shape, colour, vein colour, power.
@@ -450,7 +450,7 @@ const UPS=[
 const CUR={bit:'bits',eth:'ether shards',sol:'sol drops'}; // ores mined from the rocks; the save keys stay bit/eth/sol
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
-  {id:'forge',n:'Forge skiff',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
+  {id:'forge',n:'Long Shot',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
   {id:'tide',n:'Tide skiff',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{eth:8}},
   {id:'gold',n:'Gold skiff',top:'#fff1c0',body:['#e3b95c','#6a4a10'],price:{eth:20}},
   {id:'bone',n:'Moonbone skiff',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{eth:35}},
@@ -870,7 +870,7 @@ const RECAP=['Through the Perseid stream. A signal from Proxima b called Spark b
 function renderRecap(){const seen=RECAP.map((_,i)=>rb.seen['w'+i+'_out']);$('recap').hidden=!seen.some(Boolean);$('recapL').innerHTML=RECAP.map((t,i)=>seen[i]?'<li>'+t+'<button class="btn" data-replay="w'+i+'_out">Replay</button></li>':'').join('')}
 $('recapL').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(!b)return;SKYW=+b.dataset.replay[1];show(null);talk(b.dataset.replay,()=>{renderLevels();show('levels')},true)});
 function renderLevels(){renderRelics();renderRecap();const open=w=>w*10<=rb.lvl;
-  $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"><span class="pnm" aria-hidden="true">'+w.n+'</span></button>').join('');
+  $('wTabs').innerHTML=WORLDS.map((w,i)=>'<button class="pl'+(i===wTab?' on':'')+'" data-w="'+i+'"'+(open(i)?'':' disabled')+' aria-label="'+w.n+(open(i)?'':', locked')+'" style="background:radial-gradient(circle at 35% 30%,'+w.pl[0]+','+w.pl[1]+' 45%,'+w.pl[2]+')"><span class="pnm" aria-hidden="true">'+w.sn+'</span></button>').join('');
   $('wName').textContent=WORLDS[wTab].n;$('wDesc').textContent=WORLDS[wTab].d;
   $('lvGrid').innerHTML=LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+', '+(rb.stars[i]||0)+' stars">'+(L.boss?'<i class="bossm rock" aria-hidden="true" style="background:radial-gradient(circle at 35% 32%,'+BOSSCOL[L.w][0]+','+BOSSCOL[L.w][1]+' 55%,'+BOSSCOL[L.w][2]+')"></i>':L.i+1)+'<small>'+'★'.repeat(rb.stars[i]||0)+'</small></button>').join('')}
 $('lvlB').onclick=()=>{wTab=LEVELS[Math.min(rb.lvl,LEVELS.length-1)].w;renderLevels();show('levels')};
@@ -896,12 +896,9 @@ $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(b.dataset.s){const s=SKINS.find(x=>x.id===b.dataset.s);if(!rb.skins.includes(s.id)){const [k,v]=Object.entries(s.price)[0];if(rb[k]<v)return;rb[k]-=v;rb.skins.push(s.id);track('skin_bought',{skin:s.id})}rb.skin=s.id;persist();renderForge();renderMenu();$('forge').querySelector('[data-s="'+s.id+'"]').focus()}});
 // ================= drawing =================
 const GEMC=new Map();
-function gemImg(w,h,c){const key=c.join()+w+'x'+h;let im=GEMC.get(key);if(im)return im;im=document.createElement('canvas');const S=2;im.width=Math.ceil(w*S)+2;im.height=Math.ceil(h*S)+2;const q=im.getContext('2d');q.scale(S,S);q.translate(.5,.5);
-  const g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,c[0]);g.addColorStop(.55,c[1]);g.addColorStop(1,c[2]);const cut=Math.min(6,h*.32);
-  const path=()=>{q.beginPath();q.moveTo(cut,0);q.lineTo(w-cut,0);q.lineTo(w,cut);q.lineTo(w,h-cut);q.lineTo(w-cut,h);q.lineTo(cut,h);q.lineTo(0,h-cut);q.lineTo(0,cut);q.closePath()};
-  path();q.fillStyle=g;q.fill();q.save();q.clip();q.fillStyle='#ffffff2e';q.beginPath();q.moveTo(cut,0);q.lineTo(w-cut,0);q.lineTo(w-cut*.4,h*.38);q.lineTo(cut*.4,h*.38);q.fill();q.fillStyle='#0000002a';q.fillRect(0,h*.7,w,h*.3);q.restore();
-  q.strokeStyle='#ffffff50';q.lineWidth=1;q.beginPath();q.moveTo(cut,1.2);q.lineTo(w*.45,h*.5);q.lineTo(w-cut,1.2);q.stroke();q.strokeStyle='#00000040';q.beginPath();q.moveTo(w*.45,h*.5);q.lineTo(w*.6,h-1);q.stroke();
-  path();q.strokeStyle=c[2];q.lineWidth=1;q.stroke();q.fillStyle='#ffffffd0';q.fillRect(w*.2,2.5,2,1);if(GEMC.size>400)GEMC.clear();GEMC.set(key,im);return im}
+// 2D fallback (no WebGL, or ?flat): each brick as a shaded rock sprite in its kind's colours
+function gemImg(w,h,c){const key=c.join()+w+'x'+h;let im=GEMC.get(key);if(im)return im;im=document.createElement('canvas');const S=2;im.width=Math.ceil(w*S)+2;im.height=Math.ceil(h*S)+2;const q=im.getContext('2d'),R=Math.round(h*S*.56),sp=rockSprite(key,R,c,{craters:2});
+  q.drawImage(sp,(im.width-w*S*1.04)/2,(im.height-h*S*1.1)/2,w*S*1.04,h*S*1.1);if(GEMC.size>400)GEMC.clear();GEMC.set(key,im);return im}
 function gem(x,y,w,h,c,fl){const im=gemImg(w,h,c);cx.drawImage(im,x-.5,y-.5,im.width/2,im.height/2);if(fl>0){cx.save();cx.globalAlpha=Math.min(1,fl/.12)*.8;cx.globalCompositeOperation='lighter';cx.drawImage(im,x-.5,y-.5,im.width/2,im.height/2);cx.globalAlpha=Math.min(1,fl/.12)*.5;cx.fillStyle='#fff';cx.fillRect(x+2,y+2,w-4,h-4);cx.restore()}}
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#ffb24acc');r.addColorStop(.35,'#ff7a2f55');r.addColorStop(1,'#ff7a2f00');g.fillStyle=r;g.fillRect(0,0,64,64);return c})();
 // a core past the bottom (or the top in duels) shrinks to nothing by the 20-unit cut-off instead of popping
@@ -930,43 +927,46 @@ function rockSprite(seed,R,c,o){o=o||{};const S=Math.ceil(R*2+6),cv=document.cre
   if(o.ice){g.fillStyle='rgba(220,240,255,.16)';g.fill()}
   const sh=g.createRadialGradient(h-R*.5,h-R*.5,R*.4,h,h,R*1.25);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sh;g.fillRect(0,0,S,S);g.restore();
   if(o.rim){g.save();path();g.strokeStyle=o.rim;g.lineWidth=Math.max(1,R*.05);g.globalAlpha=.6;g.stroke();g.restore()}return cv}
-function vn2(seed){const r=seeded(seed),P=new Float32Array(1024);for(let i=0;i<1024;i++)P[i]=r();const h=(x,y)=>P[((x*374761393)^(y*668265263))&1023],sm=t=>t*t*(3-2*t);
+function vn2(seed){const r=seeded(seed),P=new Float32Array(1024);for(let i=0;i<1024;i++)P[i]=r();const h=(x,y)=>{let k=Math.imul(x,374761393)+Math.imul(y,668265263)|0;k=Math.imul(k^k>>>13,1274126177);return P[(k^k>>>16)&1023]},sm=t=>t*t*(3-2*t);
   return (x,y)=>{const X=Math.floor(x),Y=Math.floor(y),fx=sm(x-X),fy=sm(y-Y),a=h(X,Y),b=h(X+1,Y),c=h(X,Y+1),d=h(X+1,Y+1);return a+(b-a)*fx+(c-a)*fy+(a-b-c+d)*fx*fy}}
 function earthTex(){if(earthTex.c)return earthTex.c;const W=480,H=200,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),n=vn2('land'),m=vn2('cloud');
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=(a,b,o)=>o(a,b)*.55+o(a*2.1,b*2.1)*.28+o(a*4.3,b*4.3)*.17,sq=1+y/H*1.5,l=f(x/70,y/(28*sq),n),cl=f(x/38+9,y/(14*sq),m),i=(y*W+x)*4;let R=0,G=0,B=0,A=0;
     if(l>.56){const k=Math.min(1,(l-.56)*6);R=70+60*k;G=105+25*(1-k);B=60;A=210*Math.min(1,(l-.56)*14)}if(cl>.56){const k=Math.min(1,(cl-.56)*5);R=R*(1-k)+245*k;G=G*(1-k)+248*k;B=B*(1-k)+255*k;A=Math.max(A,190*k)}im.data[i]=R;im.data[i+1]=G;im.data[i+2]=B;im.data[i+3]=A}
   g.putImageData(im,0,0);earthTex.c=c;return c}
+function planetTex(seed,a,b,dk){planetTex.c=planetTex.c||{};if(planetTex.c[seed])return planetTex.c[seed];const N=200,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),n=vn2(seed),h=x=>[1,3,5].map(i=>parseInt(x.substr(i,2),16)),A=h(a),B=h(b),D=h(dk);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const f=n(x/34,y/20)*.42+n(x/13,y/8)*.33+n(x/5,y/3.5)*.25,d=Math.max(0,Math.min(1,(n(x/26+7,y/18+3)-.55)*4)),i=(y*N+x)*4;for(let k=0;k<3;k++)im.data[i+k]=(A[k]+(B[k]-A[k])*f)*(1-d*.7)+D[k]*d*.7;im.data[i+3]=255}
+  g.putImageData(im,0,0);return planetTex.c[seed]=c}
 const BGIMG={};function bgImg(st,layer){const k=st+'-'+layer;let im=BGIMG[k];if(!im){im=BGIMG[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/bg/'+k+'.webp'}return im.ok?im:null}
 // planets and suns: drawn once into the far layer
 function disc(g,x,y,R,c,o){o=o||{};g.save();if(o.glow){g.shadowColor=o.glow;g.shadowBlur=R*(o.gb||.6)}const gr=g.createRadialGradient(x-R*.35,y-R*.4,R*.05,x,y,R);gr.addColorStop(0,c[0]);gr.addColorStop(.5,c[1]);gr.addColorStop(1,c[2]);g.fillStyle=gr;g.beginPath();g.arc(x,y,R,0,7);g.fill();g.shadowBlur=0;
   g.beginPath();g.arc(x,y,R,0,7);g.clip();if(o.bands){for(let i=0;i<o.bands.length;i++){g.fillStyle=o.bands[i];g.fillRect(x-R,y-R+i*2*R/o.bands.length+R*.04*Math.sin(i*1.7),2*R,2*R/o.bands.length*.55)}}if(o.paint)o.paint(g,x,y,R);
-  const t=g.createLinearGradient(x+R*(o.lx||-.6),y+R*(o.ly||-.7),x+R*.9,y+R*.9);t.addColorStop(0,'rgba(0,0,0,0)');t.addColorStop(.55,'rgba(0,0,0,.1)');t.addColorStop(1,'rgba(2,3,6,.85)');g.fillStyle=t;g.fillRect(x-R,y-R,2*R,2*R);g.restore();
+  const lx=o.lx==null?-.6:o.lx,ly=o.ly==null?-.7:o.ly,t=g.createLinearGradient(x+R*lx,y+R*ly,x-R*lx*1.1,y-R*ly*1.1);t.addColorStop(0,'rgba(0,0,0,0)');t.addColorStop(.45,'rgba(0,0,0,.12)');t.addColorStop(.8,'rgba(2,3,6,.7)');t.addColorStop(1,'rgba(2,3,6,.9)');g.fillStyle=t;g.fillRect(x-R,y-R,2*R,2*R);g.restore();
   if(o.atm){g.save();g.strokeStyle=o.atm;g.globalAlpha=.55;g.lineWidth=o.thin?2:Math.max(1.5,R*.035);g.shadowColor=o.atm;g.shadowBlur=R*.12;g.beginPath();g.arc(x,y,R*1.005,0,7);g.stroke();g.restore()}}
 function sun(g,x,y,R,c,spike){g.save();g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(x,y,0,x,y,R*6);gr.addColorStop(0,c);gr.addColorStop(.08,c);gr.addColorStop(.25,c+'55');gr.addColorStop(1,c+'00');g.fillStyle=gr;g.beginPath();g.arc(x,y,R*6,0,7);g.fill();
   if(spike){for(const a of [0,Math.PI/2]){const L=Math.min(90,R*spike),sg=g.createLinearGradient(x-Math.cos(a)*L,y-Math.sin(a)*L,x+Math.cos(a)*L,y+Math.sin(a)*L);sg.addColorStop(0,c+'00');sg.addColorStop(.5,c+'aa');sg.addColorStop(1,c+'00');g.strokeStyle=sg;g.lineWidth=1;g.beginPath();g.moveTo(x-Math.cos(a)*L,y-Math.sin(a)*L);g.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);g.stroke()}}g.fillStyle='#fffaf0';g.beginPath();g.arc(x,y,R*.7,0,7);g.fill();g.restore()}
 const STAGEFAR={
-  stream(g,W,H,r,M){const R=Math.max(W*.95,H*.8),ex=W*.5,ey=H*.74+R;
+  stream(g,W,H,r,M){const R=Math.max(W*.95,H*.8),ex=W*.5,ey=(W<H?H*.44:H*.74)+R;
     const at=g.createRadialGradient(ex,ey,R*.99,ex,ey,R+H*.09);at.addColorStop(0,'rgba(120,200,255,.42)');at.addColorStop(.25,'rgba(80,150,255,.14)');at.addColorStop(1,'rgba(60,120,255,0)');g.fillStyle=at;g.beginPath();g.arc(ex,ey,R+H*.09,0,7);g.fill();
     disc(g,ex,ey,R,['#7fb8f0','#2a64b0','#08183a'],{atm:'#cfefff',thin:1,lx:.6,ly:-1,paint:(q,x,y,R)=>{const tx=earthTex(),top=y-R,h=H-top,w=W*1.3;q.globalAlpha=.9;q.drawImage(tx,ex-w/2,top,w,h);q.globalAlpha=1;
       const n=q.createLinearGradient(0,top,0,top+h*.25);n.addColorStop(0,'rgba(8,20,50,0)');n.addColorStop(1,'rgba(8,20,50,.0)');
       const rr=seeded('city');for(let i=0;i<60;i++){const xx=ex-W*.5+rr()*W*.35,yy=top+8+rr()*h*.6;if(Math.hypot(xx-ex,yy-y)<R)q.fillStyle='rgba(255,200,120,.75)',q.fillRect(xx,yy,1.2,1.2)}}});
     disc(g,W*.16,H*.15,Math.min(W,H)*.035,['#f4f2ec','#a8a49c','#3a3834'],{paint:(q,x,y,R)=>{const rr=seeded('moon');for(let i=0;i<7;i++){q.fillStyle='rgba(60,58,52,.3)';q.beginPath();q.arc(x+(rr()-.5)*R*1.3,y+(rr()-.5)*R*1.3,R*(.1+rr()*.22),0,7);q.fill()}}});sun(g,W*.9,H*.05,M*.008,'#fff6e0',5)},
-  belt(g,W,H,r,M){sun(g,W*.84,H*.08,M*.008,'#fff1cc',12);disc(g,W*.12,H*.2,M*.05,['#f4e0c0','#c8a074','#3a2814'],{bands:['#e8d0a8','#b0805a','#ecd8b8','#a8704a','#d8c0a0','#9a6a48','#e0c8a8'],lx:.5,ly:-.6});
+  belt(g,W,H,r,M){const pt=W<H;sun(g,W*.84,H*.08,M*.008,'#fff1cc',12);disc(g,W*(pt?.13:.12),H*(pt?.3:.2),M*.05,['#f4e0c0','#c8a074','#3a2814'],{bands:['#e8d0a8','#b0805a','#ecd8b8','#a8704a','#d8c0a0','#9a6a48','#e0c8a8'],lx:.5,ly:-.6});
     const hz=g.createLinearGradient(0,H*.3,W,H*.7);hz.addColorStop(0,'rgba(160,110,70,0)');hz.addColorStop(.5,'rgba(160,110,70,.12)');hz.addColorStop(1,'rgba(160,110,70,0)');g.fillStyle=hz;g.fillRect(0,0,W,H);
-    disc(g,W*.8,H*.8,M*.13,['#ffc8a0','#c45a32','#3a1006'],{atm:'#ff9a6a',lx:.5,ly:-.7,paint:(q,x,y,R)=>{q.fillStyle='rgba(255,255,255,.75)';q.beginPath();q.ellipse(x,y-R*.93,R*.3,R*.09,0,0,7);q.fill();const rr=seeded('mars');for(let i=0;i<14;i++){q.fillStyle='rgba(90,30,10,.3)';q.beginPath();q.ellipse(x+(rr()-.5)*R*1.5,y+(rr()-.5)*R*1.5,R*(.08+rr()*.2),R*(.04+rr()*.1),rr()*3,0,7);q.fill()}}});
+    disc(g,W*(pt?.82:.8),H*(pt?.4:.8),M*(pt?.1:.13),['#ffc8a0','#c45a32','#3a1006'],{atm:'#ff9a6a',thin:1,lx:.5,ly:-.7,paint:(q,x,y,R)=>{q.globalAlpha=.75;q.drawImage(planetTex('mars','#e0885a','#b4552e','#5a2412'),x-R,y-R,2*R,2*R);q.globalAlpha=1;q.fillStyle='rgba(255,255,255,.8)';q.beginPath();q.ellipse(x,y-R*.95,R*.32,R*.08,0,0,7);q.fill()}});
     disc(g,W*.36,H*.5,M*.014,['#d8d4cc','#8a8680','#2a2826'],{lx:.5,ly:-.6})},
-  ice(g,W,H,r,M){sun(g,W*.16,H*.1,M*.006,'#fffaf0',18);const hz=g.createLinearGradient(0,H*.55,0,H);hz.addColorStop(0,'rgba(90,150,220,0)');hz.addColorStop(1,'rgba(90,150,220,.16)');g.fillStyle=hz;g.fillRect(0,0,W,H);
+  ice(g,W,H,r,M){const pt=W<H;sun(g,W*(pt?.12:.16),H*(pt?.25:.1),M*.006,'#fffaf0',18);const hz=g.createLinearGradient(0,H*.55,0,H);hz.addColorStop(0,'rgba(90,150,220,0)');hz.addColorStop(1,'rgba(90,150,220,.16)');g.fillStyle=hz;g.fillRect(0,0,W,H);
     const x=W*.74,y=H*.3,R=M*.12;g.save();g.strokeStyle='rgba(180,210,255,.22)';g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,R*1.9,R*.32,-.25,Math.PI*1.02,Math.PI*1.98);g.stroke();g.restore();
     disc(g,x,y,R,['#c8ecff','#3f7ad6','#08184a'],{atm:'#8fc8ff',lx:-.8,ly:-.6,bands:['rgba(255,255,255,.0)','rgba(120,170,255,.25)','rgba(255,255,255,0)','rgba(40,80,200,.25)','rgba(255,255,255,.0)','rgba(150,200,255,.2)'],paint:(q,x,y,R)=>{q.fillStyle='rgba(10,20,70,.55)';q.beginPath();q.ellipse(x-R*.25,y+R*.1,R*.2,R*.1,0,0,7);q.fill();q.fillStyle='rgba(255,255,255,.5)';q.beginPath();q.ellipse(x-R*.05,y-R*.3,R*.15,R*.03,0,0,7);q.fill()}});
     g.save();g.strokeStyle='rgba(180,210,255,.3)';g.lineWidth=1.2;g.beginPath();g.ellipse(x,y,R*1.9,R*.32,-.25,-.15,Math.PI*1.02);g.stroke();g.restore()},
   dark(g,W,H,r,M){g.save();g.translate(W*.5,H*.5);g.rotate(-.5);const L=Math.hypot(W,H);for(let i=0;i<3;i++){const bw=M*(.34-i*.09),gr=g.createLinearGradient(0,-bw,0,bw);gr.addColorStop(0,'rgba(170,160,200,0)');gr.addColorStop(.5,'rgba(200,190,230,'+(.05+i*.03)+')');gr.addColorStop(1,'rgba(170,160,200,0)');g.fillStyle=gr;g.fillRect(-L/2,-bw,L,bw*2)}
     for(let i=0;i<W*H/260;i++){const y=(r()+r()+r()-1.5)*M*.22;g.fillStyle='rgba(236,228,250,'+(.15+r()*.55)+')';g.fillRect((r()-.5)*L,y,r()<.1?1.6:.9,r()<.1?1.6:.9)}
-    for(let i=0;i<18;i++){g.fillStyle='rgba(2,3,6,.45)';g.beginPath();g.ellipse((r()-.5)*L,(r()-.5)*M*.08,M*(.04+r()*.1),M*(.008+r()*.02),(r()-.5)*.3,0,7);g.fill()}g.restore();
-    sun(g,W*.47,H*.1,M*.008,'#ffe9b0',20);sun(g,W*.5,H*.11,M*.006,'#ffc890',12);sun(g,W*.5,H*.93,M*.003,'#fff0c8',6)},
-  centauri(g,W,H,r,M){sun(g,W*.64,H*.12,M*.022,'#ffe2a0',16);sun(g,W*.78,H*.2,M*.015,'#ffb870',12);sun(g,W*.12,H*.3,M*.005,'#ff5a3a',8);
-    const hz=g.createRadialGradient(W*.7,H*.15,0,W*.7,H*.15,M*.9);hz.addColorStop(0,'rgba(255,190,110,.14)');hz.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=hz;g.fillRect(0,0,W,H);
-    disc(g,W*.2,H*.34,M*.085,['#ffc89a','#a45a3a','#2a0e06'],{atm:'#ff8a5a',lx:-.9,ly:-.4,paint:(q,x,y,R)=>{const rr=seeded('pb');for(let i=0;i<12;i++){q.fillStyle=rr()<.5?'rgba(60,20,10,.35)':'rgba(255,220,180,.18)';q.beginPath();q.ellipse(x+(rr()-.5)*R*1.6,y+(rr()-.5)*R*1.6,R*(.1+rr()*.25),R*(.04+rr()*.1),rr()*3,0,7);q.fill()}}});
-    g.save();g.strokeStyle='rgba(255,210,140,.6)';g.lineWidth=1.5;g.shadowColor='#ffd08a';g.shadowBlur=8;g.beginPath();g.ellipse(W*.2,H*.34,M*.135,M*.03,-.3,0,7);g.stroke();g.restore()}};
+    g.filter='blur('+Math.round(M*.006)+'px)';for(let i=0;i<18;i++){g.fillStyle='rgba(2,3,6,.2)';g.beginPath();g.ellipse((r()-.5)*L,(r()-.5)*M*.08,M*(.04+r()*.1),M*(.008+r()*.02),(r()-.5)*.3,0,7);g.fill()}g.filter='none';g.restore();
+    {const pt=W<H,ay=H*(pt?.27:.1);sun(g,W*.47,ay,M*.008,'#ffe9b0',20);sun(g,W*.5,ay+H*.01,M*.006,'#ffc890',12)}sun(g,W*.5,H*.93,M*.003,'#fff0c8',6)},
+  centauri(g,W,H,r,M){const pt=W<H;sun(g,W*(pt?.74:.64),H*(pt?.27:.12),M*.022,'#ffe2a0',16);sun(g,W*(pt?.88:.78),H*(pt?.33:.2),M*.015,'#ffb870',12);sun(g,W*.07,H*.1,M*.005,'#ff5a3a',8);
+    const hz=g.createRadialGradient(W*.75,H*(pt?.28:.15),0,W*.75,H*(pt?.28:.15),M*.9);hz.addColorStop(0,'rgba(255,190,110,.14)');hz.addColorStop(1,'rgba(255,190,110,0)');g.fillStyle=hz;g.fillRect(0,0,W,H);
+    const x=W*.2,y=H*.34,R=M*.085,ring=(a0,a1)=>{g.save();g.strokeStyle='rgba(255,214,150,.5)';g.lineWidth=1.4;g.shadowColor='#ffd08a';g.shadowBlur=6;g.beginPath();g.ellipse(x,y,R*1.6,R*.36,-.3,a0,a1);g.stroke();g.restore()};
+    ring(Math.PI,Math.PI*2);disc(g,x,y,R,['#ffc89a','#a45a3a','#2a0e06'],{atm:'#ff9a6a',thin:1,lx:.75,ly:-.75,paint:(q,x,y,R)=>{q.globalAlpha=.8;q.drawImage(planetTex('pb','#c8805a','#8a4a32','#3a1a10'),x-R,y-R,2*R,2*R);q.globalAlpha=1}});ring(0,Math.PI)}};
 const NEB={stream:['#2a5a9a','#1a2a5a'],belt:['#6a3a20','#3a2a3a'],ice:['#1a4a7a','#2a3a6a'],dark:['#2a2040','#141a2a'],centauri:['#6a3a1a','#4a1a2a']};
 function farLayer(wi,W,H){const k=wi+'_'+W+'x'+H;farLayer.c=farLayer.c||{};let c=farLayer.c[k];if(c)return c;if(Object.keys(farLayer.c).length>6)farLayer.c={};
   const d=Math.min(2,devicePixelRatio||1);c=document.createElement('canvas');c.width=Math.round(W*d);c.height=Math.round(H*d);const g=c.getContext('2d');g.scale(d,d);const Wd=WORLDS[wi],st=Wd.st,r=seeded('far'+st),M=Math.min(W,H)*1.6;
@@ -1002,7 +1002,7 @@ let motes=[],SKYW=0,lastT=0;function sky(W,wi,t,dt,hush){
   if(ARR){const e=t-ARR.t0;ARR.sp=RM?0:1+16*Math.max(0,Math.min(1,e/.8))*Math.max(0,Math.min(1,(1.8-e)/.8))}
   spaceDraw(wi,dt,G?.28:ARR?ARR.sp:1);
   // the signal drains colour from the sky; every rock you break gives some back
-  if(hush>.01){cx.globalCompositeOperation='saturation';cx.globalAlpha=(G&&G.L.w===0&&G.L.i<2?.45:.8)*hush;cx.fillStyle='#808080';cx.fillRect(0,0,VW,VH);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}}
+  if(hush>.01){cx.globalCompositeOperation='saturation';cx.globalAlpha=(G&&G.L.w===0&&G.L.i<2?.3:.55)*hush;cx.fillStyle='#808080';cx.fillRect(0,0,VW,VH);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}}
 // ================= barks: one short line from the world's hero during play =================
 const BARK={spark:{half:'Lane opening up.',three:'Three left. Breathe.',life:'Core lost. Rebooting.',combo:'Look at that core go!'},
  quill:{half:'The map is redrawing itself.',three:'Edges first. Footnote: always.',life:'Not drawing that bit.',combo:'That one goes on the map.'},
@@ -1087,7 +1087,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
     if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,0,VW,FY-4);cx.save();cx.translate(VW/2,(FY-4)/2+20);cx.rotate(Math.PI);strip(0,'Slide here to move. Tap to launch.',true);cx.restore()}}
   sidePanels();
   let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
-  cx.fillStyle='#070a0f70';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();cx.stroke();
+  cx.fillStyle='#070a0f8c';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();cx.stroke();
   const bim=G.boss&&ART.boss[G.L.w]&&ART.boss[G.L.w].ok?ART.boss[G.L.w]:null;
   // 3D: trails and glows stay on the back canvas, the 3D layer renders the bodies, everything after goes on the front canvas
   if(D3){const fi=G.fx.fire>0||G.fx.lane>0;for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fi?'#ff3d1f':'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;const ko=coreOut(b);if(ko<1)glow(cx,b.x,b.y,b.r*4*(1-ko))}
@@ -1153,7 +1153,6 @@ function drawBoss(k,im){const mx=k.x+k.w/2,my=k.y+k.h/2,s=Math.min(k.w*1.15/im.w
   cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);if(k.flash>0){const a=cx.globalAlpha;cx.globalCompositeOperation='lighter';cx.globalAlpha=a*Math.min(1,k.flash/.12)*.7;cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);cx.globalCompositeOperation='source-over';cx.globalAlpha=a}}
 function strip(y,t,flip){cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(t,flip?0:VW/2,y-10);
   cx.strokeStyle='#4fd6c866';cx.lineWidth=3;cx.lineCap='round';const x0=flip?-60:VW/2-60;cx.beginPath();cx.moveTo(x0,y+12);cx.lineTo(x0+120,y+12);cx.stroke()}
-// menu backdrop: a slow field of crystals and drifting tokens
 // menu: the skiff flying up through the stage's rocks, its core riding on top
 let STG=null;function stageBox(){const st=$('stage');if(st&&!$('menu').hidden){const r=st.getBoundingClientRect();if(r.height>40)STG={x:r.left,y:r.top,w:r.width,h:r.height}}return STG||{x:0,y:VH*.08,w:VW,h:VH*.45}}
 function drawIdle(){if(!$('calib').hidden||!$('boot').hidden)return;const B=stageBox(),now=performance.now()/1000,sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0],sc=Math.min(2.4,B.w/150),bob=RM?0:Math.sin(now*1.6)*3,x=B.x+B.w/2,sy=Math.max(B.y+B.h*.66,B.y+170)+bob;
