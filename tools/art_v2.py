@@ -44,6 +44,12 @@ def load(name):
         off = int(k * im.width) + 2
         im = im.transform((im.width, im.height + off), Image.AFFINE, (1, 0, 0, k, 1, -off), resample=Image.BICUBIC)
         im = im.crop(im.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox())
+    if name == 'skiff':
+        # the render is lopsided (engines left, nose right): mirror the engine half so the paddle reads as one symmetric craft
+        half = im.crop((0, 0, im.width // 2, im.height))
+        sym = Image.new('RGBA', (half.width * 2, im.height), (0, 0, 0, 0))
+        sym.paste(half, (0, 0)); sym.paste(half.transpose(Image.FLIP_LEFT_RIGHT), (half.width, 0))
+        im = sym
     return im
 
 
