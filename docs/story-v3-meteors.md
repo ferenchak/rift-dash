@@ -155,6 +155,25 @@ The base is a station that grows as you go. Everything here is in-game resources
 - **Story beats** live here too: the crew from story v2 (Quill, Bo, Rook, Nyx, Gully) can be
   the base's cartographer, engineer, security chief, scout and trader.
 
+### Built in phase 2 (branch base-v3)
+
+The base opens after the Belt (level 20). Code: `public/base.js`; every number is in its `ECON` table.
+
+- **Salvage:** each plain rock leaves 1 common material 40% of the time (stone, metal or ice by rock class); ore rocks give
+  rare finds (Belt: platinum, olivine; Ice Line: stardust from the deep ice core; Long Dark: diamond, stardust); bosses give
+  4 to 10 units. A level yields about 10 to 20 units. The hauler adds 25% to common salvage.
+- **Storage:** room for 150 / 400 / 1,000 of each common material (40 / 100 / 200 rare). Stone, metal and ice grow
+  1 / 1.5 / 2% per real hour ("hydroponics and refinery"), counted up to 24 hours away.
+- **Earth uplink:** crate 30 units, 10 min, 1 blueprint; hold 80 units, 30 min, 2 blueprints, +10% credits; freighter
+  200 units, 60 min, 4 blueprints, +25%. Credits: stone 1, metal 2, ice 2 per unit. Uplink level 3 flies 25% faster.
+- **Modules:** credits and blueprints build and upgrade modules (foundry 80 credits; level 3 of a module 140 to 260
+  credits and 2 to 4 blueprints). First visit: 60 credits and a starter crate.
+- **Foundry:** six alloys (basalt composite, olivine steel, cryo steel, platinum mesh, diamond plate, stardust glass);
+  tier 3 refits need one each, as do the later ships, cores and the defence armour.
+- **Meteor shower:** one warning a day, landing 4 hours later. It takes 15% of stone, metal and ice, less 1/6 of that per
+  armour point (6 points stop it). Flying the defence level and clearing it stops the loss and pays 25 credits.
+- Mission board and raid dock are teasers on the station map.
+
 ## 9. Projectiles (core types)
 
 The core is the "ball". Different cores are bought in the hangar, built in the foundry or
