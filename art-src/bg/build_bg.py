@@ -232,6 +232,14 @@ def far_layer(col, A, cfg, seed):
     neb_col = nb.mix(nb.maprange(n2, 0.35, 0.65), cfg["neb"][0], cfg["neb"][1])
     col_sky = nb.mix(nb.math("MULTIPLY", neb_mask, cfg.get("neb_k", 0.5)), col_sky, neb_col, "ADD")
 
+    dens = 0.0   # extra star density from galaxies and star clouds
+    for g in cfg.get("glows", []):
+        col_sky, fall = glow_cloud(nb, pos, off, A, col_sky, g)
+        dens = nb.math("ADD", dens, nb.math("MULTIPLY", fall, g[8] if len(g) > 8 else 0.0))
+    if cfg.get("spiral"):
+        col_sky, disc = spiral_galaxy(nb, pos, off, A, col_sky, cfg["spiral"])
+        dens = nb.math("ADD", dens, nb.math("MULTIPLY", disc, 0.35))
+
     # stars: two Voronoi layers, plus extra density in the band
     for scale, keep, rad, gain in ((70.0, cfg.get("stars_small", 0.55), 0.09, 1.2),
                                    (22.0, cfg.get("stars_big", 0.85), 0.045, 4.0)):
@@ -241,11 +249,12 @@ def far_layer(col, A, cfg, seed):
         nb.link(c, cs.inputs[0])
         r_rand, g_rand, b_rand = cs.outputs[0], cs.outputs[1], cs.outputs[2]
         thresh = nb.math("SUBTRACT", keep, nb.math("MULTIPLY", band, 0.3 * min(1.0, cfg.get("band_k", 0.0) * 4)))
+        thresh = nb.math("SUBTRACT", thresh, dens)
         on = nb.math("GREATER_THAN", g_rand, thresh)
         radius = nb.math("MULTIPLY", rad, nb.math("ADD", 0.5, r_rand))
         core = nb.math("POWER", nb.math("SUBTRACT", 1.0, nb.math("DIVIDE", d, radius), True), 2.0)
         bright = nb.math("MULTIPLY", nb.math("MULTIPLY", core, on), nb.math("MULTIPLY", gain, nb.math("POWER", b_rand, 2.0)))
-        tint = nb.mix(r_rand, (0.75, 0.85, 1.0), (1.0, 0.85, 0.65))
+        tint = nb.mix(r_rand, cfg.get("star_cool", (0.75, 0.85, 1.0)), cfg.get("star_warm", (1.0, 0.85, 0.65)))
         col_sky = nb.mix(bright, col_sky, tint, "ADD")
 
     # bright stars (sun, Alpha Centauri ...): core + halo + optional diffraction spikes
@@ -275,6 +284,48 @@ def far_layer(col, A, cfg, seed):
     o.data.materials.append(m)
     o.visible_shadow = False
     return o
+
+
+def glow_cloud(nb, pos, off, A, col_sky, g):
+    """Soft elliptical glow (star cloud, nebula, galactic core), broken up by noise.
+    g = (u, v, rx, rz, color, k, noise_scale, contrast[, star_density])"""
+    u, v, rx, rz, color, k, ns, contrast = g[:8]
+    d = nb.vmath("MULTIPLY", nb.vmath("SUBTRACT", pos, (u * A, 0, v)), (1.0 / rx, 0.0, 1.0 / rz))
+    fall = nb.math("POWER", nb.maprange(nb.vmath("LENGTH", d), 0.0, 1.0, 1.0, 0.0), 2.0)
+    n = nb.noise(nb.vmath("ADD", off, (u * 7, v * 5, 0)), ns, 12, 0.66, 0.8).outputs[0]
+    lo, hi = 0.5 - 0.22 * contrast - 0.01, 0.5 + 0.12 * contrast + 0.01
+    m = nb.math("POWER", nb.maprange(n, lo, hi, 1.0 - contrast, 1.0), 1.0 + 2.0 * contrast)
+    return nb.mix(nb.math("MULTIPLY", nb.math("MULTIPLY", fall, m), k), col_sky, color, "ADD"), fall
+
+
+def spiral_galaxy(nb, pos, off, A, col_sky, sp):
+    """A tilted two-armed spiral seen at an angle: arms, dust lanes, pink HII knots, bright core."""
+    d = nb.vmath("SUBTRACT", pos, (sp["u"] * A, 0, sp["v"]))
+    sep = nb.n("ShaderNodeSeparateXYZ")
+    nb.link(d, sep.inputs[0])
+    ca, sa = math.cos(sp["angle"]), math.sin(sp["angle"])
+    x1 = nb.math("ADD", nb.math("MULTIPLY", sep.outputs[0], ca), nb.math("MULTIPLY", sep.outputs[2], sa))
+    z1 = nb.math("DIVIDE", nb.math("SUBTRACT", nb.math("MULTIPLY", sep.outputs[2], ca), nb.math("MULTIPLY", sep.outputs[0], sa)), sp["tilt"])
+    r = nb.math("DIVIDE", nb.math("SQRT", nb.math("ADD", nb.math("MULTIPLY", x1, x1), nb.math("MULTIPLY", z1, z1))), sp["R"])
+    th = nb.math("ARCTAN2", z1, x1)
+    warp = nb.math("MULTIPLY", nb.math("SUBTRACT", nb.noise(off, 4.0, 6, 0.6).outputs[0], 0.5), 1.2)
+    phase = nb.math("ADD", nb.math("SUBTRACT", th, nb.math("MULTIPLY", nb.math("LOGARITHM", nb.math("ADD", r, 0.03), math.e), sp.get("wind", 2.6))), warp)
+    arm = nb.math("POWER", nb.math("ADD", 0.5, nb.math("MULTIPLY", nb.math("COSINE", nb.math("MULTIPLY", phase, 2.0)), 0.5)), 3.0)
+    lane = nb.math("POWER", nb.math("ADD", 0.5, nb.math("MULTIPLY", nb.math("COSINE", nb.math("ADD", nb.math("MULTIPLY", phase, 2.0), 1.1)), 0.5)), 8.0)
+    disc = nb.math("POWER", nb.maprange(r, 0.0, 1.0, 1.0, 0.0), 1.6)
+    core = nb.math("POWER", nb.math("DIVIDE", 0.07, nb.math("ADD", r, 0.07)), 2.2)
+    clump = nb.maprange(nb.noise(off, 18.0, 8, 0.6).outputs[0], 0.35, 0.7, 0.4, 1.0)
+    k = sp.get("k", 1.0)
+    col_sky = nb.mix(nb.math("MULTIPLY", nb.math("MULTIPLY", disc, 0.35), k), col_sky, sp["disc_col"], "ADD")
+    col_sky = nb.mix(nb.math("MULTIPLY", nb.math("MULTIPLY", nb.math("MULTIPLY", arm, disc), clump), k), col_sky, sp["arm_col"], "ADD")
+    inner = nb.maprange(r, 0.08, 0.8, 1.0, 0.0)
+    col_sky = nb.mix(nb.math("MULTIPLY", nb.math("MULTIPLY", lane, inner), 0.75, True), col_sky, (0.0, 0.0, 0.0))
+    hii = nb.voronoi(nb.vmath("ADD", off, (3.3, 0, 1.1)), 45.0)
+    spot = nb.math("MULTIPLY", nb.math("LESS_THAN", hii.outputs["Distance"], 0.12),
+                   nb.math("MULTIPLY", nb.math("GREATER_THAN", arm, 0.6), disc))
+    col_sky = nb.mix(nb.math("MULTIPLY", spot, 1.2 * k), col_sky, (1.0, 0.35, 0.55), "ADD")
+    col_sky = nb.mix(nb.math("MULTIPLY", core, 2.5 * k), col_sky, sp["core_col"], "ADD")
+    return col_sky, disc
 
 
 # ---------------------------------------------------------------- planets (mid layer)
@@ -370,6 +421,130 @@ def planet(col, kind, u, v, r, A, atmo=None, seed=0, tilt=(0.3, 0.0, 0.4)):
     return p
 
 
+def emit_mat(name, color, k, alpha_fn=None):
+    """Blended emission whose alpha (and brightness) come from alpha_fn(nb, tc) -> socket."""
+    m, nb, out = new_mat(name, blended=True)
+    tc = nb.n("ShaderNodeTexCoord")
+    a, c = alpha_fn(nb, tc)
+    em = nb.n("ShaderNodeEmission")
+    if c is None:
+        em.inputs[0].default_value = (*color, 1)
+    else:
+        nb.link(c, em.inputs[0])
+    em.inputs[1].default_value = k
+    tr = nb.n("ShaderNodeBsdfTransparent")
+    mx = nb.n("ShaderNodeMixShader")
+    nb.link(nb.math("MINIMUM", a, 1.0), mx.inputs[0])
+    nb.link(tr.outputs[0], mx.inputs[1])
+    nb.link(em.outputs[0], mx.inputs[2])
+    nb.link(mx.outputs[0], out.inputs[0])
+    return m
+
+
+def _radius_xy(nb, tc):
+    sep = nb.n("ShaderNodeSeparateXYZ")
+    nb.link(tc.outputs["Object"], sep.inputs[0])
+    r = nb.math("SQRT", nb.math("ADD", nb.math("MULTIPLY", sep.outputs[0], sep.outputs[0]), nb.math("MULTIPLY", sep.outputs[1], sep.outputs[1])))
+    th = nb.math("ARCTAN2", sep.outputs[1], sep.outputs[0])
+    return r, th, sep
+
+
+def disc_plane(col, name, loc, size, rot, mat):
+    bpy.ops.mesh.primitive_plane_add(size=2 * size, location=loc, rotation=rot)
+    o = bpy.context.active_object
+    for c in o.users_collection:
+        c.objects.unlink(o)
+    link(o, col)
+    o.name = name
+    o.scale = (1 / size, 1 / size, 1)        # object coords run -1..1 whatever the size
+    bpy.ops.object.select_all(action="DESELECT")
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    o.data.transform(__import__("mathutils").Matrix.Scale(1 / size, 4))
+    o.scale = (size, size, size)
+    o.data.materials.append(mat)
+    o.visible_shadow = False
+    return o
+
+
+def relay_gate(col, u, v, R, A, tilt=1.05, spin=0.35):
+    """An alien relay ring: dark segmented hull with glowing nodes, and a faint energy membrane."""
+    x, z = u * A, v
+    rot = (tilt, spin, 0.2)
+    hull, nb, out = new_mat("gate_hull")
+    b = nb.n("ShaderNodeBsdfPrincipled")
+    nb.link(b.outputs[0], out.inputs[0])
+    tc = nb.n("ShaderNodeTexCoord")
+    r, th, _ = _radius_xy(nb, tc)
+    seg = nb.math("GREATER_THAN", nb.math("SINE", nb.math("MULTIPLY", th, 12.0)), 0.92)
+    b.inputs["Base Color"].default_value = (0.05, 0.055, 0.07, 1)
+    b.inputs["Metallic"].default_value = 0.8
+    b.inputs["Roughness"].default_value = 0.35
+    nb.link(nb.mix(seg, (0, 0, 0), (0.3, 0.9, 1.0)), b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 3.0
+    bpy.ops.mesh.primitive_torus_add(major_radius=R, minor_radius=R * 0.07, major_segments=96, minor_segments=16,
+                                     location=(x, 0, z), rotation=rot)
+    t = bpy.context.active_object
+    bpy.ops.object.shade_smooth()
+    for c in t.users_collection:
+        c.objects.unlink(t)
+    link(t, col)
+    t.data.materials.append(hull)
+    # three pylons pointing inward
+    for k in range(3):
+        a = k * 2 * math.pi / 3 + 0.3
+        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=R * 0.07, depth=R * 0.28, location=(math.cos(a) * R * 0.9, math.sin(a) * R * 0.9, 0),
+                                        rotation=(0, math.radians(90), a + math.pi))
+        pyl = bpy.context.active_object
+        pyl.data.transform(pyl.matrix_world)
+        pyl.matrix_world = __import__("mathutils").Matrix.Identity(4)
+        pyl.data.materials.append(hull)
+        for c in pyl.users_collection:
+            c.objects.unlink(pyl)
+        link(pyl, col)
+        pyl.location, pyl.rotation_euler = (x, 0, z), rot
+
+    def membrane(nb, tc):
+        r, th, sep = _radius_xy(nb, tc)
+        n = nb.noise(tc.outputs["Object"], 2.5, 6, 0.6, 2.0).outputs[0]
+        fil = nb.maprange(nb.math("ABSOLUTE", nb.math("SUBTRACT", n, 0.5)), 0.0, 0.022, 1.0, 0.0)   # thin swirling filaments
+        inside = nb.maprange(r, 0.86, 0.93, 1.0, 0.0)
+        a = nb.math("MULTIPLY", inside, nb.math("ADD", nb.math("MULTIPLY", fil, 0.9),
+                                                 nb.math("MULTIPLY", nb.math("POWER", r, 8.0), 0.8)))
+        return a, None
+    disc_plane(col, "gate_membrane", (x, 0, z), R, rot, emit_mat("membrane", (0.0, 0.5, 1.0), 4.0, membrane))
+
+
+def black_hole(col, u, v, r, A, tilt=0.3, roll=-0.18):
+    """Sagittarius A*: black shadow, a hot accretion disc seen almost edge-on, and its lensed image arcing over the top."""
+    x, z = u * A, v
+    shadow, nb, out = new_mat("shadow")
+    em = nb.n("ShaderNodeEmission")
+    em.inputs[0].default_value = (0, 0, 0, 1)
+    nb.link(em.outputs[0], out.inputs[0])
+    sphere(col, "shadow", (x, 0, z), r, shadow, 64).visible_shadow = False
+
+    def disc(nb, tc):
+        rr, th, sep = _radius_xy(nb, tc)
+        ring = nb.math("MULTIPLY", nb.maprange(rr, 0.22, 0.3, 0.0, 1.0), nb.math("POWER", nb.maprange(rr, 0.3, 1.0, 1.0, 0.0), 1.5))
+        streak = nb.maprange(nb.noise(nb.vmath("MULTIPLY", tc.outputs["Object"], (1, 1, 0)), 9.0, 6, 0.6, 2.5).outputs[0], 0.35, 0.7, 0.45, 1.0)
+        beam = nb.math("ADD", 1.0, nb.math("MULTIPLY", sep.outputs[0], 0.9))      # Doppler: the approaching side is brighter
+        a = nb.math("MULTIPLY", nb.math("MULTIPLY", nb.math("MULTIPLY", ring, streak), beam), 1.6)
+        c = nb.ramp(nb.maprange(rr, 0.25, 1.0), [(0.0, (1.0, 0.95, 0.85)), (0.35, (1.0, 0.62, 0.22)), (1.0, (0.55, 0.12, 0.03))])
+        return a, c
+    disc_plane(col, "accretion", (x, 0, z), r * 4.0, (tilt, roll, 0), emit_mat("disc", None, 1.8, disc))
+
+    def lensed(nb, tc):
+        rr, th, sep = _radius_xy(nb, tc)
+        photon = nb.math("POWER", nb.maprange(nb.math("ABSOLUTE", nb.math("SUBTRACT", rr, 0.47)), 0.0, 0.035, 1.0, 0.0), 1.5)
+        top = nb.maprange(sep.outputs[1], -0.2, 0.6, 0.15, 1.0)   # the far side of the disc, bent up over the shadow
+        halo = nb.math("MULTIPLY", nb.math("MULTIPLY", nb.maprange(rr, 0.44, 0.5, 0.0, 1.0), nb.maprange(rr, 0.5, 0.9, 1.0, 0.0)), top)
+        a = nb.math("ADD", nb.math("MULTIPLY", photon, 2.0), nb.math("MULTIPLY", halo, 1.2))
+        c = nb.ramp(nb.maprange(rr, 0.4, 0.85), [(0.0, (1.0, 0.9, 0.7)), (1.0, (1.0, 0.45, 0.12))])
+        return a, c
+    disc_plane(col, "lensed", (x, 0.6, z), r / 0.42 * 1.0, (math.radians(90), roll, 0), emit_mat("lensed", None, 1.4, lensed))
+
+
 # ---------------------------------------------------------------- rocks (near layer)
 def rock_mat(kind, seed=0):
     m, nb, out = new_mat("rock_" + kind)
@@ -386,9 +561,12 @@ def rock_mat(kind, seed=0):
         "ice": [(0.3, (0.55, 0.68, 0.8)), (0.75, (0.92, 0.96, 1.0))],
         "dark": [(0.3, (0.015, 0.015, 0.018)), (0.75, (0.07, 0.065, 0.07))],
         "warm": [(0.3, (0.12, 0.09, 0.07)), (0.75, (0.45, 0.38, 0.3))],
+        "scorch": [(0.35, (0.03, 0.02, 0.015)), (0.8, (0.3, 0.16, 0.06))],
+        "pink": [(0.3, (0.12, 0.06, 0.08)), (0.75, (0.5, 0.3, 0.36))],
+        "blue": [(0.3, (0.05, 0.08, 0.16)), (0.75, (0.35, 0.48, 0.75))],
     }[kind]
     nb.link(nb.ramp(n, pal), bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = {"metal": 0.35, "ice": 0.2}.get(kind, 0.9)
+    bsdf.inputs["Roughness"].default_value = {"metal": 0.35, "ice": 0.2, "blue": 0.3}.get(kind, 0.9)
     bsdf.inputs["Metallic"].default_value = 0.9 if kind == "metal" else 0.0
     if kind == "ice":
         bsdf.inputs["Coat Weight"].default_value = 0.6
@@ -413,12 +591,13 @@ def rock_meshes():
             bpy.ops.import_scene.gltf(filepath=f)
             for ob in set(bpy.data.objects) - before:
                 if ob.type == "MESH":
-                    if len(ob.data.polygons) > 4000:  # keep the .blend sources small
+                    if len(ob.data.polygons) > 12000:  # keep the .blend sources small
                         dm = ob.modifiers.new("dec", "DECIMATE")
-                        dm.ratio = 4000 / len(ob.data.polygons)
+                        dm.ratio = 12000 / len(ob.data.polygons)
                         bpy.context.view_layer.objects.active = ob
                         bpy.ops.object.modifier_apply(modifier="dec")
                     me = ob.data.copy()
+                    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
                     me.materials.clear()  # drop the Poly Haven textures; rocks get procedural materials
                     # normalise: centre and unit radius
                     vs = [v.co.copy() for v in me.vertices]
@@ -436,7 +615,7 @@ def rock_meshes():
         if i % 2 == 0:
             tex.noise_scale = 0.7
         dm = ob.modifiers.new("d", "DISPLACE")
-        dm.texture, dm.strength = tex, 0.35
+        dm.texture, dm.strength = tex, 0.18 if i % 2 else 0.35
         ob.scale = (1, 0.7 + rnd.random() * 0.3, 0.6 + rnd.random() * 0.4)
         bpy.ops.object.modifier_apply(modifier="d")
         bpy.ops.object.transform_apply(scale=True)
@@ -447,12 +626,17 @@ def rock_meshes():
     return meshes
 
 
+AVOID = []  # (u, v, radius): spots kept free of rocks, e.g. a bright star
+
+
 def edge_points(rnd, n, A, clear=(0.55, 0.55)):
     """Positions that keep the middle of the frame clear for play."""
     pts = []
     while len(pts) < n:
         u, v = rnd.uniform(-1.05, 1.05), rnd.uniform(-1.05, 1.05)
         if abs(u) < clear[0] and abs(v) < clear[1]:
+            continue
+        if any(math.hypot((u - au) * A, v - av) < ar for au, av, ar in AVOID):
             continue
         pts.append((u * A, v))
     return pts
@@ -463,10 +647,13 @@ def scatter_rocks(col, A, rnd, n, kinds, rmin, rmax, clear=(0.55, 0.55), big=0):
     mats = {k: rock_mat(k, i * 3.1) for i, k in enumerate(set(kinds))}
     pts = edge_points(rnd, n, A, clear)
     # a few big foreground rocks in the corners, partly out of frame
-    for i in range(big):
-        cu = rnd.choice([-1, 1])
-        cv_ = rnd.choice([-1, 1])
-        pts.append((cu * A * rnd.uniform(0.85, 1.05), cv_ * rnd.uniform(0.8, 1.0)))
+    while big > 0:
+        cu, cv_ = rnd.choice([-1, 1]), rnd.choice([-1, 1])
+        u, v = cu * rnd.uniform(0.85, 1.05), cv_ * rnd.uniform(0.8, 1.0)
+        if any(math.hypot((u - au) * A, v - av) < ar + 0.3 for au, av, ar in AVOID):
+            continue
+        pts.append((u * A, v))
+        big -= 1
     for i, (x, z) in enumerate(pts):
         me = rnd.choice(meshes)
         ob = bpy.data.objects.new("rock%d" % i, me)
@@ -550,29 +737,25 @@ def meteors(col, A, rnd, n, radiant, color=(1.0, 0.85, 0.6)):
 def satellites(col, A, rnd, n):
     foil, nb, out = new_mat("foil")
     b = nb.n("ShaderNodeBsdfPrincipled")
-    b.inputs["Base Color"].default_value = (0.75, 0.55, 0.15, 1)
-    b.inputs["Metallic"].default_value = 1.0
-    b.inputs["Roughness"].default_value = 0.35
+    b.inputs["Base Color"].default_value = (0.85, 0.62, 0.2, 1)
+    b.inputs["Metallic"].default_value = 0.35
+    b.inputs["Roughness"].default_value = 0.45
     nb.link(b.outputs[0], out.inputs[0])
     panel, nb2, out2 = new_mat("panel")
     b2 = nb2.n("ShaderNodeBsdfPrincipled")
-    br = nb2.n("ShaderNodeTexBrick")
-    br.inputs["Color1"].default_value = (0.02, 0.05, 0.14, 1)
-    br.inputs["Color2"].default_value = (0.03, 0.07, 0.18, 1)
-    br.inputs["Mortar"].default_value = (0.4, 0.4, 0.42, 1)
-    br.inputs["Scale"].default_value = 8
-    nb2.link(br.outputs[0], b2.inputs["Base Color"])
-    b2.inputs["Metallic"].default_value = 0.6
-    b2.inputs["Roughness"].default_value = 0.3
+    b2.inputs["Base Color"].default_value = (0.06, 0.16, 0.45, 1)  # solar-cell blue
+    b2.inputs["Metallic"].default_value = 0.2
+    b2.inputs["Roughness"].default_value = 0.4
     nb2.link(b2.outputs[0], out2.inputs[0])
     for i, (x, z) in enumerate(edge_points(rnd, n, A, (0.6, 0.5))):
         s = rnd.uniform(0.03, 0.06)
-        parts = []
+        root = bpy.data.objects.new("sat%d" % i, None)   # unscaled parent, so parts keep their size
+        link(root, col)
         bpy.ops.mesh.primitive_cube_add(size=1)
         body = bpy.context.active_object
         body.scale = (s, s * 1.3, s)
         body.data.materials.append(foil)
-        parts.append(body)
+        parts = [body]
         for side in (-1, 1):
             bpy.ops.mesh.primitive_cube_add(size=1)
             p = bpy.context.active_object
@@ -584,10 +767,10 @@ def satellites(col, A, rnd, n):
             for c in p.users_collection:
                 c.objects.unlink(p)
             link(p, col)
-        for p in parts[1:]:
-            p.parent = body
-        body.location = (x, -4, z)
-        body.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
+            p.parent = root
+        root.location = (x, -4, z)
+        # spin freely in the frame plane, but keep the panels turned towards the camera
+        root.rotation_euler = (rnd.uniform(-0.5, 0.5), rnd.uniform(0, 6.28), rnd.uniform(-0.5, 0.5))
 
 
 def coma(col, u, v, r, A, color=(0.6, 0.85, 1.0), k=0.5):
@@ -617,7 +800,7 @@ STAGE_CFG = {
                  bright=[(-1.15, 0.85, 0.05, (1.0, 0.85, 0.6), 1.2, 0.0)]),
     "ice": dict(sky=((0.0, 0.004, 0.012), (0.0, 0.001, 0.004)), neb=((0.05, 0.15, 0.3), (0.1, 0.2, 0.35)),
                 neb_k=0.26, band_k=0.12, band_angle=20, stars_small=0.5, stars_big=0.82,
-                bright=[(-0.55, 0.62, 0.012, (1.0, 0.95, 0.85), 1.0, 1.2)]),
+                bright=[(-0.3, 0.68, 0.03, (1.0, 0.95, 0.85), 1.8, 1.4)]),
     "dark": dict(sky=((0.0, 0.0, 0.002), (0.0, 0.0, 0.0)), neb=((0.25, 0.18, 0.4), (0.08, 0.12, 0.3)),
                  neb_k=0.18, band_k=0.22, band_angle=35, band_w=0.6, stars_small=0.45, stars_big=0.8,
                  bright=[(0.35, 0.3, 0.012, (1.0, 0.9, 0.7), 1.6, 1.6)]),
@@ -626,14 +809,32 @@ STAGE_CFG = {
                      bright=[(0.42, 0.55, 0.07, (1.0, 0.85, 0.5), 2.2, 0.8),
                              (0.62, 0.48, 0.045, (1.0, 0.65, 0.3), 1.6, 0.6),
                              (-0.75, 0.75, 0.012, (1.0, 0.25, 0.1), 1.0, 0.0)]),
+    "gate": dict(sky=((0.01, 0.005, 0.004), (0.0, 0.002, 0.006)), neb=((0.3, 0.12, 0.08), (0.05, 0.2, 0.3)),
+                 neb_k=0.22, band_k=0.14, band_angle=-20, stars_small=0.5, stars_big=0.82,
+                 bright=[(-0.85, 0.78, 0.035, (1.0, 0.8, 0.5), 1.6, 0.6), (-0.95, 0.66, 0.022, (1.0, 0.65, 0.35), 1.2, 0.0)]),
+    "sgra": dict(sky=((0.03, 0.018, 0.006), (0.008, 0.004, 0.002)), neb=((0.45, 0.25, 0.06), (0.3, 0.1, 0.04)),
+                 neb_k=0.3, band_k=0.5, band_angle=15, band_w=0.9, band_col=(0.9, 0.65, 0.3), stars_small=0.32, stars_big=0.7,
+                 star_cool=(1.0, 0.9, 0.75), star_warm=(1.0, 0.7, 0.4),
+                 glows=[(0.55, 0.5, 1.1, 0.7, (1.0, 0.7, 0.3), 0.35, 2.0, 0.5, 0.25)]),
+    "lmc": dict(sky=((0.006, 0.003, 0.006), (0.001, 0.0, 0.003)), neb=((0.5, 0.08, 0.15), (0.2, 0.05, 0.25)),
+                neb_k=0.2, band_k=0.0, stars_small=0.5, stars_big=0.82,
+                glows=[(-0.25, 0.25, 1.25, 0.55, (0.75, 0.72, 0.85), 0.32, 2.5, 0.4, 0.35),   # the LMC's bar of stars
+                       (0.62, 0.5, 0.45, 0.42, (1.0, 0.2, 0.35), 1.1, 3.5, 0.9, 0.15),       # Tarantula nebula
+                       (0.62, 0.5, 0.18, 0.16, (1.0, 0.55, 0.7), 1.2, 6.0, 0.6, 0.0)],
+                bright=[(0.62, 0.52, 0.02, (0.7, 0.85, 1.0), 1.6, 1.0)]),                 # R136 cluster
+    "andromeda": dict(sky=((0.002, 0.004, 0.012), (0.0, 0.001, 0.004)), neb=((0.05, 0.1, 0.3), (0.1, 0.05, 0.2)),
+                      neb_k=0.08, band_k=0.0, stars_small=0.55, stars_big=0.85,
+                      spiral=dict(u=-0.1, v=0.15, R=1.9, angle=math.radians(32), tilt=0.38, wind=2.4, k=0.9,
+                                  arm_col=(0.35, 0.55, 1.0), disc_col=(0.4, 0.45, 0.7), core_col=(1.0, 0.85, 0.6))),
 }
 
 
 def build(stage, w, h):
     s, A, cols = reset(w, h)
-    rnd = random.Random(hash(stage) % 1000)
+    rnd = random.Random(sum(map(ord, stage)))  # stable across runs
+    AVOID[:] = [(b[0], b[1], 0.18) for b in STAGE_CFG[stage].get("bright", [])]
     cfg = STAGE_CFG[stage]
-    far_layer(cols["far"], A, cfg, seed={"stream": 1, "belt": 2, "ice": 3, "dark": 4, "centauri": 5}[stage])
+    far_layer(cols["far"], A, cfg, seed={"stream": 1, "belt": 2, "ice": 3, "dark": 4, "centauri": 5, "gate": 6, "sgra": 7, "lmc": 8, "andromeda": 9}[stage])
     mid, near = cols["mid"], cols["near"]
     rock_meshes()
     if stage == "stream":
@@ -673,6 +874,28 @@ def build(stage, w, h):
         sun(near, (0.5, 0.6, -0.2), (1.0, 0.8, 0.5), 2.0)
         scatter_rocks(near, A, rnd, 18, ["warm", "stone"], 0.012, 0.06, big=1)
         dust(near, A, rnd, 180, (1.0, 0.75, 0.45), glow=0.35)
+    elif stage == "gate":
+        sun(mid, (0.55, 0.5, -0.35), (1.0, 0.5, 0.3), 2.0)
+        planet(mid, "proxb", 0.95, -0.75, 0.2, A, atmo=(1.03, (1.0, 0.5, 0.35), 1.6, 4.0), tilt=(0.3, 0.1, 0.8))
+        relay_gate(mid, 0.5, 0.42, 0.42, A)
+        sun(near, (0.55, 0.5, -0.35), (1.0, 0.6, 0.4), 2.0)
+        scatter_rocks(near, A, rnd, 16, ["warm", "metal"], 0.012, 0.06, big=1)
+        dust(near, A, rnd, 160, (0.4, 0.85, 1.0), glow=0.45)
+    elif stage == "sgra":
+        black_hole(mid, 0.55, 0.48, 0.15, A)
+        sun(near, (0.4, 0.5, -0.4), (1.0, 0.75, 0.45), 3.0)
+        scatter_rocks(near, A, rnd, 22, ["scorch", "metal"], 0.012, 0.06, big=1)
+        dust(near, A, rnd, 240, (1.0, 0.7, 0.35), glow=0.6)
+    elif stage == "lmc":
+        sun(mid, (0.6, 0.5, -0.3), (1.0, 0.55, 0.65), 1.6)
+        planet(mid, "moon", -0.78, -0.62, 0.06, A)
+        sun(near, (0.6, 0.5, -0.3), (1.0, 0.6, 0.7), 2.0)
+        scatter_rocks(near, A, rnd, 20, ["pink", "stone"], 0.012, 0.06, big=1)
+        dust(near, A, rnd, 200, (1.0, 0.5, 0.65), glow=0.45)
+    elif stage == "andromeda":
+        sun(near, (-0.4, 0.5, -0.4), (0.75, 0.85, 1.0), 2.4)
+        scatter_rocks(near, A, rnd, 20, ["blue", "ice", "dark"], 0.012, 0.06, big=1)
+        dust(near, A, rnd, 200, (0.55, 0.7, 1.0), glow=0.45)
     return s, A, cols
 
 

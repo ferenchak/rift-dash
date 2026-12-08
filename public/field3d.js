@@ -264,10 +264,13 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   // ---------- bosses: a giant rock per world (comet fragment, metal world, contact binary, rogue nucleus, gate warden) ----------
   const bossMat = rockMat.clone(); bossMat.onBeforeCompile = rockShader; bossMat.transparent = true;
   const bossGeo = [rockGeo(101, { detail: 3, amp: .3, freq: 1.3, craters: 5, sx: 1.5 }), rockGeo(103, { detail: 3, amp: .14, amp2: .05, freq: 1.1, craters: 4, sx: 1.6 }),
-    rockGeo(107, { detail: 3, amp: .12, freq: 1.4, pinch: .62, sx: 2.3 }), rockGeo(109, { detail: 3, amp: .25, freq: 1.6, sx: 1.9, craters: 3 }), rockGeo(113, { detail: 3, amp: .2, amp2: .06, freq: 1.8, craters: 2, sx: 1.4 })];
+    rockGeo(107, { detail: 3, amp: .12, freq: 1.4, pinch: .62, sx: 2.3 }), rockGeo(109, { detail: 3, amp: .25, freq: 1.6, sx: 1.9, craters: 3 }), rockGeo(113, { detail: 3, amp: .2, amp2: .06, freq: 1.8, craters: 2, sx: 1.4 }),
+    // galaxy chapters: the horizon knot (Milky Way core), the Tarantula heart (LMC), the twin warden (Andromeda)
+    rockGeo(127, { detail: 3, amp: .22, amp2: .08, freq: 2.1, craters: 1, sx: 1.5 }), rockGeo(131, { detail: 3, amp: .3, freq: 1.2, craters: 0, sx: 1.4 }), rockGeo(137, { detail: 3, amp: .1, freq: 1.5, pinch: .5, sx: 2.4 })];
   const bosses = bossGeo.map(g => { const m = rockMesh(g, 1, bossMat); m.visible = false; return m });
   const BOSSLOOK = [{ s: 'lump', c: '#5a524a', v: '#cfeeff', p: [0, .9, 0, .3, .35, 0] }, { s: 'slab', c: '#8a8e96', v: '#ffd08a', p: [.92, .3, .12, 0, 0, 0] },
-    { s: 'comet', c: '#c4927a', v: '#fff4e8', p: [0, .75, 0, .45, .3, 0] }, { s: 'shard', c: '#3e3a44', v: '#9fe0ff', p: [.1, .6, .55, .4, .6, 0] }, { s: 'jagged', c: '#6a5a4e', v: '#ffd08a', p: [.6, .45, .9, 0, 0, .3] }];
+    { s: 'comet', c: '#c4927a', v: '#fff4e8', p: [0, .75, 0, .45, .3, 0] }, { s: 'shard', c: '#3e3a44', v: '#9fe0ff', p: [.1, .6, .55, .4, .6, 0] }, { s: 'jagged', c: '#6a5a4e', v: '#ffd08a', p: [.6, .45, .9, 0, 0, .3] },
+    { s: 'jagged', c: '#3a2a20', v: '#ffb45a', p: [.2, .55, .9, .2, 0, .5] }, { s: 'lump', c: '#8a4a72', v: '#ffd8f0', p: [0, .5, 0, .3, .7, .4] }, { s: 'comet', c: '#4a4270', v: '#c8bcff', p: [.4, .4, .6, .3, .3, .4] }];
   const bossGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   bossGlow.visible = false; scene.add(bossGlow);
 
