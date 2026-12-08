@@ -32,6 +32,9 @@ CFG["core"] = dict(crop=None, full=False, res=512)
 for _c in COINS:
     # coins: face turned to the camera, slight tilt
     CFG[_c] = dict(crop=None, full=False, res=512, coin=True, az=18.0, elev=0.18)
+# emissive pieces keep their colour better with the punchier AgX look
+for _e in ("core", "boss-overclock", "boss-heart"):
+    CFG[_e]["look"] = "AgX - Punchy"
 DEFAULT = dict(crop=0.33, yaw=0, lift=0.0, az=32.0, elev=0.08, full=True, res=1024, coin=False)
 
 
@@ -93,6 +96,8 @@ def area(name, loc, target, color, energy, size):
 def render_one(mid):
     cfg = {**DEFAULT, **CFG.get(mid, {})}
     s = reset()
+    if cfg.get("look"):
+        s.view_settings.look = cfg["look"]
     bpy.ops.import_scene.gltf(filepath=os.path.join(GLB_DIR, mid + ".glb"))
     objs = [o for o in s.objects if o.type == "MESH"]
     # rotate whole import around Z (roots only)
