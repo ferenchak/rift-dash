@@ -1,0 +1,408 @@
+// Rift Breaker: the base (story v3, docs/story-v3-meteors.md sections 7-11).
+// A station that grows between flights: hangar (ships and cores), storage (materials that grow slowly),
+// Earth uplink (shipments for credits and blueprints), foundry (alloys), defence ring (meteor showers),
+// and two teasers (mission board, raid dock). Everything here is in-game supplies only: nothing can be
+// bought, sold or cashed out.
+// index.html calls window.RiftBase(api) inside its closure; this file owns the data, the save fields and the base screen.
+window.RiftBase = function (X) {
+  'use strict';
+  const rb = X.rb, $ = id => document.getElementById(id);
+
+  // ================= ECON: every number of the base economy in one place =================
+  const ECON = {
+    unlockLvl: 20,                       // the base opens after the Belt (stage 2) is cleared
+    plainChance: .4,                     // a plain rock leaves 1 common material 40% of the time
+    // ore rocks (code v) by kind: [material, count]; the rest of the v rocks give 2 of their common material
+    ore: { 'm-carbon': [['stone', 2]], 'm-platinum': [['plat', 1], ['metal', 1]], 'm-pallasite': [['oliv', 1], ['metal', 1]],
+      'm-ammonia': [['ice', 3]], 'm-ice-core': [['dust', 1], ['ice', 1]], 'm-presolar': [['dust', 1]], 'm-diamond': [['diam', 1], ['stone', 1]] },
+    drill: [['metal', 3]],               // an iron rock the miner drills through
+    boss: [[['metal', 4], ['plat', 1]], [['metal', 6], ['plat', 2], ['oliv', 2]], [['ice', 8], ['dust', 1], ['diam', 1]], [['stone', 6], ['diam', 2], ['dust', 2]], [['metal', 6], ['diam', 2], ['dust', 3]]],
+    value: { stone: 1, metal: 2, ice: 2 },          // credits per unit shipped to Earth
+    cap: [0, 150, 400, 1000], rareCap: [0, 40, 100, 200],   // storage room per material, by storage level
+    growth: [0, .01, .015, .02],         // hydroponics and refinery: common stock grows this much per real hour
+    growthMaxH: 24,                      // growth while away counts at most 24 hours
+    cargo: [                             // uplink level needed, units packed, minutes in flight, blueprints, credit bonus
+      { k: 'crate', n: 'Supply crate', lv: 1, units: 30, min: 10, bp: 1, bonus: 1 },
+      { k: 'hold', n: 'Cargo hold', lv: 2, units: 80, min: 30, bp: 2, bonus: 1.1 },
+      { k: 'freighter', n: 'Full freighter', lv: 3, units: 200, min: 60, bp: 4, bonus: 1.25 }],
+    uplinkSpeed: [1, 1, 1, .75],         // uplink level 3 flies 25% faster
+    starter: { cr: 60, bp: 0, mat: { stone: 60, metal: 40, ice: 20, plat: 1, oliv: 2 } },   // first visit, for saves from before the base
+    module: {                            // cost of each level (level 1 of hangar, storage, uplink is free)
+      hangar: [null, null, { cr: 60, bp: 1 }, { cr: 160, bp: 3 }],
+      storage: [null, null, { cr: 50 }, { cr: 140, bp: 2 }],
+      uplink: [null, null, { cr: 70, bp: 1 }, { cr: 180, bp: 2 }],
+      foundry: [null, { cr: 80 }, { cr: 120, bp: 2 }, { cr: 220, bp: 4 }],
+      defence: [null, { cr: 100, bp: 1 }, { cr: 160, bp: 2 }, { cr: 260, bp: 4 }] },
+    shower: { delayH: 4, loss: .15, armourFull: 6, win: { cr: 25, mat: { stone: 10, metal: 6 } } },
+    refit3: { hull: 'comp', thr: 'osteel', cra: 'pmesh', shd: 'dplate' }   // tier 3 refits also need one alloy
+  };
+
+  const MATS = [
+    { k: 'stone', n: 'Stone', c: '#b8a890' }, { k: 'metal', n: 'Metal', c: '#9aa4b0' }, { k: 'ice', n: 'Ice', c: '#bfe6f8' },
+    { k: 'plat', n: 'Platinum', c: '#f4f0e8', rare: 1 }, { k: 'oliv', n: 'Olivine', c: '#b8d84a', rare: 1 },
+    { k: 'diam', n: 'Diamond', c: '#e8f8ff', rare: 1 }, { k: 'dust', n: 'Stardust', c: '#d8c8ff', rare: 1 }];
+  const MAT = Object.fromEntries(MATS.map(m => [m.k, m]));
+  // the common material each rock class leaves
+  const CLS = { dust: 'stone', stone: 'stone', crust: 'stone', basalt: 'stone', carbon: 'stone', tholin: 'stone', glass: 'stone', shard: 'stone',
+    debris: 'metal', iron: 'metal', stonyiron: 'metal', key: 'metal', ore: 'metal', pallasite: 'metal',
+    ice: 'ice', comet: 'ice', oreice: 'ice', volatile: 'ice' };
+  const ICE = new Set(['ice', 'comet', 'oreice']), METAL = new Set(['iron', 'stonyiron', 'debris', 'pallasite', 'basalt']);
+
+  const ALLOYS = [
+    { k: 'comp', n: 'Basalt composite', c: '#a89888', lv: 1, in: { stone: 12, metal: 4 }, use: 'Hull tier 3, the miner, 1 point of armour' },
+    { k: 'osteel', n: 'Olivine steel', c: '#b8d84a', lv: 1, in: { metal: 6, oliv: 1 }, use: 'Thrusters tier 3, the interceptor' },
+    { k: 'cryo', n: 'Cryo steel', c: '#9fe0ff', lv: 1, in: { metal: 4, ice: 8 }, use: 'The thermal core, the ice cutter' },
+    { k: 'pmesh', n: 'Platinum mesh', c: '#f4f0e8', lv: 2, in: { metal: 4, plat: 1 }, use: 'Cradle tier 3, the magnetic core' },
+    { k: 'dplate', n: 'Diamond plate', c: '#e8f8ff', lv: 2, in: { stone: 10, diam: 1 }, use: 'Shield tier 3, 2 points of armour' },
+    { k: 'sglass', n: 'Stardust glass', c: '#d8c8ff', lv: 3, in: { ice: 6, dust: 1 }, use: 'The gravity core' }];
+  const ALLOY = Object.fromEntries(ALLOYS.map(a => [a.k, a]));
+
+  // ships: a stat preset on the paddle, on top of the refit parts. w = width, thr = steer speed, cargo = salvage multiplier
+  const SHIPS = [
+    { k: 'skiff', n: 'Breaker skiff', d: 'Balanced. The ship you left Earth in.', w: 1, thr: 1, lv: 1, cost: null },
+    { k: 'hauler', n: 'Hauler', d: 'Wide and slow. Easy catches, 25% more salvage.', w: 1.25, thr: .8, cargo: 1.25, lv: 1, cost: { stone: 40, metal: 30 } },
+    { k: 'interceptor', n: 'Interceptor', d: 'Narrow and fast. Double-tap or press Shift to dash.', w: .82, thr: 1.3, dash: 1, lv: 2, cost: { metal: 40, osteel: 2 } },
+    { k: 'miner', n: 'Miner', d: 'Drills through one iron rock a level for 3 metal. One shield fewer.', w: 1, thr: .95, drill: 1, shd: -1, lv: 2, cost: { metal: 60, comp: 1 } },
+    { k: 'cutter', n: 'Ice cutter', d: 'Heated hull. Ice rocks take one extra hit of damage.', w: .95, thr: 1.05, ice: 1, lv: 3, cost: { ice: 40, cryo: 2 } },
+    { k: 'long', n: 'Long-range', d: 'Big fuel tanks for the jump past Proxima b. Opens after the story.', w: .9, thr: 1.1, lv: 9, cost: null, later: 1 }];
+  const CORES = [
+    { k: 'plasma', n: 'Plasma core', d: 'Balanced. Good against stone.', tint: null, lv: 1, cost: null },
+    { k: 'iron', n: 'Iron slug', d: 'Heavy and slow: 2 damage a hit, 3 against metal rocks.', tint: '#9aa4b0', speed: .86, lv: 1, cost: { metal: 50 } },
+    { k: 'shard', n: 'Shatter core', d: 'Splits into three on its first hit after a catch.', tint: '#bff6ef', lv: 1, cost: { stone: 40, plat: 1 } },
+    { k: 'thermal', n: 'Thermal core', d: 'Melts through one ice rock after each catch.', tint: '#ff5d3a', lv: 2, cost: { ice: 30, cryo: 1 } },
+    { k: 'magnet', n: 'Magnetic core', d: 'Pulls falling ore and power-ups to your ship.', tint: '#d8c8ff', lv: 2, cost: { pmesh: 1, metal: 20 } },
+    { k: 'gravity', n: 'Gravity core', d: 'Bends gently towards the nearest rock. Hard to lose.', tint: '#7f9cff', lv: 3, cost: { sglass: 1, oliv: 2 } },
+    { k: 'void', n: 'Void core', d: 'Sees through the flares of the dark. Opens after the story.', tint: '#3e2f72', lv: 9, cost: null, later: 1 }];
+  const SHIP = Object.fromEntries(SHIPS.map(s => [s.k, s])), CORE = Object.fromEntries(CORES.map(c => [c.k, c]));
+
+  // station modules and where they sit on the map (x, y as a share of the map). crew from story v2.
+  const MODS = [
+    { k: 'hangar', n: 'Hangar', x: .5, y: .82, crew: 'nyx', line: 'Nyx keeps the ships warm. Pick one, then pick its core.' },
+    { k: 'storage', n: 'Storage', x: .19, y: .6, crew: 'gully', line: 'Gully runs the bins. Stone, metal and ice grow a little each hour in the hydroponics and refinery.' },
+    { k: 'uplink', n: 'Earth uplink', x: .5, y: .17, crew: 'quill', line: 'Quill aims the dish home. Earth pays for cargo in credits and sends blueprints back.' },
+    { k: 'foundry', n: 'Foundry', x: .81, y: .6, crew: 'bo', line: 'Bo melts metal with rare finds into alloys for tier 3 refits, new ships, cores and armour.' },
+    { k: 'missions', n: 'Mission board', x: .19, y: .27, crew: 'quill', teaser: 1, line: 'Side missions: escort a probe, mine a pallasite field, recover a lost beacon. Opens in a later station update.' },
+    { k: 'raids', n: 'Raid dock', x: .81, y: .27, crew: 'nyx', teaser: 1, line: 'Timed runs into one dense field: a big haul or nothing. Opens in a later station update.' },
+    { k: 'defence', n: 'Defence ring', x: .5, y: .5, crew: 'rook', ring: 1, line: 'Rook watches the sky. Alloy armour on the ring decides how much a meteor shower takes from storage.' }];
+  const MOD = Object.fromEntries(MODS.map(m => [m.k, m]));
+
+  // ================= save: new fields with defaults; old saves keep working =================
+  function norm() {
+    const m = rb.mat = Object.assign({}, rb.mat && typeof rb.mat === 'object' ? rb.mat : {});
+    for (const x of MATS) m[x.k] = Math.max(0, Math.floor(+m[x.k] || 0));
+    const b = rb.base = Object.assign({}, rb.base && typeof rb.base === 'object' ? rb.base : {});
+    b.on = b.on ? 1 : 0; b.cr = Math.max(0, Math.floor(+b.cr || 0)); b.bp = Math.max(0, Math.floor(+b.bp || 0));
+    b.mod = Object.assign({ hangar: 1, storage: 1, uplink: 1, foundry: 0, defence: 0 }, b.mod || {});
+    for (const k in b.mod) b.mod[k] = Math.max(0, Math.min(3, b.mod[k] | 0));
+    for (const k of ['hangar', 'storage', 'uplink']) b.mod[k] = Math.max(1, b.mod[k]);
+    b.ships = Array.isArray(b.ships) ? b.ships.filter(k => SHIP[k]) : []; if (!b.ships.includes('skiff')) b.ships.unshift('skiff');
+    b.cores = Array.isArray(b.cores) ? b.cores.filter(k => CORE[k]) : []; if (!b.cores.includes('plasma')) b.cores.unshift('plasma');
+    if (!b.ships.includes(b.ship)) b.ship = 'skiff'; if (!b.cores.includes(b.core)) b.core = 'plasma';
+    b.alloy = Object.assign({}, b.alloy || {}); for (const a of ALLOYS) b.alloy[a.k] = Math.max(0, b.alloy[a.k] | 0);
+    b.arm = Math.max(0, Math.min(6, b.arm | 0)); b.frac = Object.assign({}, b.frac || {}); b.seen = Object.assign({}, b.seen || {});
+    if (b.out && !(b.out.end > 0)) b.out = null;
+  }
+  norm();
+
+  const unlocked = () => !!(rb.base.on || rb.lvl >= ECON.unlockLvl);
+  const lv = k => rb.base.mod[k] | 0;
+  const cap = k => (MAT[k].rare ? ECON.rareCap : ECON.cap)[lv('storage')];
+  const ship = () => SHIP[rb.base.ship] || SHIPS[0], core = () => CORE[rb.base.core] || CORES[0];
+  const nm = (k, v) => MAT[k] ? MAT[k].n.toLowerCase() : ALLOY[k] ? ALLOY[k].n.toLowerCase() : k === 'cr' ? (v === 1 ? 'credit' : 'credits') : k === 'bp' ? (v === 1 ? 'blueprint' : 'blueprints') : k;
+  const costTxt = c => Object.entries(c).map(([k, v]) => v + ' ' + nm(k, v)).join(', ');
+  const stock = k => k === 'cr' ? rb.base.cr : k === 'bp' ? rb.base.bp : MAT[k] ? rb.mat[k] : rb.base.alloy[k] | 0;
+  const short = c => { for (const [k, v] of Object.entries(c || {})) if (stock(k) < v) return v - stock(k) + ' more ' + nm(k, v - stock(k)); return '' };
+  function pay(c) {
+    if (short(c)) return false;
+    for (const [k, v] of Object.entries(c)) { if (k === 'cr') rb.base.cr -= v; else if (k === 'bp') rb.base.bp -= v; else if (MAT[k]) rb.mat[k] -= v; else rb.base.alloy[k] -= v }
+    return true;
+  }
+
+  // ================= salvage during a level =================
+  function add(G, k, n) { const M = G.mat || (G.mat = {}); M[k] = (M[k] || 0) + n;
+    if (MAT[k].rare && !rb.base.seen[k]) { rb.base.seen[k] = 1; X.toast(MAT[k].n + ' found', MAT[k].c, 'A rare find. It goes to your station storage.', 1) } }
+  function salvage(G, k) {
+    if (!G || G.mode === 'duel') return;
+    if (k.k === 'B') { for (const [m, n] of ECON.boss[Math.min(4, G.L.w)]) add(G, m, n); return }
+    const kd = k.kind; if (!kd) return;
+    if (k.drilled) { for (const [m, n] of ECON.drill) add(G, m, n); return }
+    if (k.k === 'v') { const t = ECON.ore[kd.id]; if (t) for (const [m, n] of t) add(G, m, n); else add(G, CLS[kd.cls] || 'stone', 2); if (G.core && G.core.k === 'magnet') add(G, 'metal', 1); return }
+    if (Math.random() < ECON.plainChance) add(G, CLS[kd.cls] || 'stone', 1);
+  }
+  // put a level's salvage into storage (hauler bonus, storage room). Returns what actually went in.
+  function bank(G) {
+    const M = G && G.mat; if (!M) return {};
+    const mult = (G.ship && G.ship.cargo) || 1, got = {};
+    for (const k in M) { const n = Math.round(M[k] * (MAT[k].rare ? 1 : mult)), room = Math.max(0, cap(k) - rb.mat[k]), put = Math.min(n, room); rb.mat[k] += put; got[k] = put }
+    G.matBanked = got; G.mat = null; return got;
+  }
+  const isIce = k => !!(k.kind && ICE.has(k.kind.cls)), isMetal = k => k.k === 'l' || !!(k.kind && METAL.has(k.kind.cls));
+
+  // ================= time: storage growth, shipments and showers =================
+  const now = () => Date.now() + (rb.base.skew || 0);   // skew is only moved by the #test fast-forward
+  let grewNote = null;
+  function tick() {
+    if (!unlocked() || !rb.base.starter) return;   // growth and showers start with the first visit
+    const b = rb.base, t = now();
+    if (!b.tick) b.tick = t;
+    const h = Math.min(ECON.growthMaxH, Math.max(0, (t - b.tick) / 36e5)), r = ECON.growth[lv('storage')], grew = {};
+    if (h > 0) {
+      for (const k of ['stone', 'metal', 'ice']) {
+        const f = (b.frac[k] || 0) + rb.mat[k] * r * h, n = Math.floor(f); b.frac[k] = f - n;
+        const put = Math.max(0, Math.min(n, cap(k) - rb.mat[k])); if (put) { rb.mat[k] += put; grew[k] = put }
+      }
+      if (h >= 1 && Object.keys(grew).length) grewNote = grew;
+    }
+    b.tick = t;
+    // one shower warning a day; if nobody answers it, it hits a few hours later and the armour decides the loss
+    const d = X.today();
+    if (!b.shw || b.shw.d !== d) b.shw = { d, at: t + ECON.shower.delayH * 36e5, st: 'warn' };
+    if (b.shw.st === 'warn' && t >= b.shw.at) brace(true);
+    X.persist();
+  }
+  const armMax = () => lv('defence') * 2;
+  const lossShare = () => ECON.shower.loss * Math.max(0, 1 - Math.min(rb.base.arm, armMax()) / ECON.shower.armourFull);
+  function brace(auto) {
+    const s = rb.base.shw; if (!s || s.st !== 'warn') return;
+    const f = lossShare(), lost = {};
+    for (const k of ['stone', 'metal', 'ice']) { const n = Math.floor(rb.mat[k] * f); if (n) { rb.mat[k] -= n; lost[k] = n } }
+    s.st = 'hit'; s.lost = lost; s.auto = auto ? 1 : 0; X.track('shower_brace', { armour: rb.base.arm, auto: !!auto }); X.persist();
+  }
+  function showerWon() {
+    const s = rb.base.shw; if (!s || s.st !== 'warn') return null;
+    s.st = 'won'; const W = ECON.shower.win; rb.base.cr += W.cr; for (const k in W.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + W.mat[k]);
+    X.persist(); return W;
+  }
+
+  // ================= actions =================
+  function cargoPack(c) {   // packs the fullest common bins first, in proportion to stock
+    const ks = ['stone', 'metal', 'ice'].filter(k => rb.mat[k] > 0), tot = ks.reduce((a, k) => a + rb.mat[k], 0);
+    if (tot < c.units) return null;
+    const p = {}; let left = c.units;
+    ks.sort((a, b) => rb.mat[b] - rb.mat[a]).forEach((k, i) => { const n = i === ks.length - 1 ? left : Math.min(left, Math.round(c.units * rb.mat[k] / tot)); p[k] = n; left -= n });
+    for (const k in p) if (p[k] > rb.mat[k]) return null;
+    const cr = Math.round(Object.entries(p).reduce((a, [k, n]) => a + n * ECON.value[k], 0) * c.bonus);
+    return { p, cr, bp: c.bp, ms: Math.round(c.min * 6e4 * ECON.uplinkSpeed[lv('uplink')]) };
+  }
+  function send(ck) {
+    const c = ECON.cargo.find(x => x.k === ck); if (!c || rb.base.out || lv('uplink') < c.lv) return false;
+    const P = cargoPack(c); if (!P) return false;
+    for (const k in P.p) rb.mat[k] -= P.p[k];
+    const t = now(); rb.base.out = { k: c.k, at: t, end: t + P.ms, cr: P.cr, bp: P.bp, p: P.p };
+    X.track('shipment_sent', { cargo: c.k, credits: P.cr }); X.persist(); X.sfx(220, .9, 'sine', .05, 880); return true;
+  }
+  function unload() {
+    const o = rb.base.out; if (!o || now() < o.end) return false;
+    rb.base.cr += o.cr; rb.base.bp += o.bp; rb.base.out = null; rb.base.sent = (rb.base.sent | 0) + 1;
+    X.track('shipment_received', { credits: o.cr, blueprints: o.bp }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); return o;
+  }
+  function make(ak) {
+    const a = ALLOY[ak]; if (!a || lv('foundry') < a.lv || !pay(a.in)) return false;
+    rb.base.alloy[ak]++; X.track('alloy_made', { alloy: ak }); X.persist(); X.sfx(330, .25, 'sawtooth', .05, 660); return true;
+  }
+  function upgrade(mk) {
+    const L = lv(mk), c = ECON.module[mk] && ECON.module[mk][L + 1]; if (!c || !pay(c)) return false;
+    rb.base.mod[mk] = L + 1; X.track('module_built', { module: mk, level: L + 1 }); X.persist(); X.sfx(330, .3, 'sawtooth', .05, 990); return true;
+  }
+  function own(list, k, D, ev) {
+    const b = rb.base, have = b[list].includes(k), it = D[k]; if (!it || it.later) return false;
+    if (!have) { if (lv('hangar') < it.lv || !it.cost || !pay(it.cost)) return false; b[list].push(k); X.track(ev === 'ship' ? 'ship_built' : 'core_built', { k }) }
+    b[ev] = k; X.track(ev === 'ship' ? 'ship_selected' : 'core_selected', { [ev]: k }); X.persist(); return true;
+  }
+  const pickShip = k => own('ships', k, SHIP, 'ship'), pickCore = k => own('cores', k, CORE, 'core');
+  function fitArmour(ak) {
+    const pts = { comp: 1, dplate: 2 }[ak]; if (!pts || !lv('defence') || rb.base.arm >= armMax() || !(rb.base.alloy[ak] > 0)) return false;
+    rb.base.alloy[ak]--; rb.base.arm = Math.min(armMax(), rb.base.arm + pts); X.track('armour_fitted', { alloy: ak, armour: rb.base.arm }); X.persist(); return true;
+  }
+  function starter() {
+    if (rb.base.starter) return null; rb.base.starter = 1; rb.base.on = 1; const S = ECON.starter;
+    rb.base.cr += S.cr; rb.base.bp += S.bp; for (const k in S.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + S.mat[k]); X.persist(); return S;
+  }
+
+  // ================= the base screen =================
+  const UI = { sel: 'hangar', anim: null, iv: 0, cargo: 'crate' };
+  const pips = n => '<span class="bpip" aria-hidden="true">' + [1, 2, 3].map(i => '<i' + (i <= n ? ' class="on"' : '') + '></i>').join('') + '</span>';
+  const matDot = (c, big) => '<i class="mdot' + (big ? ' big' : '') + '" style="--mc:' + c + '" aria-hidden="true"></i>';
+  const mins = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : s >= 60 ? Math.ceil(s / 60) + ' min' : s + ' s' };
+
+  function open(sel) {
+    if (!unlocked()) return false;
+    const st = starter(); tick();
+    if (sel && MOD[sel]) UI.sel = sel; else if (rb.base.out && now() >= rb.base.out.end) UI.sel = 'uplink'; else if (rb.base.shw && rb.base.shw.st === 'warn' && lv('defence')) UI.sel = 'defence';
+    X.show('base'); render(); X.track('base_opened', { first: !!st });
+    if (st) X.toast('Your station', '#e3b95c', 'Earth sent a starter crate: ' + st.cr + ' credits and supplies.', 1);
+    clearInterval(UI.iv); UI.iv = setInterval(() => { if ($('base').hidden) { clearInterval(UI.iv); return } if (rb.base.out) { renderBal(); if (UI.sel === 'uplink') renderPanel(); draw() } }, 1000);
+    requestAnimationFrame(() => { const f = $('baseHot').querySelector('[aria-pressed=true]'); if (f) f.focus({ preventScroll: true }) });
+    return true;
+  }
+  function renderBal() {
+    const b = rb.base;
+    $('baseBal').innerHTML = '<span>' + matDot('#e3b95c') + b.cr + ' ' + nm('cr', b.cr) + '</span><span>' + matDot('#4fd6c8') + b.bp + ' ' + nm('bp', b.bp) + '</span>' +
+      (b.out ? '<span>' + (now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now())) + '</span>' : '');
+    const s = b.shw, w = $('baseWarn');
+    w.hidden = !(s && (s.st === 'warn' || (s.st === 'hit' && s.lost && !s.told)));
+    if (s && s.st === 'warn') w.innerHTML = '<b>Meteor shower today.</b> It reaches the station in ' + mins(s.at - now()) + '. <button class="btn sm" data-mod="defence">Get ready</button>';
+    else if (s && s.st === 'hit') { const l = Object.entries(s.lost || {}); w.innerHTML = '<b>The shower hit.</b> ' + (l.length ? 'Storage lost ' + l.map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.' : 'The armour held. Nothing was lost.'); s.told = 1; X.persist() }
+  }
+  function render() {
+    renderBal();
+    const H = $('baseHot');
+    H.innerHTML = MODS.map(m => { const L = m.teaser ? 0 : lv(m.k), st = m.teaser ? 'Coming later' : L ? 'Level ' + L : 'Not built';
+      return '<button class="bslot' + (m.ring ? ' ring' : '') + (m.teaser ? ' tz' : L ? '' : ' nb') + '" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st.toLowerCase() + '" style="left:' + m.x * 100 + '%;top:' + m.y * 100 + '%"><span>' + m.n + '</span>' + (m.teaser ? '' : pips(L)) + '</button>' }).join('');
+    renderPanel(); draw();
+  }
+  function upRow(mk, prim) {
+    const L = lv(mk), c = ECON.module[mk][L + 1]; if (!c) return '<p class="bnote">Level 3. Fully built.</p>';
+    const sh = short(c), verb = L ? 'Upgrade to level ' + (L + 1) : 'Build the ' + MOD[mk].n.toLowerCase();
+    return '<div class="prow bup"><div><b>' + verb + '</b><p>' + costTxt(c) + '. ' + UPNOTE[mk][L + 1] + '</p></div>' + (sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn ' + (!L && prim !== false ? 'go' : 'tide') + '" data-up="' + mk + '">' + (L ? 'Upgrade' : 'Build') + '</button>') + '</div>';
+  }
+  const UPNOTE = {
+    hangar: [, , 'Opens the interceptor, the miner, the thermal and magnetic cores', 'Opens the ice cutter and the gravity core'],
+    storage: [, , 'Room for 400 of each common material, faster growth', 'Room for 1,000, growth 2% an hour'],
+    uplink: [, , 'Opens the cargo hold: 80 units, 2 blueprints', 'Opens the full freighter, flights 25% faster'],
+    foundry: [, 'Makes composite, olivine steel and cryo steel', 'Adds platinum mesh and diamond plate', 'Adds stardust glass'],
+    defence: [, 'Room for 2 points of armour', 'Room for 4 points of armour', 'Room for 6: a full ring stops a whole shower'] };
+  function head(m) {
+    const L = m.teaser ? 0 : lv(m.k);
+    return '<div class="bhd"><i class="crew" style="background-image:url(art/' + m.crew + '.webp)" aria-hidden="true"></i><div><h3>' + m.n + '</h3><p>' + (m.teaser ? 'Coming in a later update' : L ? 'Level ' + L + ' of 3' : 'Not built yet') + '</p></div></div><p class="bline">' + m.line + '</p>';
+  }
+  function itemRow(it, list, cur, kind) {
+    const has = rb.base[list].includes(it.k), on = cur === it.k, gate = lv('hangar') < it.lv;
+    let act;
+    if (it.later) act = '<span class="need">Later</span>';
+    else if (on) act = '<span class="need on">In use</span>';
+    else if (has) act = '<button class="btn tide" data-' + kind + '="' + it.k + '">Use</button>';
+    else if (gate) act = '<span class="need">Needs hangar level ' + it.lv + '</span>';
+    else { const sh = short(it.cost); act = sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-' + kind + '="' + it.k + '">Build</button>' }
+    return '<div class="prow' + (on ? ' sel' : '') + (it.later ? ' later' : '') + '"><canvas class="pv" width="168" height="72" data-pv="' + kind + ':' + it.k + '" aria-hidden="true"></canvas><div><b>' + it.n + '</b><p>' + it.d + '</p>' + (!has && it.cost && !it.later ? '<p class="cost">' + costTxt(it.cost) + '</p>' : '') + '</div>' + act + '</div>';
+  }
+  function renderPanel() {
+    const m = MOD[UI.sel], P = $('baseP'), b = rb.base; let h = head(m);
+    if (m.k === 'hangar') {
+      h += '<h4 class="bsec">Ship</h4><div class="list">' + SHIPS.map(s => itemRow(s, 'ships', b.ship, 'ship')).join('') + '</div>';
+      h += '<h4 class="bsec">Core</h4><div class="list">' + CORES.map(c => itemRow(c, 'cores', b.core, 'core')).join('') + '</div>' + upRow('hangar');
+      h += '<button class="btn go full blaunch" data-launch>' + X.launchText() + ' in the ' + ship().n.toLowerCase().replace('breaker ', '') + '</button>';
+    } else if (m.k === 'storage') {
+      h += '<ul class="mats">' + MATS.map(x => { const n = rb.mat[x.k], c = cap(x.k); return '<li>' + matDot(x.c, 1) + '<span><b>' + x.n + '</b><small>' + (x.rare ? 'Rare' : 'Grows ' + (ECON.growth[lv('storage')] * 100) + '% an hour') + '</small></span><em>' + n + ' / ' + c + '</em><i class="bar" aria-hidden="true"><i style="width:' + Math.min(100, n / c * 100) + '%;background:' + x.c + '"></i></i></li>' }).join('') + '</ul>';
+      if (grewNote) h += '<p class="bnote">While you were away the hydroponics and refinery added ' + Object.entries(grewNote).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.</p>';
+      h += '<p class="bnote">Growth counts up to 24 hours away. Full bins stop growing.</p>';
+      const al = ALLOYS.filter(a => b.alloy[a.k]); if (al.length) h += '<h4 class="bsec">Alloys</h4><ul class="mats">' + al.map(a => '<li>' + matDot(a.c, 1) + '<span><b>' + a.n + '</b><small>' + a.use + '</small></span><em>' + b.alloy[a.k] + '</em></li>').join('') + '</ul>';
+      h += upRow('storage') + '<p class="bnote">Credits, blueprints and materials are station supplies. They can’t be bought, sold or cashed out.</p>';
+    } else if (m.k === 'uplink') {
+      const o = b.out;
+      if (o) {
+        const u = Math.min(1, (now() - o.at) / (o.end - o.at)), done = u >= 1;
+        h += '<div class="ship"><p><b>' + (done ? 'The shipment reached Earth' : 'Shipment on its way') + '</b></p><p>' + Object.entries(o.p).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '. Earth pays ' + o.cr + ' credits and ' + o.bp + ' ' + nm('bp', o.bp) + '.</p>' +
+          '<div class="prog" role="progressbar" aria-label="Shipment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(u * 100) + '"><i style="width:' + u * 100 + '%"></i></div><p class="bnote">' + (done ? 'Ready to unload.' : 'Lands in ' + mins(o.end - now()) + '.') + '</p></div>';
+        if (done) h += '<button class="btn go full" data-unload>Unload ' + o.cr + ' credits</button>';
+      } else {
+        if (!ECON.cargo.some(c => c.k === UI.cargo && lv('uplink') >= c.lv)) UI.cargo = 'crate';
+        h += '<div class="copt" role="radiogroup" aria-label="Cargo size">' + ECON.cargo.map(c => { const P = cargoPack(c), gate = lv('uplink') < c.lv;
+          return '<button class="ccard" role="radio" data-cargo="' + c.k + '" aria-checked="' + (UI.cargo === c.k) + '"' + (gate ? ' disabled' : '') + '><b>' + c.n + '</b><small>' + (gate ? 'Uplink level ' + c.lv : c.units + ' units, ' + mins(c.min * 6e4 * ECON.uplinkSpeed[lv('uplink')])) + '</small><small>' + (gate ? '' : P ? P.cr + ' credits, ' + c.bp + ' ' + nm('bp', c.bp) : 'Needs ' + c.units + ' common units') + '</small></button>' }).join('') + '</div>';
+        const C = ECON.cargo.find(c => c.k === UI.cargo), P = cargoPack(C);
+        h += '<p class="bnote">' + (P ? 'Packs ' + Object.entries(P.p).filter(([, n]) => n).map(([k, n]) => n + ' ' + nm(k)).join(', ') + ' from your fullest bins.' : 'Not enough stone, metal and ice for this cargo yet. Fly a level to salvage more.') + '</p>';
+        h += '<button class="btn go full" data-send' + (P ? '' : ' disabled') + '>Send to Earth</button>';
+      }
+      h += upRow('uplink');
+    } else if (m.k === 'foundry') {
+      if (!lv('foundry')) h += upRow('foundry');
+      else {
+        h += '<div class="list">' + ALLOYS.map(a => { const gate = lv('foundry') < a.lv, sh = short(a.in);
+          return '<div class="prow alloy" data-row="' + a.k + '"><span class="ing" aria-hidden="true">' + Object.keys(a.in).map(k => matDot(MAT[k].c, 1)).join('<s>+</s>') + '<s>=</s>' + matDot(a.c, 1) + '</span><div><b>' + a.n + (b.alloy[a.k] ? ', ' + b.alloy[a.k] + ' made' : '') + '</b><p>' + costTxt(a.in) + '</p><p>For ' + a.use.replace(/^./, c => c.toLowerCase()) + '</p></div>' +
+            (gate ? '<span class="need">Foundry level ' + a.lv + '</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-make="' + a.k + '">Make</button>') + '</div>' }).join('') + '</div>' + upRow('foundry');
+      }
+    } else if (m.k === 'defence') {
+      const s = b.shw;
+      if (!lv('defence')) h += '<p class="bnote">Without the ring, a shower takes ' + Math.round(ECON.shower.loss * 100) + '% of your stone, metal and ice. You can still fly out and break it.</p>' + upRow('defence', !(s && s.st === 'warn'));
+      else h += '<div class="armour" aria-label="Armour ' + b.arm + ' of ' + armMax() + '">' + Array.from({ length: 6 }, (_, i) => '<i class="' + (i < b.arm ? 'on' : i < armMax() ? '' : 'off') + '"></i>').join('') + '</div><p class="bnote">Armour ' + b.arm + ' of ' + armMax() + '. A shower would take ' + Math.round(lossShare() * 100) + '% of your stone, metal and ice.</p>' +
+        (b.arm < armMax() ? '<div class="row bfit"><button class="btn" data-arm="comp"' + (b.alloy.comp ? '' : ' disabled') + '>Fit composite, +1 (' + b.alloy.comp + ')</button><button class="btn" data-arm="dplate"' + (b.alloy.dplate ? '' : ' disabled') + '>Fit diamond plate, +2 (' + b.alloy.dplate + ')</button></div>' : '');
+      if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands: no loss and ' + ECON.shower.win.cr + ' credits. Or brace and let the armour take it.</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>Brace with armour</button>';
+      else h += '<p class="bnote">' + (s && s.st === 'won' ? 'You broke today’s shower.' : s && s.st === 'hit' ? 'Today’s shower has passed.' : '') + ' The next warning comes tomorrow.</p>';
+      if (lv('defence')) h += upRow('defence');
+    } else h += '<p class="bnote">' + (m.k === 'missions' ? 'Quill is mapping the first routes.' : 'Nyx is fitting the docking arms.') + '</p>';
+    P.innerHTML = h;
+    P.querySelectorAll('[data-pv]').forEach(c => { const [t, k] = c.dataset.pv.split(':'); X.preview(c.getContext('2d'), t, t === 'ship' ? SHIP[k] : CORE[k]) });
+  }
+
+  // the station map: a hub, spokes and one drawing per module that grows with its level
+  function draw() {
+    const c = $('baseC'); if (!c || $('base').hidden) return;
+    const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return;
+    if (c.width !== Math.round(r.width * d) || c.height !== Math.round(r.height * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d) }
+    const g = c.getContext('2d'), W = r.width, H = r.height, s = Math.min(W / 360, H / 330), P = m => [m.x * W, m.y * H], t = performance.now() / 1000;
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    // sky: the stage planet low on one side, a few stars
+    const pl = X.planet(); const pr = Math.max(W, H) * .5, pg = g.createRadialGradient(W * .05 - pr * .3, H * 1.05 - pr * .3, pr * .1, W * .05, H * 1.05, pr);
+    pg.addColorStop(0, pl[0]); pg.addColorStop(.5, pl[1]); pg.addColorStop(1, pl[2]); g.globalAlpha = .35; g.fillStyle = pg; g.beginPath(); g.arc(W * .05, H * 1.05, pr, 0, 7); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = '#ece4d4'; for (let i = 0; i < 46; i++) { g.globalAlpha = .15 + (i % 5) * .08; g.fillRect((i * 137) % W, (i * 89 + i * i) % H, i % 7 ? 1 : 1.6, i % 7 ? 1 : 1.6) } g.globalAlpha = 1;
+    const hub = [W * .5, H * .5];
+    // defence ring around everything: segments = level x 4, armour in gold
+    const RR = Math.min(W * .47, H * .47), L = lv('defence');
+    g.lineWidth = 5 * s; g.lineCap = 'round';
+    for (let i = 0; i < 24; i++) { const a0 = i / 24 * 6.283 + .04, a1 = a0 + 6.283 / 24 - .08, built = i < L * 8, arm = i < Math.round(rb.base.arm / 6 * 24);
+      g.strokeStyle = !built ? '#ffffff10' : arm ? '#e3b95c' : '#4a5568'; if (!built) g.setLineDash([3, 5]); g.beginPath(); g.ellipse(hub[0], hub[1], RR, RR * .92, 0, a0, a1); g.stroke(); g.setLineDash([]) }
+    // spokes
+    for (const m of MODS) { if (m.ring) continue; const [x, y] = P(m), on = !m.teaser && lv(m.k); g.strokeStyle = on ? '#3a4456' : '#ffffff14'; g.lineWidth = (on ? 4 : 2) * s; if (!on) g.setLineDash([4, 6]); g.beginPath(); g.moveTo(hub[0], hub[1]); g.lineTo(x, y); g.stroke(); g.setLineDash([]) }
+    // hub
+    g.fillStyle = '#222a36'; g.strokeStyle = '#4a5568'; g.lineWidth = 2; g.beginPath(); g.arc(hub[0], hub[1], 26 * s, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#4fd6c8'; g.globalAlpha = .7; g.beginPath(); g.arc(hub[0], hub[1], 7 * s, 0, 7); g.fill(); g.globalAlpha = 1;
+    const A = UI.anim, au = A ? Math.min(1, (performance.now() - A.t0) / (X.RM() ? 150 : 800)) : 1;
+    for (const m of MODS) {
+      if (m.ring) continue; const [x, y] = P(m), Lm = m.teaser ? 0 : lv(m.k); g.save(); g.translate(x, y - 14 * s); g.scale(s * 1.45, s * 1.45);
+      if (!Lm) { g.strokeStyle = m.teaser ? '#ffffff22' : '#4fd6c866'; g.setLineDash([4, 4]); g.lineWidth = 1.5; g.beginPath(); g.roundRect(-30, -20, 60, 40, 8); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = m.teaser ? '#ffffff33' : '#4fd6c8'; g.lineWidth = 2; g.beginPath(); g.moveTo(-6, 0); g.lineTo(6, 0); if (!m.teaser) { g.moveTo(0, -6); g.lineTo(0, 6) } g.stroke(); g.restore(); continue }
+      ART[m.k](g, Lm, t);
+      if (A && A.k === m.k && au < 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - au; const hg = g.createRadialGradient(0, 0, 2, 0, 0, 46); hg.addColorStop(0, '#fff4d6'); hg.addColorStop(.4, '#ffb24a'); hg.addColorStop(1, '#ff7a2f00'); g.fillStyle = hg; g.beginPath(); g.arc(0, 0, 46, 0, 7); g.fill() }
+      g.restore();
+    }
+    if (A && au < 1) requestAnimationFrame(draw); else UI.anim = null;
+  }
+  const box = (g, x, y, w, h, c1, c2) => { const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.roundRect(x, y, w, h, 4); g.fill(); g.strokeStyle = '#00000066'; g.lineWidth = 1; g.stroke() };
+  const ART = {
+    hangar(g, L) { const w = 40 + L * 10; box(g, -w / 2, -14, w, 28, '#3a4456', '#1b212b'); g.fillStyle = '#0b0e13'; g.fillRect(-w / 2 + 4, -8, w - 8, 18);
+      const n = Math.min(3, rb.base.ships.length); for (let i = 0; i < n; i++) { const sx = (i - (n - 1) / 2) * 16; g.fillStyle = i === 0 ? '#ffb24a' : '#8a94a2'; g.beginPath(); g.moveTo(sx - 6, 6); g.lineTo(sx + 6, 6); g.lineTo(sx, -4); g.fill() }
+      g.fillStyle = '#ffb24a'; for (let i = 0; i < L; i++) g.fillRect(-w / 2 + 4 + i * 6, -12, 4, 2) },
+    storage(g, L) { const n = L + 1; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 16, f = Math.min(1, (rb.mat.stone + rb.mat.metal + rb.mat.ice) / (3 * cap('stone')));
+      box(g, x - 7, -16, 14, 32, '#4a5568', '#222a36'); g.fillStyle = ['#b8a890', '#9aa4b0', '#bfe6f8', '#b8d84a'][i]; g.globalAlpha = .8; g.fillRect(x - 5, 14 - 28 * f, 10, 28 * f); g.globalAlpha = 1 } },
+    uplink(g, L, t) { const R = 10 + L * 4; g.strokeStyle = '#8a94a2'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 14); g.lineTo(0, 2); g.stroke();
+      g.fillStyle = '#ece4d4'; g.beginPath(); g.ellipse(0, 0, R, R * .45, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4fd6c8'; g.beginPath(); g.arc(0, -R * .5, 2.5, 0, 7); g.fill();
+      const o = rb.base.out; if (o) { const u = Math.min(1, (now() - o.at) / (o.end - o.at)); g.strokeStyle = '#4fd6c8'; g.lineWidth = 3; g.beginPath(); g.arc(0, 2, R + 6, Math.PI, Math.PI + Math.PI * u); g.stroke() } },
+    foundry(g, L) { box(g, -20, -12, 40, 26, '#5a4c42', '#2a1e18'); const mg = g.createRadialGradient(0, 6, 1, 0, 6, 12); mg.addColorStop(0, '#fff4d6'); mg.addColorStop(.5, '#ff7a2f'); mg.addColorStop(1, '#ff7a2f00'); g.fillStyle = mg; g.fillRect(-10, 0, 20, 12);
+      for (let i = 0; i < L; i++) { const x = -14 + i * 12; g.fillStyle = '#3a4456'; g.fillRect(x, -24, 6, 12); g.fillStyle = '#ffb24a88'; g.fillRect(x + 1, -26, 4, 2) } }
+  };
+
+  // ================= events =================
+  const pulse = k => { UI.anim = { k, t0: performance.now() }; draw() };
+  $('baseHot').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (!b) return; UI.sel = b.dataset.mod; render(); $('baseHot').querySelector('[data-mod="' + UI.sel + '"]').focus({ preventScroll: true });
+    if (innerWidth < 900) $('baseP').scrollIntoView({ block: 'nearest', behavior: X.RM() ? 'auto' : 'smooth' }) });
+  $('baseWarn').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) { UI.sel = b.dataset.mod; render() } });
+  $('baseP').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || b.disabled) return; const D = b.dataset; let ok = false, focus = null;
+    if (D.up) { ok = upgrade(D.up); if (ok) { pulse(D.up); X.toast(MOD[D.up].n + ' level ' + lv(D.up), '#4fd6c8') } }
+    else if (D.ship) { ok = pickShip(D.ship); focus = '[data-launch]' }
+    else if (D.core) { ok = pickCore(D.core); focus = '[data-launch]' }
+    else if (D.cargo) { UI.cargo = D.cargo; ok = true; focus = '[data-cargo="' + D.cargo + '"]' }
+    else if (D.send !== undefined) { ok = send(UI.cargo); if (ok) { pulse('uplink'); X.toast('Shipment sent', '#4fd6c8', 'Earth answers when it lands.') } }
+    else if (D.unload !== undefined) { const o = unload(); ok = !!o; if (o) { pulse('uplink'); X.toast('+' + o.cr + ' credits', '#e3b95c', '+' + o.bp + ' ' + nm('bp', o.bp) + ' from Earth') } }
+    else if (D.make) { ok = make(D.make); if (ok) { pulse('foundry'); X.toast(ALLOY[D.make].n, ALLOY[D.make].c); focus = '[data-make="' + D.make + '"]' } }
+    else if (D.arm) { ok = fitArmour(D.arm); focus = '[data-arm="' + D.arm + '"]' }
+    else if (D.brace !== undefined) { brace(false); ok = true }
+    else if (D.shower !== undefined) { X.shower(); return }
+    else if (D.launch !== undefined) { X.launch(); return }
+    if (ok) { render(); X.renderMenu(); const f = focus && $('baseP').querySelector(focus); if (f && !f.disabled) f.focus({ preventScroll: true }); else if (!b.isConnected) { const g = $('baseP').querySelector('.go,.btn:not([disabled])'); if (g) g.focus({ preventScroll: true }) } }
+  });
+  addEventListener('resize', () => draw());
+
+  // the menu tile: what is waiting at the base
+  function tile() {
+    if (!unlocked()) return null; tick(); const b = rb.base;
+    if (b.out) return now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now());
+    if (b.shw && b.shw.st === 'warn') return 'Meteor shower today';
+    return b.starter ? ship().n + ', ' + core().n.toLowerCase() : 'Your station is ready';
+  }
+
+  return { ECON, MATS, MAT, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
+    alloyFor: k => ECON.refit3[k], hasAlloy: k => (rb.base.alloy[k] | 0) > 0, useAlloy: k => { rb.base.alloy[k]--; X.persist() },
+    // #test helpers
+    test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() } } };
+};
