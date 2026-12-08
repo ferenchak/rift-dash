@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const TILT = 30 * Math.PI / 180, TAN = Math.tan(TILT), COS = Math.cos(TILT);
@@ -129,6 +130,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
+  const rockMatS = rockMat.clone(); rockMatS.flatShading = false; rockMatS.vertexColors = true; rockMatS.onBeforeCompile = rockShader;   // model rocks: smooth normals
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
   function rockMesh(geo, cap, mat) {
     const a = (n, k) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at); return at };
@@ -200,6 +202,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const armGeo = new THREE.TorusGeometry(5, 0.8, 6, 14, Math.PI * 0.9);
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2c3442, metalness: 0.7, roughness: 0.38 });
   const canopyMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1a22, metalness: 0.2, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x4fd6c8, emissiveIntensity: 0.3 });
+  const drillGeo = new THREE.ConeGeometry(3.6, 11, 10), bladeGeo = new THREE.ConeGeometry(12, 6, 3);
+  const drillMat = new THREE.MeshStandardMaterial({ color: 0xffb24a, metalness: 0.75, roughness: 0.3, flatShading: true });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x4fb8ff, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3, flatShading: true });
+  // hull length/height, pod size and wing droop per ship (the width comes from the paddle)
+  const SHIPLOOK = { skiff: { by: 1, bz: 1, pod: 1, droop: DROOP }, hauler: { by: 1.2, bz: 1.3, pod: 1.4, droop: .12 }, interceptor: { by: 1.35, bz: .8, pod: .8, droop: .36 },
+    miner: { by: 1.05, bz: 1.1, pod: 1.1, droop: DROOP }, cutter: { by: 1.1, bz: 1, pod: 1, droop: .26 }, long: { by: 1.3, bz: .9, pod: 1.25, droop: .3 } };
   function makeSkiff() {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
     const top = new THREE.MeshStandardMaterial({ color: 0x6c7684, metalness: 0.35, roughness: 0.42, flatShading: true });
@@ -225,7 +233,10 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       f.position.set(0, -17, 4.2); pod.add(f); flames.push(f);
       const a = new THREE.Mesh(armGeo, armMat); a.rotation.set(Math.PI / 2, 0, -Math.PI * .05); a.visible = false; pod.add(a); arms.push(a);
     }
-    return { root, body, hull, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
+    // ship marks from the base hangar: the miner's drill and the ice cutter's heated blade at the nose (+y is forward)
+    const drill = new THREE.Mesh(drillGeo, drillMat); drill.position.set(0, 5.5, 5.5); drill.castShadow = true; drill.visible = false; body.add(drill);
+    const blade = new THREE.Mesh(bladeGeo, bladeMat); blade.scale.set(1, 1, .35); blade.position.set(0, 2.6, 5.2); blade.visible = false; body.add(blade);
+    return { root, body, hull, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, drill, blade, shp: '', px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
   }
   function fitSkiff(s, w) {                       // lay the wings out for a paddle of logical width w (2D draws w + 10)
     const half = (Math.round(w) + 10) / 2, L = Math.max(6, (half - CW + 1) / Math.cos(DROOP) - 1), g = wingGeo(L);
@@ -285,14 +296,34 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     scene.add(im); coins[k] = im;
     renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { coinReady[k] = true });   // compile off the frame, then show
   }).catch(() => { }));
-  // GLB hook: env.models maps a rock kind id to a model url (null = procedural). A loaded model becomes its own
-  // InstancedMesh, fitted to the same 1.5 x 1 x 1 box, and that kind switches to it.
-  const modelShape = {};
-  for (const [id, url] of Object.entries(env.models || {})) if (url) loads.push(loader.loadAsync(url).then(gl => {
-    const m = firstMesh(gl.scene); if (!m) return;
-    const geo = fitBox(m.geometry.clone().applyMatrix4(m.matrixWorld).toNonIndexed(), 1.5, 1, 1); for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'normal') geo.deleteAttribute(k);
-    const name = 'glb:' + id; rocks[name] = rockMesh(geo, CAP); SHAPES.push(name); modelShape[id] = name;
-  }).catch(() => { }));
+  // GLB hook: a rock kind id -> model url (null = procedural). Models load lazily: useModels() is called per level with
+  // only the kinds on that field. A loaded model becomes its own InstancedMesh, fitted to the same 1.5 x 1 x 1 box; its
+  // shader is compiled off the frame and only then does that kind switch over, so until then it stays procedural.
+  const modelShape = {}, modelReq = {};
+  function useModels(map) {
+    const out = [];
+    for (const [id, url] of Object.entries(map || {})) {
+      if (!url || modelReq[id]) { if (modelReq[id]) out.push(modelReq[id]); continue }
+      out.push(modelReq[id] = loader.loadAsync(url).then(gl => {
+        const m = firstMesh(gl.scene); if (!m || broken) return;
+        // positions come quantized (int16, normalized): copy them to floats first, or the node's dequantize scale clamps them to a cube
+        // COLOR_0 carries baked ambient occlusion (grey); it darkens crevices under the per-instance colour
+        const src = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = src.attributes.position, A = src.attributes.color, f = new Float32Array(P.count * 3), ac = new Float32Array(P.count * 3).fill(1);
+        for (let i = 0; i < P.count; i++) { f[i * 3] = P.getX(i); f[i * 3 + 1] = P.getY(i); f[i * 3 + 2] = P.getZ(i); if (A) { ac[i * 3] = A.getX(i); ac[i * 3 + 1] = A.getY(i); ac[i * 3 + 2] = A.getZ(i) } }
+        const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(f, 3)); g0.setAttribute('color', new THREE.BufferAttribute(ac, 3));
+        // smooth normals: the models carry their own lumps and craters, flat facets on top of them read as noise at brick size
+        const geo = mergeVertices(fitBox(g0.applyMatrix4(m.matrixWorld), 1.5, 1, 1), 1e-4); geo.computeVertexNormals();
+        // and lean them half way towards the outward direction of the rock's box, so small dents don't turn into dark pits
+        { const P2 = geo.attributes.position, N = geo.attributes.normal, v = new THREE.Vector3(), n = new THREE.Vector3();
+          for (let i = 0; i < N.count; i++) { v.set(P2.getX(i) / 2.25, P2.getY(i), P2.getZ(i)).normalize(); n.fromBufferAttribute(N, i).lerp(v, .5).normalize(); N.setXYZ(i, n.x, n.y, n.z) } }
+        gl.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) { for (const v of Object.values(mt)) if (v && v.isTexture) v.dispose(); mt.dispose() } } });
+        const name = 'glb:' + id, im = rockMesh(geo, CAP, rockMatS); rocks[name] = im; SHAPES.push(name);
+        return renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { modelShape[id] = name; dirty = true });
+      }).catch(() => { }));
+    }
+    return Promise.all(out);
+  }
+  if (env.models) useModels(env.models);
   const ready = Promise.all(loads);
   // compile every material once up front, so the first hit, shatter or second skiff does not hitch
   {
@@ -476,6 +507,13 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (Math.round(w) !== s.w) {
         s.w = Math.round(w); fitSkiff(s, w);
       }
+      const shp = i === 0 ? (o.ship || 'skiff') : 'skiff';
+      if (s.shp !== shp) {
+        s.shp = shp; const B = SHIPLOOK[shp] || SHIPLOOK.skiff; s.hull.scale.set(1, B.by, B.bz);
+        for (const pd of s.pods) pd.scale.setScalar(B.pod); s.wings.forEach((wg, j) => { wg.rotation.y = (j ? 1 : -1) * B.droop });
+        s.drill.visible = shp === 'miner'; s.blade.visible = shp === 'cutter';
+      }
+      if (s.drill.visible && !RM) s.drill.rotation.y += dt * 9;
       const sk = i ? o.skin2 : o.skin, skey = sk.id + (p.stun > 0 ? 's' : '');
       if (s.skin !== skey) {
         s.skin = skey; s.top.color.set(sk.body[0]); s.side.color.set(sk.body[1]); s.deckMat.color.set(sk.body[0]).lerp(white, .3);
@@ -530,7 +568,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
       else if (!RM) { q.setFromAxisAngle(upAxis, dt * 1.2); c.q.premultiply(q) }
       c.spin.quaternion.copy(c.q);
-      const tint = b.moon != null ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : null;
+      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
       if (li < 3 && (b.main || li === 0)) {
         const L = coreLights[li++]; L.position.set(wx(b.x), wy(b.y, z + 10), z + 10);
@@ -554,5 +592,5 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     if (broken) throw new Error('shader compile failed');
   }
   function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; D.n = 0; dustGeo.setDrawRange(0, 0); for (const s of skiffs) { s.px = null; s.w = 0 } } }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, get rect() { return rect } };
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, useModels, modelShape, get rect() { return rect } };
 }
