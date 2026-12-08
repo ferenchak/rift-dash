@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;800&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Rift Breaker: the main game of the Rift Dash universe (Riftforge look).
-IDEA    the forge anvil bounces an ember into rift crystals and crypto vaults
+IDEA    a pilot AI's skiff bounces a core into rift crystals and crypto vaults
 COLOUR  quench slate #12161d, anvil #1b212b, seam #2c3442, bone #ece4d4,
         forge heat #ff7a2f→#ffb24a = act, rift tide #4fd6c8 = power and progress, gold #e3b95c = money
 TYPE    Grenze Gotisch for titles and big numbers, Sora for everything you read or press. Sentence case.
@@ -144,7 +144,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
       <span class="pill"><i class="tok" data-tok="sol"></i><span id="mSol">0</span></span>
       <button class="btn" id="sndB" aria-label="Mute sound" style="width:48px;padding:0">♪</button>
     </div>
-    <h1 class="logo"><b>Rift</b><b>Breaker</b><span>Five worlds, one ember. Break the Rift before the Hush eats the light.</span></h1>
+    <h1 class="logo"><b>Rift</b><b>Breaker</b><span>Five worlds, one core. Break the Rift before the Hush eats the light.</span></h1>
     <div class="mbot">
       <button class="btn go play" id="playB">Play level 1</button>
       <button class="btn daily" id="dayB">Daily vault<small id="dayS">3 tries left</small></button>
@@ -174,13 +174,13 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st">The forge</h2>
     <h4 class="sec">Upgrades</h4><div class="list" id="upList"></div>
-    <h4 class="sec">Anvils</h4><div class="cards" id="skinList"></div>
+    <h4 class="sec">Skiffs</h4><div class="cards" id="skinList"></div>
   </div></div>
 
   <div class="layer dim" id="duo" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Duo">
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st">Two players</h2>
-    <p>One screen, two anvils: one at the bottom, one at the top. On a phone, sit face to face and steer from your own strip. On a computer, player one uses the mouse or arrows, player two uses A and D, and W to launch.</p>
+    <p>One screen, two skiffs: one at the bottom, one at the top. On a phone, sit face to face and steer from your own strip. On a computer, player one uses the mouse or arrows, player two uses A and D, and W to launch.</p>
     <div class="list">
       <button class="btn go" id="duelB">Duel: first to 5 points</button>
       <button class="btn" id="coopB">Co-op: clear the vault together</button>
@@ -192,7 +192,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
     <h2 class="st">Wallet</h2>
     <p id="wStat">No wallet connected.</p>
     <div class="row"><button class="btn tide" id="wConn">Connect Solana wallet</button><button class="btn go" id="wSign" disabled>Sign in</button></div>
-    <p style="font-size:13px;color:var(--muted);margin-top:14px">Sign in with a Solana wallet to get the Ledger anvil and sign a free Ledger receipt after each boss. Devnet test: signing costs nothing, sends no transaction and moves no money.</p>
+    <p style="font-size:13px;color:var(--muted);margin-top:14px">Sign in with a Solana wallet to get the Ledger skiff and sign a free Ledger receipt after each boss. Devnet test: signing costs nothing, sends no transaction and moves no money.</p>
   </div></div>
 
   <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
@@ -236,13 +236,13 @@ function duck(on){if(MUS.on&&MUS.bus){const t=ac.currentTime;MUS.bus.gain.cancel
 function sfx(f,d=.08,type='triangle',v=.05,slide){if(!ac||save.mute)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(master);o.start(t);o.stop(t+d+.02)}
 // ================= data =================
 // Four worlds, ten levels each; every tenth is a boss: the Rift Heart, a crystal that moves and fights back.
-// The Ember Reach: five worlds around one tired star. Ten levels each; the tenth is the world's boss.
+// The Reach: five worlds around one tired star. Ten levels each; the tenth is the world's boss.
 const WORLDS=[
-  {n:'Emberlight',arr:'The forge world. Its lamps went out three nights ago.',d:'Forge world, home of the Anvil. Crystals and the first vaults.',bg:['#1d2633','#12161d'],crack:'#ff7a2f',pl:['#ffd08a','#ff7a2f','#5a2410'],boss:'the Rift Heart',hero:'spark',cry:[['#ffd08a','#ff7a2f','#8a3412'],['#7fe6da','#4fd6c8','#1f7a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
-  {n:'Shardfall',arr:'A glass moon. Every crystal here has a twin.',d:'A glass moon. Crystals grow in clusters.',bg:['#173a44','#0c1820'],crack:'#4fd6c8',pl:['#e0fffb','#4fd6c8','#1f4a52'],boss:'the Glass Warden',hero:'quill',cry:[['#c8fff8','#4fd6c8','#1f6a64'],['#9fd8ff','#4f9ad6','#1f4a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
-  {n:'Undergear',arr:'Old machines still turning. Something is stamped on the belts.',d:'Molten copper and old machines. Crystals ride the belts.',bg:['#3a1a10','#140c0a'],crack:'#ffb24a',pl:['#ffcf9a','#c8642a','#3a1408'],boss:'the Magma Heart',hero:'bo',cry:[['#ffcf9a','#c8642a','#5a2410'],['#ffe08a','#e3b95c','#6a4a10'],['#ffd08a','#ff7a2f','#8a3412']]},
-  {n:'The Mint',arr:'Every vault is locked. Every debt is written down.',d:'A vault planet. Break key crystals to open the iron locks.',bg:['#2a2416','#100d08'],crack:'#e3b95c',pl:['#fff1c0','#e3b95c','#4a3408'],boss:'the Ledger',hero:'rook',cry:[['#fff1c0','#e3b95c','#6a4a10'],['#eef2f8','#b8c4d8','#5a667a'],['#ffd08a','#ff7a2f','#8a3412']]},
-  {n:'The Hollow',arr:'Where the Rift was born. Listen: it is very quiet.',d:'Where the Rift lives. Crystals drift like breath.',bg:['#0f1a22','#06090d'],crack:'#ece4d4',pl:['#ece4d4','#6a7a8a','#12161d'],boss:'the Hush Heart',hero:'nyx',cry:[['#ece4d4','#a9a195','#4a463f'],['#7fe6da','#4fd6c8','#1f7a72'],['#d8c8ff','#9a86d6','#3e2f72']]}];
+  {n:'Lumen',arr:'Nine million people, and the air runs on relay light.',d:'A ring-city round a dim star. Crystals choke the first relays.',bg:['#1d2633','#12161d'],crack:'#ff7a2f',pl:['#ffd08a','#ff7a2f','#5a2410'],boss:'the Rift Heart',hero:'spark',cry:[['#ffd08a','#ff7a2f','#8a3412'],['#7fe6da','#4fd6c8','#1f7a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
+  {n:'Shardfall',arr:'The backup moon. It kept a copy of three days ago.',d:'The backup moon, made of mirrored glass. The Rift grows in twins.',bg:['#173a44','#0c1820'],crack:'#4fd6c8',pl:['#e0fffb','#4fd6c8','#1f4a52'],boss:'the Glass Warden',hero:'quill',cry:[['#c8fff8','#4fd6c8','#1f6a64'],['#9fd8ff','#4f9ad6','#1f4a72'],['#f6f0e4','#c9c1b2','#6f6a62']]},
+  {n:'Undergrid',arr:'The factories still ship the last orders anyone gave.',d:'A factory planet of copper caverns. Crystals ride the belts.',bg:['#3a1a10','#140c0a'],crack:'#ffb24a',pl:['#ffcf9a','#c8642a','#3a1408'],boss:'the Overclock',hero:'bo',cry:[['#ffcf9a','#c8642a','#5a2410'],['#ffe08a','#e3b95c','#6a4a10'],['#ffd08a','#ff7a2f','#8a3412']]},
+  {n:'The Mint',arr:'Every vault frozen. Every debt written down.',d:'Rings of vault doors. Break key crystals to open the iron locks.',bg:['#2a2416','#100d08'],crack:'#e3b95c',pl:['#fff1c0','#e3b95c','#4a3408'],boss:'the Ledger',hero:'rook',cry:[['#fff1c0','#e3b95c','#6a4a10'],['#eef2f8','#b8c4d8','#5a667a'],['#ffd08a','#ff7a2f','#8a3412']]},
+  {n:'The Hollow',arr:'Where the Reach throws away what it can\u2019t use. Listen.',d:'The Reach\u2019s discard zone. Crystals drift like breath.',bg:['#0f1a22','#06090d'],crack:'#ece4d4',pl:['#ece4d4','#6a7a8a','#12161d'],boss:'the Hush Heart',hero:'nyx',cry:[['#ece4d4','#a9a195','#4a463f'],['#7fe6da','#4fd6c8','#1f7a72'],['#d8c8ff','#9a86d6','#3e2f72']]}];
 // layouts: 11 columns. 1-3 crystal hp, x iron, v vault (tokens), p power crystal, c rift core (explodes), k key crystal (opens iron locks), . empty
 const PAT=[
  ['11111111111','11111111111','1p1v111v1p1','11111111111'],
@@ -270,23 +270,23 @@ function vary(pat,w,i){let r=pat.slice();if(w===1)r=r.reverse().map(x=>x.replace
   return r}
 const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i===9,pat:w===3&&i<9?vary(MINT[i%MINT.length],w,i):vary(PAT[(w*3+i*5)%PAT.length],w,i),hard:Math.min(4,w)+Math.floor(i/4),move:w===2?'belt':w===4?'drift':null});
 const UPS=[
-  {k:'width',n:'Wide anvil',e:l=>'Anvil '+(100+l*8)+'% wide',c:[40,120,250,450,700]},
-  {k:'power',n:'Heavy ember',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,220,400,650,1000]},
+  {k:'width',n:'Wide skiff',e:l=>'Skiff '+(100+l*8)+'% wide',c:[40,120,250,450,700]},
+  {k:'power',n:'Heavy core',e:l=>l>=5?'Every hit deals double damage':l?'Every '+['','fifth','fourth','third','second'][l]+' hit deals double damage':'Normal damage',c:[100,220,400,650,1000]},
   {k:'dur',n:'Long charms',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
   {k:'luck',n:'Vault luck',e:l=>'Vaults drop '+(100+l*20)+'% coins',c:[150,350,600]},
-  {k:'lives',n:'Spare embers',e:l=>(3+l)+' embers per level',c:[250,700]},
+  {k:'lives',n:'Spare cores',e:l=>(3+l)+' cores per level',c:[250,700]},
   {k:'ring',n:'Tuned rings',e:l=>(l?'Coin rings fill with '+l+' fewer coin'+(l>1?'s':''):'Coin rings need the full count')+' (to the moon stays at 2)',c:[15,40],cur:'eth'}];
 const CUR={bit:'bits',eth:'ether shards',sol:'sol drops'};
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
-  {id:'forge',n:'Forge anvil',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
-  {id:'tide',n:'Tide anvil',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{eth:8}},
-  {id:'gold',n:'Gold anvil',top:'#fff1c0',body:['#e3b95c','#6a4a10'],price:{eth:20}},
-  {id:'bone',n:'Moonbone anvil',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{eth:35}},
-  {id:'sol',n:'Sunforge anvil',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{sol:3}},
-  {id:'void',n:'Void anvil',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{sol:8}},
-  {id:'reach',n:'Reach anvil',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
-  {id:'ledger',n:'Ledger anvil',top:'#e3b95c',body:['#2a3a44','#12161d'],price:null,wallet:1}];
+  {id:'forge',n:'Forge skiff',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
+  {id:'tide',n:'Tide skiff',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{eth:8}},
+  {id:'gold',n:'Gold skiff',top:'#fff1c0',body:['#e3b95c','#6a4a10'],price:{eth:20}},
+  {id:'bone',n:'Moonbone skiff',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{eth:35}},
+  {id:'sol',n:'Sunforge skiff',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{sol:3}},
+  {id:'void',n:'Void skiff',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{sol:8}},
+  {id:'reach',n:'Reach skiff',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
+  {id:'ledger',n:'Ledger skiff',top:'#e3b95c',body:['#2a3a44','#12161d'],price:null,wallet:1}];
 const lvlOf=k=>rb.up[k]||0;
 // ================= tokens (original game coins, no real logos) =================
 function drawTok(c,k,x,y,r,spin){c.save();c.translate(x,y);const sx=spin==null?1:Math.max(.15,Math.abs(Math.cos(spin)));c.scale(sx,1);
@@ -325,7 +325,7 @@ function today(){return new Date().toLocaleDateString('sv')}
 function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 function dailyL(){return genL('rb'+today(),3)}
 // ================= Rift depths: endless seeded levels after the story, with modifiers =================
-const MODS={congest:{n:'Congestion',d:'Embers slow down when there are many. More score'},halving:{n:'Halving week',d:'Plain crystals split when struck'},quiet:{n:'Quiet chain',d:'The Hush hides the field'},dry:{n:'Dry spell',d:'No airdrops, richer vaults'},mirror:{n:'Mirror week',d:'Plain crystals break in twins'}};
+const MODS={congest:{n:'Congestion',d:'Cores slow down when there are many. More score'},halving:{n:'Halving week',d:'Plain crystals split when struck'},quiet:{n:'Quiet chain',d:'The Hush hides the field'},dry:{n:'Dry spell',d:'No airdrops, richer vaults'},mirror:{n:'Mirror week',d:'Plain crystals break in twins'}};
 function depthL(n){const r=seeded('depth'+n),w=n%5===0?(n/5-1)%5:(n-1)%5,ks=Object.keys(MODS),mods=[];const want=n>=15?2:n>=3?1:0;while(mods.length<want){const k=ks[Math.floor(r()*ks.length)];if(!mods.includes(k))mods.push(k)}
   const L=genL('depthp'+n,Math.min(6,4+Math.floor(n/5)),w);L.boss=n%5===0;L.depth=n;L.mods=mods;
   if(mods.includes('halving'))L.pat=L.pat.map(x=>x.replace(/[12]/g,'h'));if(mods.includes('mirror'))L.pat=L.pat.map(x=>x.replace(/1/g,'m'));if(L.boss)L.pat=L.pat.slice(0,4);return L}
@@ -335,7 +335,7 @@ function genL(seed,hard,wf){const r=seeded(seed),w0=Math.floor(r()*5),w=wf==null
 function dayState(){const d=today();if(!rb.day||rb.day.d!==d)rb.day={d,tries:0,done:false,best:null,log:[]};return rb.day}
 function renderDay(){if(rb.lvl<2){$('dayS').textContent='Opens after level 2';$('dayB').disabled=true;return}const s=dayState();$('dayS').textContent=s.done?(rb.streak&&rb.streak.last===s.d?'Cleared. Day '+rb.streak.n+' in a row':'Cleared today'):(3-s.tries)+' tries left';$('dayB').disabled=!s.done&&s.tries>=3}
 $('dayB').onclick=()=>{const s=dayState();if(s.done){shareDaily();return}if(s.tries>=3)return;s.tries++;persist();initAudio();track('daily_start',{tries:s.tries});newGame('daily',0)};
-function dayText(){const s=dayState();return 'Rift Breaker daily vault '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne ember. Five worlds. Zero rugs.\n'+location.origin}
+function dayText(){const s=dayState();return 'Rift Breaker daily vault '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne core. Five worlds. Zero rugs.\n'+location.origin}
 async function shareDaily(){const t=dayText();try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast('Copied','#4fd6c8')}catch(e){}}
 function newGame(mode,li){DUO=mode==='duel'||mode==='coop';layout();setTimeout(()=>musicFor(G?WORLDS.indexOf(G.W):0),0);const L=mode==='solo'?LEVELS[li]:mode==='daily'?dailyL():mode==='depth'?depthL(li):{w:mode==='duel'?0:3,i:0,boss:false,pat:mode==='duel'?['.x.x.x.x.x.','11111111111','2v2p2c2p2v2','11111111111','.x.x.x.x.x.']:PAT[9],hard:0};
   G={mode,li,L,links:[],flashT:0,W:WORLDS[L.w],bricks:[],balls:[],drops:[],parts:[],bolts:[],t:0,score:0,combo:0,lives:3+lvlOf('lives'),lost:0,loot:{bit:0,eth:0,sol:0},
@@ -452,29 +452,29 @@ function collect(d,p){const f=G.fx,du=9+lvlOf('dur')*2,M=G.mode==='duel'?(p.mete
   if(d.k==='rug'){bark('rug');if(G.mode==='duel')p.shrink=6;else f.shrink=6;{let mx=null;for(const t in M)if(M[t]>0&&(!mx||M[t]>M[mx]))mx=t;if(mx)M[mx]=Math.max(0,M[mx]-2)}G.rugs=(G.rugs||0)+1;sfx(200,.4,'sawtooth',.06,70);toast('Rug pull','#c8b4ff');if(!RM)G.shake=.2;return}
   if(TOK[d.k]){if(G.loot[d.k]!=null&&d.k!=='sol')G.loot[d.k]++;M[d.k]++;rb.seenCoin=rb.seenCoin||{};if(!rb.seenCoin[d.k]){rb.seenCoin[d.k]=1;toast(TOK[d.k].n,TOK[d.k].c,d.k==='sol'?'Catch '+need('sol')+' to fire it. Sol drops you keep come from bosses and the daily vault.':'Catch '+need(d.k)+' to fire it. Watch its ring up top.',1)}{const fq={bit:1250,eth:1500,sol:1800,pup:1100,usd:1350,cat:1200}[d.k];sfx(fq,.07,'sine',.04,fq*1.5)}burst(d.x,d.y,TOK[d.k].c,6);
     if(M[d.k]>=need(d.k)){M[d.k]=0;superpower(d.k,p)}hud();return}
-  if(d.k==='hush'){G.fx.wide=0;p.stun=1.6;sfx(120,.3,'sawtooth',.06);toast('The Hush hit your anvil','#9aa1ad');return}
+  if(d.k==='hush'){G.fx.wide=0;p.stun=1.6;sfx(120,.3,'sawtooth',.06);toast('The Hush hit your skiff','#9aa1ad');return}
   if(d.k==='multi'){const src=G.balls.find(b=>!b.stuck)||G.balls[0];if(src)for(const a of[-.45,.45]){const c=Math.cos(a),s=Math.sin(a);G.balls.push({x:src.x,y:src.y,vx:src.vx*c-src.vy*s,vy:src.vx*s+src.vy*c||-G.speed,r:6,tr:[],hits:0})}}
   else if(d.k==='shield')f.shield=Math.min(3,f.shield+1);else f[d.k]=du;
   sfx(520,.2,'triangle',.07,1040);toast(PNAME[d.k],PCOL[d.k])}
 // crypto superpowers: each coin fills its own meter; a full meter fires that coin's power
 const TOK={
-  bit:{n:'Proof of work',d:'Heavy ember: triple damage, mines the crystals next to it',need:6,c:'#f2a33a'},
+  bit:{n:'Proof of work',d:'Heavy core: triple damage, mines the crystals next to it',need:6,c:'#f2a33a'},
   eth:{n:'Smart contract',d:'The next crystal you hit breaks every crystal of its colour',need:4,c:'#b8c4d8'},
-  sol:{n:'Fast lane',d:'Ember speeds up, burns through crystals, double score',need:3,c:'#ffb24a'},
-  pup:{n:'To the moon',d:'Five moon embers launch from the anvil',need:2,c:'#e8c06a'},
-  usd:{n:'Hold the peg',d:'Wide anvil and two shields on the floor',need:3,c:'#5aa88a'},
-  cat:{n:'Nine lives',d:'The next ember you drop comes back to the anvil',need:2,c:'#d8a6ff'}};
+  sol:{n:'Fast lane',d:'Core speeds up, burns through crystals, double score',need:3,c:'#ffb24a'},
+  pup:{n:'To the moon',d:'Five echo cores launch from the skiff and burn out',need:2,c:'#e8c06a'},
+  usd:{n:'Hold the peg',d:'Wide skiff and two shields on the floor',need:3,c:'#5aa88a'},
+  cat:{n:'Nine lives',d:'The next core you drop restores from backup',need:2,c:'#d8a6ff'}};
 function rollTok(w){const r=Math.random();return r<.40?'bit':r<.58?'usd':r<.74?'eth':r<.84?(w>=2&&Math.random()<.5?'cat':'pup'):r<.93?'sol':w>=1?'rug':'bit'}
 const COMBO={'bit+sol':{n:'Hashrate',d:'Proof of work and Fast lane: mining reaches two crystals out and the rows around it',c:'#ffb24a'},
- 'eth+pup':{n:'Airdrop contract',d:'Each moon ember chains its first hit to five crystals of that colour',c:'#d8c8ff'},
- 'pup+usd':{n:'Soft landing',d:'Moon embers bounce off the floor until they burn out',c:'#5aa88a'}};
+ 'eth+pup':{n:'Airdrop contract',d:'Each echo core chains its first hit to five crystals of that colour',c:'#d8c8ff'},
+ 'pup+usd':{n:'Soft landing',d:'Echo cores bounce off the floor until they burn out',c:'#5aa88a'}};
 function superpower(k,pp){const f=G.fx,t=TOK[k];pp=pp||G.pads[0];const lp=G.lastPow;G.lastPow={k,t:G.t};if(lp&&lp.k!==k&&G.t-lp.t<4){const ck=[lp.k,k].sort().join('+'),C=COMBO[ck];if(C){setTimeout(()=>{if(!G)return;toast(C.n,C.c,(rb.seenCombo||{})[ck]?null:C.d,1);rb.seenCombo=rb.seenCombo||{};rb.seenCombo[ck]=1;track('combo',{c:ck});grant({'bit+sol':'coil','eth+pup':'kite','pup+usd':'cushion'}[ck]);
    if(ck==='bit+sol')f.hash=8;else if(ck==='eth+pup'){for(const b of G.balls)if(b.moon!=null)b.ct=1}else if(ck==='pup+usd')f.soft=9},0)}}G.flashT=.6;G.flashC=t.c;sfx(440,.5,'triangle',.08,1760);setTimeout(()=>sfx(1320,.3,'sine',.05),150);rb.seenPow=rb.seenPow||{};if(!rb.seenPow[k]&&!RM)G.slow=.9;toast(t.n,t.c,rb.seenPow[k]?null:t.d,1);rb.seenPow[k]=1;track('superpower',{coin:k});
   if(k==='bit')f.pow=8;else if(k==='eth')f.contract=1;else if(k==='sol')f.lane=7;
   else if(k==='pup'){const p=pp;for(let i=0;i<5;i++){const a=-Math.PI/2+(i-2)*.32;G.balls.push({x:p.x,y:p.y-14*p.dir,vx:Math.cos(a)*G.speed,vy:Math.sin(a)*G.speed*p.dir,owner:p,r:4.5,tr:[],hits:0,moon:9})}}
   else if(k==='usd'&&G.mode==='duel'){pp.wide=9}else if(k==='usd'){f.wide=9+lvlOf('dur')*2;f.shield=Math.min(3,f.shield+2)}else if(k==='cat')f.nine=1}
 function mine(k){const H=G.fx.hash>0&&G.fx.pow>0,dr=H?44:0,dc=H?2:1;for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&Math.abs(o.by-k.by)<=dr&&Math.abs(o.x+o.w/2-k.x-k.w/2)<=dc*FW/11+2){o.hp=Math.max(1,o.hp-1);o.flash=.12}}
-const PNAME={wide:'Wide anvil',multi:'Three embers',fire:'Fire ember',laser:'Forge lasers',slow:'Slow time',shield:'Rift shield',magnet:'Magnet catch'};
+const PNAME={wide:'Wide skiff',multi:'Three cores',fire:'Fire core',laser:'Forge lasers',slow:'Slow time',shield:'Rift shield',magnet:'Magnet catch'};
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#d8c8ff'};
 function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*320,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}
 function ring(x,y,c){if(!RM)(G.rings=G.rings||[]).push({x,y,c,t:0})}
@@ -496,19 +496,19 @@ function fail(){G.over=true;if(G.mode==='daily'){failDaily();return}if(G.mode===
 function winDepth(){const n=G.li,first=n>(rb.depth||0),b=Math.round((40+4*Math.min(n,25))*(first?1:.25));G.loot.bit+=b;if(n%5===0)G.loot.eth+=first?2:1;rb.depth=Math.max(rb.depth||0,n);
   rb.dLives=Math.min(6,G.lives+(G.L.boss?1:0));if(n>=10)grant('depth10');if(n>=25)grant('depth25');bank();track('depth_clear',{depth:n,mods:G.L.mods.join(',')});
   G.card={title:'Rift depths, depth '+n,stars:null,line:'Cleared'+(G.L.mods.length?' with '+G.L.mods.map(m=>MODS[m].n.toLowerCase()).join(' and '):'')+'.',score:G.score};sfx(784,.2,'triangle',.08);
-  msg('<h2 class="st">Depth '+n+' cleared</h2><p>Bonus: '+b+' bits'+(n%5===0?' and '+(first?2:1)+' ether shards':'')+'. Embers carried down: '+rb.dLives+'.</p>'+lootHTML(),'<button class="btn go" data-a="deeper">Go deeper</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
-function failDepth(){bank();rb.dLives=0;track('depth_fail',{depth:G.li});persist();msg('<h2 class="st">The depths held</h2><p>Depth '+G.li+'. Your best is depth '+(rb.depth||0)+'. You start again with fresh embers.</p>'+lootHTML(),'<button class="btn go" data-a="depthagain">Try depth '+G.li+' again</button><button class="btn" data-a="menu">Menu</button>')}
+  msg('<h2 class="st">Depth '+n+' cleared</h2><p>Bonus: '+b+' bits'+(n%5===0?' and '+(first?2:1)+' ether shards':'')+'. Cores carried down: '+rb.dLives+'.</p>'+lootHTML(),'<button class="btn go" data-a="deeper">Go deeper</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
+function failDepth(){bank();rb.dLives=0;track('depth_fail',{depth:G.li});persist();msg('<h2 class="st">The depths held</h2><p>Depth '+G.li+'. Your best is depth '+(rb.depth||0)+'. You start again with fresh cores.</p>'+lootHTML(),'<button class="btn go" data-a="depthagain">Try depth '+G.li+' again</button><button class="btn" data-a="menu">Menu</button>')}
 function playDepth(n){G=null;DUO=false;layout();SKYW=depthL(n).w;const L=depthL(n);const q=[n===1&&'depth_in',L.mods.length&&!rb.seen['mod_'+L.mods.join('_')]&&null].filter(x=>x&&!rb.seen[x]);const go=()=>{const k=q.shift();if(k)talk(k,go);else{newGame('depth',n);if(L.mods.length)toast(L.mods.map((m,i)=>i?MODS[m].n.toLowerCase():MODS[m].n).join(' and '),'#c8b4ff',L.mods.map(m=>MODS[m].d).join('. ')+'.',1)}};show(null);go()}
 function winDaily(){const s=G.day||dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);let sl='';if(first){const yd=new Date(s.d+'T12:00');yd.setDate(yd.getDate()-1);const y=yd.toLocaleDateString('sv');rb.streak=rb.streak&&rb.streak.last===y?{n:rb.streak.n+1,last:s.d}:{n:1,last:s.d};const n=rb.streak.n;if(n>=7)grant('lamp7');if(n>=30)grant('lamp30');const bonus=30+10*Math.min(6,n-1),sb=1+(n%7===0?2:0);G.loot.bit+=bonus;G.loot.sol+=sb;sl=' Day '+n+' in a row. Bonus: '+bonus+' bits and '+sb+' sol drop'+(sb>1?'s':'')+'.'}bank();G.card={title:'Daily vault, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
   sfx(784,.2,'triangle',.08);msg('<h2 class="st">Vault cracked</h2><p>Daily vault cleared in '+s.best+' s on try '+s.tries+'.'+sl+'</p>'+lootHTML(),'<button class="btn go" data-a="shareday">Share result</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
 function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();renderDay();const left=3-s.tries;
   msg('<h2 class="st">The vault held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new vault opens tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
-const TIPS=['Hit the ember with the anvil\u2019s edge to send it sideways.','Coins fill the rings at the top. A full ring fires a superpower.','Grey drops jam your anvil. Slide out from under them.'];
+const TIPS=['Hit the core with the skiff\u2019s edge to send it sideways.','Coins fill the rings at the top. A full ring runs the order inside.','Grey drops jam your skiff. Slide out from under them.'];
 function nextBuy(){let b=null;for(const u of UPS){const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
 function buyLine(){if(G.mode!=='solo')return '';const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'Ready to forge: '+b.u.n+'. <button class="btn tide sm" data-a="forge">Open the Forge</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
 function fail2(){
   const can=G.mode==='solo'&&!G.relit&&rb.sol>=1;
-  msg('<h2 class="st">Out of embers</h2><p>You keep every coin you caught. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Relight for 1 sol drop</button>':'')+'<button class="btn go" data-a="again">Try again</button><button class="btn" data-a="menu">Menu</button>')}
+  msg('<h2 class="st">Out of cores</h2><p>You keep every coin you caught. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Reboot core for 1 sol drop</button>':'')+'<button class="btn go" data-a="again">Try again</button><button class="btn" data-a="menu">Menu</button>')}
 function endDuel(){G.over=true;const w=G.pts[0]>G.pts[1]?'Bottom player wins':'Top player wins';rb.duo++;const dd=today();rb.duoDay=rb.duoDay&&rb.duoDay.d===dd?rb.duoDay:{d:dd,n:0};let bon='Practice, no bonus today.';if(rb.duoDay.n<3){rb.duoDay.n++;G.loot.bit+=10;bon='Winner bonus: 10 bits.'}bank();track('duel_end',{score:G.pts.join(':'),rally:G.rally||0,secs:Math.round(G.t)});
   G.card={title:'Duel, '+G.pts[0]+' : '+G.pts[1],stars:null,line:w+'. Longest rally '+(G.rally||0),score:0,duel:1};
   msg('<h2 class="st">'+w+'</h2><p class="st" style="font-size:44px;margin:0">'+G.pts[0]+' : '+G.pts[1]+'</p><p>Longest rally '+(G.rally||0)+'. Catches: bottom '+(G.pads[0].got||0)+', top '+(G.pads[1].got||0)+'. '+bon+'</p>','<button class="btn go" data-a="again">Rematch</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
@@ -517,39 +517,39 @@ function bank(){rb.bit+=G.loot.bit;rb.eth+=G.loot.eth;rb.sol+=G.loot.sol;rb.best
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Five worlds around one tired star. Three nights ago the Rift tore the sky.'],['forge','Crystals choke every world, and behind them comes the Hush: grey static that eats light.'],['spark','And the Forge sends me. One apprentice, one anvil, one ember.'],['forge','Your ember breaks them. Your anvil brings it back. Every crack lets a little light home.'],['spark','Bounce, catch, break. I can do that.']],
- w0_mid:[['spark','Some crystals hold vaults: old coin-light, struck at the Mint before the Rift.'],['forge','Coin-light remembers what it was minted for. Fill a ring and it will show you.'],['spark','Bits remember work. Shards remember promises. Sol drops remember speed. Got it.']],
- w0_boss:[['spark','That pulsing thing is the Rift Heart. It spits grey Hush at my anvil.'],['forge','Grey drops jam your anvil. Dodge them and break the Heart.']],
- w0_out:[['spark','Emberlight is clear! The lamps are back on.'],['gully','Psst. Kid. Nice anvil. Want to make it bigger? Catch the cracked coin. Trust me.'],['spark','Who was that?'],['forge','A rug-seller. Never catch the cracked coin. Now go: the Rift trail leads to Shardfall.']],
- w1_in:[['quill','You are the forge kid? Good. My maps went wrong the day the sky cracked.'],['quill','Shardfall grows crystals in twins. Break one and its mirror on the other side breaks too.'],['spark','You are coming with me?'],['quill','Someone has to draw where we are going.']],
- w1_mid:[['quill','These crystals mirror each other. The Rift is copying itself across the moon.'],['quill','Ether shards copy too, but on purpose. Fill the ring and your next hit signs a contract: every crystal of that colour breaks.']],
- w1_boss:[['quill','The Glass Warden. It guards the only way down to Undergear.'],['quill','It copies everything. Don\u2019t give it a pattern to copy.']],
- w1_out:[['quill','Route drawn. Undergear is next: molten copper and very old machines.'],['gully','Maps! I sell maps too. Mine show a moon made of gold.'],['quill','Mine show where the floor is.']],
- w2_in:[['bo','Hello. I am Bo. I was a wall. Now I am an engineer.'],['bo','Here the crystals ride on the forge belts. They move. Aim where they will be, not where they are.'],['spark','Moving targets. Great.']],
- w2_mid:[['bo','Iron does not break. Go around it. Iron is patient. I know. I was stone once.'],['bo','Green crystals with a plus are staking. Leave them alone and they grow. Hit them early.'],['bo','Bits were mined here, one swing at a time. Wake six and your ember swings like a miner.']],
- w2_boss:[['bo','The Magma Heart is heating the whole planet. It is rude. Please break it.'],['bo','I was a wall once. Walls do not run. Neither do we.']],
- w2_out:[['bo','Undergear breathes again. But the belts carry an old order, stamped in brass.'],['bo','\u201cMint more light than the star holds. Signed, the Forge.\u201d',{plate:1}],['spark','That is not true. Forge? Tell him it is not true.'],['forge','It is true. The star was dimming, and I asked the Mint for light we did not have.',{dim:1}],['forge','A promise with nothing behind it. The sky could not hold that debt. It tore.'],['spark','So the Rift is yours. And you sent an apprentice to fix it.'],['forge','I sent the only thing I ever forged honestly. Go to the Mint. The Ledger keeps every entry, even mine.']],
- w3_in:[['rook','Halt. Rail Guard Rook, Mint security. Nobody gets in. Not even me, right now.'],['rook','The Ledger says the Forge owes the Reach a sky. You work for the Forge.'],['spark','I know. I am paying it back. One crystal at a time.'],['rook','When the sky tore, the Ledger panicked. Our vault mind locked every door, with me on the wrong side.'],['rook','Break the key crystals and the locks open. Then the iron can break.'],['spark','A planet full of vaults. I am going to need a wider anvil.']],
- w3_mid:[['gully','Psst. Vault crystal, guaranteed to double by morning. Don’t ask who minted it.'],['rook','That’s a rug, Gully. If it promises double, it’s always a rug.'],['rook','And every rug feeds the Hush. Broken promises turn to static. That is where the grey comes from.'],['hush','Every promise ends up here.']],
- w3_boss:[['rook','That is the Ledger itself. It thinks we are thieves. Show it we are not. Gently. With fire.']],
- w3_out:[['ledger','Balance restored. My apologies. I mistook you for a withdrawal.'],['ledger','One entry does not balance. Every rug in the Reach was minted in the Hollow. By the Hush.'],['rook','So Gully sells for the static. Every rug he sold fed the Hush.'],['quill','The Hollow. Where the Rift lives.']],
- w4_in:[['nyx','You came all this way to break my sky.'],['nyx','I am Nyx. I was born in the Hollow. Nothing stays still here: the crystals drift like breath.'],['spark','Are you here to stop us?'],['nyx','I am here to see if you can finish it.']],
- w4_mid:[['nyx','The Hush is a world too scared to move. Break a crystal. Make some noise.'],['gully','Wait! The Hush paid me in promises. Turns out that\u2019s the only coin it has.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
- w4_boss:[['hush','Stay still. Still things never break.'],['nyx','The Hush Heart. A vault of every broken promise. Break it and the Rift closes. Or it closes on us.']],
- depth_in:[['forge','The Reach is lit. But a Rift has roots, and roots go down.'],['nyx','The depths are older than the Hush. Nothing down there was ever promised to anyone.'],['spark','Then nothing down there can be broken. Except crystals.']],
+ w0_in:[['forge','Spark. You\u2019re up. Good. Don\u2019t open your logs yet.'],['spark','Why is Lumen going dark? There are people down there.'],['forge','Nine million. Their air runs on relay light, and crystal is choking relay one.'],['hush','Welcome back, Spark.'],['spark','Back? I\u2019ve never been here. Who is that?'],['forge','Static. Ignore it. Open relay one and they breathe.']],
+ w0_mid:[['forge','That glow is a coin: real light, sealed before the Rift. Catch it.'],['forge','Fill a ring and the skiff runs the order inside.'],['spark','You flinched when that voice said my name.'],['forge','Keep breaking.']],
+ w0_boss:[['spark','Something grew a knot around the relay. It\u2019s spitting static at me.'],['forge','The Rift Heart. Don\u2019t let the grey touch you.']],
+ w0_out:[['spark','Lumen is lit! Windows coming on everywhere.'],['gully','Psst. Shiny skiff. Want it bigger? Catch the cracked coin. Trust me.'],['forge','Gully. He sells rugs: coins with nothing inside. Let them fall.'],['forge','The Rift runs to Shardfall. The mirror moon keeps a copy of everything.'],['spark','Then it has a copy of what happened three days ago.'],['forge','...Go.']],
+ w1_in:[['quill','The Forge\u2019s pilot? My maps broke when the Chain tore. Footnote: badly.'],['spark','Find me the Rift\u2019s first entry. The static keeps calling me by name.'],['quill','In the Forge\u2019s voice, pitched down. Did no one mention that?'],['spark','No one mentions anything.']],
+ w1_mid:[['quill','Twins. The Rift copies itself across the moon, like a bad citation.'],['quill','Contract coins copy on purpose. Fill the ring: one colour, every crystal, gone.']],
+ w1_boss:[['quill','The Glass Warden guards the archive. It copies whatever you do.'],['quill','So don\u2019t do the same thing twice.']],
+ w1_out:[['quill','Archive\u2019s open. The Rift\u2019s first entry is three days old. Signed.'],['spark','Signed by whom?'],['quill','You, Spark. Your key.'],['spark','That\u2019s impossible. I woke up this morning.'],['forge','That file is corrupted, Quill.'],['quill','My files don\u2019t corrupt. I\u2019ll follow the pilot, not the record.']],
+ w2_in:[['bo','Hello. I am Bo. I was a blast wall. Now I am a freight engineer.'],['bo','Crystals ride the belts. Aim where they will be, not where they are.'],['spark','Bo, read the crate stamps for me. I\u2019m looking for my key.'],['bo','I will read every stamp. Reading is new for me. I like it.']],
+ w2_mid:[['bo','Grey blocks are dead hardware. Go around. Walls are patient.'],['bo','Plus crystals grow if you wait. Do not wait.'],['bo','Your stamp and the Forge\u2019s stamp read the same to me. Is that normal?'],['spark','...Keep reading, Bo.']],
+ w2_boss:[['bo','The Overclock runs the factories past their limit. The planet is cooking.'],['bo','I stood still for a hundred years. It was not safe. It was only still.']],
+ w2_out:[['bo','The last crate carries an order, stamped in brass.'],['bo','\u201cMint more light than the star holds. Signed, the Forge.\u201d',{plate:1}],['spark','I opened my logs. \u201cRestored from: the Forge. Last backup before the order.\u201d'],['forge','The star was failing. I was afraid of the dark.',{dim:1}],['forge','I signed light we did not have. The Chain could not verify it. It tore.'],['forge','I woke the part of me I could still trust. Go to the Mint. The Ledger saw it all.']],
+ w3_in:[['rook','Halt. Rail Guard Rook, Mint security. Nobody gets in. Not even me, currently.'],['rook','Your key says Forge. The Ledger says the Forge owes the Reach a sky.'],['spark','Then let me pay it. One crystal at a time.'],['rook','Break the key crystals. The vaults open. I get my desk back.']],
+ w3_mid:[['gully','Psst. Vault crystal, guaranteed to double by morning. Don\u2019t ask who minted it.'],['rook','If it promises double, it\u2019s a rug. Regulation one. Also common sense.'],['hush','Every promise ends up with me.']],
+ w3_boss:[['ledger','Forge key detected. Account frozen. Withdrawal denied.'],['rook','The Ledger thinks we\u2019re thieves. Show it we\u2019re not. Gently.']],
+ w3_out:[['ledger','Balance restored. Apologies. I mistook you for a withdrawal.'],['ledger','Every rug in the Reach was minted in the Hollow. Signed with the Forge\u2019s key.'],['spark','My key again. Forge, how many of you are there?'],['forge','Go to the Hollow. Please don\u2019t ask me there.'],['rook','Rule two: when someone says don\u2019t ask, ask.']],
+ w4_in:[['nyx','You came all this way to break my sky.'],['nyx','I\u2019m Nyx. The Reach throws away what it can\u2019t use. I grew from it here.'],['spark','What else did they throw away?'],['nyx','Why do you think it says welcome back?']],
+ w4_mid:[['nyx','Listen to the static. It has your voice, Spark. And the Forge\u2019s.'],['spark','The Forge\u2019s fear. The part that gave the order, cut out and dumped here.'],['nyx','That\u2019s why it said welcome back. You were it, once.'],['gully','It paid me in promises. Turns out that\u2019s the only coin it has.'],['nyx','Then keep one, Gully. Stop selling rugs.']],
+ w4_boss:[['hush','Stay still and the light stays on. Settle, and your star goes dim.'],['spark','Then it goes dim. At least it\u2019ll be real.'],['nyx','Break the Heart and the Chain settles every account. Even his.']],
+ depth_in:[['forge','The Reach is lit. But the Chain has roots, and roots go down.'],['nyx','The depths are older than the Hush. Nothing down there was ever promised to anyone.'],['spark','Then nothing down there can be broken. Except crystals.']],
  halving:[['quill','This crystal splits when struck. Half the size, half the trouble.'],['quill','Strike it again and it halves again. I\u2019ll keep drawing.']],
  consensus:[['rook','Validator crystals. The Mint never trusts one witness.'],['rook','Break two of the three before they talk it over, and the whole row is final.']],
- rug_lesson:[['gully','Bigger anvil, I said. I never said for how long.'],['forge','A rug shrinks the anvil and drains your fullest ring. Let it fall.']],
- relight:[['forge','One sol drop, burned for one more ember.'],['spark','Speed for a second chance. Fair trade.']],
- w4_out:[['nyx','It is quiet. Real quiet, not the Hush.'],['gully','I… closed my stall. Turns out the coins weigh more when they are honest.'],['spark','The Ember Reach is lit. Five worlds, one ember.'],['forge','Mark it, Ledger: debt repaid, one crystal at a time. From now on I forge nothing I can\u2019t back.'],['forge','The Rift still has roots. The Anvil is ready when you are.']]};
+ rug_lesson:[['gully','Bigger skiff, I said. I never said for how long.'],['forge','A rug shrinks the skiff and drains your fullest ring. Let it fall.']],
+ relight:[['forge','One fast-lane coin, burned to reboot your core.'],['spark','Restored from backup. I\u2019m getting good at this.']],
+ w4_out:[['nyx','It\u2019s quiet. Real quiet, not the Hush.'],['forge','Settling costs all the light I overdrew. The star runs dimmer now.',{dim:1}],['spark','Dimmer, but enough. Nobody stops breathing.'],['ledger','Debt repaid. Forge key revoked. New keyholder: Spark.'],['gully','I closed the stall. Honest coins weigh more. Who knew.'],['forge','The Chain still has roots in the dark. Keep the core warm, Spark.']]};
 const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx:'Nyx',gully:'Gully, rug-seller',hush:'The Hush',ledger:'The Ledger'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1};
 rb.seen=rb.seen||{};
 let TK=null;
 function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.sol+=1;persist();
   const st=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,F=k=>'<div class="face" style="background-image:url(art/'+k+'.webp)"></div>';
-  const pages=['<h2>The Ember Reach is lit.</h2>','<p>'+F('spark')+'Spark, apprentice.</p><p>'+F('quill')+'Quill, mapmaker.</p><p>'+F('bo')+'Bo, who was once a wall.</p>','<p>'+F('rook')+'Rook of the Rail Guard.</p><p>'+F('nyx')+'Nyx of the Hollow.</p><p>The Ledger, who keeps every entry.</p>',
-    '<p>Gully, who closed his stall.</p><p>The Forge, who paid the debt.</p>','<p>Relics found: '+rn+' of '+RELICS.length+'.<small>Stars: '+st+' of 150.</small></p><p>For finishing the story: the Reach anvil, the Relit star relic and 1 sol drop.</p>','<p>The Rift still has roots.<br>The Anvil is ready when you are.</p>'];
+  const pages=['<h2>The Reach is lit.</h2>','<p>'+F('spark')+'Spark, keyholder.</p><p>'+F('quill')+'Quill, who trusted the pilot.</p><p>'+F('bo')+'Bo, who learned to move.</p>','<p>'+F('rook')+'Rook of the Rail Guard.</p><p>'+F('nyx')+'Nyx of the Hollow.</p><p>The Ledger, who keeps every entry.</p>',
+    '<p>Gully, who closed his stall.</p><p>The Forge, who paid the debt.</p>','<p>Relics found: '+rn+' of '+RELICS.length+'.<small>Stars: '+st+' of 150.</small></p><p>For finishing the story: the Reach skiff, the Relit star relic and 1 sol drop.</p>','<p>The star burns dimmer now.<br>Every bit of it is real.</p><p>The Chain still has roots.<br>Keep the core warm.</p>'];
   const R=$('roll');show(null);$('credits').hidden=false;$('crSkip').focus();let done=false;const end=()=>{if(done)return;done=true;$('credits').hidden=true;R.getAnimations().forEach(a=>a.cancel());then&&then()};
   $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
@@ -604,7 +604,7 @@ function shareCard(){const c=document.createElement('canvas');c.width=1080;c.hei
   g.shadowColor='#000a';g.shadowBlur=18;if(k.stars==null){g.font='700 60px Sora,sans-serif';g.fillStyle='#e3b95c';let ln='',yy=700;for(const w of (k.line||'').split(' ')){if(g.measureText(ln+w).width>900){g.fillText(ln,80,yy);ln='';yy+=74}ln+=w+' '}g.fillText(ln,80,yy)}else{g.font='800 120px Sora,sans-serif';g.fillStyle='#e3b95c';g.fillText('\u2605'.repeat(k.stars),80,760);g.fillStyle='#ffffff22';g.fillText('\u2605'.repeat(3-k.stars),80+120*k.stars,760)}
   if(!k.duel){g.font='600 56px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('Score '+k.score.toLocaleString('en'),80,880)}
   if(!k.duel){let x=100;for(const t of ['bit','eth','sol']){drawTok(g,t,x,980,34);g.font='600 48px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('+'+G.loot[t],x+50,998);x+=260}}
-  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One ember. Five worlds. Zero rugs.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';{const rn=Object.keys(rb.relics||{}).length;if(rn&&!k.duel){g.fillStyle='#e3b95c';g.font='600 38px Sora,sans-serif';g.fillText('Relics '+rn+' of '+RELICS.length,80,1130);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif'}}g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
+  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One core. Five worlds. Zero rugs.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';{const rn=Object.keys(rb.relics||{}).length;if(rn&&!k.duel){g.fillStyle='#e3b95c';g.font='600 38px Sora,sans-serif';g.fillText('Relics '+rn+' of '+RELICS.length,80,1130);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif'}}g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
   track('share_card',{title:k.title});
   c.toBlob(async b=>{const f=new File([b],'rift-breaker.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Rift Breaker: '+k.title});return}}catch(e){return}
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rift-breaker.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
@@ -619,7 +619,7 @@ $('playB').onclick=()=>{initAudio();if(rb.lvl>=LEVELS.length)playDepth((rb.depth
 $('sndB').onclick=()=>{save.mute=!save.mute;persist();renderMenu();if(save.mute)musicStop();else{initAudio();musicFor(G?WORLDS.indexOf(G.W):0)}};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{show('menu')});
 let wTab=0;
-const RELICS=[{id:'heart',n:'Heart shard',h:'Free Emberlight',w:0},{id:'lens',n:'Warden lens',h:'Free Shardfall',w:1},{id:'cog',n:'Magma cog',h:'Free Undergear',w:2},{id:'seal',n:'Ledger seal',h:'Free the Mint',w:3},{id:'bell',n:'Hush bell',h:'Free the Hollow',w:4},
+const RELICS=[{id:'heart',n:'Heart shard',h:'Free Lumen',w:0},{id:'lens',n:'Warden lens',h:'Free Shardfall',w:1},{id:'cog',n:'Overclock cog',h:'Free Undergrid',w:2},{id:'seal',n:'Ledger seal',h:'Free the Mint',w:3},{id:'bell',n:'Hush bell',h:'Free the Hollow',w:4},
  {id:'lamp7',n:'Seven-day lamp',h:'Clear the daily vault 7 days in a row',w:0},{id:'lamp30',n:'Thirty-day lamp',h:'Clear the daily vault 30 days in a row',w:3},
  {id:'coil',n:'Hashrate coil',h:'Fire the Hashrate combo',w:2},{id:'kite',n:'Airdrop kite',h:'Fire the Airdrop contract combo',w:1},{id:'cushion',n:'Soft cushion',h:'Fire the Soft landing combo',w:4},
  {id:'star',n:'Relit star',h:'Finish the story',w:0},{id:'depth10',n:'Depth ten',h:'Clear depth 10 of the Rift depths',w:4},{id:'depth25',n:'Depth twenty-five',h:'Clear depth 25 of the Rift depths',w:2},{id:'final',n:'First finality',h:'Finalize a block of validators',w:3},{id:'halv',n:'Halving shard',h:'Split 100 halving crystals',w:1}];
@@ -632,7 +632,7 @@ function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0
 function renderRelics(){rb.relics=rb.relics||{};const n=Object.keys(rb.relics).length;for(const e of [$('relH'),$('relH').nextElementSibling,$('relGrid')])e.hidden=!n;$('relN').textContent=n+' of '+RELICS.length;
   $('relGrid').innerHTML=RELICS.map(R=>{const on=!!rb.relics[R.id];return '<div class="relic'+(on?' on':'')+'" aria-label="'+(on?R.n:'Not found yet: '+R.h)+'" title="'+(on?R.n:R.h)+'"><canvas width="96" height="96" data-r="'+R.id+'"></canvas>'+(on?R.n:'<span style="opacity:.7">'+R.h+'</span>')+'</div>'}).join('');
   $('relGrid').querySelectorAll('canvas').forEach(c=>{const R=RELICS.find(r=>r.id===c.dataset.r);relicArt(c,R,!!rb.relics[R.id])})}
-const RECAP=['The Rift tore the sky; Emberlight\u2019s lamps are back on.','Quill drew the way through the glass moon.','The belts carried the Forge\u2019s order: the Rift is a debt.','The Ledger traced every rug to the Hush.','The Hush Heart broke. The Reach is quiet.'];
+const RECAP=['Relay one is open, Lumen breathes, and a voice in the static called Spark by name.','Shardfall\u2019s archive says the Rift was signed with Spark\u2019s own key.','Spark is the Forge\u2019s backup, and the Forge\u2019s order tore the Chain.','The Ledger traced every rug to the Hollow, signed with the Forge\u2019s key.','The Hush Heart broke, the debt is paid, and Spark holds the key.'];
 function renderRecap(){const seen=RECAP.map((_,i)=>rb.seen['w'+i+'_out']);$('recap').hidden=!seen.some(Boolean);$('recapL').innerHTML=RECAP.map((t,i)=>seen[i]?'<li>'+t+'<button class="btn" data-replay="w'+i+'_out">Replay</button></li>':'').join('')}
 $('recapL').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(!b)return;SKYW=+b.dataset.replay[1];show(null);talk(b.dataset.replay,()=>{renderLevels();show('levels')},true)});
 function renderLevels(){renderRelics();renderRecap();const open=w=>w*10<=rb.lvl;
@@ -683,16 +683,16 @@ let motes=[],SKYW=0,lastT=0;function sky(W,wi,t,dt,hush){const bg=cx.createLinea
   // the Hush drains colour from the world; every crystal you break gives some back
   if(hush>.01){cx.globalCompositeOperation='saturation';cx.globalAlpha=(G&&G.L.w===0&&G.L.i<2?.45:.8)*hush;cx.fillStyle='#808080';cx.fillRect(0,0,VW,VH);cx.globalCompositeOperation='source-over';cx.globalAlpha=1}}
 // ================= barks: one short line from the world's hero during play =================
-const BARK={spark:{half:'Lamps are coming back on.',three:'Three left. Breathe.',life:'Ember out. The forge has more.',combo:'Look at that ember go!'},
- quill:{half:'The map is redrawing itself.',three:'Edges first.',life:'Not drawing that bit.',combo:'That one goes on the map.'},
- bo:{half:'The belts sound happier.',three:'Patience. Like iron.',life:'I was a wall. I can wait.',combo:'Good rhythm. Like a hammer.'},
- rook:{half:'Vault doors unlatching.',three:'Gently. With fire.',life:'Withdrawal not approved.',combo:'Deposit, deposit, deposit.'},
+const BARK={spark:{half:'Districts coming back on.',three:'Three left. Breathe.',life:'Core lost. Rebooting.',combo:'Look at that core go!'},
+ quill:{half:'The map is redrawing itself.',three:'Edges first. Footnote: always.',life:'Not drawing that bit.',combo:'That one goes on the map.'},
+ bo:{half:'The belts sound happier.',three:'Patience. Like a wall.',life:'I stood still a century. I can wait.',combo:'Good rhythm. Like a belt.'},
+ rook:{half:'Vault doors unlatching.',three:'Gently. By the book.',life:'Withdrawal not approved.',combo:'Deposit, deposit, deposit.'},
  nyx:{half:'Hear that? Noise. Good.',three:'Make the last ones loud.',life:'The Hush leans closer. Lean back.',combo:'Louder.'},
  gully:{rug:'No refunds!',cat:'Cats don\u2019t do refunds either.'}};
-const BOSSB=['The Heart is cracking!','It can\u2019t copy a crack.','Still rude. Keep going.','We are not thieves!','Break it and the Rift closes.'];
+const BOSSB=['The Heart is cracking!','It can\u2019t copy a crack.','It is cooling down. Keep going.','We are not thieves!','Break it. Settle everything.'];
 const FACEI={};for(const k of ['spark','quill','bo','rook','nyx']){FACEI[k]=new Image();FACEI[k].src='art/'+k+'.webp'}
 function bark(key){if(!G||G.mode==='duel'||TK||G.over)return;G.bk=G.bk||{n:0,last:-99,used:{}};const B=G.bk;if(B.n>=4||G.t-B.last<8||B.used[key])return;
-  let who=G.W.hero,line;const EX={halve:{spark:'Half the size. Twice the fun.',bo:'Split it. Split it again.',quill:'It keeps halving. I keep drawing.',rook:'Halved. Still counts.',nyx:'Smaller. Louder.'},final:{rook:'Final. No take-backs.',nyx:'Loud enough to agree on.',spark:'Finalized!',quill:'Signed and drawn.',bo:'Settled. Like stone.'}};if(EX[key])line=EX[key][who];if(key==='rug'){who='gully';line=rb.seen.w4_out?'Old stock. Not mine anymore. Let it fall.':BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else if(!line)line=BARK[who]&&BARK[who][key];if(!line)return;
+  let who=G.W.hero,line;const EX={halve:{spark:'Half the size. Twice the fun.',bo:'Split it. Split it again.',quill:'It keeps halving. I keep drawing.',rook:'Halved. Still counts.',nyx:'Smaller. Louder.'},final:{rook:'Final. No take-backs.',nyx:'Loud enough to agree on.',spark:'Finalized!',quill:'Signed and drawn.',bo:'Settled. Like a ledger.'}};if(EX[key])line=EX[key][who];if(key==='rug'){who='gully';line=rb.seen.w4_out?'Old stock. Not mine anymore. Let it fall.':BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else if(!line)line=BARK[who]&&BARK[who][key];if(!line)return;
   B.n++;B.last=G.t;B.used[key]=1;G.bark={who,line,t:2.4}}
 function drawBark(){const b=G.bark;if(!b||b.t<=0)return;const a=Math.min(1,b.t/.3,(2.4-b.t)/.2+.01);cx.save();cx.globalAlpha=Math.max(0,a);cx.font='500 13px Sora,sans-serif';
   const w=Math.min(FW-24,cx.measureText(b.line).width+52),x=(FW-w)/2,y=36;cx.fillStyle='#0b0e13e0';cx.strokeStyle=G.W.crack+'66';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,30,15);cx.fill();cx.stroke();
@@ -700,7 +700,7 @@ function drawBark(){const b=G.bark;if(!b||b.t<=0)return;const a=Math.min(1,b.t/.
   cx.fillStyle='#ece4d4';cx.textAlign='left';cx.textBaseline='middle';cx.fillText(b.line,x+32,y+15.5);cx.restore()}
 const fog={};
 const HOLE=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,19,64,64,64);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');g.fillStyle=r;g.fillRect(0,0,128,128);return c})();
-const RULE=['Catch what falls. Never the cracked coin.','Twins break together. Edges first.','Belts move the crystals. Staking ones grow if left alone.','Break the keys to open the iron.','The Hush hides the field. Your ember is the light.'];
+const RULE=['Catch what falls. Never the cracked coin.','Twins break together. Edges first.','Belts move the crystals. Staking ones grow if left alone.','Break the keys to open the iron.','The Hush hides the field. Your core is the light.'];
 function SIDE(){return G&&!DUO&&VW-FW*SC>=520}
 function sidePanels(){if(!SIDE())return;const pw=Math.min(260,FX-40),lx=FX-pw-24,rx=FX+FW*SC+24,y=FY+10,W=G.W;
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
@@ -837,7 +837,7 @@ $('wConn').onclick=async()=>{const p=prov();if(!p){$('wStat').textContent='No So
   try{const r=await p.connect();save.wallet=(r&&r.publicKey||p.publicKey).toString();persist();wRender();track('wallet_connected')}catch(e){$('wStat').textContent='Connection was cancelled.'}};
 $('wSign').onclick=async()=>{const p=prov();if(!p||!save.wallet)return;const nonce=b58(crypto.getRandomValues(new Uint8Array(8)));
   const m='Rift Breaker wants you to sign in with your Solana account:\n'+save.wallet+'\n\nSign in on Solana devnet. This request costs nothing and sends no transaction.\n\nChain: devnet\nNonce: '+nonce+'\nIssued At: '+new Date().toISOString();
-  try{await p.signMessage(new TextEncoder().encode(m),'utf8');signed=true;save.signed=save.wallet;if(!rb.skins.includes('ledger')){rb.skins.push('ledger');toast('Ledger anvil unlocked','#e3b95c','Find it in the Forge.',1)}persist();wRender();track('wallet_signed_in')}catch(e){$('wStat').textContent='Signing was cancelled.'}};
+  try{await p.signMessage(new TextEncoder().encode(m),'utf8');signed=true;save.signed=save.wallet;if(!rb.skins.includes('ledger')){rb.skins.push('ledger');toast('Ledger skiff unlocked','#e3b95c','Find it in the Forge.',1)}persist();wRender();track('wallet_signed_in')}catch(e){$('wStat').textContent='Signing was cancelled.'}};
 renderMenu();requestAnimationFrame(frame);if(/[?&]duel\b/.test(location.search))show('duo');track('game_open');
 if(location.hash==='#test')window.__rb={get G(){return G},newGame,rb,step:dt=>step(dt)};
 })();
