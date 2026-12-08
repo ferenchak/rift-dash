@@ -1124,10 +1124,10 @@ $('wSign').onclick=async()=>{const p=prov();if(!p||!save.wallet)return;const non
   const m='Rift Breaker wants you to sign in with your Solana account:\n'+save.wallet+'\n\nSign in on Solana devnet. This request costs nothing and sends no transaction.\n\nChain: devnet\nNonce: '+nonce+'\nIssued At: '+new Date().toISOString();
   try{await p.signMessage(new TextEncoder().encode(m),'utf8');signed=true;save.signed=save.wallet;if(!rb.skins.includes('ledger')){rb.skins.push('ledger');toast('Ledger skiff unlocked','#e3b95c','Find it in the Forge.',1)}persist();wRender();track('wallet_signed_in')}catch(e){$('wStat').textContent='Signing was cancelled.'}};
 renderMenu();requestAnimationFrame(frame);if(/[?&]duel\b/.test(location.search))show('duo');track('game_open');
-if(rb.lvl===0&&!rb.seen.boot&&(location.hash!=='#test'||/[?&]boot\b/.test(location.search))){const B=$('boot');B.hidden=false;$('menu').inert=true;
+const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)||/[?&]new\b/.test(location.search))&&(location.hash!=='#test'||/[?&](boot|new)\b/.test(location.search))){const B=$('boot');B.hidden=false;$('menu').inert=true;
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(iv);setTimeout(done,700)}},55)};
-  type($('bt1'),'Backup restored.',()=>type($('bt2'),'Relay one: dark. Lumen: nine million breathing.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
-  $('btGo').onclick=()=>{rb.seen.boot=1;persist();B.hidden=true;track('boot_wake');initAudio();openCalib(()=>play(0))}}
+  type($('bt1'),'Backup restored.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept. The Reach needs you calibrated.':'Relay one: dark. Lumen: nine million breathing.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
+  $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();openCalib(BACK?()=>{$('menu').inert=false;renderMenu();show('menu')}:()=>play(0))}}
 if(location.hash==='#test')window.__rb={get G(){return G},newGame,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k)};
 })();
 </script>
