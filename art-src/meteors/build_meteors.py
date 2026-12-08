@@ -50,6 +50,19 @@ KINDS = [
     ("m-rogue-iron", "iron", "slab", "#4e4a56", "#c9cfd8"), ("m-cryovolcanic", "volatile", "round", "#b8c8d8", "#ff5d73"),
     ("m-quasi", "glass", "jagged", "#3a3048", "#c8b4ff"), ("m-key-dark", "key", "debris", "#c9a040", "#4fd6c8"),
 ]
+# per-kind overrides so kinds that share a class still look different:
+#   base: Meshy shape to start from, scale: stretch before the wobble, deform: wobble strength,
+#   pits: thumbprint dents cut into the geometry (iron), etch: Widmanstatten strength,
+#   frost: white rime on the upward faces, vents: glowing vent holes instead of cracks, dark: crust darkening
+TWEAK = {
+    "m-iron-small": dict(base="slab", scale=(1.0, 1.0, 1.0), deform=0.06, pits=0.06, etch=0.0),
+    "m-m-type": dict(base="round", scale=(1.0, 0.82, 0.62), deform=0.05, etch=0.45),
+    "m-frozen-iron": dict(base="jagged", scale=(1.0, 0.95, 0.8), deform=0.06, etch=0.2, frost=0.8),
+    "m-rogue-iron": dict(base="shard", fit=(1.0, 0.5, 0.42), deform=0.05, pits=0.06, etch=0.0, dark=0.35),
+    "m-ice-pebble": dict(base="round", scale=(1.0, 0.75, 0.5), deform=0.22, frost=1.0, glow=0.35),
+    "m-methane": dict(base="rubble", scale=(1.0, 0.9, 0.85), deform=0.06),
+    "m-cryovolcanic": dict(base="round", scale=(1.0, 1.0, 0.92), deform=0.04, vents=True, dark=0.45),
+}
 DEBRIS_STYLE = {"m-debris": "satellite", "m-key-belt": "marker", "m-key-ice": "probe", "m-key-dark": "plaque"}
 
 
@@ -246,10 +259,27 @@ def deform(obj, seed, strength):
     bpy.data.objects.remove(e)
 
 
+def pits(obj, seed, depth):
+    """Thumbprint dents (regmaglypts) pushed into the surface, so they show under any in-game tint."""
+    tex = bpy.data.textures.new("p%d" % seed, "VORONOI")
+    tex.noise_scale = 0.28
+    tex.distance_metric = "DISTANCE"
+    only(obj)
+    m = obj.modifiers.new("p", "DISPLACE")
+    m.texture, m.strength, m.mid_level = tex, depth, 1.0
+    m.texture_coords = "OBJECT"
+    bpy.ops.object.modifier_apply(modifier="p")
+    sm = obj.modifiers.new("s", "SMOOTH")
+    sm.factor, sm.iterations = 0.6, 4
+    bpy.ops.object.modifier_apply(modifier="s")
+
+
 # ---------------------------------------------------------------- material
 def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=None):
     p = RCLS[cls]
     metal, rough, veins, glints, ice, glow = p
+    tw = TWEAK.get(kid, {})
+    glow = tw.get("glow", glow)
     m = bpy.data.materials.new("mat_" + kid)
     m.use_nodes = True
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -312,7 +342,7 @@ def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=
     emit = mix(0.0, (0, 0, 0), (0, 0, 0))
     vc = lin(vein)
 
-    if veins:
+    if veins and not tw.get("vents"):
         vo = node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
         wn = node("ShaderNodeTexNoise")
         L.new(pos, wn.inputs["Vector"])
@@ -338,23 +368,66 @@ def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=
                    mth("GREATER_THAN", sep.outputs[0], 1.0 - 0.45 * glints))
         col = mix(spot, col, vc)
         emit = mix(mth("MULTIPLY", spot, 0.25 * glints), emit, vc)
-    if cls == "iron":   # Widmanstatten pattern: crossing etched bands
+    if tw.get("dark"):
+        sh = node("ShaderNodeTexNoise")
+        L.new(pos, sh.inputs["Vector"])
+        sh.inputs["Scale"].default_value = 2.0
+        col = mix(mth("MULTIPLY", mth("GREATER_THAN", sh.outputs[0], 0.45), tw["dark"]), col, (0.03, 0.03, 0.035))
+    if cls == "iron" and tw.get("etch", 0.35):   # Widmanstatten pattern: crossing etched bands
+        en = node("ShaderNodeTexNoise")
+        L.new(pos, en.inputs["Vector"])
+        en.inputs["Scale"].default_value = 1.2
+        es = node("ShaderNodeVectorMath", operation="SCALE")
+        L.new(en.outputs[1], es.inputs[0])
+        es.inputs["Scale"].default_value = 0.5
+        ea = node("ShaderNodeVectorMath", operation="ADD")
+        L.new(pos, ea.inputs[0])
+        L.new(es.outputs[0], ea.inputs[1])
+        etch_pos = ea.outputs[0]
         lines = None
         for k, axis in enumerate("XYZ"):
             w = node("ShaderNodeTexWave", wave_type="BANDS", bands_direction=axis)
-            L.new(pos, w.inputs["Vector"])
+            L.new(etch_pos, w.inputs["Vector"])
             w.inputs["Scale"].default_value, w.inputs["Distortion"].default_value = 1.6 + k * 0.5, 4.0
             band = mth("GREATER_THAN", w.outputs["Fac"], 0.975)
             lines = band if lines is None else mth("MAXIMUM", lines, band)
-        col = mix(mth("MULTIPLY", lines, 0.35), col, vc)
-    if ice:
+        col = mix(mth("MULTIPLY", lines, tw.get("etch", 0.35)), col, vc)
+    if ice and cls != "glass":   # glass keeps its own dark colour
         col = mix((ice if cls in ("ice", "oreice") else ice * 0.3) * 0.35, col, (0.8, 0.92, 1.0))
         emit = mix(ice * 0.06, emit, (0.6, 0.85, 1.0))
+    if tw.get("frost"):   # rime on the faces turned up
+        sepn = node("ShaderNodeSeparateXYZ")
+        L.new(tc.outputs["Normal"], sepn.inputs[0])
+        fn = node("ShaderNodeTexNoise")
+        L.new(pos, fn.inputs["Vector"])
+        fn.inputs["Scale"].default_value = 9.0
+        up = mth("ADD", sepn.outputs[2], mth("MULTIPLY", fn.outputs[0], 0.6))
+        rime = mth("MULTIPLY", mth("GREATER_THAN", up, 0.55), tw["frost"])
+        col = mix(rime, col, (0.86, 0.93, 1.0))
+    if tw.get("vents"):   # glowing vent holes with a dark rim
+        vv = node("ShaderNodeTexVoronoi", feature="F1")
+        L.new(pos, vv.inputs["Vector"])
+        vv.inputs["Scale"].default_value = 2.6
+        hole = mth("LESS_THAN", vv.outputs["Distance"], 0.15)
+        rim = mth("LESS_THAN", vv.outputs["Distance"], 0.3)
+        col = mix(rim, col, (0.02, 0.02, 0.025))
+        col = mix(hole, col, vc)
+        emit = mix(mth("MULTIPLY", hole, 2.5), emit, vc)
+        glow = 0
     if glow:
         nz = node("ShaderNodeTexNoise")
         L.new(pos, nz.inputs["Vector"])
         nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 3.0, 6.0
-        crack = mth("LESS_THAN", mth("ABSOLUTE", mth("SUBTRACT", nz.outputs[0], 0.5)), 0.012 if cls == "key" else 0.02)
+        cv = node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")   # thin crack lines, also crisp on flat faces
+        cw = node("ShaderNodeVectorMath", operation="ADD")
+        L.new(pos, cw.inputs[0])
+        cs = node("ShaderNodeVectorMath", operation="SCALE")
+        L.new(nz.outputs[1], cs.inputs[0])
+        cs.inputs["Scale"].default_value = 0.35
+        L.new(cs.outputs[0], cw.inputs[1])
+        L.new(cw.outputs[0], cv.inputs["Vector"])
+        cv.inputs["Scale"].default_value = 2.2
+        crack = mth("LESS_THAN", cv.outputs["Distance"], 0.012 if cls == "key" else 0.022)
         if cls == "key":   # beacons: a glowing band instead of cracks
             sepz = node("ShaderNodeSeparateXYZ")
             L.new(tc.outputs["Object"], sepz.inputs[0])
@@ -401,6 +474,24 @@ def build_material(obj, kid, cls, colour, vein, seed, base_img=None, normal_img=
         L.new(temit.outputs[0], bsdf.inputs["Emission Color"])
         bsdf.inputs["Emission Strength"].default_value = 1.0
     return m
+
+
+def bake_ao(obj):
+    """Ambient occlusion into a vertex colour (glTF COLOR_0), so crevices stay dark under any in-game tint."""
+    s = bpy.context.scene
+    s.render.engine = "CYCLES"
+    s.cycles.samples = 32
+    ca = obj.data.color_attributes.new("AO", "BYTE_COLOR", "POINT")
+    obj.data.color_attributes.active_color = ca
+    s.render.bake.target = "VERTEX_COLORS"
+    only(obj)
+    bpy.ops.object.bake(type="AO")
+    s.render.bake.target = "IMAGE_TEXTURES"
+    s.cycles.samples = 1
+    # lift the floor so AO shades rather than blackens
+    for d in ca.data:
+        v = 0.35 + 0.65 * d.color[0]
+        d.color = (v, v, v, 1)
 
 
 # ---------------------------------------------------------------- icon render
@@ -456,8 +547,9 @@ for i, (kid, cls, shape, colour, vein) in enumerate(KINDS):
     s = reset()
     rnd = random.Random(i * 101 + 7)
     base_img = normal_img = None
+    tw = TWEAK.get(kid, {})
     if shape in ("round", "jagged", "slab", "rubble", "comet", "shard", "pebble"):
-        obj = load_base("round" if shape == "pebble" else shape)
+        obj = load_base(tw.get("base") or ("round" if shape == "pebble" else shape))
         mat0 = obj.data.materials[0] if obj.data.materials else None
         if mat0:
             for n in mat0.node_tree.nodes:
@@ -473,9 +565,21 @@ for i, (kid, cls, shape, colour, vein) in enumerate(KINDS):
             normalise(obj)
             deform(obj, i, 0.18)
         else:
-            obj.scale = [rnd.uniform(0.82, 1.18) for _ in range(3)]
+            obj.scale = tw.get("scale") or [rnd.uniform(0.82, 1.18) for _ in range(3)]
             normalise(obj)
-            deform(obj, i, rnd.uniform(0.05, 0.13))
+            deform(obj, i, tw.get("deform") or rnd.uniform(0.05, 0.13))
+        if tw.get("fit"):   # set the extents ratio, longest axis first
+            normalise(obj)
+            vs = [v.co for v in obj.data.vertices]
+            ext = [max(v[k] for v in vs) - min(v[k] for v in vs) for k in range(3)]
+            order = sorted(range(3), key=lambda k: -ext[k])
+            sc = [1, 1, 1]
+            for rank, k in enumerate(order):
+                sc[k] = tw["fit"][rank] / (ext[k] / ext[order[0]])
+            for v in obj.data.vertices:
+                v.co = Vector([v.co[k] * sc[k] for k in range(3)])
+        if tw.get("pits"):
+            pits(obj, i, tw["pits"])
         obj.rotation_euler = (rnd.uniform(-0.4, 0.4), rnd.uniform(-0.4, 0.4), rnd.uniform(0, 6.28))
         normalise(obj)
     elif shape == "prism":
@@ -489,8 +593,10 @@ for i, (kid, cls, shape, colour, vein) in enumerate(KINDS):
     only(obj)
     bpy.ops.object.shade_smooth() if shape not in ("debris", "prism") else bpy.ops.object.shade_flat()
     build_material(obj, kid, cls, colour, vein, i, base_img, normal_img)
+    bake_ao(obj)
     only(obj)
     obj.name = kid
-    bpy.ops.export_scene.gltf(filepath=os.path.join(GLB_OUT, kid + ".glb"), export_format="GLB", use_selection=True)
+    bpy.ops.export_scene.gltf(filepath=os.path.join(GLB_OUT, kid + ".glb"), export_format="GLB", use_selection=True,
+                              export_vertex_color="ACTIVE")
     render_icon(obj, os.path.join(PNG_OUT, kid + ".webp"))
     print("KIND", kid, shape, "tris", tris(obj))
