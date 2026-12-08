@@ -120,11 +120,32 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .relics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px}.relic{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted);text-align:center;line-height:1.2}.relic canvas{width:48px;height:48px}.relic.on{color:var(--bone)}.pln small{font:500 13px var(--ui);color:var(--muted);margin-left:6px}
 .recap{margin:6px 0 12px;text-align:left;font-size:14px;color:var(--muted)}.recap summary{cursor:pointer;color:var(--bone);min-height:44px;display:flex;align-items:center}.recap li{margin:6px 0}.recap .btn{min-height:44px;padding:2px 10px;font-size:13px;margin-left:6px}
 .btn.daily{display:flex;justify-content:space-between;align-items:center;width:100%;margin:10px 0;border-color:#e3b95c66}.btn.daily small{font:500 13px var(--ui);color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%);white-space:nowrap}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 #boot{position:fixed;inset:0;z-index:40;background:#05070a;display:grid;place-items:center;padding:24px}
 #boot .bt{max-width:420px;width:100%}#boot .mono{font:500 17px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#e9b86a;margin:0 0 6px;min-height:1.6em}
 #boot .dim{color:#8f9aa8;font-size:14px;background:none}#boot .mono{background:none}#boot .btn{margin-top:22px}#boot .mono::after{content:'';display:inline-block;width:.55em;height:1em;background:currentColor;vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+/* calibration: dark like the boot screen, one Forge line per step */
+#calib{position:fixed;inset:0;z-index:39;background:#05070a;display:flex;flex-direction:column;overflow-y:auto;padding:max(6px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.cbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:56px;width:min(720px,100%);margin:0 auto}
+.cbar span{color:var(--muted);font-size:14px;text-align:center}.cbar .btn{justify-self:start}.cbar .btn+span+.btn{justify-self:end}
+.ghost{background:none;border-color:transparent;min-height:44px;padding:0 10px}.ghost:hover{background:#ffffff0d;border-color:transparent}
+.cbody{width:min(720px,100%);margin:auto;padding:4px 0 12px;display:grid;gap:12px}
+.cforge{display:flex;gap:10px;align-items:baseline;color:#c9c1b2;margin:0;font-size:15px;line-height:1.45}.cforge i{flex:none;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fff4d6,#ffb24a 40%,#ff7a2f 75%);box-shadow:0 0 10px #ff7a2f88}
+#cQ{font:800 clamp(34px,9vw,48px)/1.05 var(--display);margin:2px 0 0}#cHint{margin:0;color:var(--muted);font-size:14px}
+.copts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+.ccard{min-height:96px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--surf);cursor:pointer;font:inherit;color:var(--bone)}
+.ccard canvas{width:32px;height:32px;margin-bottom:4px}.ccard b{font-weight:600;font-size:15px;line-height:1.3}.ccard small{color:var(--muted);font-size:13px;line-height:1.35}
+.ccard:hover{border-color:#4a5568}.ccard[aria-pressed=true]{border-color:var(--tide);box-shadow:inset 0 0 0 1px var(--tide);background:#14232a}
+.ccard:focus-visible,.ghost:focus-visible{outline:2px solid var(--tide);outline-offset:3px}
+.copts.one{grid-template-columns:1fr}.copts.one .ccard{min-height:76px}
+@media (min-width:640px){.copts{grid-template-columns:repeat(3,minmax(0,1fr))}.copts.one{grid-template-columns:repeat(3,minmax(0,1fr))}.copts.one .ccard{min-height:110px}}
+.recs{display:grid;gap:12px}.recsk{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px}
+.recsk figure{margin:0;text-align:center}.recsk canvas{width:100%;height:84px;display:block}.recsk figcaption{font-size:13px;color:var(--muted)}
+.plan{margin:0;display:grid;gap:8px}.plan div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:baseline}.plan dt{color:var(--muted);font-size:13px}.plan dd{margin:0;font-weight:600}
+.legend{margin:4px 0 0;padding:0 0 0 14px;border-left:2px solid var(--heat);font:400 16px/1.5 var(--ui);color:#e9dfcb}.legend p{margin:0 0 6px}
+#calib .go{min-height:56px;font-size:17px}
 #boot .mono:empty::after,#boot .dim::after{display:none}@keyframes blink{50%{opacity:0}}@media (prefers-reduced-motion:reduce){#boot .mono::after{animation:none}}
 </style>
 </head>
@@ -200,6 +221,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
   </div></div>
 
   <div id="boot" hidden role="dialog" aria-modal="true" aria-label="Backup restored"><div class="bt"><p id="bt1" class="mono"></p><p id="bt2" class="mono dim"></p><button class="btn go" id="btGo" hidden>Wake up</button></div></div>
+  <div id="calib" hidden role="dialog" aria-modal="true" aria-labelledby="cQ"><div class="cbar"><button class="btn ghost" id="cBack">Back</button><span id="cStep">Step 1 of 3</span><button class="btn ghost" id="cSkip">Skip</button></div><div class="cbody" id="cBody"></div></div>
   <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
 
   <div class="layer" id="credits" hidden role="dialog" aria-modal="true" aria-label="Credits"><div class="roll" id="roll"></div><button class="btn" id="crSkip" style="position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom))">Skip</button></div>
@@ -469,7 +491,10 @@ const TOK={
   pup:{n:'To the moon',d:'Five echo cores launch from the skiff and burn out',need:2,c:'#e8c06a'},
   usd:{n:'Hold the peg',d:'Wide skiff and two shields on the floor',need:3,c:'#5aa88a'},
   cat:{n:'Nine lives',d:'The next core you drop restores from backup',need:2,c:'#d8a6ff'}};
-function rollTok(w){const r=Math.random();return r<.40?'bit':r<.58?'usd':r<.74?'eth':r<.84?(w>=2&&Math.random()<.5?'cat':'pup'):r<.93?'sol':w>=1?'rug':'bit'}
+// calibration tilts the odds: each chosen coin takes 6 points from the bits (Fast lane 3). Rug odds never change.
+function rollTok(w){const c=(rb.cal&&rb.cal.coins)||[],P={bit:40,usd:18,eth:16,moon:10,sol:9};for(const k of c){if(k==='bit')continue;const a=k==='sol'?3:6;P[k==='pup'||k==='cat'?'moon':k]+=a;P.bit-=a}
+  let r=Math.random()*100;for(const k of ['bit','usd','eth','moon','sol']){if(r<P[k]){if(k!=='moon')return k;const pc=c.includes('cat')&&!c.includes('pup')?.75:c.includes('pup')&&!c.includes('cat')?.25:.5;return w>=2&&Math.random()<pc?'cat':'pup'}r-=P[k]}return w>=1?'rug':'bit'}
+const tokOrder=()=>{const c=(rb.cal&&rb.cal.coins)||[];return [...c,...Object.keys(TOK).filter(k=>!c.includes(k))]};
 const COMBO={'bit+sol':{n:'Hashrate',d:'Proof of work and Fast lane: mining reaches two crystals out and the rows around it',c:'#ffb24a'},
  'eth+pup':{n:'Airdrop contract',d:'Each echo core chains its first hit to five crystals of that colour',c:'#d8c8ff'},
  'pup+usd':{n:'Soft landing',d:'Echo cores bounce off the floor until they burn out',c:'#5aa88a'}};
@@ -522,7 +547,7 @@ function bank(){rb.bit+=G.loot.bit;rb.eth+=G.loot.eth;rb.sol+=G.loot.sol;rb.best
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Spark. You\u2019re up. Good. Don\u2019t open your logs yet.'],['spark','Why is Lumen going dark? There are people down there.'],['forge','Nine million. Their air runs on relay light, and crystal is choking relay one.'],['hush','Welcome back, Spark.'],['spark','Back? I\u2019ve never been here. Who is that?'],['forge','Static. Ignore it. Open relay one and they breathe.']],
+ w0_in:[['forge','Spark. Calibration holds. Don\u2019t open your logs yet.'],['spark','Why is Lumen going dark? There are people down there.'],['forge','Nine million. Their air runs on relay light, and crystal is choking relay one.'],['hush','Welcome back, Spark.'],['spark','Back? I\u2019ve never been here. Who is that?'],['forge','Static. Ignore it. Open relay one and they breathe.']],
  w0_mid:[['forge','That glow is a coin: real light, sealed before the Rift. Catch it.'],['forge','Fill a ring and the skiff runs the order inside.'],['spark','You flinched when that voice said my name.'],['forge','Keep breaking.']],
  w0_boss:[['spark','Something grew a knot around the relay. It\u2019s spitting static at me.'],['forge','The Rift Heart. Don\u2019t let the grey touch you.']],
  w0_out:[['spark','Lumen is lit! Windows coming on everywhere.'],['gully','Psst. Shiny skiff. Want it bigger? Catch the cracked coin. Trust me.'],['forge','Gully. He sells rugs: coins with nothing inside. Let them fall.'],['forge','The Rift runs to Shardfall. The mirror moon keeps a copy of everything.'],['spark','Then it has a copy of what happened three days ago.'],['forge','...Go.']],
@@ -715,7 +740,7 @@ function sidePanels(){if(!SIDE())return;const pw=Math.min(260,FX-40),lx=FX-pw-24
   cx.fillStyle='#ece4d4';cx.font='800 26px "Grenze Gotisch",serif';cx.fillText(W.n,lx+16,y+pw*.62+48);
   cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: coin rings with names and counts
-  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=Object.keys(TOK).filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,30+ks.length*46,16);cx.fill();cx.stroke();
+  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,30+ks.length*46,16);cx.fill();cx.stroke();
   ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k],n=need(k),yy=y+38+i*46;drawTok(cx,k,rx+30,yy,11);cx.strokeStyle='#2c3442';cx.lineWidth=3;cx.beginPath();cx.arc(rx+30,yy,17,0,7);cx.stroke();
     if(m){cx.strokeStyle=t.c;cx.beginPath();cx.arc(rx+30,yy,17,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/n));cx.stroke()}
     cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#9aa1ad';cx.font='500 12px Sora,sans-serif';cx.fillText(Math.min(m,n)+' of '+n+' coins',rx+58,yy+15)});
@@ -811,7 +836,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   if(DUO){const row=(M,y,rot)=>{cx.save();cx.translate(FW/2,y);if(rot)cx.rotate(Math.PI);let x=-80;for(const k of ['bit','eth','sol','pup','usd']){const m=M[k]||0;drawTok(cx,k,x,0,5);cx.strokeStyle='#2c3442';cx.lineWidth=2;cx.beginPath();cx.arc(x,0,8,0,7);cx.stroke();if(m){cx.strokeStyle=TOK[k].c;cx.beginPath();cx.arc(x,0,8,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/need(k)));cx.stroke()}x+=40}cx.restore()};
     if(G.mode==='duel'){row(G.pads[0].meter||{},FH-16,0);row(G.pads[1].meter||{},16,1)}else row(G.meter,FH-16,0)}
   // coin meters along the top of the field: fill the ring to fire that coin's superpower
-  let mx=12;if(!DUO&&!SIDE())for(const k in TOK){if(k==='cat'&&G.L.w<2)continue;if(!(rb.seenCoin||{})[k]&&!G.meter[k])continue;const m=G.meter[k],t=TOK[k];drawTok(cx,k,mx+8,16,7);cx.strokeStyle='#2c3442';cx.lineWidth=2.5;cx.beginPath();cx.arc(mx+8,16,11,0,7);cx.stroke();
+  let mx=12;if(!DUO&&!SIDE())for(const k of tokOrder()){if(k==='cat'&&G.L.w<2)continue;if(!(rb.seenCoin||{})[k]&&!G.meter[k])continue;const m=G.meter[k],t=TOK[k];drawTok(cx,k,mx+8,16,7);cx.strokeStyle='#2c3442';cx.lineWidth=2.5;cx.beginPath();cx.arc(mx+8,16,11,0,7);cx.stroke();
     if(m){cx.strokeStyle=t.c;cx.beginPath();cx.arc(mx+8,16,11,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/need(k)));cx.stroke()}mx+=32}
   const act=['pow','lane','contract'].filter(k=>G.fx[k]>0);if(act.length){cx.fillStyle='#ece4d4';cx.font='600 12px Sora,sans-serif';cx.textAlign='right';cx.textBaseline='middle';cx.fillText(act.map(k=>({pow:'Proof of work',lane:'Fast lane',contract:'Contract armed'})[k]).join('  '),FW-10,FH-22)}
   if(G.flashT>0){cx.fillStyle=G.flashC;cx.globalAlpha=Math.max(0,G.flashT)*(RM?.08:.35);cx.fillRect(0,0,FW,FH);cx.globalAlpha=1}
@@ -830,6 +855,51 @@ let it=0,itl=0;function drawIdle(){const nw=performance.now()/1000;it+=Math.min(
     glow(cx,ax,ey,40);const g=cx.createRadialGradient(ax-3,ey-3,1,ax,ey,9);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,'#ffb24a');g.addColorStop(1,'#ff7a2f');cx.fillStyle=g;cx.beginPath();cx.arc(ax,ey,9,0,7);cx.fill()}}for(const o of IDLE){const y=((o.y+(RM?0:it*o.v))%1.1)-.05,x=o.x*VW;cx.globalAlpha=.22;
   if(o.k==='c')gem(x,y*VH,30*o.s,14*o.s,WORLDS[0].cry[Math.floor(o.r)%3],0);else drawTok(cx,o.k,x,y*VH,9*o.s,RM?null:it*2+o.r)}cx.globalAlpha=1}
 let last=0;function frame(ts){musicTick();const dt=Math.min(.033,(ts-(last||ts))/1000);last=ts;if(G&&G.slow>0){G.slow-=dt;step(dt*(.25+.75*(1-Math.max(0,G.slow)/.9)))}else step(dt);draw();requestAnimationFrame(frame)}
+// ================= calibration: three questions after the cold open, a plan, a short legend =================
+const PK=['hull','thr','cra','shd'],PART={hull:{n:'Hull'},thr:{n:'Thrusters'},cra:{n:'Catch cradle'},shd:{n:'Shield'}};
+const CLINE={bit:'Triple-damage core',eth:'One colour gone',sol:'Burns straight through',pup:'Five echo cores',usd:'Wider skiff and shields',cat:'A dropped core returns'};
+const STY={careful:{n:'Careful',d:'Steady hands, safe catches. Free part: Shield.',p:'shd'},fast:{n:'Fast',d:'Quick turns, sharp angles. Free part: Thrusters.',p:'thr'},chaos:{n:'Chaos',d:'Many cores, wild bounces. Free part: Catch cradle.',p:'cra'}};
+const GOAL={story:{n:'Story',d:'Free the five worlds, one by one'},scores:{n:'High scores',d:'A new daily vault every day'},collect:{n:'Collecting',d:'Fill the relic shelf'}};
+const AFF={bit:'hull',eth:'cra',pup:'cra',sol:'thr',usd:'shd',cat:'shd'};
+const CAL0={coins:['bit','usd'],style:'careful',goal:'story'};
+function calPlan(c){const v=STY[c.style].p,a1=AFF[c.coins[0]],a2=AFF[c.coins[1]],nx=a1!==v?a1:a2!==v?a2:'hull';
+  const ck=[...c.coins].sort().join('+'),C=COMBO[ck],lo=c.coins.reduce((a,b)=>TOK[b].need<TOK[a].need?b:a);
+  return {v,nx,path:PART[v].n+' first, '+PART[nx].n+' next',chase:C?C.n+': fire '+TOK[c.coins[0]].n+' and '+TOK[c.coins[1]].n+' close together':TOK[lo].n+', its ring fills with '+TOK[lo].need+' coins',
+    mode:{story:'Story, Lumen',scores:'Daily vault, starting today',collect:'Relic hunt'}[c.goal]}}
+let CAL=null;
+function openCalib(then,re){CAL={st:0,coins:[],style:null,goal:null,then,re};$('calib').hidden=false;calStep()}
+function calStep(){const C=CAL,B=$('cBody');$('cBack').style.visibility=C.st>0?'':'hidden';$('cSkip').style.visibility=C.st<3?'':'hidden';$('cStep').textContent=C.st<3?'Step '+(C.st+1)+' of 3':'Your plan';
+  const head=(f,q,h)=>'<p class="cforge"><i aria-hidden="true"></i><span><span class="sr">The Forge: </span>'+f+'</span></p><h2 id="cQ">'+q+'</h2>'+(h?'<p id="cHint">'+h+'</p>':'');
+  if(C.st===0){B.innerHTML=head('Your coin keys came back scrambled. Tell me which two to trust first.','Which light do you trust?','Pick two. They show up more often and sit first in your rings.')+'<div class="copts" role="group" aria-label="Coins">'+Object.keys(TOK).map(k=>'<button class="ccard" data-c="'+k+'" aria-pressed="'+C.coins.includes(k)+'"><canvas width="64" height="64" data-ct="'+k+'"></canvas><b>'+TOK[k].n+'</b><small>'+CLINE[k]+'</small></button>').join('')+'</div>';
+    B.querySelectorAll('[data-ct]').forEach(c=>{const g=c.getContext('2d');drawTok(g,c.dataset.ct,32,32,26)})}
+  else if(C.st===1)B.innerHTML=head('Your flight logs are gone too. Show me how you steer.','How do you fly?','Your style picks a free part for the skiff.')+'<div class="copts one" role="group" aria-label="Style">'+Object.keys(STY).map(k=>'<button class="ccard" data-s="'+k+'" aria-pressed="'+(C.style===k)+'"><b>'+STY[k].n+'</b><small>'+STY[k].d+'</small></button>').join('')+'</div>';
+  else if(C.st===2)B.innerHTML=head('Last one. When the lights come back, what keeps you flying?','What brings you back?','')+'<div class="copts one" role="group" aria-label="Goal">'+Object.keys(GOAL).map(k=>'<button class="ccard" data-g="'+k+'" aria-pressed="'+(C.goal===k)+'"><b>'+GOAL[k].n+'</b><small>'+GOAL[k].d+'</small></button>').join('')+'</div>';
+  else{const P=calPlan(C.c);B.innerHTML=head('Calibration holds. Here is how I would fly you.','Your plan','')+'<div class="recs"><div class="recsk"><figure><canvas id="rkA" width="300" height="168" aria-hidden="true"></canvas><figcaption>Today</figcaption></figure><figure><canvas id="rkB" width="300" height="168" aria-hidden="true"></canvas><figcaption>'+PART[P.v].n+' fitted, free</figcaption></figure></div>'+
+      '<dl class="plan"><div><dt>Path</dt><dd>'+P.path+'</dd></div><div><dt>Chase</dt><dd>'+P.chase+'</dd></div><div><dt>Mode</dt><dd>'+P.mode+'</dd></div></dl>'+
+      '<blockquote class="legend"><p>The Chain tore three days ago, and five worlds are going dark.</p><p>Lumen, Shardfall, Undergrid, the Mint, the Hollow: break the crystal in each.</p><p>At the end of the Chain waits whoever signed the tear.</p></blockquote>'+
+      '<button class="btn go" id="cGo">'+(C.re?'Save and return':'Launch')+'</button></div>';
+    const sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0],T0={hull:0,thr:0,cra:0,shd:0};
+    for(const [id,on] of [['rkA',0],['rkB',1]]){const c=$(id),g=c.getContext('2d');g.clearRect(0,0,300,168);g.save();g.translate(150,78);g.scale(2.2,2.2);
+      if(on){drawSkiff(g,sk,0,0,T0,{});drawSkiff(g,sk,0,0,Object.assign({},T0,{[P.v]:1}),{only:P.v,tint:'#4fd6c8'})}else drawSkiff(g,sk,0,0,T0,{ghost:1});g.restore()}
+    $('cGo').onclick=()=>calDone(C.c,false)}
+  const f=B.querySelector('#cGo')||B.querySelector('.ccard[aria-pressed=true]')||B.querySelector('.ccard');if(f)f.focus({preventScroll:true});$('calib').scrollTop=0}
+function calDone(c,skipped){rb.cal=Object.assign({},c,{voucher:STY[c.style].p,at:Date.now()});if(typeof calVoucher==='function')calVoucher();persist();track('calibrated',{coins:c.coins.join('+'),style:c.style,goal:c.goal,skipped:skipped?1:0});
+  $('calib').hidden=true;const t=CAL.then;CAL=null;t&&t()}
+$('cBody').addEventListener('click',e=>{const b=e.target.closest('.ccard');if(!b||!CAL)return;const C=CAL;
+  if(b.dataset.c){const k=b.dataset.c,i=C.coins.indexOf(k);if(i>=0)C.coins.splice(i,1);else if(C.coins.length<2)C.coins.push(k);b.setAttribute('aria-pressed',String(C.coins.includes(k)));sfx(900,.05,'sine',.04);
+    if(C.coins.length===2){C.st=1;setTimeout(()=>{if(CAL===C&&C.st===1)calStep()},RM?0:260)}return}
+  if(b.dataset.s){C.style=b.dataset.s;C.st=2}else if(b.dataset.g){C.goal=b.dataset.g;C.st=3;C.c={coins:C.coins.slice(),style:C.style,goal:C.goal}}sfx(900,.05,'sine',.04);calStep()});
+$('cBack').onclick=()=>{if(!CAL||!CAL.st)return;CAL.st--;if(CAL.st===0)CAL.coins=CAL.coins.slice(0,1);calStep()};
+$('cSkip').onclick=()=>{if(!CAL)return;calDone(Object.assign({},CAL0,{coins:CAL0.coins.slice()}),true)};
+// the skiff with its fitted parts: thrusters under the ends, cradle arms on top, a shield arc below
+function drawSkiff(c,s,x,y,T,o){o=o||{};const HW=[70,77,85,95],w=o.w||HW[Math.min(3,T.hull|0)],gh=o.ghost,col=k=>o.tint&&(!o.only||o.only===k)?o.tint:null;
+  c.save();c.translate(x,y);if(gh){c.globalAlpha=.3;s={top:'#ece4d4',body:['#ece4d4','#6f6a62']}}
+  if(T.shd>0&&(!o.only||o.only==='shd')){c.strokeStyle=col('shd')||(gh?'#ece4d4':'#4fd6c8');c.lineWidth=1.6;for(let i=0;i<Math.min(3,T.shd);i++){c.globalAlpha=(gh?.3:1)*(.9-i*.25);c.beginPath();c.ellipse(0,20+i*3.5,w*.42+i*4,4,0,0,Math.PI);c.stroke()}c.globalAlpha=gh?.3:1}
+  if(T.thr>0&&(!o.only||o.only==='thr'))for(const sx of [-1,1]){const nx=sx*(w/2-12),L=4+T.thr*2.5;c.fillStyle=col('thr')||(gh?'#ece4d4':'#8a94a2');c.beginPath();c.moveTo(nx-5,15);c.lineTo(nx+5,15);c.lineTo(nx+3.5,15+L);c.lineTo(nx-3.5,15+L);c.closePath();c.fill();
+    if(!gh&&!o.tint){c.fillStyle='#ffb24a';c.globalAlpha=.8;c.beginPath();c.moveTo(nx-3,15+L);c.lineTo(nx+3,15+L);c.lineTo(nx,15+L+3+T.thr*1.5);c.fill();c.globalAlpha=1}}
+  if(T.cra>0&&(!o.only||o.only==='cra')){c.strokeStyle=col('cra')||(gh?'#ece4d4':'#4fd6c8');c.lineWidth=2;c.lineCap='round';for(const sx of [-1,1]){const ex=sx*(w/2-2),h=5+T.cra*3;c.beginPath();c.moveTo(ex,-1);c.quadraticCurveTo(ex+sx*5,-h*.6,ex-sx*2,-h);c.stroke()}}
+  if(!o.only||o.only==='hull')drawPad(c,col('hull')?{top:o.tint,body:[o.tint,'#1b2a33']}:s,0,0,w,1);c.restore()}
+
 // ================= wallet (devnet sign-in, message only) =================
 let signed=!!save.signed&&save.signed===save.wallet;const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 function b58(u){let d=[0];for(const b of u){let c=b;for(let j=0;j<d.length;j++){c+=d[j]<<8;d[j]=c%58;c=c/58|0}while(c){d.push(c%58);c=c/58|0}}let s='';for(const b of u){if(b)break;s+='1'}for(let i=d.length-1;i>=0;i--)s+=B58[d[i]];return s}
@@ -847,7 +917,7 @@ renderMenu();requestAnimationFrame(frame);if(/[?&]duel\b/.test(location.search))
 if(rb.lvl===0&&!rb.seen.boot&&(location.hash!=='#test'||/[?&]boot\b/.test(location.search))){const B=$('boot');B.hidden=false;
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{el.textContent=t.slice(0,++i);if(i>=t.length){clearInterval(iv);setTimeout(done,700)}},55)};
   type($('bt1'),'Backup restored.',()=>type($('bt2'),'Relay one: dark. Lumen: nine million breathing.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
-  $('btGo').onclick=()=>{rb.seen.boot=1;persist();B.hidden=true;track('boot_wake');initAudio();play(0)}}
+  $('btGo').onclick=()=>{rb.seen.boot=1;persist();B.hidden=true;track('boot_wake');initAudio();openCalib(()=>play(0))}}
 if(location.hash==='#test')window.__rb={get G(){return G},newGame,rb,step:dt=>step(dt)};
 })();
 </script>
