@@ -947,9 +947,8 @@ function sun(g,x,y,R,c,spike){g.save();g.globalCompositeOperation='lighter';cons
 const STAGEFAR={
   stream(g,W,H,r,M){const R=Math.max(W*.95,H*.8),ex=W*.5,ey=(W<H?H*.44:H*.74)+R;
     const at=g.createRadialGradient(ex,ey,R*.99,ex,ey,R+H*.09);at.addColorStop(0,'rgba(120,200,255,.42)');at.addColorStop(.25,'rgba(80,150,255,.14)');at.addColorStop(1,'rgba(60,120,255,0)');g.fillStyle=at;g.beginPath();g.arc(ex,ey,R+H*.09,0,7);g.fill();
-    disc(g,ex,ey,R,['#7fb8f0','#2a64b0','#08183a'],{atm:'#cfefff',thin:1,lx:.6,ly:-1,paint:(q,x,y,R)=>{const tx=earthTex(),top=y-R,h=H-top,w=W*1.3;q.globalAlpha=.9;q.drawImage(tx,ex-w/2,top,w,h);q.globalAlpha=1;
-      const n=q.createLinearGradient(0,top,0,top+h*.25);n.addColorStop(0,'rgba(8,20,50,0)');n.addColorStop(1,'rgba(8,20,50,.0)');
-      const rr=seeded('city');for(let i=0;i<60;i++){const xx=ex-W*.5+rr()*W*.35,yy=top+8+rr()*h*.6;if(Math.hypot(xx-ex,yy-y)<R)q.fillStyle='rgba(255,200,120,.75)',q.fillRect(xx,yy,1.2,1.2)}}});
+    disc(g,ex,ey,R,['#7fb8f0','#2a64b0','#08183a'],{atm:'#cfefff',thin:1,lx:.6,ly:-1,paint:(q,x,y,R)=>{const tx=earthTex(),top=y-R,h0=H-top,w=Math.max(W*1.3,h0*2.4);q.globalAlpha=.9;q.drawImage(tx,ex-w/2,top,w,h0);q.globalAlpha=1;
+            const rr=seeded('city');for(let i=0;i<60;i++){const xx=ex-W*.5+rr()*W*.35,yy=top+8+rr()*h0*.6;if(Math.hypot(xx-ex,yy-y)<R)q.fillStyle='rgba(255,200,120,.75)',q.fillRect(xx,yy,1.2,1.2)}}});
     disc(g,W*.16,H*.15,Math.min(W,H)*.035,['#f4f2ec','#a8a49c','#3a3834'],{paint:(q,x,y,R)=>{const rr=seeded('moon');for(let i=0;i<7;i++){q.fillStyle='rgba(60,58,52,.3)';q.beginPath();q.arc(x+(rr()-.5)*R*1.3,y+(rr()-.5)*R*1.3,R*(.1+rr()*.22),0,7);q.fill()}}});sun(g,W*.9,H*.05,M*.008,'#fff6e0',5)},
   belt(g,W,H,r,M){const pt=W<H;sun(g,W*.84,H*.08,M*.008,'#fff1cc',12);disc(g,W*(pt?.13:.12),H*(pt?.3:.2),M*.05,['#f4e0c0','#c8a074','#3a2814'],{bands:['#e8d0a8','#b0805a','#ecd8b8','#a8704a','#d8c0a0','#9a6a48','#e0c8a8'],lx:.5,ly:-.6});
     const hz=g.createLinearGradient(0,H*.3,W,H*.7);hz.addColorStop(0,'rgba(160,110,70,0)');hz.addColorStop(.5,'rgba(160,110,70,.12)');hz.addColorStop(1,'rgba(160,110,70,0)');g.fillStyle=hz;g.fillRect(0,0,W,H);
