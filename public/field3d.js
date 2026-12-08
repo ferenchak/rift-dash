@@ -200,6 +200,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const armGeo = new THREE.TorusGeometry(5, 0.8, 6, 14, Math.PI * 0.9);
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x2c3442, metalness: 0.7, roughness: 0.38 });
   const canopyMat = new THREE.MeshPhysicalMaterial({ color: 0x0b1a22, metalness: 0.2, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, emissive: 0x4fd6c8, emissiveIntensity: 0.3 });
+  const drillGeo = new THREE.ConeGeometry(3.6, 11, 10), bladeGeo = new THREE.ConeGeometry(12, 6, 3);
+  const drillMat = new THREE.MeshStandardMaterial({ color: 0xffb24a, metalness: 0.75, roughness: 0.3, flatShading: true });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x9fe0ff, emissive: 0x4fb8ff, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3, flatShading: true });
+  // hull length/height, pod size and wing droop per ship (the width comes from the paddle)
+  const SHIPLOOK = { skiff: { by: 1, bz: 1, pod: 1, droop: DROOP }, hauler: { by: 1.2, bz: 1.3, pod: 1.4, droop: .12 }, interceptor: { by: 1.35, bz: .8, pod: .8, droop: .36 },
+    miner: { by: 1.05, bz: 1.1, pod: 1.1, droop: DROOP }, cutter: { by: 1.1, bz: 1, pod: 1, droop: .26 }, long: { by: 1.3, bz: .9, pod: 1.25, droop: .3 } };
   function makeSkiff() {
     const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
     const top = new THREE.MeshStandardMaterial({ color: 0x6c7684, metalness: 0.35, roughness: 0.42, flatShading: true });
@@ -225,7 +231,10 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       f.position.set(0, -17, 4.2); pod.add(f); flames.push(f);
       const a = new THREE.Mesh(armGeo, armMat); a.rotation.set(Math.PI / 2, 0, -Math.PI * .05); a.visible = false; pod.add(a); arms.push(a);
     }
-    return { root, body, hull, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
+    // ship marks from the base hangar: the miner's drill and the ice cutter's heated blade at the nose (+y is forward)
+    const drill = new THREE.Mesh(drillGeo, drillMat); drill.position.set(0, 5.5, 5.5); drill.castShadow = true; drill.visible = false; body.add(drill);
+    const blade = new THREE.Mesh(bladeGeo, bladeMat); blade.scale.set(1, 1, .35); blade.position.set(0, 2.6, 5.2); blade.visible = false; body.add(blade);
+    return { root, body, hull, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, drill, blade, shp: '', px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
   }
   function fitSkiff(s, w) {                       // lay the wings out for a paddle of logical width w (2D draws w + 10)
     const half = (Math.round(w) + 10) / 2, L = Math.max(6, (half - CW + 1) / Math.cos(DROOP) - 1), g = wingGeo(L);
@@ -476,6 +485,13 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (Math.round(w) !== s.w) {
         s.w = Math.round(w); fitSkiff(s, w);
       }
+      const shp = i === 0 ? (o.ship || 'skiff') : 'skiff';
+      if (s.shp !== shp) {
+        s.shp = shp; const B = SHIPLOOK[shp] || SHIPLOOK.skiff; s.hull.scale.set(1, B.by, B.bz);
+        for (const pd of s.pods) pd.scale.setScalar(B.pod); s.wings.forEach((wg, j) => { wg.rotation.y = (j ? 1 : -1) * B.droop });
+        s.drill.visible = shp === 'miner'; s.blade.visible = shp === 'cutter';
+      }
+      if (s.drill.visible && !RM) s.drill.rotation.y += dt * 9;
       const sk = i ? o.skin2 : o.skin, skey = sk.id + (p.stun > 0 ? 's' : '');
       if (s.skin !== skey) {
         s.skin = skey; s.top.color.set(sk.body[0]); s.side.color.set(sk.body[1]); s.deckMat.color.set(sk.body[0]).lerp(white, .3);
@@ -530,7 +546,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
       else if (!RM) { q.setFromAxisAngle(upAxis, dt * 1.2); c.q.premultiply(q) }
       c.spin.quaternion.copy(c.q);
-      const tint = b.moon != null ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : null;
+      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
       if (li < 3 && (b.main || li === 0)) {
         const L = coreLights[li++]; L.position.set(wx(b.x), wy(b.y, z + 10), z + 10);
