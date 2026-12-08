@@ -155,7 +155,61 @@ The base is a station that grows as you go. Everything here is in-game resources
 - **Story beats** live here too: the crew from story v2 (Quill, Bo, Rook, Nyx, Gully) can be
   the base's cartographer, engineer, security chief, scout and trader.
 
-## 9. Order of work (proposal)
+## 9. Projectiles (core types)
+
+The core is the "ball". Different cores are bought in the hangar, built in the foundry or
+dropped by rare rocks; one is chosen before a flight (the power-ups already in the game,
+like fire and laser, become short boosts on top of it).
+
+| Core | Effect | Strong against |
+|---|---|---|
+| Plasma core (start) | Balanced | Stone |
+| Iron slug | Heavy, slow, 2 damage per hit | Metal, armoured rocks |
+| Thermal core | Melts and passes through one ice rock | Ice |
+| Shatter core | Splits into 3 small cores on the first hit | Dense rubble fields |
+| Magnetic core | Pulls metal drops to the skiff | Resource fields |
+| Gravity core | Bends towards the nearest rock, hard to lose | Sparse fields |
+| Void core (late) | Ignores the "quiet" fields of the dark | Interstellar shards |
+
+## 10. Ships
+
+| Ship | Style | Strength | Weakness |
+|---|---|---|---|
+| Breaker skiff (start) | Balanced | All-round | None |
+| Hauler | Wide, slow | Easy catches, bigger cargo hold | Slow to cross |
+| Interceptor | Narrow, fast | Speed, double-tap dash | Hard catches |
+| Miner | Medium, with a drill | Breaks iron once per level, more resources | Weaker shield |
+| Ice cutter | Heated hull | Ice rocks break faster | Metal hurts more |
+| Long-range | Light, big fuel tanks | Unlocks the deep routes and galaxy jumps | Low hull |
+
+## 11. Each rock group has its own powers
+
+| Group | Rocks | Power on the field | Counter |
+|---|---|---|---|
+| Stream (stone, comet dust) | 1–10 | Fast drift: rocks slide sideways | Thrusters, gravity core |
+| Belt (metal, stony-iron) | 11–20 | Armour: many hits, iron walls, bounces sharper | Iron slug, miner, drill |
+| Ice line (ices) | 21–30 | Slip: the core speeds up after hitting ice; methane ice bursts | Thermal core, ice cutter |
+| Long dark (primitive, interstellar) | 31–40 | Dark: rocks fade out of sight, shards spin | Void core, magnetic core |
+| Galaxy fields (later, below) | new | Each galaxy adds one rule (gravity wells, radiation, twin stars) | New cores and ships |
+
+## 12. A journey through galaxies
+
+The first campaign stays true to real space: Earth to Alpha Centauri. At Proxima b the crew
+finds an alien relay gate; the long-range ship can jump through it. From there the game
+shows a journey through galaxies, one chapter each, with its own backgrounds and rock
+groups:
+
+1. **The Milky Way core**: dense old stars, the supermassive black hole Sagittarius A*;
+   rocks pulled by gravity wells.
+2. **The Large Magellanic Cloud**: a nearby dwarf galaxy, glowing nebulae (Tarantula
+   Nebula); radiation storms.
+3. **Andromeda (M31)**: the nearest big spiral galaxy, 2.5 million light years; twin-star
+   fields and the biggest bosses.
+
+The real facts stay right (names, distances), while the jump gate is the one piece of
+fiction that makes the distance possible.
+
+## 13. Order of work (proposal)
 
 1. Main screen as flight scene with stage backgrounds (Blender backdrops, free).
 2. 40 rocks: art and brick mapping (needs the credit decision in section 4).
