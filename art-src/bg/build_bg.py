@@ -20,9 +20,13 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index("--") + 1:]
 ROCKS, OUT, BLEND = argv[0], argv[1], argv[2]
 STAGES = argv[3:] or ["stream", "belt", "ice", "dark", "centauri"]
-SIZES = [("", 2880, 1620), ("-phone", 2048, 2048)]
+# (suffix, width, height, layers). Phones (any portrait screen) get portrait layers: the game cover-fits the far
+# layer, so 9:16 keeps the sky's set pieces on screen on phones and tablets alike, and tiles mid and near at the
+# screen width, so a 1:2 tile shows a planet about once per screen instead of two or three times.
+SIZES = [("", 2880, 1620, ("far", "mid", "near")), ("-phone", 1152, 2048, ("far",)), ("-phone", 1024, 2048, ("mid", "near"))]
+SQUARE_MID = {"gate"}   # the game places the gate ring from a square phone mid layer
 if os.environ.get("BG_PREVIEW"):  # quick look: quarter size, into the same names with -preview
-    SIZES = [("-preview", 720, 405), ("-phone-preview", 512, 512)]
+    SIZES = [(sfx + "-preview", w // 4, h // 4, ls) for sfx, w, h, ls in SIZES]
 WEBP_Q = 80
 
 
@@ -413,6 +417,9 @@ def atmo_mat(color, k=2.5, power=3.0, alpha_k=1.0):
 
 
 def planet(col, kind, u, v, r, A, atmo=None, seed=0, tilt=(0.3, 0.0, 0.4)):
+    if v - r < -1:          # a huge planet below the frame: keep its horizon where it was
+        v = v + r - r * PK
+    r *= PK
     p = sphere(col, kind, (u * A, 0, v), r, planet_mat(kind, seed))
     p.rotation_euler = tilt
     if atmo:
@@ -470,6 +477,7 @@ def disc_plane(col, name, loc, size, rot, mat):
 def relay_gate(col, u, v, R, A, tilt=1.05, spin=0.35):
     """An alien relay ring: dark segmented hull with glowing nodes, and a faint energy membrane."""
     x, z = u * A, v
+    R *= PK
     rot = (tilt, spin, 0.2)
     hull, nb, out = new_mat("gate_hull")
     b = nb.n("ShaderNodeBsdfPrincipled")
@@ -518,6 +526,7 @@ def relay_gate(col, u, v, R, A, tilt=1.05, spin=0.35):
 def black_hole(col, u, v, r, A, tilt=0.3, roll=-0.18):
     """Sagittarius A*: black shadow, a hot accretion disc seen almost edge-on, and its lensed image arcing over the top."""
     x, z = u * A, v
+    r *= PK
     shadow, nb, out = new_mat("shadow")
     em = nb.n("ShaderNodeEmission")
     em.inputs[0].default_value = (0, 0, 0, 1)
@@ -627,6 +636,7 @@ def rock_meshes():
 
 
 AVOID = []  # (u, v, radius): spots kept free of rocks, e.g. a bright star
+PK = 1.0    # size scale for mid/near objects: 1 on landscape and square frames, the aspect on portrait ones
 
 
 def edge_points(rnd, n, A, clear=(0.55, 0.55)):
@@ -659,7 +669,7 @@ def scatter_rocks(col, A, rnd, n, kinds, rmin, rmax, clear=(0.55, 0.55), big=0):
         ob = bpy.data.objects.new("rock%d" % i, me)
         link(ob, col)
         is_big = i >= n
-        r = rnd.uniform(0.18, 0.32) if is_big else rmin * (rmax / rmin) ** (rnd.random() ** 1.7)
+        r = (rnd.uniform(0.18, 0.32) if is_big else rmin * (rmax / rmin) ** (rnd.random() ** 1.7)) * PK
         ob.location = (x, rnd.uniform(-4, -1), z)
         ob.scale = (r, r, r)
         ob.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
@@ -689,7 +699,7 @@ def dust(col, A, rnd, n, color, rmin=0.0015, rmax=0.004, glow=0.0):
     for i in range(n):
         ob = bpy.data.objects.new("dust%d" % i, me)
         link(ob, col)
-        r = rnd.uniform(rmin, rmax)
+        r = rnd.uniform(rmin, rmax) * PK
         ob.scale = (r, r, r)
         ob.location = (rnd.uniform(-1.02, 1.02) * A, rnd.uniform(-6, -0.5), rnd.uniform(-1.02, 1.02))
 
@@ -721,7 +731,7 @@ def meteors(col, A, rnd, n, radiant, color=(1.0, 0.85, 0.6)):
     for i, (x, z) in enumerate(edge_points(rnd, n, A, (0.5, 0.45))):
         dx, dz = x - rx, z - rz
         ang = math.atan2(dz, dx)
-        L = rnd.uniform(0.18, 0.45)
+        L = rnd.uniform(0.18, 0.45) * PK
         bpy.ops.mesh.primitive_plane_add(size=1)
         o = bpy.context.active_object
         for c in o.users_collection:
@@ -748,7 +758,7 @@ def satellites(col, A, rnd, n):
     b2.inputs["Roughness"].default_value = 0.4
     nb2.link(b2.outputs[0], out2.inputs[0])
     for i, (x, z) in enumerate(edge_points(rnd, n, A, (0.6, 0.5))):
-        s = rnd.uniform(0.03, 0.06)
+        s = rnd.uniform(0.03, 0.06) * PK
         root = bpy.data.objects.new("sat%d" % i, None)   # unscaled parent, so parts keep their size
         link(root, col)
         bpy.ops.mesh.primitive_cube_add(size=1)
@@ -787,7 +797,7 @@ def coma(col, u, v, r, A, color=(0.6, 0.85, 1.0), k=0.5):
     nb.link(tr.outputs[0], mx.inputs[1])
     nb.link(em.outputs[0], mx.inputs[2])
     nb.link(mx.outputs[0], out.inputs[0])
-    s = sphere(col, "coma", (u * A, -0.5, v), r, m, 48)
+    s = sphere(col, "coma", (u * A, -0.5, v), r * PK, m, 48)
     s.visible_shadow = False
 
 
@@ -830,7 +840,9 @@ STAGE_CFG = {
 
 
 def build(stage, w, h):
+    global PK
     s, A, cols = reset(w, h)
+    PK = min(1.0, A)
     rnd = random.Random(sum(map(ord, stage)))  # stable across runs
     AVOID[:] = [(b[0], b[1], 0.18) for b in STAGE_CFG[stage].get("bright", [])]
     cfg = STAGE_CFG[stage]
@@ -899,8 +911,8 @@ def build(stage, w, h):
     return s, A, cols
 
 
-def render_layers(s, cols, stage, suffix):
-    for layer in ("far", "mid", "near"):
+def render_layers(s, cols, stage, suffix, layers=("far", "mid", "near")):
+    for layer in layers:
         for name, c in cols.items():
             c.hide_render = name != layer
         s.render.film_transparent = layer != "far"
@@ -916,9 +928,13 @@ def render_layers(s, cols, stage, suffix):
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(BLEND, exist_ok=True)
 for stage in STAGES:
-    for suffix, w, h in SIZES:
+    for suffix, w, h, layers in SIZES:
+        if "mid" in layers and stage in SQUARE_MID and suffix.startswith("-phone"):
+            s, A, cols = build(stage, h, h)
+            render_layers(s, cols, stage, suffix, ("mid",))
+            layers = tuple(l for l in layers if l != "mid")
         s, A, cols = build(stage, w, h)
-        render_layers(s, cols, stage, suffix)
+        render_layers(s, cols, stage, suffix, layers)
         if suffix == "":
             for c in cols.values():
                 c.hide_render = False
