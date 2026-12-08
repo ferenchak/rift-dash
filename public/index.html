@@ -674,7 +674,7 @@ const STORY={
  relight:[['forge','One fast-lane coin, burned to reboot your core.'],['spark','Restored from backup. I\u2019m getting good at this.']],
  w4_out:[['nyx','It\u2019s quiet. Real quiet, not the Hush.'],['forge','Settling costs all the light I overdrew. The star runs dimmer now.',{dim:1}],['spark','Dimmer, but enough. Nobody stops breathing.'],['ledger','Debt repaid. Forge key revoked. New keyholder: Spark.'],['gully','I closed the stall. Honest coins weigh more. Who knew.'],['forge','The Chain still has roots in the dark. Keep the core warm, Spark.']]};
 const WHO={forge:'The Forge',spark:'Spark',quill:'Quill',bo:'Bo',rook:'Rook',nyx:'Nyx',gully:'Gully, rug-seller',hush:'The Hush',ledger:'The Ledger'};
-const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1};
+const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1,forge:1,gully:1,hush:1};
 rb.seen=rb.seen||{};
 let TK=null;
 function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.sol+=1;persist();
@@ -860,7 +860,7 @@ const BARK={spark:{half:'Districts coming back on.',three:'Three left. Breathe.'
  nyx:{half:'Hear that? Noise. Good.',three:'Make the last ones loud.',life:'The Hush leans closer. Lean back.',combo:'Louder.'},
  gully:{rug:'No refunds!',cat:'Cats don\u2019t do refunds either.'}};
 const BOSSB=['The Heart is cracking!','It can\u2019t copy a crack.','It is cooling down. Keep going.','We are not thieves!','Break it. Settle everything.'];
-const FACEI={};for(const k of ['spark','quill','bo','rook','nyx']){FACEI[k]=new Image();FACEI[k].src='art/'+k+'.webp'}
+const FACEI={};for(const k of ['spark','quill','bo','rook','nyx','forge','gully','hush']){FACEI[k]=new Image();FACEI[k].src='art/'+k+'.webp'}
 function bark(key){if(!G||G.mode==='duel'||TK||G.over)return;G.bk=G.bk||{n:0,last:-99,used:{}};const B=G.bk;if(B.n>=4||G.t-B.last<8||B.used[key])return;
   let who=G.W.hero,line;const EX={halve:{spark:'Half the size. Twice the fun.',bo:'Split it. Split it again.',quill:'It keeps halving. I keep drawing.',rook:'Halved. Still counts.',nyx:'Smaller. Louder.'},final:{rook:'Final. No take-backs.',nyx:'Loud enough to agree on.',spark:'Finalized!',quill:'Signed and drawn.',bo:'Settled. Like a ledger.'}};if(EX[key])line=EX[key][who];if(key==='rug'){who='gully';line=rb.seen.w4_out?'Old stock. Not mine anymore. Let it fall.':BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else if(!line)line=BARK[who]&&BARK[who][key];if(!line)return;
   B.n++;B.last=G.t;B.used[key]=1;G.bark={who,line,t:2.4}}
