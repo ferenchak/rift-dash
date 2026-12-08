@@ -413,12 +413,13 @@ def rock_meshes():
             bpy.ops.import_scene.gltf(filepath=f)
             for ob in set(bpy.data.objects) - before:
                 if ob.type == "MESH":
-                    if len(ob.data.polygons) > 4000:  # keep the .blend sources small
+                    if len(ob.data.polygons) > 12000:  # keep the .blend sources small
                         dm = ob.modifiers.new("dec", "DECIMATE")
-                        dm.ratio = 4000 / len(ob.data.polygons)
+                        dm.ratio = 12000 / len(ob.data.polygons)
                         bpy.context.view_layer.objects.active = ob
                         bpy.ops.object.modifier_apply(modifier="dec")
                     me = ob.data.copy()
+                    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
                     me.materials.clear()  # drop the Poly Haven textures; rocks get procedural materials
                     # normalise: centre and unit radius
                     vs = [v.co.copy() for v in me.vertices]
@@ -436,7 +437,7 @@ def rock_meshes():
         if i % 2 == 0:
             tex.noise_scale = 0.7
         dm = ob.modifiers.new("d", "DISPLACE")
-        dm.texture, dm.strength = tex, 0.35
+        dm.texture, dm.strength = tex, 0.18 if i % 2 else 0.35
         ob.scale = (1, 0.7 + rnd.random() * 0.3, 0.6 + rnd.random() * 0.4)
         bpy.ops.object.modifier_apply(modifier="d")
         bpy.ops.object.transform_apply(scale=True)
@@ -447,12 +448,17 @@ def rock_meshes():
     return meshes
 
 
+AVOID = []  # (u, v, radius): spots kept free of rocks, e.g. a bright star
+
+
 def edge_points(rnd, n, A, clear=(0.55, 0.55)):
     """Positions that keep the middle of the frame clear for play."""
     pts = []
     while len(pts) < n:
         u, v = rnd.uniform(-1.05, 1.05), rnd.uniform(-1.05, 1.05)
         if abs(u) < clear[0] and abs(v) < clear[1]:
+            continue
+        if any(math.hypot((u - au) * A, v - av) < ar for au, av, ar in AVOID):
             continue
         pts.append((u * A, v))
     return pts
@@ -463,10 +469,13 @@ def scatter_rocks(col, A, rnd, n, kinds, rmin, rmax, clear=(0.55, 0.55), big=0):
     mats = {k: rock_mat(k, i * 3.1) for i, k in enumerate(set(kinds))}
     pts = edge_points(rnd, n, A, clear)
     # a few big foreground rocks in the corners, partly out of frame
-    for i in range(big):
-        cu = rnd.choice([-1, 1])
-        cv_ = rnd.choice([-1, 1])
-        pts.append((cu * A * rnd.uniform(0.85, 1.05), cv_ * rnd.uniform(0.8, 1.0)))
+    while big > 0:
+        cu, cv_ = rnd.choice([-1, 1]), rnd.choice([-1, 1])
+        u, v = cu * rnd.uniform(0.85, 1.05), cv_ * rnd.uniform(0.8, 1.0)
+        if any(math.hypot((u - au) * A, v - av) < ar + 0.3 for au, av, ar in AVOID):
+            continue
+        pts.append((u * A, v))
+        big -= 1
     for i, (x, z) in enumerate(pts):
         me = rnd.choice(meshes)
         ob = bpy.data.objects.new("rock%d" % i, me)
@@ -550,29 +559,25 @@ def meteors(col, A, rnd, n, radiant, color=(1.0, 0.85, 0.6)):
 def satellites(col, A, rnd, n):
     foil, nb, out = new_mat("foil")
     b = nb.n("ShaderNodeBsdfPrincipled")
-    b.inputs["Base Color"].default_value = (0.75, 0.55, 0.15, 1)
-    b.inputs["Metallic"].default_value = 1.0
-    b.inputs["Roughness"].default_value = 0.35
+    b.inputs["Base Color"].default_value = (0.85, 0.62, 0.2, 1)
+    b.inputs["Metallic"].default_value = 0.35
+    b.inputs["Roughness"].default_value = 0.45
     nb.link(b.outputs[0], out.inputs[0])
     panel, nb2, out2 = new_mat("panel")
     b2 = nb2.n("ShaderNodeBsdfPrincipled")
-    br = nb2.n("ShaderNodeTexBrick")
-    br.inputs["Color1"].default_value = (0.02, 0.05, 0.14, 1)
-    br.inputs["Color2"].default_value = (0.03, 0.07, 0.18, 1)
-    br.inputs["Mortar"].default_value = (0.4, 0.4, 0.42, 1)
-    br.inputs["Scale"].default_value = 8
-    nb2.link(br.outputs[0], b2.inputs["Base Color"])
-    b2.inputs["Metallic"].default_value = 0.6
-    b2.inputs["Roughness"].default_value = 0.3
+    b2.inputs["Base Color"].default_value = (0.06, 0.16, 0.45, 1)  # solar-cell blue
+    b2.inputs["Metallic"].default_value = 0.2
+    b2.inputs["Roughness"].default_value = 0.4
     nb2.link(b2.outputs[0], out2.inputs[0])
     for i, (x, z) in enumerate(edge_points(rnd, n, A, (0.6, 0.5))):
         s = rnd.uniform(0.03, 0.06)
-        parts = []
+        root = bpy.data.objects.new("sat%d" % i, None)   # unscaled parent, so parts keep their size
+        link(root, col)
         bpy.ops.mesh.primitive_cube_add(size=1)
         body = bpy.context.active_object
         body.scale = (s, s * 1.3, s)
         body.data.materials.append(foil)
-        parts.append(body)
+        parts = [body]
         for side in (-1, 1):
             bpy.ops.mesh.primitive_cube_add(size=1)
             p = bpy.context.active_object
@@ -584,10 +589,10 @@ def satellites(col, A, rnd, n):
             for c in p.users_collection:
                 c.objects.unlink(p)
             link(p, col)
-        for p in parts[1:]:
-            p.parent = body
-        body.location = (x, -4, z)
-        body.rotation_euler = (rnd.uniform(0, 6.28), rnd.uniform(0, 6.28), rnd.uniform(0, 6.28))
+            p.parent = root
+        root.location = (x, -4, z)
+        # spin freely in the frame plane, but keep the panels turned towards the camera
+        root.rotation_euler = (rnd.uniform(-0.5, 0.5), rnd.uniform(0, 6.28), rnd.uniform(-0.5, 0.5))
 
 
 def coma(col, u, v, r, A, color=(0.6, 0.85, 1.0), k=0.5):
@@ -617,7 +622,7 @@ STAGE_CFG = {
                  bright=[(-1.15, 0.85, 0.05, (1.0, 0.85, 0.6), 1.2, 0.0)]),
     "ice": dict(sky=((0.0, 0.004, 0.012), (0.0, 0.001, 0.004)), neb=((0.05, 0.15, 0.3), (0.1, 0.2, 0.35)),
                 neb_k=0.26, band_k=0.12, band_angle=20, stars_small=0.5, stars_big=0.82,
-                bright=[(-0.55, 0.62, 0.012, (1.0, 0.95, 0.85), 1.0, 1.2)]),
+                bright=[(-0.3, 0.68, 0.03, (1.0, 0.95, 0.85), 1.8, 1.4)]),
     "dark": dict(sky=((0.0, 0.0, 0.002), (0.0, 0.0, 0.0)), neb=((0.25, 0.18, 0.4), (0.08, 0.12, 0.3)),
                  neb_k=0.18, band_k=0.22, band_angle=35, band_w=0.6, stars_small=0.45, stars_big=0.8,
                  bright=[(0.35, 0.3, 0.012, (1.0, 0.9, 0.7), 1.6, 1.6)]),
@@ -631,7 +636,8 @@ STAGE_CFG = {
 
 def build(stage, w, h):
     s, A, cols = reset(w, h)
-    rnd = random.Random(hash(stage) % 1000)
+    rnd = random.Random(sum(map(ord, stage)))  # stable across runs
+    AVOID[:] = [(b[0], b[1], 0.18) for b in STAGE_CFG[stage].get("bright", [])]
     cfg = STAGE_CFG[stage]
     far_layer(cols["far"], A, cfg, seed={"stream": 1, "belt": 2, "ice": 3, "dark": 4, "centauri": 5}[stage])
     mid, near = cols["mid"], cols["near"]
