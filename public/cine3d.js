@@ -157,7 +157,7 @@ export function play(opts) {
     world.updateMatrixWorld(true);
     // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
     const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
-    let dist = Math.max(ARK_LEN * .47 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
+    let dist = Math.max(ARK_LEN * .53 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
     const ang = .3;   // camera slightly above
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {

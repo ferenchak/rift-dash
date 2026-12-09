@@ -569,11 +569,12 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .clip{position:fixed;inset:0;z-index:30;background:#03050a;display:grid;place-items:center;cursor:pointer}
 /* launch and return: the route backdrop as two CSS layers (the next stop fades in on return), the three.js stage (cine3d.js) on top */
 .clip .cbg{position:absolute;inset:0;background:#03050a center/cover no-repeat;transform:scale(1.02);opacity:0;transition:opacity .35s ease}
-.clip.on #clipB1{opacity:1}.clip.go.k-launch #clipB1{transform:scale(1.14);transition:opacity .35s ease,transform 3s cubic-bezier(.5,0,.8,.4)}
-.clip.go.k-return #clipB1{transform:scale(1.1);opacity:.0;transition:opacity .9s ease 1.9s,transform 2.8s ease-in}
-.clip.go.k-return #clipB2{opacity:1;transition:opacity .9s ease 2s}
+.clip.on #clipB1{opacity:1}.clip.run.k-launch #clipB1{transform:scale(1.14);transition:opacity .35s ease,transform 3s cubic-bezier(.5,0,.8,.4)}
+.clip.run.k-return #clipB1{transform:scale(1.1);opacity:.0;transition:opacity .9s ease 1.9s,transform 2.8s ease-in}
+.clip.run.k-return #clipB2{opacity:1;transition:opacity .9s ease 2s}
+@media (min-aspect-ratio:1/1){.clip .cbg{background-size:auto 150%;-webkit-mask-image:linear-gradient(90deg,#0000 calc(50% - 34vh),#000 calc(50% - 16vh),#000 calc(50% + 16vh),#0000 calc(50% + 34vh));mask-image:linear-gradient(90deg,#0000 calc(50% - 34vh),#000 calc(50% - 16vh),#000 calc(50% + 16vh),#0000 calc(50% + 34vh))}}
 .clip .cstage{position:absolute;inset:0}.clip .cstage canvas{position:absolute;inset:0;display:block}
-.clip .cfl{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .3s ease;pointer-events:none}.clip.go .cfl{opacity:0}
+.clip .cfl{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .3s ease;pointer-events:none}.clip.run .cfl{opacity:0}
 .clip.poster .cbg{transition:none}.clip.poster #clipB1{opacity:1;background-image:var(--cp)!important}.clip.poster .cfl{opacity:0}
 .clip.rm .cbg,.clip.rm .cfl{transition:opacity .45s ease!important;transform:none!important}
 .clip .cskip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));min-height:44px;padding:0 20px;font-size:15px;background:#070b18b3;color:#fff}
@@ -1513,10 +1514,10 @@ function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(tr
   $('clipB1').style.backgroundImage='url(art/route/route-'+st.a+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+'.webp)';
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
-  if(RM){requestAnimationFrame(()=>el.classList.add('go'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
+  if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
   const poster=()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('poster');c.to=setTimeout(()=>endClip(),1400)};
   c.to=setTimeout(()=>{if(CLIP===c&&!c.c)poster()},4000);
-  import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('go');c.to=setTimeout(()=>endClip(),6000)}})}catch(e){poster();return}
+  import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('run');c.to=setTimeout(()=>endClip(),6000)}})}catch(e){poster();return}
     c.c=q;q.done.then(f=>{if(CLIP!==c)return;if(f)poster();else endClip()})}).catch(poster)}
 function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);if(c.c)c.c.stop();const el=$('clipL');el.hidden=true;el.className='clip';document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
 $('clipL').addEventListener('click',e=>{e.stopPropagation();endClip()});addEventListener('keydown',e=>{if(CLIP&&/Escape|Enter|Space/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endClip()}},true);
