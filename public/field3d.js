@@ -165,7 +165,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  totalEmissiveRadiance += vColor.rgb * vGlow * 1.25 + vec3(1.0, 0.9, 0.72) * vPBR.z * 0.55
    + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK
-   + vRim * smoothstep(0.35, 0.85, 1.0 - abs(normal.z)) * 0.9;`);
+   + vRim * smoothstep(0.3, 0.85, 1.0 - abs(normal.z)) * 1.7;`);   // v5r5: brighter type-coloured rim
   };
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
   function rockMesh(geo, cap, mat, ink) {
@@ -184,7 +184,9 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
   function putRock(im, i, k, m, glow, pulse, dmg) {
     const d = im.userData, r = k.rk || ROCK0, p = r.p; d.dmg.setX(i, dmg || 0);
-    im.setMatrixAt(i, m); im.setColorAt(i, d.toy ? (k.lock ? col.set(0x9aa4b8) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : C(r.c));
+    // v5r5: colour per hit points left (1 plain, 2 amber, 3 coral, 4+ violet), so a row of the same kind still reads at a glance
+    const hc = k.hp === Infinity || k.hp <= 1 ? null : C(k.hp >= 4 ? '#c9a8ff' : k.hp >= 3 ? '#ff9c86' : '#ffcf7a');
+    im.setMatrixAt(i, m); im.setColorAt(i, d.toy ? (k.lock ? col.set(0x9aa4b8) : hc ? col.copy(white).lerp(hc, .75) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
     d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], k.lock ? .9 : p[3], pulse, ((k.seed || 0) % 97) / 9.7);
     const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
     const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
@@ -193,7 +195,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 
   // drift lanes: a faint track under each moving row, so the row reads as one lane
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
-  const railMat = new THREE.MeshStandardMaterial({ color: 0x232a35, metalness: 0.8, roughness: 0.35, emissive: 0x4fd6c8, emissiveIntensity: 0.06 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x06201e, metalness: 0, roughness: 1, emissive: 0x4fd6c8, emissiveIntensity: 1.5, transparent: true, opacity: .75 });   // v5r5: an energy link, not a grey rail
   const rails = new THREE.InstancedMesh(railGeo, railMat, 24); rails.instanceMatrix.setUsage(THREE.DynamicDrawUsage); rails.frustumCulled = false; rails.count = 0; rails.receiveShadow = true;
   scene.add(rails);
   const rowL = new Float32Array(24), rowR = new Float32Array(24), rowY = new Float32Array(24); let rowN = 0;
@@ -540,12 +542,13 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       // toy set: the first hit on a multi-hit rock swaps in its cracked model (same centre and scale)
       const ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0, im = (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round;
       if (im.count >= CAP) continue;
-      let s = (k.h / 2) * 1.08 * (1 - dmg * .1), sx = (k.w / BW) * s, sy = s, sz = s;
+      const sd0 = k.seed || i * 37 + 1;   // v5r5: every rock its own silhouette: a stretch and a turn from its seed
+      let s = (k.h / 2) * 1.08 * (1 - dmg * .1), sx = (k.w / BW) * s * (.86 + (sd0 % 5) * .06), sy = s * (.84 + ((sd0 >> 3) % 5) * .07), sz = s;
       if (!RM && ht < .3) { const u = ht / .3, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .1 * d; sz *= 1 - .18 * d }
       const zc = sz * (r.s === 'slab' || r.s === 'debris' ? .85 : 1);
       v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, zc), zc);
       const seed = k.seed || 0, spd = RM ? 0 : (.25 + (seed % 7) * .06) * (seed % 2 ? 1 : -1);
-      e3.set((seed % 13) * .48 + time * spd, 0, ((seed % 5) - 2) * .06 + (RM ? 0 : Math.sin(time * .5 + seed) * .05));
+      e3.set((seed % 13) * .48 + time * spd, ((seed % 11) - 5) * .12, ((seed % 9) - 4) * .1 + (RM ? 0 : Math.sin(time * .5 + seed) * .05));
       q.setFromEuler(e3); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
       const fl = k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0, pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
       putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse, im.userData.toy ? 0 : dmg);
@@ -561,7 +564,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       }
       for (let r = 0; r < rowN; r++) {
         v3.set(wx((rowL[r] + rowR[r]) / 2), wy(rowY[r] + BH / 2, .6), 0);
-        q.identity(); sc3.set(rowR[r] - rowL[r] + 10, 3, .6); m4.compose(v3, q, sc3); rails.setMatrixAt(r, m4);
+        q.identity(); sc3.set(rowR[r] - rowL[r] + 4, 1.2, .5); m4.compose(v3, q, sc3); rails.setMatrixAt(r, m4);
       }
     }
     rails.count = rowN; rails.instanceMatrix.needsUpdate = true;
@@ -692,11 +695,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       const b = G.bodies[i], key = b.id + ':' + i; let ob = bodyObj[key];
       if (!ob) {
         ob = bodyObj[key] = new THREE.Group(); scene.add(ob);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .01, 6, 120), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.col), transparent: true, opacity: .5, depthWrite: false }));
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .01, 6, 120), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.col), transparent: true, opacity: .22, depthWrite: false }));
         ob.add(ring); ob.userData.ring = ring;
         loader.loadAsync(base + 'cosmic/' + b.id + '.glb').then(gl => {
           const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-          m.position.sub(c); const piv = new THREE.Group(); piv.add(m); piv.userData.k = 2 / (Math.max(sz.x, sz.y, sz.z) || 1); ob.add(piv); ob.userData.m = piv;
+          m.position.sub(c); m.traverse(o => { if (o.isMesh) for (const mt of [].concat(o.material)) { if (mt.color) mt.color.multiplyScalar(.6); if (mt.emissiveIntensity != null) mt.emissiveIntensity *= .5 } });   // v5r5: the body sits back, the rocks lead
+          const piv = new THREE.Group(); piv.add(m); piv.userData.k = 2 / (Math.max(sz.x, sz.y, sz.z) || 1); ob.add(piv); ob.userData.m = piv;
           renderer.compileAsync(piv, camera, scene).catch(() => { }).then(() => { bodyReady[b.id] = true });
         }).catch(() => { });
       }
