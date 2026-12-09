@@ -432,9 +432,11 @@ window.RiftBase = function (X) {
     H.innerHTML = order.map(m => { const L = lv(m.k), pad = ISO.pads[m.k], gate = !L && plvl() < gateFor(m.k), bld = B && B.k === m.k, st = L ? 'level ' + L : gate ? 'locked, player level ' + gateFor(m.k) : 'not built';
       const pos = 'left:' + pct(pad[0], PW) + ';top:' + pct(pad[1], PH);
       if (!L && !bld) return '<button class="ipad' + (gate ? ' lock' : '') + '" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st + '" style="' + pos + '"><span class="ib">' + (gate ? LOCK : '+') + '</span><span class="in">' + (gate ? 'Level ' + gateFor(m.k) : 'Build') + '</span></button>';
-      return '<button class="itag" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st + (bld ? ', building' : '') + '" style="' + pos + '"><span>' + m.n + '</span><b>' + (L || '') + '</b><i data-t="' + m.k + '"></i></button>' }).join('');
+      return '<button class="itag" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st + (bld ? ', building' : '') + '" style="' + pos + '"><span>' + (TAGN[m.k] || m.n) + '</span><b>' + (L || '') + '</b><i data-t="' + m.k + '"></i></button>' }).join('');
     isoTimers();
   }
+  // short names on the map tags (the panel and the aria-label keep the full name)
+  const TAGN = { missions: 'Missions', uplink: 'Uplink', raids: 'Raids', defence: 'Defence' };
   function render() {
     renderBal();
     if (ISO) { renderIso(); renderPanel(); return }

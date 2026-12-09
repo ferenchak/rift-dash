@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#12161d">
+<meta name="theme-color" content="#0b1326">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -179,8 +179,10 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 /* first sight of a rock kind: a small card in the empty middle of the field */
-.rtoast{position:absolute;transform:translateX(-50%);margin:0;display:flex;gap:10px;align-items:center;max-width:min(380px,92vw);padding:8px 14px 8px 9px;border-radius:14px;background:#0b0e13e8;border:1px solid #ffffff1c;box-shadow:0 10px 30px #0008;pointer-events:none;z-index:2}
-.rtoast img{flex:none;width:48px;height:48px;margin:-6px 0;filter:drop-shadow(0 2px 6px #000a)}
+.rtoast{position:absolute;transform:translateX(-50%);margin:0;display:flex;gap:8px;align-items:center;max-width:min(300px,84vw);min-height:44px;padding:6px 10px 6px 7px;border-radius:14px;background:#070b18e6;border:2px solid #ffffff26;box-shadow:0 8px 24px #0008;pointer-events:auto;cursor:pointer;z-index:2;touch-action:none}
+.rtoast span{min-width:0}.rtoast small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtoast.full{max-width:min(340px,90vw)}.rtoast.full small{white-space:normal}
+.rtoast .rfi{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#4fd6c8;color:#04211e;font:800 13px/1 var(--ui);font-style:normal;border:2px solid var(--ink)}.rtoast.full .rfi{display:none}
+.rtoast img{flex:none;width:40px;height:40px;margin:-4px 0;filter:drop-shadow(0 2px 6px #000a)}
 .rtoast b{display:block;font:600 14px/1.25 var(--ui)}.rtoast small{display:block;font:500 12.5px/1.35 var(--ui);color:#c9c1b2}
 .rtoast.in{animation:rti 2.7s var(--ease) forwards}@keyframes rti{0%{opacity:0;transform:translate(-50%,6px)}10%{opacity:1;transform:translate(-50%,0)}86%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.rtoast.in{animation:none}}.rfx .rtoast.in{animation:none}
@@ -461,6 +463,29 @@ body{background:var(--bg)}
 .itag span{font:800 11px/18px var(--ui);padding:2px 5px 2px 7px;border-radius:10px 0 0 10px;background:#070b18d9;border:1.5px solid var(--ink);border-right:0;line-height:18px}.itag b{border-radius:0 8px 8px 0!important;border:1.5px solid var(--ink)}
 .itag b{min-width:18px;height:18px;border-radius:6px;background:#ffc84a;color:#2a1204;font:800 11px/18px var(--ui);text-align:center}.itag i{font:700 11px var(--ui);font-style:normal;color:#9ff7ec}.itag i:empty{display:none}
 .ipad[aria-pressed=true] .ib,.itag[aria-pressed=true] span{outline:3px solid #4fd6c8;outline-offset:1px}
+/* v4 base: compact module tags (name + gold level) like the mockup, resource chips, and the module panel as a v4 card */
+#base .bayhd{padding-right:0}#baseBal{justify-content:center;gap:6px;margin:0}
+#baseBal .rp{height:34px;padding:0 10px 0 3px;border-radius:17px;background:#070b18cc;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px #ffffff1a;font:800 13px var(--ui);color:#fff;font-variant-numeric:tabular-nums}
+#baseBal .rp .resi{width:24px;height:24px}#baseBal .rp.bld{padding-left:10px;color:var(--gold)}
+.itag span{font:800 10px/15px var(--ui);padding:1px 4px 1px 6px;border-radius:8px 0 0 8px;background:#070b18e6}
+.itag b{min-width:15px;height:auto;font:800 10px/15px var(--ui);padding:1px 3px;border-radius:0 7px 7px 0!important}
+.itag i{position:absolute;top:100%;left:50%;transform:translate(-50%,-10px);font:800 10px var(--ui);padding:1px 6px;border-radius:7px;background:#070b18e6;color:#9ff7ec}
+.ipad{min-width:48px;min-height:48px}.ipad .ib{width:30px;height:30px;font-size:21px;box-shadow:0 2px 0 var(--ink)}.ipad .in{font:800 10px/14px var(--ui);padding:1px 6px}
+.ipad[aria-pressed=true] .ib,.itag[aria-pressed=true] span{outline:2px solid #4fd6c8;outline-offset:1px}
+#base .bpanel{position:relative;z-index:1;background:linear-gradient(180deg,#23336a,#1a2547);border:2px solid var(--ink);border-radius:22px;box-shadow:0 5px 0 var(--ink),0 -10px 40px -10px #000c;padding:14px;gap:10px}
+#base .bhd h3{font:800 22px/1.1 var(--ui);letter-spacing:-.01em;color:#fff;text-shadow:0 2px 0 var(--ink)}#base .bhd p{color:var(--muted);font-weight:600}
+#base .crew{border:2px solid var(--ink);border-radius:14px;box-shadow:0 3px 0 var(--ink)}#base .bline{color:#d7defa}#base .bnote{color:var(--muted)}
+#base h4.bsec{margin:4px 0 0;font:800 16px var(--ui);color:#fff}
+#base .ship,#base .bwarn{background:#0b1326;border:2px solid var(--ink);border-radius:14px}#base .ship.warn,#base .bwarn{background:#3a1c14;border-color:var(--ink);box-shadow:inset 0 0 0 1px #ff7a2f88}
+#base .msn{background:linear-gradient(180deg,#24356e,#1a2547);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);border-radius:16px}#base .msn.done{box-shadow:0 3px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
+#base .ccard{background:linear-gradient(180deg,#2b3c74,#22305c);border:2px solid var(--ink);box-shadow:0 3px 0 var(--ink);border-radius:14px;color:#fff}#base .ccard small{color:var(--muted)}
+#base .copt .ccard[aria-checked=true],#base .tiers .btn[aria-checked=true],#base .pick .btn[aria-pressed=true]{background:linear-gradient(180deg,#1f5a64,#173a4a);box-shadow:0 3px 0 var(--ink),inset 0 0 0 2px #4fd6c8;border-color:var(--ink)}
+#base .mats li{border-bottom:2px solid #070b1880}#base .mats small{color:var(--muted)}#base .mats .bar,#base .prog{background:#070b18;border:1.5px solid var(--ink)}
+#base .pv{background:#0b1326;border-radius:10px;border:2px solid var(--ink)}#base .prow b{font-weight:800;color:#fff}#base .prow p{color:#c3cbea}
+#base .fuel i{border:2px solid var(--ink);background:#0b1326}#base .fuel i.on{background:linear-gradient(180deg,#ffd08a,#ff7a2f)}
+#base .rmods,#base .rboard{color:#d7defa}
+@media (max-width:899px){#base .bmap.iso{margin-bottom:-30%}#base .basein{gap:6px}}
+@media (max-width:400px){#baseBal{gap:4px}#baseBal .rp{height:30px;padding:0 7px 0 2px;font-size:12px}#baseBal .rp .resi{width:20px;height:20px}}
 @media (min-width:900px){.home{padding-left:120px;padding-right:120px}.side.l{left:24px}.side.r{right:24px}.sb{width:84px}.sb .ib{width:68px;height:68px}.sb .ib img{width:60px;height:60px}
   .tabbar{left:50%;right:auto;transform:translateX(-50%);width:min(640px,100%);border:3px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0}}
 </style>
@@ -884,13 +909,18 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
   if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+4)+20,w:92,h:40,hp:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),max:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),k:'B',flash:0,vx:60+Math.min(4,L.w)*15,shot:2};G.bricks.push(G.boss)}
   for(const k of G.bricks)rockOf(k,L.w);wantModels(G);if(L.boss&&WORLDS[L.w+1])setTimeout(()=>preSky(L.w+1),1500);SALV.length=0;setupRule(L);
   for(const p of G.pads)serve(p);if(!DUO)G.fx.shield=Math.max(0,shdN()+(G.ship.shd||0));G.easy=mode==='solo'&&li<3;G.speed=(280+L.hard*14)*(G.easy?1:1.12)*(G.core.speed||1)*(L.fast?1.2:1);G.ramp=1;G.evT=G.easy?20:13+Math.random()*5;G.evN=0;if(mode==='raid'){G.lives=RAID.lives!=null?RAID.lives:L.lean?2:G.lives}$('hSurge').hidden=true;$('hMat').hidden=true;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='raid'?raidHud():mode==='galaxy'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='shower'?'Meteor shower':mode==='depth'?(L.boss?'Depth '+li+', boss':'Depth '+li):mode==='daily'?'Daily shower':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
-  if(mode==='daily')G.day=dayState();if(mode==='depth'){G.lives=Math.min(6,Math.max(G.lives,rb.dLives||0));rb.dLives=0;persist()}track('level_start',{mode,level:mode==='solo'||mode==='galaxy'?li+1:null});if(mode!=='duel'){const g=G;setTimeout(()=>rockNews(g),RM?150:650)}}
+  if(mode==='daily')G.day=dayState();if(mode==='depth'){G.lives=Math.min(6,Math.max(G.lives,rb.dLives||0));rb.dLives=0;persist()}track('level_start',{mode,level:mode==='solo'||mode==='galaxy'?li+1:null});if(mode!=='duel'){const g=G;setTimeout(()=>rockNews(g),(g.L.creep||g.L.body)&&!DUO?(RM?2500:3300):RM?150:650)}}
 // first sight of a rock kind: a small card under the bricks with its name and what it does, one at a time
 const RQ=[];let RQT=0;
 function rockNews(g){if(G!==g||!G)return;rb.rocks=rb.rocks||{};const seen=new Set();for(const k of g.bricks){const r=k.kind;if(!r||seen.has(r.id)||rb.rocks[r.id])continue;seen.add(r.id);rb.rocks[r.id]=1;RQ.push(r)}if(seen.size)persist();if(!RQT)rockNext()}
-function rockNext(){const el=$('rockT'),r=RQ.shift();clearTimeout(RQT);RQT=0;if(!r||!G||G.over){el.hidden=true;RQ.length=0;return}const c=r.cc,v=r.rk.v;
-  el.innerHTML='<img '+icoAttr(r.id)+' alt="" width="48" height="48"><span><b>'+r.n+'</b><small>'+(r.fact||r.pw)+'</small></span>';
-  el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');RQT=setTimeout(rockNext,r.fact?4200:2700)}
+function rockNext(){const el=$('rockT');clearTimeout(RQT);RQT=0;if(RQ.length&&G&&!G.over&&$('toasts').querySelector('.toast.hi')){el.hidden=true;RQT=setTimeout(rockNext,500);return}   // never on top of a big banner (creeping rows, a gravity body)
+  const r=RQ.shift();if(!r||!G||G.over){el.hidden=true;RQ.length=0;return}const c=r.cc,v=r.rk.v;
+  // compact: the name and one short line; the full fact opens on a tap and stays a little longer (it is also in Collection)
+  el.innerHTML='<img '+icoAttr(r.id)+' alt="" width="40" height="40"><span><b>'+r.n+'</b><small>'+(r.pw||'New rock')+'</small></span>'+(r.fact?'<i class="rfi" aria-hidden="true">i</i>':'');
+  el.dataset.fact=r.fact||'';el.classList.remove('full');el.setAttribute('aria-label',r.n+'. '+(r.pw||'')+(r.fact?'. Tap for a fact':''));
+  el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');RQT=setTimeout(rockNext,2700)}
+$('rockT').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const el=$('rockT'),f=el.dataset.fact;if(!f||el.classList.contains('full'))return;
+  el.classList.add('full');el.classList.remove('in');el.querySelector('small').textContent=f;clearTimeout(RQT);RQT=setTimeout(rockNext,6000)});
 const SPDCAP=()=>G.easy?.2:.4;function bump(){if(G&&G.mode!=='duel')G.spd=Math.min(SPDCAP(),(G.spd||0)+.012)}
 function mkPad(y,dir){return{x:FW/2,y,w:hullW(0),dir,tx:FW/2,hold:null}}
 function serve(p){const b={x:p.x,y:p.y-p.dir*12,vx:0,vy:0,r:6,tr:[],stuck:p,ox:0,hits:0,main:1,owner:p,srv:1};G.balls.push(b);G.cur=0;G.al=0}
@@ -1390,7 +1420,7 @@ const enCost=(mode,li)=>mode==='solo'?(li<EN.free?0:EN.cost):mode==='galaxy'||mo
 const enOk=(mode,li)=>enState().n>=enCost(mode,li);
 function enPay(mode,li){const c=enCost(mode,li);if(!c)return 0;const e=enState(),full=e.n>=EN.max;e.n=Math.max(0,e.n-c);if(full)e.t=enNow();persist();track('energy_spent',{n:c,left:e.n});return c}
 function enAdd(n,why){const e=enState(),full=e.n>=EN.max;e.n+=n;if(!full&&e.n>=EN.max)e.t=enNow();persist();if(why)track('energy_refill',{n,why});renderTop()}
-function enRefund(){if(!G||!G.enPaid||G.enBack)return 0;G.enBack=1;const e=enState(),n=Math.min(EN.refund,G.enPaid);e.n=Math.max(e.n,Math.min(EN.max,e.n+n));persist();return n}
+function enRefund(){if(!G||!G.enPaid||G.enBack)return 0;G.enBack=1;const e=enState(),n=Math.min(EN.refund,G.enPaid),full=e.n>=EN.max;e.n+=n;if(!full&&e.n>=EN.max)e.t=enNow();persist();return n}   // never more than was there before the level, so a refund over 20 is fine
 const clockTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=3600?Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min':Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function enNext(){const e=enState();return e.n>=EN.max?0:EN.regenMs-(enNow()-e.t)}
 function enFull(){const e=enState();return e.n>=EN.max?0:enNext()+(EN.max-e.n-1)*EN.regenMs}
@@ -2055,7 +2085,7 @@ const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)|
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{i=FAST?t.length:i+2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(iv);setTimeout(done,FAST?120:380)}},40)};
   type($('bt1'),'Backup restored.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept. Calibrate before the next belt.':'Long Shot, Earth orbit. Course: Proxima b, 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();const cal=()=>openCalib(BACK?()=>{$('menu').inert=false;renderMenu();show('menu')}:()=>play(0));if(rb.seen.launch)cal();else playCine(cal,BACK?'back':'new')}}
-if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH}},newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH}};
+if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH}},newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},endTalk:()=>{if(TK)endTalk()}};
 })();
 </script>
 </body>

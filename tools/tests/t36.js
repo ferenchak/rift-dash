@@ -47,6 +47,12 @@ const gv=await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',17);const G=__r
 chk('black hole pulls',gv.k==='hole'&&gv.vx<-5,gv);chk('black hole swallows drops',gv.dropGone,gv);
 const ps=await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',13);const G=__rb.G,B=G.bodies&&G.bodies[0];if(!B)return {none:1};const b=G.balls[0];b.stuck=null;b.x=B.x;b.y=B.y+B.R*.4;b.vx=0;b.vy=-300;for(let i=0;i<4;i++)__rb.step(1/60);return {k:B.k,heat:b.heat>0}});
 chk('a star heats the core',ps.k==='sun'&&ps.heat,ps);
+// the pulsar beam kicks a core that crosses it (the angle turns, the speed stays) and leaves a core off the beam alone
+const pu=await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',27);const G=__rb.G,B=G.bodies&&G.bodies[0];if(!B)return {none:1};G.bricks.forEach(k=>{if(Math.hypot(k.x+k.w/2-B.x,k.y+k.h/2-B.y)<B.R+40)k.hp=0});
+  const shot=off=>{const b=G.balls[0];b.stuck=null;b.pk=0;const a=B.a+off+1.15/60;b.x=B.x+Math.cos(a)*B.R*.5;b.y=B.y+Math.sin(a)*B.R*.5;b.vx=0;b.vy=-300;const s0=Math.hypot(b.vx,b.vy);__rb.step(1/60);
+    return {turn:Math.abs(Math.atan2(b.vy,b.vx)-Math.atan2(-300,0)),sp:Math.hypot(b.vx,b.vy)/s0,pk:b.pk>0}};
+  const on=shot(0),back=shot(Math.PI),off=shot(Math.PI/2);return {k:B.k,on,back,off}});
+chk('pulsar beam kicks the core',pu.k==='pulsar'&&pu.on.pk&&pu.on.turn>.3&&pu.back.pk&&pu.back.turn>.3,pu);chk('pulsar keeps the core speed',pu.on&&pu.on.sp>.9,pu);chk('pulsar ignores a core off the beam',pu.off&&!pu.off.pk&&pu.off.turn<.1,pu);
 // 5. energy: spend 4, refund 2 on a loss, regen 1 per 12 min (also offline), the gate when empty
 const en=await p.evaluate(()=>{__rb.toMenu();const r=__rb.rb;r.enForce=1;r.en={n:20,t:Date.now()+(r.enSkew||0)};__rb.newGame('solo',8);const a=__rb.en().n;const G=__rb.G;G.lives=1;G.balls.length=0;__rb.step(1/60);const bk=__rb.en().n;
   __rb.toMenu();r.en={n:10,t:Date.now()+(r.enSkew||0)};__rb.skew(36*60e3+1000);const rg=__rb.en().n;r.en={n:2,t:Date.now()+(r.enSkew||0)};__rb.newGame('solo',8);const gated=!__rb.G&&/Out of energy/.test(document.getElementById('msgP').innerText);
