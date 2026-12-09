@@ -134,7 +134,7 @@ window.RiftLive = function (X) {
   // ================= tasks: four a day, seeded by the date; points fill the daily, weekly and monthly tracks =================
   const TASKS = {
     clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/ui/ui-story.webp' },
-    rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/meteors/m-chondrite.webp' },
+    rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/meteors/toy/m-chondrite.webp' },
     catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/cosmic/moonlets.webp' },
     chest: { t: () => 'Open a chest', n: [1, 1], go: 'rewards', icon: 'art/chests/chest-common.webp' },
     upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/ui/ui-workshop.webp' },

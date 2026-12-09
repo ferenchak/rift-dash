@@ -491,7 +491,7 @@ window.RiftBase = function (X) {
       (full ? '<span class="need">Tank full</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn tide" data-fuel>Make</button>') + '</div></div>' }
   // rock kinds whose ore holds a material: icons and names, for the storage list
   const srcs = k => { const R = X.rocks ? X.rocks() : []; const ids = Object.keys(ECON.ore).filter(id => ECON.ore[id].some(([m]) => m === k) && (!/^g-/.test(id) || (rb.rocks || {})[id]));   // galaxy rocks only once met
-    return ids.map(id => { const r = R.find(o => o.id === id); return '<img class="ric" src="art/meteors/' + id + '.webp" data-rk="' + id + '" onerror="rbIco(this)" alt="" width="22" height="22">' + (r ? r.n.toLowerCase() : id) }).join(', ') };
+    return ids.map(id => { const r = R.find(o => o.id === id); return '<img class="ric" src="art/meteors/toy/' + id + '.webp" data-rk="' + id + '" onerror="rbIco(this)" alt="" width="22" height="22">' + (r ? r.n.toLowerCase() : id) }).join(', ') };
   function renderPanel() {
     const m = MOD[UI.sel], P = $('baseP'), b = rb.base; let h = head(m);
     if (m.k === 'hangar') {
