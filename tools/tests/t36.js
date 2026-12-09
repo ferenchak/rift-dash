@@ -62,11 +62,13 @@ await p.reload();await p.waitForTimeout(800);chk('offline regen',await p.evaluat
 chk('energy pill',await p.evaluate(()=>/^10\/20$/.test(document.getElementById('enN').textContent)));
 // 6. chest: the badge, the reveal, the loot lands
 await p.evaluate(()=>{const r=__rb.rb;r.chests={common:0,rare:1,epic:0};__rb.toMenu()});await p.waitForTimeout(200);
-chk('chest badge',await p.evaluate(()=>!document.getElementById('chestN').hidden&&document.getElementById('chestN').textContent==='1'));
-const c0=await p.evaluate(()=>[__rb.rb.bit,__rb.rb.eth]);await p.click('#chestB');await p.waitForTimeout(250);chk('chest layer',await p.evaluate(()=>!document.getElementById('chest').hidden));
+chk('chest badge',await p.evaluate(()=>!document.getElementById('chestN').hidden&&document.getElementById('chestN').textContent===String(__rb.LIVE.rewardsBadge())&&__rb.LIVE.rewardsBadge()>=1));
+// v5: Rewards opens the rewards hub; its Open button opens the chest
+const c0=await p.evaluate(()=>[__rb.rb.bit,__rb.rb.eth]);await p.click('#chestB');await p.waitForTimeout(250);await p.click('#loRew [data-open]');await p.waitForTimeout(250);chk('chest layer',await p.evaluate(()=>!document.getElementById('chest').hidden));
 await p.click('#chGo');await p.waitForTimeout(1400);const c1=await p.evaluate(()=>({n:document.querySelectorAll('#chGot li').length,bit:__rb.rb.bit,eth:__rb.rb.eth,left:__rb.rb.chests.rare,open:document.getElementById('chest').classList.contains('open')}));
 chk('chest opened',c1.n>=3&&c1.bit>=c0[0]+200&&c1.eth>=c0[1]+2&&c1.left===0&&c1.open,c1);await p.screenshot({path:'/tmp/rb/r36_chest_t.png'});
-await p.click('#chX');await p.waitForTimeout(200);chk('chest closes to menu',await p.evaluate(()=>!document.getElementById('menu').hidden&&document.getElementById('chestN').hidden));
+await p.click('#chX');await p.waitForTimeout(200);chk('chest closes to the hub',await p.evaluate(()=>!document.getElementById('loRew').hidden&&!document.querySelector('#loRew [data-open]')));
+await p.click('#loRew [data-loclose]');await p.waitForTimeout(200);chk('hub closes to menu',await p.evaluate(()=>!document.getElementById('menu').hidden));
 // 7. build a module: costs paid, a timer, the drone finishes it
 const bd=await p.evaluate(()=>{const r=__rb.rb;r.xp=5000;r.bit=2000;r.eth=20;Object.assign(r.mat,{stone:150,metal:150,ice:150,plat:5,oliv:5});__rb.openBase('foundry');const cr0=r.bit;const okk=__rb.base.upgrade('foundry');const bld=r.base.bld&&Object.assign({},r.base.bld);
   const busy=__rb.base.upgrade('defence');__rb.base.finish();return {okk,bld,paid:cr0-r.bit,lv:r.base.mod.foundry,busy,free:!r.base.bld}});

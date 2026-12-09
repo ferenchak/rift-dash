@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="g1" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".35" stop-color="#ffd24a"/><stop offset=".75" stop-color="#e8951c"/><stop offset="1" stop-color="#a2560c"/></radialGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#c86a10"/></linearGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity="1"/><stop offset=".4" stop-color="#fff3b0" stop-opacity=".7"/><stop offset="1" stop-color="#ffd24a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- a faceted gold nugget: gold is forged when neutron stars collide -->
+  <path d="M60 104 L98 58 L160 50 L206 86 L214 150 L176 204 L104 210 L52 168 Z" fill="#7a3d06"/>
+  <path d="M62 100 L98 56 L158 48 L204 82 L212 146 L174 198 L104 204 L54 164 Z" fill="url(#g1)"/>
+  <path d="M98 56 L158 48 L140 98 L104 104 Z" fill="#fff2b0" opacity=".85"/>
+  <path d="M62 100 L98 56 L104 104 L74 140 Z" fill="#ffe27a" opacity=".7"/>
+  <path d="M158 48 L204 82 L176 118 L140 98 Z" fill="#ffc23a" opacity=".8"/>
+  <path d="M104 104 L140 98 L176 118 L160 160 L112 162 L74 140 Z" fill="#f0a42a" opacity=".55"/>
+  <path d="M204 82 L212 146 L160 160 L176 118 Z" fill="#c8701a" opacity=".75"/>
+  <path d="M54 164 L74 140 L112 162 L104 204 Z" fill="#c06614" opacity=".7"/>
+  <path d="M112 162 L160 160 L174 198 L104 204 Z" fill="#a8540e" opacity=".8"/>
+  <path d="M62 100 L98 56 L158 48 L204 82 L212 146 L174 198 L104 204 L54 164 Z" fill="none" stroke="#5a2a04" stroke-width="5" stroke-linejoin="round"/>
+  <!-- the star glint -->
+  <circle cx="98" cy="84" r="34" fill="url(#glow)"/>
+  <path d="M98 50 C101 74 106 80 130 84 C106 88 101 94 98 118 C95 94 90 88 66 84 C90 80 95 74 98 50 Z" fill="#fff"/>
+</svg>
