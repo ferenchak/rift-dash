@@ -26,7 +26,7 @@ for(const [tab,sub] of [['#upB','ships'],['#upB','core'],['#upB','skiff'],['#upB
 for(const m of ['hangar','storage','uplink','missions','foundry','raids','defence']){await p.evaluate(m=>__rb.base.sel(m),m);await p.waitForTimeout(100);await scan('base '+m)}
 await p.click('#homeB');await p.waitForTimeout(200);
 for(const id of ['#profB','#curB','#enB','#setB','#duoB']){await p.click(id);await p.waitForTimeout(250);await scan(id);await p.keyboard.press('Escape');await p.waitForTimeout(150)}
-chk('wallet hidden in store build',await p.evaluate(()=>document.getElementById('walB').hidden&&document.getElementById('pWal').hidden));
+chk('wallet hidden in store build',await p.evaluate(()=>['walB','pWal'].every(i=>{const e=document.getElementById(i);return !e||e.hidden})&&!document.querySelector('script[src*=web3]')));
 // a won and a lost level card
 await p.evaluate(()=>{__rb.newGame('solo',23);for(const k of __rb.G.bricks)if(k.hp!==Infinity)k.hp=0;__rb.step(1/60)});await p.waitForTimeout(1800);await scan('win card');
 await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23);const G=__rb.G;G.lives=1;G.balls.length=0;__rb.step(1/60)});await p.waitForTimeout(900);await scan('fail card');

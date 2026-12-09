@@ -112,10 +112,10 @@ export function create(env) {
   const RIMU = { uRimC: { value: new THREE.Color(1, 1, 1) }, uRimK: { value: 0 } };
   const rockShader = s => {
     s.uniforms.uRimC = RIMU.uRimC; s.uniforms.uRimK = RIMU.uRimK;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein; attribute vec3 aRim;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position; vRim = aRim;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;
+varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim;
 uniform vec3 uRimC; uniform float uRimK;
 float rh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -133,7 +133,8 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
  float fres = pow(1.0 - saturate(abs(normal.z)), 2.0);
  float vein = 1.0 - smoothstep(0.0, 0.07, abs(rn(rq * 1.2 + 3.0) - 0.5));
  totalEmissiveRadiance = vVein * (vein * vFX.x * 1.4 + spot * vFX.y * 0.35 + vFX.z) + vec3(0.6, 0.85, 1.0) * fres * vPBR.w * 0.7 + diffuseColor.rgb * vPBR.z + vec3(max(vPBR.z - 1.0, 0.0))
-   + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK;`);
+   + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK
+   + vRim * smoothstep(0.15, 0.7, 1.0 - abs(normal.z)) * 2.4;   // v5r2: every rock outlined in its type colour`);
   };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
@@ -144,7 +145,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     const im = new THREE.InstancedMesh(geo, mat || rockMat, cap);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0;
     im.setColorAt(0, new THREE.Color()); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = depthInstC;
-    im.userData = { pbr: a(4, 'aPBR'), fx: a(4, 'aFX'), vein: a(3, 'aVein') }; scene.add(im); return im;
+    im.userData = { pbr: a(4, 'aPBR'), fx: a(4, 'aFX'), vein: a(3, 'aVein'), rim: a(3, 'aRim') }; scene.add(im); return im;
   }
   const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP);
   // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
@@ -154,8 +155,9 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : C(r.c));
     d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], k.lock ? .9 : p[3], pulse, ((k.seed || 0) % 97) / 9.7);
     const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
+    const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
   }
-  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = true }
+  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = true }
 
   // drift lanes: a faint track under each moving row, so the row reads as one lane
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);

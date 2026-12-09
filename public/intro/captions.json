@@ -1,16 +1,37 @@
 {
-  "video": { "landscape": "intro/launch-1280x720.mp4", "portrait": "intro/launch-720x1280.mp4",
-             "poster_landscape": "intro/launch-poster-1280x720.webp", "poster_portrait": "intro/launch-poster-720x1280.webp",
-             "music": "music/launch.m4a", "duration": 14.0 },
-  "captions": [
-    { "from": 0.4,  "to": 3.4,  "en": "A signal from Proxima b. 4.24 light years away.",
-                                "uk": "Сигнал із Проксими b. За 4,24 світлового року." },
-    { "from": 3.7,  "to": 6.9,  "en": "Long Shot is the only ship that can answer it.",
-                                "uk": "«Лонг Шот» — єдиний корабель, що може на нього відповісти." },
-    { "from": 7.2,  "to": 10.3, "en": "Its fold drive skips the empty space between the stars…",
-                                "uk": "Її складаний двигун перестрибує порожній простір…" },
-    { "from": 10.8, "to": 13.8, "en": "…and drops out wherever the rock is too dense to fold. Break through.",
-                                "uk": "…і виринає там, де каміння надто щільне. Проламуйся." }
-  ],
-  "why": "Explains the flight: the drive folds empty distance and stops only in dense rock, so each level is the next dense field on the real route (see docs/story-v3-meteors.md, realism note)."
+ "video": {
+  "landscape": "intro/launch-1280x720.mp4",
+  "portrait": "intro/launch-720x1280.mp4",
+  "poster_landscape": "intro/launch-poster-1280x720.webp",
+  "poster_portrait": "intro/launch-poster-720x1280.webp",
+  "music": "music/launch.m4a",
+  "duration": 14.0
+ },
+ "captions": [
+  {
+   "from": 0.4,
+   "to": 3.4,
+   "en": "Earth is failing. One ship carries what’s left of its fields.",
+   "uk": "Земля гине. Один корабель везе те, що лишилося від її полів."
+  },
+  {
+   "from": 3.7,
+   "to": 6.9,
+   "en": "Four thousand kinds of seed. Frozen. Irreplaceable.",
+   "uk": "Чотири тисячі видів насіння. Заморожені. Незамінні."
+  },
+  {
+   "from": 7.2,
+   "to": 10.3,
+   "en": "Landfall, 4.24 light years out, is down to its last tank food.",
+   "uk": "Лендфол, за 4,24 світлового року, доїдає останню їжу з резервуарів."
+  },
+  {
+   "from": 10.8,
+   "to": 13.8,
+   "en": "Lose the vault, and the colony starves.",
+   "uk": "Втратиш сховище — і колонія голодуватиме."
+  }
+ ],
+ "why": "Seed vault first: the launch tells why the ship flies (Earth's last seed vault for the colony Landfall); the Spark mystery starts in the first scene."
 }

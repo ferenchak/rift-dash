@@ -53,7 +53,7 @@ await p.screenshot({path:O+'t40_intro.png'});
 await p.touchscreen.tap(195,(await p.evaluate(()=>innerHeight))-30);await p.waitForTimeout(80);chk('tap skips the intro, no launch',await p.evaluate(()=>!__rb.G.intro&&__rb.G.balls.some(b=>b.stuck)));
 await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('#msgP h2'),null,{timeout:5000}).catch(()=>{});
 const card=await p.evaluate(()=>({img:!!document.querySelector('#msgP .vcard img'),h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
-chk('field cleared card',card.h==='Asteroids cleared'&&/Course set for cluster 4 in Earth orbit\./.test(card.t)&&card.img&&card.nx==='Fly on',card);
+chk('field cleared card',card.h==='Field cleared'&&/Next: Earth orbit\./.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
 await p.screenshot({path:O+'t40_clear.png'});
 await p.evaluate(()=>{__rb.rb.bit=100;__rb.rb.eth=3});await p.click('#msgP [data-a=next]');await p.waitForTimeout(300);
 const ev=await p.evaluate(()=>({on:!document.getElementById('voy').hidden,t:document.getElementById('voyT').textContent,n:document.querySelectorAll('#voyO .vopt').length,fx:[...document.querySelectorAll('#voyO .vfx')].map(e=>e.textContent),img:document.getElementById('voyI').getAttribute('src')}));
@@ -63,9 +63,9 @@ const id=await p.evaluate(()=>Object.keys(__rb.rb.voy.at).length?__rb.rb.voy.at[
 const bit0=await p.evaluate(()=>__rb.rb.bit);await p.click('#voyO [data-vo="0"]');await p.waitForTimeout(150);
 chk('choice saved and applied',await p.evaluate(i=>__rb.rb.voy.ch[i]===0&&!!document.querySelector('.vout'),id),id);
 await p.click('#voyGo');await p.waitForFunction(()=>__rb.G&&__rb.G.li===3,null,{timeout:6000}).catch(()=>{});chk('flies on to cluster 4',await p.evaluate(()=>__rb.G&&__rb.G.li===3));
-// 5. the vault: a lost core costs 2%, a boon from a choice applies
+// 5. the vault: a lost core costs 3%, a boon from a choice applies
 await p.evaluate(()=>{const G=__rb.G;G.intro=null;const v=__rb.rb.vault;G.balls.length=0;__rb.step(.016);window.__v=[v,__rb.rb.vault]});
-const vv=await p.evaluate(()=>window.__v);chk('lost core shakes the vault',vv[0]-vv[1]===2,vv);
+const vv=await p.evaluate(()=>window.__v);chk('lost core shakes the vault',vv[0]-vv[1]===3,vv);
 await ctx.close();
 // 6. touch steering
 ({p,ctx,errs}=await page(b,S2));

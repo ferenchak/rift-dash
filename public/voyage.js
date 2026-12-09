@@ -4,24 +4,25 @@
 //
 // Event fields: id, w (stages where it can happen, null = any), need ('event:choice' that must have been made),
 // art (art/events/<art>.webp), who (crew face for the speaker line), t (title), p (one or two short lines),
-// o (2-3 options: t label, fx effects, out the line shown after).
-// fx keys: bit stargold, eth blueprints, vault seed vault % (+/-), en energy, boon a help for the next cluster
+// o (2-3 options: t label, fx effects, tag text when it costs nothing, out the line shown after).
+// fx keys: bit stargold, eth blueprints, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), en energy, boon a help for the next cluster
 // (shield: one shield charge, core: one spare core, wide: wide skiff for 20 s, slow: slow core for 15 s).
 window.RB_VOYAGE = {
   colony: 'Landfall',
   cargo: 'seed vault',
-  // the vault: losing cores shakes the hold a little; it never drops below FLOOR from core losses alone
-  vault: { start: 100, lose: 2, clean: 1, floor: 40, easy: 3 },
+  // the vault: losing cores shakes the hold; core losses alone never take it below `floor` for new players
+  // (before level `lateFrom`), and never below `floorLate` after that
+  vault: { start: 100, lose: 3, clean: 1, floor: 40, floorLate: 20, lateFrom: 15, easy: 3 },
   boons: { shield: 'Shield charged', core: 'Spare core', wide: 'Wide skiff', slow: 'Slow core' },
   events: [
     { id: 'flare', w: [0, 4], art: 'flare', who: 'forge', t: 'Solar flare',
       p: 'Flare warning from Earth. The storm hits in ninety seconds, and the hold has no shielding of its own.',
       o: [{ t: 'Turn the ore hold to face it', fx: { bit: -20 }, out: 'The ore took the hit. The vault never noticed.' },
-          { t: 'Ride it out on the shield', fx: { vault: -4, boon: 'shield' }, out: 'The shield drank the storm and kept a charge. The vault shivered.' }] },
+          { t: 'Ride it out on the shield', fx: { vault: -8, boon: 'shield' }, out: 'The shield drank the storm and kept a charge. The vault shivered.' }] },
     { id: 'probe', w: [0, 1, 2], art: 'probe', who: 'spark', t: 'A dead probe',
       p: 'A probe tumbles across our lane, panels still folded. Its stamp is worn smooth.',
       o: [{ t: 'Strip it for parts', fx: { eth: 2 }, out: 'Two blueprints’ worth of parts. The rest drifts on.' },
-          { t: 'Copy its log', fx: {}, out: 'The log is locked with a key a lot like ours. Bo will try to read it.' }] },
+          { t: 'Copy its log', fx: {}, tag: 'Bo reads it later', out: 'The log is locked with a key a lot like ours. Bo will try to read it.' }] },
     { id: 'tug', w: [1], art: 'tug', who: 'quill', t: 'Adrift',
       p: 'A mining tug, engines cold. Two crew wave through the glass. They have air for a week.',
       o: [{ t: 'Tow them to the belt station', fx: { en: -4 }, out: 'Mara and Teo are safe at the station. They say they owe us one.' },
@@ -49,7 +50,7 @@ window.RB_VOYAGE = {
     { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'Tidal pull',
       p: 'The black hole has hold of us. Its pull grows by the second, and the vault is in the stern.',
       o: [{ t: 'Burn fuel and break free', fx: { en: -5 }, out: 'The drive roared and we broke free. Fuel low, vault untouched.' },
-          { t: 'Slingshot round the edge', fx: { en: 4, vault: -6 }, out: 'We stole its speed and ran. The hold groaned the whole way.' }] },
+          { t: 'Slingshot round the edge', fx: { en: 4, vault: -12 }, out: 'We stole its speed and ran. The hold groaned the whole way.' }] },
     { id: 'comet', w: [3], art: 'comet', who: 'rook', t: 'Rogue comet',
       p: 'A comet from the Kuiper belt crosses our course, shedding ice. Its tail glitters with ore.',
       o: [{ t: 'Fly through the tail', fx: { bit: 50, vault: -3 }, out: 'Fifty stargold of ore, and a few dents in the hold.' },
@@ -67,7 +68,22 @@ window.RB_VOYAGE = {
       p: 'Proxima is a red dwarf, and it flares without warning. This one is wider than a planet.',
       o: [{ t: 'Hide behind a rock and wait', fx: { en: -3 }, out: 'The flare burned past. We waited it out in the dark.' },
           { t: 'Push on behind the shield', fx: { vault: -4, boon: 'shield' }, out: 'Through it, shield still humming. The vault felt the heat.' }] },
+    { id: 'stowaway', w: [1], art: 'tug', who: 'rook', t: 'Stowaway',
+      p: 'Heat signature in the hold. A kid from the belt station, hiding behind tray 40.',
+      o: [{ t: 'Take her to Landfall', fx: { en: -4 }, out: 'Her name is Kit. She has never been further than the station. She is now.' },
+          { t: 'Turn back to the station', fx: { en: -6 }, out: 'Kit went home with a lecture and a ration bar. The detour cost us.' }] },
+    { id: 'thaw', w: [2], art: 'breach', who: 'bo', t: 'Power cut',
+      p: 'A coolant pump died. I can save the grain trays or the fruit trays. Not both.',
+      o: [{ t: 'Save the grain', fx: { vault: -5, flag: { apple: 0 } }, out: 'The grain is cold. The fruit trays thawed, apples and all.' },
+          { t: 'Save the fruit', fx: { vault: -5, flag: { apple: 1 } }, out: 'The orchards live. Six grain trays are gone, and the first harvest will be thin.' }] },
+    { id: 'mayday', w: [3], art: 'probe', who: 'nyx', t: 'Mayday',
+      p: 'A cargo pod from an older colony ship, still pinging. Seeds inside, half dead.',
+      o: [{ t: 'Merge them into our vault', fx: { vault: 8, bit: -40 }, out: 'Bo sorted the living from the dead. Three kinds we never had.' },
+          { t: 'Leave it', fx: {}, out: 'It pings behind us for an hour. Then it stops.' }] },
     // echoes: earlier choices come back
+    { id: 'stowseal', w: [2, 3, 4], need: 'stowaway:0', art: 'breach', who: 'rook', t: 'Kit',
+      p: 'Kit found a seal leaking on the vault door and fixed it before anyone asked. Small hands, she says.',
+      o: [{ t: 'Give her a crew badge', fx: { vault: 6 }, out: 'Kit wears it on her sleeve. Rook pretends he made it.' }] },
     { id: 'probelog', w: [2, 3, 4], need: 'probe:1', art: 'probe', who: 'bo', t: 'The probe’s log',
       p: 'Bo read the probe’s log. It came from the first Long Shot, forty years ago, and it maps every safe lane to Proxima.',
       o: [{ t: 'Load the safe lanes', fx: { en: 4, boon: 'slow' }, out: 'Shorter lanes, calmer rocks. Thank you, first Spark.' },
@@ -79,9 +95,5 @@ window.RB_VOYAGE = {
       p: 'Bo finished reading the label. The seal is slag. The gasket underneath is real, and Bo kept it.',
       o: [{ t: 'Fit the gasket', fx: { vault: 2 }, out: 'Bo says it was a good gasket. The seal is in the bin.' }] }
   ],
-  // the story scene that sets up the cargo, played before the first cluster (and once for players already flying)
-  scene: [['forge', 'Long Shot, your cargo is sealed in: the seed vault for Landfall.'],
-          ['forge', 'Landfall is the first colony on Proxima b. Two hundred and twelve people, six years of tank food.'],
-          ['spark', 'Four thousand kinds of seed in my hold. Their first real fields.'],
-          ['forge', 'Every core you lose shakes the hold. Keep the vault cold and whole.']]
+  // the vault is set up in the first scene (w0_in), so there is no separate cargo scene
 };
