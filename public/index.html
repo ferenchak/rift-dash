@@ -613,9 +613,9 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
 .vart{overflow:hidden}
 .vart img{transform:scale(1.32);transform-origin:50% 55%;animation:vtumble 14s ease-in-out infinite alternate}
-.voy.ev-probe .vart img{transform:scale(1.4);animation-duration:11s}
+.voy.ev-probe .vart img{transform:scale(1.12);transform-origin:50% 50%;animation-duration:11s}
 @keyframes vtumble{from{transform:scale(var(--vs,1.32)) rotate(-5deg) translateY(2%)}to{transform:scale(var(--vs,1.32)) rotate(6deg) translateY(-2%)}}
-.voy.ev-probe .vart img{--vs:1.4}
+.voy.ev-probe .vart img{--vs:1.12}
 @media (prefers-reduced-motion:reduce){.vart img{animation:none}}.rfx .vart img{animation:none}
 .vwho img{width:52px;height:52px;margin-top:0;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
 .vbody{padding-top:14px}
@@ -693,7 +693,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Raids</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
-        <button class="sb" id="chestB"><span class="ib"><img src="art/icons/task-daily.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
+        <button class="sb" id="chestB"><span class="ib"><img src="art/chests/chest-rare.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
         <button class="sb" id="duoB"><span class="ib"><img src="art/icons/rank-trophy.webp" alt=""></span><span class="sl">Duo</span></button>
         <button class="sb more" id="moreB" hidden aria-expanded="false" aria-controls="moreP"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/></svg></span><span class="sl">More</span><b class="bdg dot" id="moreN" hidden></b></button>
       </div>
@@ -1342,7 +1342,7 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
 function winCard(t,tier){return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/chests/chest-'+(tier||'common')+'.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
-function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'+lootHTML().replace(/^<div class="loot"[^]*?<\/div>/,'')}
+function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'}
 // count-up: every .cnt in the message runs from 0 to its value over about a second; reduced motion shows the value at once
 function countUp(root){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+250+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
 const ICO={again:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -1512,7 +1512,7 @@ const STORY={
  w2_boss:[['bo','Two frozen lobes, stuck together. A contact binary, like Arrokoth.'],['bo','It has drifted here for four billion years. Today it moves.']],
  w2_out:[['bo','The probe in the ice has a plate. I will read it.'],['bo','“Long Shot. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','You are the second Spark. The first flew a light sail. It could never come back.',{dim:1}],['forge','It went quiet in the dark. We built you from its last backup.'],['forge','Go on. Rook waits past Neptune.']],
  w3_in:[['rook','Light from Earth takes hours now. Help takes years.'],['rook','Neptune, then the Kuiper belt. Past it, only the dark between the stars.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
- w3_mid:[['gully','Psst. Lucky comet, fresh from the Kuiper belt. Glows brighter every hour. Don’t ask why.'],['rook','If it glows like that, it’s slag. Rule one. Also common sense.'],['hush','Everything that glows ends up out here.']],
+ w3_mid:[['gully','Psst. Lucky comet, fresh from the Kuiper belt. Glows brighter every hour. Don’t ask why.'],['rook','Rule one: if it glows like that, it’s slag.'],['hush','Everything that glows ends up out here.']],
  w3_boss:[['rook','A comet from another star, waking up. It fires ice.'],['rook','Rule two: its crust seals when hurt. Break the beacons it drops first.']],
  w3_out:[['rook','It broke. Behind it, Alpha Centauri: a gold sun and an orange one.'],['forge','Message from Earth, sent six hours ago.',{dim:1}],['forge','“The first Spark reached Proxima. The signal is its voice.”'],['spark','Then it has been waiting there for me.'],['rook','Rule three: when something waits for you, arrive ready.']],
  w4_in:[['nyx','Flew ahead. Beat you by a day. Black hole, unmapped, across the way in.'],['nyx','A dead star’s remnant, too dark to map from Earth. Burn hard past it.'],['nyx','Then Proxima. Its flares blind the sensors. Keep up.'],['nyx','Something is built round Proxima’s outer moon. A ring. Landfall never saw it.']],

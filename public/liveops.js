@@ -109,7 +109,7 @@ window.RiftLive = function (X) {
   const msToMonday = () => { const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); while (m.getDay() !== 1) m.setDate(m.getDate() + 1); return m - n };
   const msToMonth = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth() + 1, 1) - n };
   const span = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-    return d ? d + ' d ' + h + ' h' : h ? h + ' h ' + m + ' min' : m ? m + ' min' : s + ' s' };
+    return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : m ? m + 'm' : s + 's' };
   // short form for tight headers: 9h 46m, 4d 9h
   const spanS = ms => { const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + m + 'm' : Math.max(1, m) + 'm' };
   // the supply drop works like energy: a clock set back cannot block it for long, a clock set forward pays at most the cap

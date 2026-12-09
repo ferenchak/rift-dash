@@ -285,7 +285,7 @@ window.RiftBase = function (X) {
     break: { who: { stone: ['gully', 'Stone sells by the tonne. Break me a heap, pilot.'], metal: ['bo', 'The foundry is hungry. Metal rocks, please. Many.'], ice: ['bo', 'Ice keeps the hull cool. Bring me some, gently.'] },
       t: m => 'Break ' + m.n + ' ' + m.x + ' rocks', d: [20, 35], w: 150 },
     catch: { who: [['gully', 'Ore in the hand beats ore in the rock. Catch it.'], ['spark', 'Every ring I fill is a trick I keep. More ore.']], t: m => 'Catch ' + m.n + ' ore', d: [25, 40], w: 200 },
-    clean: { who: [['rook', 'Rule three: come home with every core you took.'], ['rook', 'One clean run. No losses. By the book.']], t: m => m.n > 1 ? 'Clear ' + m.n + ' levels without losing a core' : 'Clear a level without losing a core', d: [1, 1], w: 4 },
+    clean: { who: [['rook', 'Rule five: come home with every core you took.'], ['rook', 'One clean run. No losses. By the book.']], t: m => m.n > 1 ? 'Clear ' + m.n + ' levels without losing a core' : 'Clear a level without losing a core', d: [1, 1], w: 4 },
     stage: { who: [['quill', 'My map of that stage has gaps. Fly it again for me.'], ['nyx', 'Take the new gear out where it counts.']],
       t: m => (m.n > 1 ? 'Clear ' + m.n + ' levels' : 'Clear a level') + ' in ' + X.stageName(m.x.s) + (m.x.ship ? ' in the ' + SHIP[m.x.ship].n.toLowerCase() : m.x.core ? ' with the ' + CORE[m.x.core].n.toLowerCase() : ''), d: [1, 1], w: 5 },
     cargo: { who: [['quill', 'Earth wants proof we’re alive. Send them a cargo.'], ['forge', 'Earth control here. Our stores are low. Ship a cargo.']], t: m => m.n > 1 ? 'Send ' + m.n + ' cargos to Earth' : 'Send a cargo to Earth', d: [1, 1], w: 3 },
