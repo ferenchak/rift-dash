@@ -276,7 +276,7 @@ window.RiftLive = function (X) {
     pups: L => [(9 + 2 * pupDur(L)) + ' s', 'power-ups'], core: L => [NTH[Math.min(5, Math.floor(L / 5))], 'hits double'] };
   const LIVES = { core: L => [(3 + coreLives(L)) + '', 'cores'], hull: L => [shieldsAt(L) + '', 'floor shields'], pups: L => [pupRing(L) + '', 'faster rings'], salv: L => ['×' + fx1(1 + .2 * salvLuck(L)), 'ore'] };
   function delta(d, L) {
-    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span> ' + b[1] }
+    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>' + b[1][0].toUpperCase() + b[1].slice(1) + '</small><span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span>' }
     const n = d.ms.find(x => x[0] > L); return n ? '<small>At level ' + (n[0] + 1) + '</small>' + n[1].replace(/^Ultra: /, '') : '+1 level';
   }
   function renderUp(el) {
@@ -629,6 +629,8 @@ window.RiftLive = function (X) {
 .lo-pd.me{box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
 .lo-mecard{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#1f5a64,#173a4a);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
 .lo-mecard .rk{font:800 22px var(--ui);color:#bff5ee;text-align:center}.lo-mecard b{display:block;font:800 15px var(--ui);color:#fff}.lo-mecard small{font:600 12.5px var(--ui);color:#c9f0ea}.lo-mecard img{width:44px;height:44px}
+.lo-bot{width:16px;height:16px;vertical-align:-3px;margin-left:5px;flex:none}.lo-rows .nm{display:flex;align-items:center;min-width:0}
+.lo-mecard{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 2px #ffb24a,0 4px 0 var(--ink),0 -8px 20px #000a!important}
 .lo-pod+.lo-rows li:nth-child(n) .rk{background:#22305c;color:#fff}.lo-pod+.lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -705,12 +707,15 @@ window.RiftLive = function (X) {
   let sTab = 'w', sLv = null, sReq = 0;
   // v5r3: the board is never an error box. Offline (or before anyone else has played) it fills with AI rival pilots, named as AI,
   // seeded by board and week so they stay put; the podium shows the top three and your own rank card is always there.
-  const AIN = ['Vega', 'Orion', 'Lyra', 'Castor', 'Mira', 'Rigel', 'Deneb', 'Altair', 'Sirius', 'Nova-9', 'Polaris', 'Atlas'];
+  // v5r4: rivals carry pilot names and a small robot glyph (BOT) instead of an (AI) tag; the glyph keeps them apart from real players
+  const AIN = ['Juno Park', 'Ade Okafor', 'Rhea Castillo', 'Ilya Brandt', 'Sana Iqbal', 'Kofi Mensah', 'Lena Hart', 'Dax Moreau', 'Ines Duarte', 'Oren Bell', 'Yuki Tan', 'Zoe Achebe'];
+  const BOT = '<svg class="lo-bot" viewBox="0 0 20 20" role="img" aria-label="AI rival"><title>AI rival</title><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
+  const who = x => esc(x.name) + (x.ai ? BOT : '') + (x.me ? ' (you)' : '');
   function rivals(board, hi) {
     let h = 2166136261; for (const ch of board + '|' + weekKey()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 };
     const names = AIN.slice().sort(() => r() - .5).slice(0, 9), base = hi ? 70 + r() * 40 : 30 + r() * 30;
-    return names.map((n, i) => ({ name: n + ' (AI)', s: Math.round(hi ? base * (2.6 - i * .2) * (.92 + r() * .16) : base * (1 + i * .12) * (.92 + r() * .16)), ai: 1 }));
+    return names.map((n, i) => ({ name: n, s: Math.round(hi ? base * (2.6 - i * .2) * (.92 + r() * .16) : base * (1 + i * .12) * (.92 + r() * .16)), ai: 1 }));
   }
   function boardWith(list, hi, mine) {
     const all = list.filter(x => !x.me).concat(mine ? [{ name: pName(), s: mine, me: true }] : []);
@@ -718,23 +723,23 @@ window.RiftLive = function (X) {
   }
   function podiumHTML(all) {
     const p = all.slice(0, 3); if (p.length < 3) return '';
-    return '<div class="lo-pod" aria-label="Top three">' + [1, 0, 2].map(i => { const x = p[i]; return '<div class="lo-pd p' + (i + 1) + (x.me ? ' me' : '') + '"><img src="art/icons/league-' + ['gold', 'silver', 'bronze'][i] + '.webp" alt=""><b>' + esc(x.name) + (x.me ? ' (you)' : '') + '</b><span>' + clock(x.s) + '</span><i aria-hidden="true">' + (i + 1) + '</i></div>' }).join('') + '</div>';
+    return '<div class="lo-pod" aria-label="Top three">' + [1, 0, 2].map(i => { const x = p[i]; return '<div class="lo-pd p' + (i + 1) + (x.me ? ' me' : '') + '"><img src="art/icons/league-' + ['gold', 'silver', 'bronze'][i] + '.webp" alt=""><b>' + who(x) + '</b><span>' + clock(x.s) + '</span><i aria-hidden="true">' + (i + 1) + '</i></div>' }).join('') + '</div>';
   }
   function meCard(all, hi) {
     const me = all.find(x => x.me), n = all.length;
     return '<section class="lo-mecard"><span class="rk">' + (me ? '#' + me.rank : '–') + '</span><div><b>' + esc(pName()) + '</b><small>' + (me ? clock(me.s) + (hi ? ' survived' : '') + ', ' + me.rank + ' of ' + n : 'Play to get on the board') + '</small></div><img src="art/icons/' + (hi ? 'rank-survival' : 'rank-speed') + '.webp" alt=""></section>';
   }
   function boardHTML(all, hi, note) {
-    return podiumHTML(all) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (you)' : '') + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + meCard(all, hi) + (note ? '<p class="lo-sub">' + note + '</p>' : '');
+    return podiumHTML(all) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + meCard(all, hi) + (note ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
-    return '<ol class="lo-rows">' + top.map(r => '<li class="' + (r.me ? 'me' : '') + (r.rank <= 3 ? ' pod' : '') + '"><span class="rk' + (medal(r.rank) ? ' md' : '') + '">' + (medal(r.rank) ? '<img src="' + medal(r.rank) + '" alt=""><i class="sr">' + r.rank + '</i>' : r.rank) + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (you)' : '') + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
+    return '<ol class="lo-rows">' + top.map(r => '<li class="' + (r.me ? 'me' : '') + (r.rank <= 3 ? ' pod' : '') + '"><span class="rk' + (medal(r.rank) ? ' md' : '') + '">' + (medal(r.rank) ? '<img src="' + medal(r.rank) + '" alt=""><i class="sr">' + r.rank + '</i>' : r.rank) + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
   }
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
     if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly survival reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
-    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>Outlast the creeping rows. No energy needed.</p><div class="lo-hi"><div><small>Your best</small><b>' + (rb.lo.sbest ? clock(rb.lo.sbest) : '<span class="lo-none">Play to set a record</span>') + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '<span class="lo-none">Play to set a record</span>') + '</b></div></div><button class="btn go" data-surv>Play survival</button></section>');
+    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>Outlast the creeping rows. No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Play survival</button></section>');
     h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w"><img class="lo-si" src="art/icons/rank-survival.webp" alt="">This week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f"><img class="lo-si" src="art/icons/rank-speed.webp" alt="">Fastest clears</button></div>');
     if (sTab === 'w') {
       h.push('<div id="loBoard"><ol class="lo-rows"><li class="empty">Loading the board…</li></ol></div>');
