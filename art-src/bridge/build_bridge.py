@@ -36,7 +36,7 @@ def panel_mat(name, col, seam="#0a0d12", scale=2.2, metal=0.55, rough=0.42):
     t.inputs["Color2"].default_value = (*[c * 0.8 for c in lin(col)], 1)
     t.inputs["Mortar"].default_value = (*lin(seam), 1)
     t.inputs["Mortar Size"].default_value = 0.012
-    t.inputs["Brick Width"].default_value, t.inputs["Row Height"].default_value = 0.9, 0.45
+    t.inputs["Brick Width"].default_value, t.inputs["Row Height"].default_value = 2.6, 1.3
     L.new(tc.outputs["Object"], t.inputs["Vector"])
     L.new(t.outputs["Color"], b.inputs["Base Color"])
     bm = N.new("ShaderNodeBump"); bm.inputs["Strength"].default_value = 0.35; bm.invert = True
@@ -192,141 +192,65 @@ for sx in (-1, 1):
 prism([(-hw * 1.4, D), (hw * 1.4, D), (hw * 1.4, 0.4), (-hw * 1.4, 0.4)], hh * 0.86, hh * 1.25, WALL(), bevel=0.03, seg=1)
 box(hw * 1.2, 0.06, 0.03, 0, D - 0.55, hh * 0.86, TEALD(), bevel=0.01)
 
-# console: a sloped desk under the window with three live displays, gauges, switch banks and two handles
-CZ = WZ0 - 0.06
-prism([(-hw * 1.6, D - 0.05), (hw * 1.6, D - 0.05), (hw * 1.6, 1.1), (-hw * 1.6, 1.1)], -hh * 1.5, CZ, WALL(), bevel=0.04, seg=2)
-DECK = math.radians(-16)
-deck = box(hw * 3.2, 1.6, 0.1, 0, D - 1.6, CZ - 0.28, PAD(), bevel=0.03, rot=(DECK, 0, 0))
-box(hw * 3.2, 0.07, 0.05, 0, D - 0.06, CZ + 0.1, ORNG(), bevel=0.015)              # orange sill under the glass
-box(hw * 3.2, 0.02, 0.012, 0, D - 0.1, CZ + 0.075, TEAL(), bevel=0.0)
+# console: an instrument bank under the window and a calm plated desk below it (the steering strip goes there).
+# The parts and the instrument pictures are the home cockpit's, so both views read as one room.
+PART.clear()                                                                   # the frame above is done; the console brings its own materials
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cockpit"))
+import build_cockpit as ck   # noqa
+from mathutils import Matrix
+
+hull, hull2 = ck.mat("hull", (.045, .060, .095), .85, .34, wear=True), ck.mat("hull2", (.085, .105, .155), .85, .30, wear=True)
+deckm, black, steel = ck.mat("deck", (.022, .030, .050), .7, .42, wear=True), ck.mat("black", (.006, .008, .012), .1, .5), ck.mat("steel", (.42, .47, .54), 1, .24)
+soft, gt, ga, gi = ck.mat("soft", emit=ck.TEAL, es=1.1), ck.mat("gt", emit=ck.TEAL, es=1.5), ck.mat("ga", emit=ck.AMBER, es=2.0), ck.mat("gi", emit=ck.ICE, es=1.4)
+P = lambda x, y, d: Vector(((x - .5) * 2 * vh * asp * d, d, (.5 - y) * 2 * vh * d))
+T = lambda x, y, z: Matrix.Translation((x, y, z))
 
 
-def flat(o, rx, rz=0.0):
-    """Lay a part in a tilted plane, turned by rz within it. kit.box() applies its transform, so pivot on the part's own centre first."""
-    if o.location.length < 1e-6:
-        for x in bpy.context.view_layer.objects:
-            x.select_set(x is o)
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.origin_set(type="ORIGIN_GEOMETRY", center="BOUNDS")
-    o.rotation_mode = "ZYX"
-    o.rotation_euler = (rx, 0, rz)
-    return o
+class Surf:
+    def __init__(s, top, bot):
+        s.a, s.b = P(.5, *top), P(.5, *bot); s.len = (s.b - s.a).length; up = (s.a - s.b).normalized(); n = Vector((1, 0, 0)).cross(up)
+        s.R = Matrix((Vector((1, 0, 0)), up, n)).transposed().to_4x4()
+    def at(s, x, v):
+        p = s.a.lerp(s.b, v); return T((x - .5) * 2 * vh * asp * p.y, p.y, p.z) @ s.R
 
 
-SA = math.radians(70)
-SU, SV, SN = Vector((1, 0, 0)), Vector((0, math.cos(SA), math.sin(SA))), Vector((0, -math.sin(SA), math.cos(SA)))
+bank, desk = Surf((.782, 2.80), (.868, 2.62)), Surf((.874, 2.60), (1.05, 1.95))
+for s_ in (bank, desk): ck.box(s_.at(.5, .5) @ T(0, 0, -.05), hw * 4, s_.len * 1.3, .03, black, 0)
+zt = P(.5, .772, D - .12)
+ck.box(T(0, D - .16, zt.z - .03) @ Matrix.Rotation(math.pi / 2, 4, "X"), hw * 4, .07, .06, hull2, .014)
+ck.beam((-hw * 2, D - .225, zt.z - .006), (hw * 2, D - .225, zt.z - .006), .010, .010, ck.mat("sill", emit=ck.AMBER, es=1.6), .002)
+bh = bank.len * .80; items = [("s", "radar", bh * 1.5), ("d", "dialB", bh), ("s", "wave", bh * 2.1), ("d", "dialA", bh), ("s", "route", bh * 1.5)]
+gap = .06; tot = sum(i[2] for i in items) + gap * 4; wide = 2 * vh * asp * bank.a.lerp(bank.b, .5).y; fit = min(1, wide * .985 / tot); x = -tot * fit / 2
+for kind, pic, w in items:
+    w *= fit; h = bh * fit; mw = bank.at(.5 + (x + w / 2) / wide, .5); x += w + gap * fit
+    ck.box(mw, w + .042, h + .042, .016, hull2, .006, .022); up = mw @ T(0, 0, .016)
+    if kind == "s":
+        ck.ring(up, w, h, .016, .010, black, .016, .003); ck.picture(mw, w, h, pic, .018); ck.ring(up, w + .020, h + .020, .006, .003, soft, .022, .0006)
+    else:
+        ck.ring(up, h * .99, h * .99, .022, .012, steel, h * .49, .004); ck.picture(mw, h, h, pic, .018)
+ww = 2 * vh * asp * desk.a.lerp(desk.b, .5).y
+ck.box(desk.at(.5, .42) @ T(0, 0, -.012), ww * .70, desk.len * .62, .012, deckm, .003, .04)
+ck.ring(desk.at(.5, .42) @ T(0, 0, -.004), ww * .70, desk.len * .62, .022, .020, hull2, .04, .006)
+ck.ring(desk.at(.5, .42) @ T(0, 0, .002), ww * .70 - .012, desk.len * .62 - .012, .004, .004, soft, .036, .001)
+for s_ in (-1, 1):
+    for r_, v in enumerate((.22, .62)):
+        m_ = desk.at(.5 + s_ * .455, v); ck.box(m_ @ T(0, 0, -.004), ww * .13, desk.len * .36, .014, hull if r_ else hull2, .005, .016)
+        for q in range(3): ck.box(m_ @ T((q - 1) * .062, .05, .010), .036, .012, .004, (gt, ga, gi)[(q + r_) % 3], .001, .005)
+        for q in range(4): ck.box(m_ @ T(0, .01 - .024 * q, .009), ww * .085, .008, .003, black, 0)
 
-
-def screen(x, w, col, kind):
-    org = Vector((x, D - 0.82, CZ + 0.19))
-    at = lambda u, v, dn=0.006: org + SU * u + SV * v + SN * dn
-    hiM, loM = (TEAL(), TEALD()) if col == "teal" else (AMBG(), AMBD())
-    sm = screen_mat("scr-" + kind, "#4fd6c8" if col == "teal" else "#ffb24a", 22, "grid")
-    bpy.ops.mesh.primitive_plane_add(size=1, location=org, rotation=(SA, 0, 0))
-    p = bpy.context.active_object
-    p.scale = (w * 0.86, 0.3, 1)
-    track(p, sm)
-    box(w * 0.86 + 0.07, 0.05, 0.38, x, D - 0.70, CZ + 0.15, GLASS(), bevel=0.012, rot=(math.radians(-20), 0, 0))
-    box(w * 0.86 + 0.08, 0.02, 0.012, x, D - 0.69, CZ + 0.33, ORNG(), bevel=0.004, rot=(math.radians(-20), 0, 0))
-    hw_ = w * 0.43
-    if kind == "radar":
-        for r_, m_ in ((0.045, loM), (0.09, loM), (0.13, hiM)):
-            bpy.ops.mesh.primitive_torus_add(major_radius=r_, minor_radius=0.0035, major_segments=64, minor_segments=6, location=at(0, 0))
-            track(flat(bpy.context.active_object, SA), m_)
-        for rz in (0, math.pi / 2):
-            flat(box(0.27, 0.003, 0.002, *at(0, 0), loM, bevel=0), SA, rz)
-        for k in range(10):                                                    # the sweep: a fan of fading lines
-            o = box(0.13, 0.004, 0.002, *at(math.cos(0.7 + k * 0.06) * 0.065, math.sin(0.7 + k * 0.06) * 0.065, 0.007), hiM if k > 6 else loM, bevel=0)
-            flat(o, SA, 0.7 + k * 0.06)
-        for u, v in ((0.05, 0.07), (-0.08, -0.03), (0.02, -0.1), (0.1, -0.02)):
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.009, location=at(u, v, 0.008), segments=12, ring_count=6)
-            track(bpy.context.active_object, REDG() if u < 0 else hiM, smooth=True)
-        for k in range(4):                                                     # readouts at the sides
-            box(0.05, 0.004, 0.012, *at(-hw_ + 0.05, 0.1 - k * 0.04), hiM if k == 0 else loM, bevel=0)
-            box(0.04, 0.004, 0.012, *at(hw_ - 0.045, 0.1 - k * 0.04), loM, bevel=0)
-    elif kind == "bars":
-        n = 12
-        for k in range(n):
-            h_ = 0.04 + 0.16 * abs(math.sin(k * 1.7 + 0.4)) * (0.5 + 0.5 * math.sin(k * 0.5))
-            u = -hw_ + 0.03 + k * (2 * hw_ - 0.06) / (n - 1)
-            o = box(0.016, h_, 0.004, *at(u, -0.12 + h_ / 2), hiM if k % 4 == 1 else loM, bevel=0)
-            flat(o, SA)
-        prev = None
-        for k in range(40):                                                    # waveform across the top
-            u = -hw_ + 0.02 + k * (2 * hw_ - 0.04) / 39
-            v = 0.09 + 0.03 * math.sin(k * 0.55) * math.cos(k * 0.13)
-            if prev:
-                du, dv = u - prev[0], v - prev[1]
-                o = box(math.hypot(du, dv) + 0.003, 0.0045, 0.003, *at((u + prev[0]) / 2, (v + prev[1]) / 2, 0.008), hiM, bevel=0)
-                flat(o, SA, math.atan2(dv, du))
-            prev = (u, v)
-        o = box(2 * hw_ - 0.02, 0.0025, 0.002, *at(0, 0.045), loM, bevel=0); flat(o, SA)
-    else:                                                                      # route map: a dotted path, planet, the Ark marker
-        for k in range(26):
-            t = k / 25
-            u, v = -hw_ + 0.04 + t * (2 * hw_ - 0.08), -0.08 + 0.15 * math.sin(t * math.pi) * 0.9
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.006 if k % 5 else 0.011, location=at(u, v, 0.007), segments=10, ring_count=5)
-            track(bpy.context.active_object, hiM if t < 0.45 else loM, smooth=True)
-        bpy.ops.mesh.primitive_torus_add(major_radius=0.035, minor_radius=0.004, major_segments=48, minor_segments=6, location=at(hw_ - 0.04, -0.08))
-        track(flat(bpy.context.active_object, SA), hiM)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.022, depth=0.003, location=at(hw_ - 0.04, -0.08))
-        track(flat(bpy.context.active_object, SA), loM)
-        bpy.ops.mesh.primitive_cone_add(vertices=3, radius1=0.02, radius2=0, depth=0.004, location=at(-hw_ + 0.04 + 0.45 * (2 * hw_ - 0.08), 0.055, 0.009))
-        track(flat(bpy.context.active_object, SA, -0.4), AMBG())
-        for k in range(3):
-            box(0.06, 0.004, 0.012, *at(-hw_ + 0.06, 0.11 - k * 0.035), hiM if k == 0 else loM, bevel=0)
-
-
-screen(-hw * 0.62, hw * 0.46, "teal", "radar")
-screen(0, hw * 0.5, "amber", "bars")
-screen(hw * 0.62, hw * 0.46, "teal", "route")
-
-# on the console top, in front of the displays: a gauge in each gap, a lit switch bank along the front
-def gauge(x, y, r, m, frac, tilt=math.radians(62)):
-    c = Vector((x, y, CZ + r * 1.25))
-    n = Vector((0, -math.sin(tilt), math.cos(tilt)))
-    box(r * 1.6, 0.06, r * 1.25, x, y + 0.05, CZ + r * 0.6, GLASS(), bevel=0.01)                 # pedestal
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=r * 1.15, depth=0.03, location=c)
-    track(flat(bpy.context.active_object, tilt), TRIM())
-    bpy.ops.mesh.primitive_torus_add(major_radius=r * 1.15, minor_radius=r * 0.06, major_segments=48, minor_segments=6, location=c + n * 0.016)
-    track(flat(bpy.context.active_object, tilt), ORNG())
-    bpy.ops.mesh.primitive_cylinder_add(vertices=40, radius=r, depth=0.034, location=c + n * 0.002)
-    track(flat(bpy.context.active_object, tilt), GLASS())
-    for k in range(9):                                                         # tick marks, lit up to the reading
-        a_ = math.pi * (1.25 - 1.5 * k / 8)
-        o = box(r * 0.16, r * 0.05, 0.004, *(c + n * 0.02 + Vector((math.cos(a_) * r * 0.78, 0, 0)) + Vector((0, math.cos(tilt), math.sin(tilt))) * (math.sin(a_) * r * 0.78)),
-                m if k / 8 <= frac else TRIM(), bevel=0)
-        flat(o, tilt, a_)
-    a_ = math.pi * (1.25 - 1.5 * frac)
-    o = box(r * 0.7, r * 0.07, 0.006, *(c + n * 0.024 + Vector((math.cos(a_) * r * 0.33, 0, 0)) + Vector((0, math.cos(tilt), math.sin(tilt))) * (math.sin(a_) * r * 0.33)), REDG(), bevel=0)
-    flat(o, tilt, a_)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 0.12, location=c + n * 0.026, segments=12, ring_count=6)
-    track(bpy.context.active_object, ORNG(), smooth=True)
-
-
-gauge(-hw * 0.317, 2.2, 0.085, TEAL(), 0.7)
-gauge(hw * 0.317, 2.2, 0.085, AMBG(), 0.4)
-caps = [TEAL, AMBG, TEAL, TEAL, REDG, TEAL, AMBG, TEAL, TEAL, AMBG, TEAL, REDG]
-for i in range(12):                                                            # switch bank: lit caps over toggles
-    x = -0.62 + i * 0.1127
-    box(0.085, 0.09, 0.03, x, 1.86, CZ + 0.015, GLASS(), bevel=0.01, rot=(math.radians(-25), 0, 0))
-    box(0.05, 0.034, 0.018, x, 1.88, CZ + 0.035, caps[i](), bevel=0.006, rot=(math.radians(-25), 0, 0))
-    cyl(0.008, 0.05, x, 1.84, CZ + 0.05, MET(), axis="Z", v=8)
-box(1.4, 0.012, 0.01, 0, 1.92, CZ + 0.002, TEALD(), bevel=0)
-for sx in (-1, 1):                                                             # throttle handles
-    cyl(0.025, 0.42, sx * hw * 0.88, 1.6, CZ - 0.25, MET(), axis="Z", v=12)
-    cyl(0.032, 0.05, sx * hw * 0.88, 1.6, CZ - 0.1, ORNG(), axis="Z", v=16)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.06, location=(sx * hw * 0.88, 1.6, CZ - 0.02))
-    track(bpy.context.active_object, AMBG() if sx < 0 else TEAL(), smooth=True)
-
-lights(scale=0.08, bg=(0.02, 0.025, 0.04))
-for nm, loc, col, e, sz in (("win", (0, D + 2, 0), (0.75, 0.85, 1.0), 110, 3), ("dash", (0, D - 1.2, CZ + 0.6), (1.0, 0.7, 0.4), 22, 3),
+for nm, loc, col, e, sz in (("win", (0, D + 2, 0), (0.75, 0.85, 1.0), 110, 3), ("dash", (0, D - 1.3, zt.z + .9), (1.0, 0.74, 0.5), 14, 1.2),
                             ("rimL", (-hw * 1.3, D - 0.6, 0.4), (0.35, 0.95, 0.9), 26, 1.2), ("rimR", (hw * 1.3, D - 0.6, 0.4), (0.35, 0.95, 0.9), 26, 1.2),
-                            ("scr", (0, D - 1.0, CZ + 0.05), (1.0, 0.75, 0.45), 6, 1.5), ("top", (0, D - 0.8, WZ1 + 0.7), (0.4, 0.9, 1.0), 10, 2)):
+                            ("top", (0, D - 0.8, WZ1 + 0.7), (0.4, 0.9, 1.0), 10, 2), ("cab", (0, .2, .6), (.6, .75, 1), 22, 1.6)):
     ld = bpy.data.lights.new(nm, "AREA"); ld.energy, ld.color, ld.size = e, col, sz
     lo = bpy.data.objects.new(nm, ld); sc.collection.objects.link(lo); lo.location = loc
-    lo.rotation_euler = (Vector((0, 0, 0)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
-eevee((W, H), samples=64, transparent=True)
+    tgt = Vector((0, 2.5, zt.z - .3)) if nm in ("dash", "cab") else Vector((0, 0, 0))
+    lo.rotation_euler = (tgt - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
+sc.world.node_tree.nodes["Background"].inputs[0].default_value = (.02, .03, .05, 1)
+eevee((W, H), samples=64, transparent=True)                                     # sets the size and the output format
+sc.render.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences
+pr.compute_device_type = "METAL"; pr.get_devices(); [setattr(d, "use", True) for d in pr.devices]; sc.cycles.device = "GPU"
+sc.cycles.samples, sc.cycles.use_denoising, sc.cycles.sample_clamp_indirect = 200, True, 4
 sc.render.filepath = os.path.join(OUT, "bridge-%dx%d.webp" % (W, H))
 bpy.ops.render.render(write_still=True)
 
