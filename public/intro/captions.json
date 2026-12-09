@@ -11,20 +11,20 @@
   {
    "from": 0.6,
    "to": 4.4,
-   "en": "Landfall is down to its last tank food.",
-   "uk": "Лендфол доїдає останню їжу з резервуарів."
+   "en": "Landfall has food for twenty-two years.",
+   "uk": "У Лендфолу їжі на двадцять два роки."
   },
   {
    "from": 4.9,
    "to": 9.0,
-   "en": "Every field it will ever grow is in this hold.",
-   "uk": "Кожне поле, яке він колись виростить, — у цьому трюмі."
+   "en": "We get there in twenty-one.",
+   "uk": "Ми долетимо за двадцять один."
   },
   {
    "from": 9.6,
-   "to": 13.6,
-   "en": "Don’t drop it.",
-   "uk": "Не впусти."
+   "to": 13.8,
+   "en": "Every field they will ever grow is in this hold. Don’t drop it.",
+   "uk": "Кожне поле, яке вони колись виростять, — у цьому трюмі. Не впусти."
   }
  ],
  "why": "Seed vault first: the launch tells why the ship flies (Earth's last seed vault for the colony Landfall); the Spark mystery starts in the first scene."

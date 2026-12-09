@@ -8,7 +8,8 @@
 // need 'flag:value' that keeps the option shut unless a story flag allows it, out the line shown after).
 // key: a story event, picked before echoes and fillers so it is never crowded out.
 // fx keys: bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), en energy, boon a help for the next cluster,
-// risk { p, vault } a chance (p) of a vault loss, shown as a chance on the option
+// risk { p, vault } a chance (p) of a vault loss, shown as a chance on the option (later: 1 shows it but a follow-up event rolls it;
+// out can then be [line if spared, line if hit])
 // (shield: one shield charge, core: one spare core, wide: wide skiff for 20 s, slow: slow core for 15 s).
 window.RB_VOYAGE = {
   colony: 'Landfall',
@@ -18,9 +19,9 @@ window.RB_VOYAGE = {
   vault: { start: 100, lose: 3, clean: 1, floor: 40, floorLate: 20, lateFrom: 15, easy: 3 },
   boons: { shield: 'Shield charged', core: 'Spare core', wide: 'Wide skiff', slow: 'Slow core' },
   events: [
-    { id: 'flare', w: [0, 4], art: 'flare', who: 'forge', t: 'Solar flare',
-      p: 'Flare from the Sun. It hits in ninety seconds.',
-      o: [{ t: 'Turn the hold', fx: { bit: -20 }, note: 'lose ore', out: 'The ore took the hit. The vault never noticed.' },
+    { id: 'flare', w: [0, 4], art: 'flare', who: 'forge', t: 'Solar storm',
+      p: 'Solar storm. The proton wave hits in twenty minutes.',
+      o: [{ t: 'Turn the hold', fx: { bit: -20 }, out: 'The ore took the hit. The vault never noticed.' },
           { t: 'Ride on the shield', fx: { vault: -8, boon: 'shield' }, out: 'The shield drank the storm and kept a charge. The vault shivered.' }] },
     { id: 'probe', w: [0, 1, 2], art: 'probe', who: 'spark', t: 'A dead probe',
       p: 'Tumbling past. Its stamp is worn smooth.',
@@ -33,7 +34,7 @@ window.RB_VOYAGE = {
     { id: 'jupiter', w: [1, 2], art: 'jupiter', who: 'quill', t: 'Jupiter',
       p: 'Jupiter’s pull could throw us to Saturn. Its radiation would test the vault.',
       o: [{ t: 'Slingshot past Jupiter', fx: { en: 5, vault: -5 }, out: 'We left Jupiter at twice the speed. The vault’s sensors flickered.' },
-          { t: 'Take the long way', fx: {}, tag: '3 days, Landfall rations cut', out: 'Three slow days. The vault stayed cold. Landfall ate less.' }] },
+          { t: 'Take the long way', fx: {}, tag: '3 days, Landfall rations cut', out: 'We took the long way. Landfall waited three more days.' }] },
     { id: 'gully', w: [1, 3], art: 'gully', who: 'gully', t: 'Gully’s offer',
       p: '“Genuine cryo seal, pilot. Ten per cent colder or your stargold back. Ish.”',
       o: [{ t: 'Buy the seal', fx: { bit: -30, vault: 2 }, out: 'It’s fitted. Bo is reading the label very slowly.' },
@@ -50,10 +51,10 @@ window.RB_VOYAGE = {
       p: 'Four years old. A girl called Ama asks if we carry apples. She has never seen one.',
       o: [{ t: 'Promise her apples', fx: { flag: { ama: 1 } }, tag: 'A promise to keep', out: 'Nineteen kinds. Save a spot by the window.' },
           { t: 'Tell her the truth', fx: { bit: 25 }, out: 'Apples, if the cold holds. No promises.' }] },
-    { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'Tidal pull',
-      p: 'A rogue black hole, drifting, too dark to see from Earth. Its pull has us, and the vault is in the stern.',
-      o: [{ t: 'Burn hard and break free', fx: { en: -5 }, out: 'The drive roared and we broke free. Energy low, vault untouched.' },
-          { t: 'Skim the edge', fx: { en: 4, vault: -12 }, out: 'We stole its speed and ran. The hold groaned the whole way.' }] },
+    { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'The dead star',
+      p: 'A dead star, five suns heavy. Our course bends round it either way.',
+      o: [{ t: 'Burn wide of it', fx: { en: -5 }, out: 'Wide and slow. The tides never touched the stern.' },
+          { t: 'Skim close for speed', fx: { en: 4, vault: -12 }, out: 'Its tides stretched the hull. Trays cracked in the stern. We gained a month.' }] },
     { id: 'comet', w: [3], art: 'comet', who: 'rook', t: 'Rogue comet',
       p: 'A Kuiper comet crosses our course. Its tail glitters with ore.',
       o: [{ t: 'Fly through the tail', fx: { bit: 50, vault: -3 }, out: 'Fifty stargold of ore, and a few dents in the hold.' },
@@ -82,12 +83,19 @@ window.RB_VOYAGE = {
     { id: 'quarantine', w: [2, 3], art: 'breach', who: 'bo', t: 'Mould',
       p: 'Mould in tray 88. It could spread.',
       o: [{ t: 'Burn tray 88', fx: { vault: -3 }, out: 'Gone. The rest stay clean.' },
-          { t: 'Isolate and hope', fx: { risk: { p: .5, vault: -10 } }, out: 'Bo watches it every hour.' }] },
+          { t: 'Isolate and hope', fx: { risk: { p: .5, vault: -10, later: 1 } }, out: 'Bo boxed tray 88. We’ll know in a week.' }] },
     { id: 'eats', key: 1, w: [3], art: 'letter', who: 'nyx', t: 'Who eats first',
       p: 'Landfall can’t wait for a full harvest. Fast crops now, or the slow staples they’ll need for decades.',
       o: [{ t: 'Wake the fast greens', fx: { flag: { greens: 1 } }, tag: 'Landfall eats sooner', out: 'They’ll eat by spring. The wheat waits.' },
           { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'A hungry year. Then bread for a century.' }] },
+    { id: 'price', key: 1, w: [4], art: 'letter', who: 'hush', t: 'The signal’s price',
+      p: 'The first Spark asks for one tray to plant on the outer moon. “Proof we came.”',
+      o: [{ t: 'Give it tray 212', fx: { vault: -1, flag: { price: 1 } }, out: 'Tray 212 goes down to the outer moon.' },
+          { t: 'Every tray goes to Landfall', fx: { flag: { price: 0 } }, out: 'Every tray stays in the hold.' }] },
     // echoes: earlier choices come back
+    { id: 'tray88', key: 1, w: [2, 3, 4], need: 'quarantine:1', art: 'breach', who: 'bo', t: 'Tray 88',
+      p: 'Bo opens the isolation box on tray 88.',
+      o: [{ t: 'Open the box', fx: { risk: { p: .5, vault: -10 } }, out: ['The mould died. Tray 88 lives.', 'It spread. Ten trays gone.'] }] },
     { id: 'kit', key: 1, w: [4], need: 'stowaway:0', art: 'tug', who: 'rook', t: 'Kit’s request',
       p: 'Kit asks to hold one tray when we land.',
       o: [{ t: 'Give her the apples', fx: { flag: { kit: 'apples' } }, need: 'apple:1', tag: 'Tray 212', out: 'Kit hugs tray 212 like it might hatch.' },
