@@ -604,6 +604,9 @@ window.RiftBase = function (X) {
     return 'Sometimes leaves ' + nm(CLS[r.cls] || 'stone');
   }
   return { ECON, MATS, MAT, leaves, note, ready, raids, raidMods, RMODS, finishRaid, clock, rewardTxt, ensureMs, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
+    // the one-tap upgrade after a level: can this ship or core be built and fitted right now?
+    canOwn: (list, k) => { const D = list === 'ships' ? SHIP : CORE, it = D[k]; return !!(it && !it.later && !(it.story && !X.storyDone()) && !rb.base[list].includes(k) && lv('hangar') >= it.lv && it.cost && !short(it.cost)) },
+    pickShip, pickCore, costTxt,
     alloyFor: k => ECON.refit3[k], hasAlloy: k => (rb.base.alloy[k] | 0) > 0, useAlloy: k => { rb.base.alloy[k]--; X.persist() },
     // #test helpers
     test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() }, claim, reroll, makeFuel, startRaid, msAll } };

@@ -106,11 +106,15 @@ export function create(env) {
     lump: rockGeo(97, { amp: .28, freq: 1.2, craters: 2, sx: 1.35 }),
   };
   // per-instance look: aPBR = metalness, roughness, flash glow, ice rim; aFX = veins, spots, pulse, seed; aVein = vein / spot colour
+  // a soft edge light for the dark stages (Long Dark, Centauri, galaxies): fresnel on the silhouette, so rocks read against a black sky
+  const RIMU = { uRimC: { value: new THREE.Color(1, 1, 1) }, uRimK: { value: 0 } };
   const rockShader = s => {
+    s.uniforms.uRimC = RIMU.uRimC; s.uniforms.uRimK = RIMU.uRimK;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj;
+uniform vec3 uRimC; uniform float uRimK;
 float rh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y),
@@ -126,7 +130,8 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  float fres = pow(1.0 - saturate(abs(normal.z)), 2.0);
  float vein = 1.0 - smoothstep(0.0, 0.07, abs(rn(rq * 1.2 + 3.0) - 0.5));
- totalEmissiveRadiance = vVein * (vein * vFX.x * 1.4 + spot * vFX.y * 0.35 + vFX.z) + vec3(0.6, 0.85, 1.0) * fres * vPBR.w * 0.7 + diffuseColor.rgb * vPBR.z + vec3(max(vPBR.z - 1.0, 0.0));`);
+ totalEmissiveRadiance = vVein * (vein * vFX.x * 1.4 + spot * vFX.y * 0.35 + vFX.z) + vec3(0.6, 0.85, 1.0) * fres * vPBR.w * 0.7 + diffuseColor.rgb * vPBR.z + vec3(max(vPBR.z - 1.0, 0.0))
+   + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK;`);
   };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
@@ -438,6 +443,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     if (!o.hq && quality < 2 && ema > 24) { if (++slowN > 120) { slowN = 0; ema = 16; quality++; if (quality === 1) resize(...last); else { key.castShadow = false; floorShadow.visible = false } } } else slowN = 0;
     time += dt;
     // each stage lights the field its own way: [key colour, key intensity, rim colour, rim intensity]
+    RIMU.uRimK.value = o.rimK || 0; if (o.rimC && o.rimC !== RIMU.c0) { RIMU.c0 = o.rimC; RIMU.uRimC.value.copy(C(o.rimC)) }
     if (o.light && o.light !== litBy) { litBy = o.light; key.color.copy(C(o.light[0])); key.intensity = o.light[1]; rim.color.copy(C(o.light[2])); rim.intensity = o.light[3]; hemi.color.copy(C(o.light[0])).lerp(white, .4) }
     if (!visible) { canvas.style.visibility = 'visible'; visible = true }
 
