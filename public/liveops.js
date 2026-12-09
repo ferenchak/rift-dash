@@ -3,7 +3,7 @@
 // index.html calls window.RiftLive(api) inside its closure, after the base; this file owns its data, its save fields (rb.lo, rb.q),
 // its screens and its styles. Every feature here appears only once it is unlocked: no locked icons.
 //
-// Currencies: stargold (save key rb.bit, the old credits) is the everyday currency; quasar shards (rb.q) are the rare one,
+// Currencies: stargold (save key rb.bit, the old credits) is the everyday currency; Nova coins (rb.q) are the rare one,
 // earned in play, from tasks, tracks and ranks, and buyable in the app. Blueprints (rb.eth) stay as they were.
 // Store purchases: the web build charges nothing. A native wrapper can set window.RB_IAP = { buy(productId) -> Promise<{ok, id?}>,
 // price?(productId) -> '€1.99', restore?() -> Promise<[productId]> } and every real-money button goes through it.
@@ -22,7 +22,7 @@ window.RiftLive = function (X) {
     weekly: { nodes: [[100, { chest: 'rare' }], [250, { q: 30, parts: 10 }], [400, { chest: 'epic' }], [550, { q: 50, bp: 3 }]] },
     monthly: { nodes: [[300, { chest: 'epic' }], [800, { q: 100 }], [1400, { chest: 'epic', parts: 25 }], [2000, { q: 150, cr: 3000 }]] },
     drop: { everyMs: 8 * 3600e3, cap: 2 },                   // a free supply chest every 8 hours, up to 2 waiting
-    rocksPerQ: 150, bossQ: 10, levelQ: 5,                    // quasar shards found in play: 1 per 150 rocks broken, 10 per first boss clear, 5 per player level
+    rocksPerQ: 150, bossQ: 10, levelQ: 5,                    // Nova found in play: 1 per 150 rocks broken, 10 per first boss clear, 5 per player level
     dirMax: 30, ultraMax: 35,
     dirCost: L => ({ cr: Math.round(80 * Math.pow(1.15, L - 1) / 10) * 10, parts: Math.ceil(L / 2) + 1 }),
     ultraCost: L => ({ q: 100 + 50 * (L - 31), parts: 15 }),
@@ -37,28 +37,28 @@ window.RiftLive = function (X) {
     { id: 'rb.offer.weekly', n: 'Weekly cache', usd: '$4.99', weekly: 1, g: { q: 300, chest: { epic: 3 }, parts: 30 } },
     { id: 'rb.chest.rare5', n: '5 rare chests', usd: '$2.99', g: { chest: { rare: 5 } } },
     { id: 'rb.chest.epic5', n: '5 epic chests', usd: '$7.99', g: { chest: { epic: 5 } } },
-    { id: 'rb.quasar.80', n: 'Handful', usd: '$0.99', g: { q: 80 }, pack: 1 },
-    { id: 'rb.quasar.500', n: 'Pouch', usd: '$4.99', g: { q: 500 }, pack: 2, tag: 'Popular' },
-    { id: 'rb.quasar.1200', n: 'Crate', usd: '$9.99', g: { q: 1200 }, pack: 3, bonus: '+20%' },
-    { id: 'rb.quasar.2600', n: 'Vault', usd: '$19.99', g: { q: 2600 }, pack: 4, bonus: '+30%' },
-    { id: 'rb.quasar.6800', n: 'Hoard', usd: '$49.99', g: { q: 6800 }, pack: 5, bonus: '+36%' },
-    { id: 'rb.quasar.14500', n: 'Galaxy', usd: '$99.99', g: { q: 14500 }, pack: 6, bonus: '+45%', tag: 'Best value' }];
+    { id: 'rb.nova.80', n: 'Handful', usd: '$0.99', g: { q: 80 }, pack: 1 },
+    { id: 'rb.nova.500', n: 'Pouch', usd: '$4.99', g: { q: 500 }, pack: 2, tag: 'Popular' },
+    { id: 'rb.nova.1200', n: 'Crate', usd: '$9.99', g: { q: 1200 }, pack: 3, bonus: '+20%' },
+    { id: 'rb.nova.2600', n: 'Vault', usd: '$19.99', g: { q: 2600 }, pack: 4, bonus: '+30%' },
+    { id: 'rb.nova.6800', n: 'Hoard', usd: '$49.99', g: { q: 6800 }, pack: 5, bonus: '+36%' },
+    { id: 'rb.nova.14500', n: 'Galaxy', usd: '$99.99', g: { q: 14500 }, pack: 6, bonus: '+45%', tag: 'Best value' }];
   const PROD = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
 
   // five upgrade directions. The old core upgrades (rb.up) are now milestones of Core, Power-ups and Salvage, so the field code keeps reading rb.up.
   const DIRS = [
-    { k: 'hull', n: 'Hull', part: 'hull plates', img: 'art/ships/ship-skiff.webp', col: '#7fb8ff',
+    { k: 'hull', n: 'Hull', part: 'hull plates', img: 'art/icons/up-hull.webp', col: '#7fb8ff',
       stat: L => '+' + fx1(hullPct(L)) + '% skiff width' + (shieldsAt(L) ? ', +' + shieldsAt(L) + ' floor shield' + (shieldsAt(L) > 1 ? 's' : '') : ''),
       ms: [[15, '+1 floor shield every level'], [35, 'Ultra: a second floor shield']] },
-    { k: 'thr', n: 'Thrusters', part: 'thruster coils', img: 'art/cosmic/flare.webp', col: '#ffb24a',
+    { k: 'thr', n: 'Thrusters', part: 'thruster coils', img: 'art/icons/up-engine.webp', col: '#ffb24a',
       stat: L => '+' + fx1(thrPct(L)) + '% steering speed', ms: [[10, 'Steering +10%'], [20, 'Steering +20%'], [30, 'Steering +30%'], [35, 'Ultra: steering +37.5%']] },
-    { k: 'core', n: 'Core', part: 'core cells', img: 'art/core.webp', col: '#ff7a5a',
+    { k: 'core', n: 'Core', part: 'core cells', img: 'art/icons/up-strike.webp', col: '#ff7a5a',
       stat: L => { const p = Math.min(5, Math.floor(L / 5)), l = coreLives(L); return (p >= 5 ? 'Every hit double' : p ? 'Every ' + ['', 'fifth', 'fourth', 'third', 'second'][p] + ' hit double' : 'Normal damage') + ', ' + (3 + l) + ' cores' },
       ms: [[5, 'Every fifth hit deals double'], [10, 'Every fourth hit double'], [12, 'A fourth core'], [15, 'Every third hit double'], [20, 'Every second hit double'], [24, 'A fifth core'], [25, 'Every hit double'], [32, 'Ultra: a sixth core'], [35, 'Ultra: a seventh core']] },
-    { k: 'pups', n: 'Power-ups', part: 'lens crystals', img: 'art/cosmic/neutron.webp', col: '#9ff7ec',
+    { k: 'pups', n: 'Power-ups', part: 'lens crystals', img: 'art/icons/up-reactor.webp', col: '#9ff7ec',
       stat: L => (9 + 2 * pupDur(L)) + ' s power-ups' + (pupRing(L) ? ', rings fill ' + pupRing(L) + ' sooner' : ''),
       ms: [[5, 'Power-ups last 11 s'], [12, 'Rings fill 1 catch sooner'], [15, 'Power-ups 15 s'], [24, 'Rings fill 2 sooner'], [25, 'Power-ups 19 s'], [32, 'Ultra: 21 s'], [35, 'Ultra: 23 s']] },
-    { k: 'salv', n: 'Salvage', part: 'salvage drones', img: 'art/cosmic/res-plat.webp', col: '#ffd24a',
+    { k: 'salv', n: 'Salvage', part: 'salvage drones', img: 'art/icons/up-magnet.webp', col: '#ffd24a',
       stat: L => '+' + salvPct(L) + '% stargold' + (salvLuck(L) ? ', ore ×' + fx1(1 + .2 * salvLuck(L)) : ''),
       ms: [[8, 'Ore ×1.2'], [16, 'Ore ×1.4'], [24, 'Ore ×1.6'], [30, '+30% stargold'], [34, 'Ultra: ore ×1.8']] }];
   const DIR = Object.fromEntries(DIRS.map(d => [d.k, d]));
@@ -90,7 +90,7 @@ window.RiftLive = function (X) {
       if ((rb.lvl | 0) > 0) { rb.q += ECON.welcome.q; L.welcome = 1 }
     }
     L.rk = L.rk | 0; L.fast = Object.assign({}, L.fast); L.lbq = Array.isArray(L.lbq) ? L.lbq.slice(-20) : []; L.lbc = Object.assign({}, L.lbc); L.sw = Object.assign({}, L.sw);
-    L.iap = Object.assign({}, L.iap); L.buy = Object.assign({}, L.buy); L.plv = L.plv | 0; L.boss = Object.assign({}, L.boss);
+    L.iap = Object.assign({}, L.iap); for (const k of Object.keys(L.iap)) if (/^rb\.quasar\./.test(k)) { const n = k.replace('rb.quasar.', 'rb.nova.'); L.iap[n] = (L.iap[n] | 0) + (L.iap[k] | 0); delete L.iap[k] }  /* v5: quasar shards became Nova; the balance stays in rb.q */ L.buy = Object.assign({}, L.buy); L.plv = L.plv | 0; L.boss = Object.assign({}, L.boss);
     if (!L.drop || !(L.drop.t > 0)) L.drop = { n: 1, t: Date.now() };
     applyUp();
   }
@@ -189,8 +189,8 @@ window.RiftLive = function (X) {
   }
   function grant(g, why) {
     const items = [];
-    if (g.cr) { rb.bit += g.cr; items.push(['art/ui/cur-stargold.webp', fmt(g.cr) + ' stargold']) }
-    if (g.q) { rb.q += g.q; items.push(['art/ui/cur-quasar.webp', g.q + ' quasar shard' + (g.q > 1 ? 's' : '')]) }
+    if (g.cr) { rb.bit += g.cr; items.push(['art/icons/cur-stardust.webp', fmt(g.cr) + ' stargold']) }
+    if (g.q) { rb.q += g.q; items.push(['art/icons/cur-nova.webp', g.q + ' Nova']) }
     if (g.bp) { rb.eth += g.bp; items.push(['art/ui/cur-blueprint.webp', g.bp + ' blueprint' + (g.bp > 1 ? 's' : '')]) }
     if (g.en) { X.enAdd(g.en, why); items.push(['art/base/icon-energy.webp', g.en + ' energy']) }
     if (g.parts) { const P = typeof g.parts === 'number' ? rollParts(g.parts, g.parts >= 20 ? 3 : g.parts >= 8 ? 2 : 1) : g.parts; for (const [k, v] of Object.entries(P)) { rb.lo.parts[k] += v; items.push([DIR[k].img, v + ' ' + PARTN(k), k]) } }
@@ -203,8 +203,8 @@ window.RiftLive = function (X) {
   function rewardChips(g) {
     const c = [];
     if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) c.push('<span class="lo-rc"><img src="art/base/icon-chest-' + k + '.webp" alt="">' + (v > 1 ? '×' + v : '') + '<i class="sr">' + v + ' ' + X.chestName(k) + '</i></span>') }
-    if (g.q) c.push('<span class="lo-rc"><img src="art/ui/cur-quasar.webp" alt="">' + g.q + '<i class="sr"> quasar shards</i></span>');
-    if (g.cr) c.push('<span class="lo-rc"><img src="art/ui/cur-stargold.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
+    if (g.q) c.push('<span class="lo-rc"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '<i class="sr"> Nova</i></span>');
+    if (g.cr) c.push('<span class="lo-rc"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
     if (g.bp) c.push('<span class="lo-rc"><img src="art/ui/cur-blueprint.webp" alt="">' + g.bp + '<i class="sr"> blueprints</i></span>');
     if (g.parts) c.push('<span class="lo-rc">' + partIco(null, 26) + (typeof g.parts === 'number' ? g.parts : '') + '<i class="sr"> upgrade parts</i></span>');
     if (g.en) c.push('<span class="lo-rc"><img src="art/base/icon-energy.webp" alt="">' + g.en + '<i class="sr"> energy</i></span>');
@@ -221,7 +221,7 @@ window.RiftLive = function (X) {
   let survOn = 0;
   function note(ev, a) {
     a = a || {};
-    if (ev === 'rock') { rb.lo.rk++; bump('rocks', 1); if (rb.lo.rk % ECON.rocksPerQ === 0) { rb.q++; X.toast('Quasar shard', '#c79bff', 'Found in the rubble. Every ' + ECON.rocksPerQ + ' rocks hide one.'); X.renderTop && X.renderTop() } }
+    if (ev === 'rock') { rb.lo.rk++; bump('rocks', 1); if (rb.lo.rk % ECON.rocksPerQ === 0) { rb.q++; X.toast('A Nova coin', '#c79bff', 'Found in the rubble. Every ' + ECON.rocksPerQ + ' rocks hide one.'); X.renderTop && X.renderTop() } }
     else if (ev === 'catch') bump('catch', 1);
     else if (ev === 'clear') { if (!/duel|coop|shower|surv/.test(a.mode || '')) bump('clear', 1) }
     else if (ev === 'chest') bump('chest', 1);
@@ -270,11 +270,11 @@ window.RiftLive = function (X) {
   function renderUp(el) {
     if (!el) return;
     const rec = DIRS.filter(d => canUp(d.k)).sort((a, b) => dirL(a.k) - dirL(b.k))[0];
-    el.innerHTML = '<p class="lo-sub">Five ways to grow. Each level costs stargold and parts of its kind from chests. Past level ' + ECON.dirMax + ', quasar shards open ultra levels.</p><div class="lo-dirs">' + DIRS.map(d => {
+    el.innerHTML = '<p class="lo-sub">Five ways to grow. Each level costs stargold and parts of its kind from chests. Past level ' + ECON.dirMax + ', Nova open ultra levels.</p><div class="lo-dirs">' + DIRS.map(d => {
       const L = dirL(d.k), c = dirCost(d.k), max = !c, ultra = L >= ECON.dirMax, next = d.ms.find(m => m[0] > L), have = rb.lo.parts[d.k], can = canUp(d.k);
       const seg = L >= ECON.dirMax ? [ECON.dirMax, ECON.ultraMax] : [Math.floor(L / 5) * 5, Math.floor(L / 5) * 5 + 5];
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
-      const cost = max ? '' : '<span class="lo-cost">' + (c.cr ? '<span class="' + (rb.bit >= c.cr ? '' : 'no') + '"><img src="art/ui/cur-stargold.webp" alt="">' + fmt(c.cr) + '<i class="sr"> stargold</i></span>' : '') + (c.q ? '<span class="' + (rb.q >= c.q ? '' : 'no') + '"><img src="art/ui/cur-quasar.webp" alt="">' + c.q + '<i class="sr"> quasar shards</i></span>' : '') +
+      const cost = max ? '' : '<span class="lo-cost">' + (c.cr ? '<span class="' + (rb.bit >= c.cr ? '' : 'no') + '"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) + '<i class="sr"> stargold</i></span>' : '') + (c.q ? '<span class="' + (rb.q >= c.q ? '' : 'no') + '"><img src="art/icons/cur-nova.webp" alt="">' + c.q + '<i class="sr"> Nova</i></span>' : '') +
         '<span class="' + (have >= c.parts ? '' : 'no') + '">' + partIco(d.k, 22) + have + '/' + c.parts + '<i class="sr"> ' + d.part + '</i></span></span>';
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + L + '">' + L + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p>' + (L ? d.stat(L) : 'No bonus yet') + '</p><div class="lo-bar" role="progressbar" aria-label="' + d.n + ' level ' + L + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
@@ -283,7 +283,7 @@ window.RiftLive = function (X) {
   }
   function upClick(e) {
     const b = e.target.closest('[data-dir]'); if (!b) return; const k = b.dataset.dir;
-    if (!canUp(k)) { const c = dirCost(k), D = DIR[k]; const why = rb.lo.parts[k] < c.parts ? 'Needs ' + (c.parts - rb.lo.parts[k]) + ' more ' + D.part + '. Chests drop them.' : c.q ? 'Needs ' + (c.q - rb.q) + ' more quasar shards.' : 'Needs ' + fmt(c.cr - rb.bit) + ' more stargold.'; X.toast(D.n, '#ffc84a', why, 1); return }
+    if (!canUp(k)) { const c = dirCost(k), D = DIR[k]; const why = rb.lo.parts[k] < c.parts ? 'Needs ' + (c.parts - rb.lo.parts[k]) + ' more ' + D.part + '. Chests drop them.' : c.q ? 'Needs ' + (c.q - rb.q) + ' more Nova.' : 'Needs ' + fmt(c.cr - rb.bit) + ' more stargold.'; X.toast(D.n, '#ffc84a', why, 1); return }
     upDir(k); const el = b.closest('[id]'); renderUp(el); X.renderTop(); X.sfx(520, .18, 'triangle', .07, 1040); setTimeout(() => X.sfx(1040, .25, 'sine', .05), 90);
     const D = DIR[k], L = dirL(k), card = el.querySelector('[data-dir="' + k + '"]'); if (card) { card.focus({ preventScroll: true }); const a = card.closest('.lo-dir'); if (a && !X.RM()) { a.classList.add('lo-pop'); setTimeout(() => a.classList.remove('lo-pop'), 500) } }
     const m = D.ms.find(x => x[0] === L); X.toast(D.n + ' level ' + L, D.col, m ? m[1] : D.stat(L), m ? 1 : 0);
@@ -306,9 +306,9 @@ window.RiftLive = function (X) {
     rb.lo.iap[id] = (rb.lo.iap[id] | 0) + 1; if (p.weekly) rb.lo.buy['w_' + id] = weekKey();
     const items = grant(p.g, 'iap'); X.track('iap_purchase', { product: id }); reveal(p.n, items);
   }
-  // a purchase paid with stargold or quasar shards
+  // a purchase paid with stargold or Nova
   function pay(c) { if ((c.cr && rb.bit < c.cr) || (c.q && rb.q < c.q)) return false; if (c.cr) rb.bit -= c.cr; if (c.q) rb.q -= c.q; return true }
-  function short(c) { return c.q && rb.q < c.q ? 'You need ' + (c.q - rb.q) + ' more quasar shards.' : 'You need ' + fmt(c.cr - rb.bit) + ' more stargold.' }
+  function short(c) { return c.q && rb.q < c.q ? 'You need ' + (c.q - rb.q) + ' more Nova.' : 'You need ' + fmt(c.cr - rb.bit) + ' more stargold.' }
   const enBuys = () => { const b = rb.lo.buy; return b.end === dayNow() ? b.enn | 0 : 0 };
   function buySoft(kind, k) {
     const S = ECON.shop; let c, g, n;
@@ -318,7 +318,7 @@ window.RiftLive = function (X) {
     else if (kind === 'paint') { c = { q: S.paints[k] }; g = { skin: k }; n = X.skinName(k) + ' paint' }
     else if (kind === 'free') { if (rb.lo.buy.free === dayNow()) return; rb.lo.buy.free = dayNow(); const items = grant({ chest: 'common' }, 'shop_free'); X.track('shop_free', {}); reveal('Free daily supply', items, 1); return }
     if (!c) return;
-    if (!pay(c)) { X.msg('<h2 class="st">Not enough yet</h2><p>' + short(c) + (c.q ? ' Tasks, the reward tracks and survival ranks pay them, and every ' + ECON.rocksPerQ + ' rocks you break hide one.' : '') + '</p>', (c.q ? '<button class="btn go" data-a="lo-packs">See quasar packs</button>' : '') + '<button class="btn' + (c.q ? '' : ' go') + '" data-a="lo-shop">Back</button>'); return }
+    if (!pay(c)) { X.msg('<h2 class="st">Not enough yet</h2><p>' + short(c) + (c.q ? ' Tasks, the reward tracks and survival ranks pay them, and every ' + ECON.rocksPerQ + ' rocks you break hide one.' : '') + '</p>', (c.q ? '<button class="btn go" data-a="lo-packs">See Nova packs</button>' : '') + '<button class="btn' + (c.q ? '' : ' go') + '" data-a="lo-shop">Back</button>'); return }
     if (kind === 'energy') { rb.lo.buy.end = dayNow(); rb.lo.buy.enn = enBuys() + 1 }
     let items;
     if (kind === 'ship') { const b = rb.base; if (!b.ships.includes(k)) b.ships.push(k); X.persist(); items = [['art/ships/ship-' + k + '.webp', shipN(k)]] }
@@ -334,27 +334,27 @@ window.RiftLive = function (X) {
   }
   function openChestNow() { X.openChests() }
   function shopSection(id, title, body, note) { return '<section class="lo-sec" id="' + id + '" aria-labelledby="' + id + 'H"><h3 id="' + id + 'H">' + title + '</h3>' + (note ? '<p class="lo-sub">' + note + '</p>' : '') + body + '</section>' }
-  const priceBtn = (attr, c, label) => '<button class="btn lo-price ' + (c.q ? 'lo-violet' : c.cr ? 'go' : 'go') + '" ' + attr + ' aria-label="' + esc(label) + '">' + (c.q ? '<img src="art/ui/cur-quasar.webp" alt="">' + c.q : c.cr ? '<img src="art/ui/cur-stargold.webp" alt="">' + fmt(c.cr) : 'Free') + '</button>';
+  const priceBtn = (attr, c, label) => '<button class="btn lo-price ' + (c.q ? 'lo-violet' : c.cr ? 'go' : 'go') + '" ' + attr + ' aria-label="' + esc(label) + '">' + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : c.cr ? '<img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) : 'Free') + '</button>';
   function renderShop(focusSel) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
     // offers
     const offers = PRODUCTS.filter(p => (p.once || p.weekly) && prodOk(p) && OPEN.offers());
-    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : '') + '"><div class="lo-oart" aria-hidden="true"><img class="c" src="art/base/icon-chest-epic.webp" alt=""><img class="q" src="art/ui/cur-quasar.webp" alt="">' + (p.g.skin ? '<img class="s" src="art/ships/ship-skiff.webp" alt="">' : '') + '</div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday, ends in ' + span(msToMonday())) + '</p><div class="lo-rcs">' + rewardChips(p.g) + '</div></div><button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
+    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : '') + '"><div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/icons/chest-legendary.webp' : 'art/base/icon-chest-epic.webp') + '" alt=""><img class="q" src="art/icons/cur-nova.webp" alt="">' + (p.g.skin ? '<img class="s" src="art/ships/ship-skiff.webp" alt="">' : '') + '</div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday, ends in ' + span(msToMonday())) + '</p><div class="lo-rcs">' + rewardChips(p.g) + '</div></div><button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
     // daily
     const free = rb.lo.buy.free !== dayNow(), en = enBuys(), enC = S.energy.q[en];
     h.push(shopSection('loDay', 'Daily', '<div class="lo-grid2"><article class="lo-card' + (free ? ' lo-hot' : '') + '"><img src="art/base/icon-chest-common.webp" alt=""><h4>Free supply</h4><p>One supply chest a day</p>' + (free ? '<button class="btn go" data-buy="free">Claim</button>' : '<span class="lo-done">Back in ' + span(msToMidnight()) + '</span>') + '</article>' +
-      '<article class="lo-card"><img src="art/base/icon-energy.webp" alt=""><h4>+' + S.energy.n + ' energy</h4><p>' + (S.energy.q.length - en) + ' of ' + S.energy.q.length + ' left today</p>' + (enC ? priceBtn('data-buy="energy"', { q: enC }, 'Buy 20 energy for ' + enC + ' quasar shards') : '<span class="lo-done">More tomorrow</span>') + '</article></div>'));
+      '<article class="lo-card"><img src="art/base/icon-energy.webp" alt=""><h4>+' + S.energy.n + ' energy</h4><p>' + (S.energy.q.length - en) + ' of ' + S.energy.q.length + ' left today</p>' + (enC ? priceBtn('data-buy="energy"', { q: enC }, 'Buy 20 energy for ' + enC + ' Nova') : '<span class="lo-done">More tomorrow</span>') + '</article></div>'));
     // chests
-    h.push(shopSection('loCh', 'Chests', '<div class="lo-grid3">' + ['common', 'rare', 'epic'].map(k => '<article class="lo-card ch ' + k + '"><img src="art/base/icon-chest-' + k + '.webp" alt=""><h4>' + X.chestName(k) + '</h4>' + priceBtn('data-buy="chest" data-k="' + k + '"', S.chest[k], 'Buy a ' + X.chestName(k).toLowerCase() + ' for ' + (S.chest[k].q ? S.chest[k].q + ' quasar shards' : S.chest[k].cr + ' stargold')) + '</article>').join('') + '</div>' +
+    h.push(shopSection('loCh', 'Chests', '<div class="lo-grid3">' + ['common', 'rare', 'epic'].map(k => '<article class="lo-card ch ' + k + '"><img src="art/base/icon-chest-' + k + '.webp" alt=""><h4>' + X.chestName(k) + '</h4>' + priceBtn('data-buy="chest" data-k="' + k + '"', S.chest[k], 'Buy a ' + X.chestName(k).toLowerCase() + ' for ' + (S.chest[k].q ? S.chest[k].q + ' Nova' : S.chest[k].cr + ' stargold')) + '</article>').join('') + '</div>' +
       '<div class="lo-bundles">' + PRODUCTS.filter(p => /^rb\.chest/.test(p.id)).map(p => '<button class="lo-bundle" data-iap="' + p.id + '"><img src="art/base/icon-chest-' + Object.keys(p.g.chest)[0] + '.webp" alt=""><span><b>' + p.n + '</b><small>Bundle</small></span><em>' + priceOf(p) + '</em></button>').join('') + '</div>' +
       '<button class="lo-link" data-odds>What chests hold</button>'));
     // ships and paints
     const own = (rb.base && rb.base.ships) || [], ships = Object.keys(S.ships).filter(k => !own.includes(k));
     const paints = Object.keys(S.paints).filter(k => S.paints[k] > 0 && !rb.skins.includes(k));
-    if (ships.length || paints.length) h.push(shopSection('loShip', 'Ships and paint', '<div class="lo-grid2">' + ships.map(k => { const s = X.BASE.SHIPS.find(x => x.k === k); return '<article class="lo-card ship"><img src="art/ships/ship-' + k + '.webp" alt=""><h4>' + s.n + '</h4><p>' + esc(s.d) + '</p>' + priceBtn('data-buy="ship" data-k="' + k + '"', { q: S.ships[k] }, 'Buy the ' + s.n.toLowerCase() + ' for ' + S.ships[k] + ' quasar shards') + '</article>' }).join('') +
-      paints.map(k => '<article class="lo-card paint"><canvas width="160" height="44" data-skin="' + k + '" aria-hidden="true"></canvas><h4>' + X.skinName(k) + '</h4><p>Paint for every ship</p>' + priceBtn('data-buy="paint" data-k="' + k + '"', { q: S.paints[k] }, 'Buy ' + X.skinName(k) + ' paint for ' + S.paints[k] + ' quasar shards') + '</article>').join('') + '</div>', ships.length ? 'Ships here skip the hangar build. You can still build them at the base with materials.' : ''));
-    // quasar packs
-    h.push(shopSection('loPacks', 'Quasar shards', '<div class="lo-grid3 packs">' + PRODUCTS.filter(p => p.pack).map(p => '<button class="lo-pack" data-iap="' + p.id + '">' + (p.tag ? '<span class="lo-flag">' + p.tag + '</span>' : '') + '<span class="lo-pile p' + p.pack + '" aria-hidden="true">' + '<img src="art/ui/cur-quasar.webp" alt="">'.repeat(Math.min(4, Math.ceil(p.pack / 1.5))) + '</span><b>' + fmt(p.g.q) + '</b>' + (p.bonus ? '<small>' + p.bonus + ' extra</small>' : '<small>' + p.n + '</small>') + '<em>' + priceOf(p) + '</em></button>').join('') + '</div>',
+    if (ships.length || paints.length) h.push(shopSection('loShip', 'Ships and paint', '<div class="lo-grid2">' + ships.map(k => { const s = X.BASE.SHIPS.find(x => x.k === k); return '<article class="lo-card ship"><img src="art/ships/ship-' + k + '.webp" alt=""><h4>' + s.n + '</h4><p>' + esc(s.d) + '</p>' + priceBtn('data-buy="ship" data-k="' + k + '"', { q: S.ships[k] }, 'Buy the ' + s.n.toLowerCase() + ' for ' + S.ships[k] + ' Nova') + '</article>' }).join('') +
+      paints.map(k => '<article class="lo-card paint"><canvas width="160" height="44" data-skin="' + k + '" aria-hidden="true"></canvas><h4>' + X.skinName(k) + '</h4><p>Paint for every ship</p>' + priceBtn('data-buy="paint" data-k="' + k + '"', { q: S.paints[k] }, 'Buy ' + X.skinName(k) + ' paint for ' + S.paints[k] + ' Nova') + '</article>').join('') + '</div>', ships.length ? 'Ships here skip the hangar build. You can still build them at the base with materials.' : ''));
+    // Nova packs
+    h.push(shopSection('loPacks', 'Nova', '<div class="lo-grid3 packs">' + PRODUCTS.filter(p => p.pack).map(p => '<button class="lo-pack" data-iap="' + p.id + '">' + (p.tag ? '<span class="lo-flag">' + p.tag + '</span>' : '') + '<span class="lo-pile p' + p.pack + '" aria-hidden="true">' + '<img src="art/icons/cur-nova.webp" alt="">'.repeat(Math.min(4, Math.ceil(p.pack / 1.5))) + '</span><b>' + fmt(p.g.q) + '</b>' + (p.bonus ? '<small>' + p.bonus + ' extra</small>' : '<small>' + p.n + '</small>') + '<em>' + priceOf(p) + '</em></button>').join('') + '</div>',
       iapOn() ? '' : 'Real-money purchases work in the app. Nothing is charged on the web.'));
     h.push('<p class="lo-foot">Prices in US dollars before tax. Your store shows the price in your currency. ' + (window.RB_IAP && window.RB_IAP.restore ? '<button class="lo-link" data-restore>Restore purchases</button>' : '') + '</p>');
     el.innerHTML = h.join('');
@@ -362,7 +362,7 @@ window.RiftLive = function (X) {
     $('loShopBal').innerHTML = balHTML();
     if (focusSel) { const f = el.querySelector(focusSel) || $(focusSel.replace(/^#/, '')); if (f) f.scrollIntoView({ block: 'start', behavior: X.RM() ? 'auto' : 'smooth' }) }
   }
-  const balHTML = () => '<span class="lo-bal"><img src="art/ui/cur-stargold.webp" alt="">' + fmt(rb.bit) + '<i class="sr"> stargold</i></span><span class="lo-bal q"><img src="art/ui/cur-quasar.webp" alt="">' + fmt(rb.q) + '<i class="sr"> quasar shards</i></span>';
+  const balHTML = () => '<span class="lo-bal"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(rb.bit) + '<i class="sr"> stargold</i></span><span class="lo-bal q"><img src="art/icons/cur-nova.webp" alt="">' + fmt(rb.q) + '<i class="sr"> Nova</i></span>';
   function oddsSheet() {
     X.msg('<h2 class="st">What chests hold</h2><div class="lo-odds"><table><thead><tr><th scope="col">Chest</th><th scope="col">Always</th><th scope="col">Sometimes</th></tr></thead><tbody>' +
       '<tr><th scope="row">Supply</th><td>80–140 stargold, 15–30 stone, metal or ice, 2–4 upgrade parts</td><td>1 blueprint (30%)</td></tr>' +
@@ -389,13 +389,15 @@ window.RiftLive = function (X) {
   async function lbFlush() { const q = rb.lo.lbq.splice(0); X.persist(); for (const x of q) await lbPost(x.b, x.s, x.m) }
   async function lbGet(board, week) { const r = await call(board + '?id=' + encodeURIComponent(PID) + (week ? '&week=' + week : '')); lbOnline = !!r.ok; return r.ok ? r.j : null }
   const lastWeek = () => { const t = new Date(weekKey() + 'T12:00'); t.setDate(t.getDate() - 7); return t.toLocaleDateString('sv') };
+  // league medals by rank: Nova for #1, gold for the top 3, silver for the top 10, bronze for the top 25
+  const medal = r => r === 1 ? 'art/icons/league-nova.webp' : r <= 3 ? 'art/icons/league-gold.webp' : r <= 10 ? 'art/icons/league-silver.webp' : r <= 25 ? 'art/icons/league-bronze.webp' : '';
   const lbReward = rank => (ECON.lb.find(([r]) => r == null || rank <= r) || [0, 0])[1];
   // server weeks are UTC Mondays; the local key is close enough to ask for "last week", and the server answers with its own key
   async function lbClaimCheck() {
     const w = lastWeek(); if (!rb.lo.sw[w] || rb.lo.lbc[w]) return null;
     const j = await lbGet('surv', w); if (!j || !j.me) return null; rb.lo.lbw = { w, rank: j.me.rank, n: j.n, q: j.me.reward || lbReward(j.me.rank) }; X.persist(); return rb.lo.lbw;
   }
-  function lbClaim() { const c = rb.lo.lbw; if (!c || rb.lo.lbc[c.w]) return; rb.lo.lbc[c.w] = 1; rb.q += c.q; X.track('lb_reward', { rank: c.rank, q: c.q }); X.persist(); X.renderTop(); reveal('Week ' + c.w + ': #' + c.rank, [['art/ui/cur-quasar.webp', c.q + ' quasar shards']]); }
+  function lbClaim() { const c = rb.lo.lbw; if (!c || rb.lo.lbc[c.w]) return; rb.lo.lbc[c.w] = 1; rb.q += c.q; X.track('lb_reward', { rank: c.rank, q: c.q }); X.persist(); X.renderTop(); reveal('Week ' + c.w + ': #' + c.rank, [['art/icons/cur-nova.webp', c.q + ' Nova']]); }
 
   // ================= survival: endless creeping rows; score = seconds survived =================
   const survRuns = () => { const s = rb.lo.sr; return s && s.d === dayNow() ? s.n | 0 : 0 };
@@ -539,6 +541,8 @@ window.RiftLive = function (X) {
 .lo-rows li:nth-child(1) .rk{background:linear-gradient(180deg,#ffe08a,#ffb13b);color:#2a1204}.lo-rows li:nth-child(2) .rk{background:linear-gradient(180deg,#f4f7fb,#a8b4c8);color:#1b212b}.lo-rows li:nth-child(3) .rk{background:linear-gradient(180deg,#f0b080,#b8643e);color:#2a1204}
 .lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 .lo-rows .nm{font:700 14px var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lo-rows .sc{font:800 15px var(--ui);color:#ffc84a;font-variant-numeric:tabular-nums}
+.lo-rows .rk.md{background:none!important;border:0}.lo-rows .rk.md img{width:40px;height:40px;object-fit:contain}
+.lo-si{width:22px;height:22px;object-fit:contain;margin:-4px 6px -5px 0;vertical-align:middle}.lo-ti{width:28px;height:28px;object-fit:contain;margin:-6px 8px -7px 0;vertical-align:middle}
 .lo-rows li.empty{display:block;text-align:center;color:var(--muted);font:600 13px/1.5 var(--ui);padding:14px}
 .lo-claim{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:18px;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #ffc84a;background:linear-gradient(180deg,#4a3a12,#2a2210)}
 .lo-claim img{width:56px;height:56px}.lo-claim b{display:block;font:800 15px var(--ui);color:#fff}.lo-claim small{font:700 12.5px var(--ui);color:#ffe0b8}
@@ -581,15 +585,15 @@ window.RiftLive = function (X) {
   let rTab = 'd';
   function nodeHTML(k, S, E, i) {
     const n = E.nodes[i], max = E.nodes[E.nodes.length - 1][0], rdy = S.pts >= n[0] && !S.got.includes(i), got = S.got.includes(i), g = n[1], ch = g.chest ? (typeof g.chest === 'string' ? g.chest : Object.keys(g.chest)[0]) : null;
-    const img = ch ? 'art/base/icon-chest-' + ch + '.webp' : g.q ? 'art/ui/cur-quasar.webp' : g.cr ? 'art/ui/cur-stargold.webp' : 'art/ui/cur-blueprint.webp';
-    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="">' + (ch && g.q ? '<span class="lo-qn"><img src="art/ui/cur-quasar.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
+    const img = ch ? 'art/base/icon-chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : g.cr ? 'art/icons/cur-stardust.webp' : 'art/ui/cur-blueprint.webp';
+    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
   }
-  function txtOf(g) { const p = []; if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) p.push(v + ' ' + X.chestName(k).toLowerCase()) } if (g.q) p.push(g.q + ' quasar shards'); if (g.cr) p.push(fmt(g.cr) + ' stargold'); if (g.bp) p.push(g.bp + ' blueprints'); if (g.parts) p.push(g.parts + ' upgrade parts'); if (g.en) p.push(g.en + ' energy'); return p.join(', ') }
+  function txtOf(g) { const p = []; if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) p.push(v + ' ' + X.chestName(k).toLowerCase()) } if (g.q) p.push(g.q + ' Nova'); if (g.cr) p.push(fmt(g.cr) + ' stargold'); if (g.bp) p.push(g.bp + ' blueprints'); if (g.parts) p.push(g.parts + ' upgrade parts'); if (g.en) p.push(g.en + ' energy'); return p.join(', ') }
   function trackHTML(k) {
     const [S, E] = trackOf(k), max = E.nodes[E.nodes.length - 1][0], pct = Math.min(100, S.pts / max * 100);
     const title = k === 'd' ? 'Today' : k === 'w' ? 'This week' : new Date(S.k + '-15').toLocaleDateString('en', { month: 'long' });
     const left = k === 'd' ? 'New tasks in ' + span(msToMidnight()) : k === 'w' ? 'Resets in ' + span(msToMonday()) : 'Resets in ' + span(msToMonth());
-    return '<section class="lo-track" aria-label="' + title + ' reward track"><header><h3>' + title + ' <span class="lo-pt">' + S.pts + '<span class="sr"> of ' + max + ' points</span></span></h3><small>' + left + '</small></header><div class="lo-road"><span class="lo-bar"><i style="width:' + pct + '%"></i></span>' + E.nodes.map((_, i) => nodeHTML(k, S, E, i)).join('') + '</div>' +
+    return '<section class="lo-track" aria-label="' + title + ' reward track"><header><h3><img class="lo-ti" src="art/icons/task-' + ({ d: 'daily', w: 'weekly', m: 'monthly' }[k]) + '.webp" alt="">' + title + ' <span class="lo-pt">' + S.pts + '<span class="sr"> of ' + max + ' points</span></span></h3><small>' + left + '</small></header><div class="lo-road"><span class="lo-bar"><i style="width:' + pct + '%"></i></span>' + E.nodes.map((_, i) => nodeHTML(k, S, E, i)).join('') + '</div>' +
       (k === 'd' ? '' : '<div class="lo-ms">' + E.nodes.map((n, i) => { const got = S.got.includes(i), rdy = S.pts >= n[0] && !got; return '<div class="lo-m' + (got ? ' got' : rdy ? ' rdy' : '') + '"><b>' + n[0] + '</b><div class="lo-rcs">' + rewardChips(n[1]) + '</div>' + (got ? '<span class="lo-ok">Claimed</span>' : rdy ? '<button class="btn go" data-node="' + k + ':' + i + '">Claim</button>' : '<span class="lo-ok" style="color:var(--muted)">' + (n[0] - S.pts) + ' to go</span>') + '</div>' }).join('') + '</div>') + '</section>';
   }
   function renderRew(focusSel) {
@@ -598,7 +602,7 @@ window.RiftLive = function (X) {
     h.push('<section class="lo-drop' + (dp.n ? ' lo-hot' : '') + '"><img src="art/base/icon-chest-common.webp" alt=""><div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' free chest' + (dp.n > 1 ? 's' : '') + ' landed' : 'Next one in ' + span(nx)) + '</small><small>Every 8 hours, up to 2 wait for you.</small></div>' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : '') + '</section>');
     if (cn) h.push('<section class="lo-drop"><span class="lo-chs">' + ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0).map(k => '<span><img src="art/base/icon-chest-' + k + '.webp" alt="' + X.chestName(k) + '"><b>' + rb.chests[k] + '</b></span>').join('') + '</span><div><b>' + cn + ' chest' + (cn > 1 ? 's' : '') + ' to open</b></div><button class="btn go" data-open>Open</button></section>');
     if (OPEN.tasks()) {
-      h.push('<div class="seg" role="tablist" aria-label="Reward tracks">' + [['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([k, n]) => { const [S, E] = trackOf(k), r = E.nodes.filter((x, i) => S.pts >= x[0] && !S.got.includes(i)).length + (k === 'd' ? readyTasks() : 0); return '<button class="btn' + (rTab === k ? ' on' : '') + '" role="tab" aria-selected="' + (rTab === k) + '" data-rt="' + k + '">' + n + (r ? ' <b class="lo-pts" style="background:var(--red);color:#fff">' + r + '</b>' : '') + '</button>' }).join('') + '</div>');
+      h.push('<div class="seg" role="tablist" aria-label="Reward tracks">' + [['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([k, n]) => { const [S, E] = trackOf(k), r = E.nodes.filter((x, i) => S.pts >= x[0] && !S.got.includes(i)).length + (k === 'd' ? readyTasks() : 0); return '<button class="btn' + (rTab === k ? ' on' : '') + '" role="tab" aria-selected="' + (rTab === k) + '" data-rt="' + k + '"><img class="lo-si" src="art/icons/task-' + ({ d: 'daily', w: 'weekly', m: 'monthly' }[k]) + '.webp" alt="">' + n + (r ? ' <b class="lo-pts" style="background:var(--red);color:#fff">' + r + '</b>' : '') + '</button>' }).join('') + '</div>');
       h.push(trackHTML(rTab));
       if (rTab === 'd') h.push('<div class="lo-sec">' + D.list.map((t, i) => { const T = TASKS[t.k], done = t.p >= t.n, pct = Math.round(t.p / t.n * 100);
         return '<article class="lo-task' + (t.got ? ' got' : done ? ' done' : '') + '"><img src="' + T.icon + '" alt=""><div><b>' + taskTxt(t) + '<span class="lo-pts">+' + ECON.daily.pts + '</span></b><span class="lo-bar" role="progressbar" aria-label="' + esc(taskTxt(t)) + '" aria-valuemin="0" aria-valuemax="' + t.n + '" aria-valuenow="' + t.p + '"><i style="width:' + pct + '%"></i></span><small>' + Math.min(t.p, t.n) + ' / ' + t.n + '</small></div>' +
@@ -638,16 +642,16 @@ window.RiftLive = function (X) {
   let sTab = 'w', sLv = null, sReq = 0;
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
-    return '<ol class="lo-rows">' + top.map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (you)' : '') + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
+    return '<ol class="lo-rows">' + top.map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk' + (medal(r.rank) ? ' md' : '') + '">' + (medal(r.rank) ? '<img src="' + medal(r.rank) + '" alt=""><i class="sr">' + r.rank + '</i>' : r.rank) + '</span><span class="nm">' + esc(r.name) + (r.me ? ' (you)' : '') + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
   }
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
-    if (c) h.push('<section class="lo-claim"><img src="art/ui/cur-quasar.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly survival reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
-    h.push('<section class="lo-hero"><img class="lo-art" src="art/cosmic/pulsar.webp" alt=""><h3>Hold the line</h3><p>The rows creep down faster and faster, and a meteor wave drops every ' + ECON.surv.waveS + ' seconds. Last as long as you can. No energy needed.</p><div class="lo-hi"><div><small>Your best</small><b>' + (rb.lo.sbest ? clock(rb.lo.sbest) : '–') + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div></div><button class="btn go" data-surv>Play survival</button></section>');
-    h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w">Survival this week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f">Fastest clears</button></div>');
+    if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly survival reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
+    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>The rows creep down faster and faster, and a meteor wave drops every ' + ECON.surv.waveS + ' seconds. Last as long as you can. No energy needed.</p><div class="lo-hi"><div><small>Your best</small><b>' + (rb.lo.sbest ? clock(rb.lo.sbest) : '–') + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div></div><button class="btn go" data-surv>Play survival</button></section>');
+    h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w"><img class="lo-si" src="art/icons/rank-survival.webp" alt="">This week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f"><img class="lo-si" src="art/icons/rank-speed.webp" alt="">Fastest clears</button></div>');
     if (sTab === 'w') {
       h.push('<div id="loBoard"><ol class="lo-rows"><li class="empty">Loading the board…</li></ol></div>');
-      h.push('<details class="recap"><summary>Weekly rewards</summary><div class="lo-tiers">' + ECON.lb.map(([r, q], i) => '<div>' + (r == null ? 'Everyone else' : r === 1 ? '#1' : '#' + ((ECON.lb[i - 1] || [0])[0] + 1) + '–' + r) + '<b><img src="art/ui/cur-quasar.webp" alt="">' + q + '<i class="sr"> quasar shards</i></b></div>').join('') + '</div><p class="lo-sub">Paid in quasar shards after the week ends on Sunday at midnight UTC. Claim them here.</p></details>');
+      h.push('<details class="recap"><summary><img class="lo-si" src="art/icons/rank-trophy.webp" alt="">Weekly rewards</summary><div class="lo-tiers">' + ECON.lb.map(([r, q], i) => '<div>' + (r == null ? 'Everyone else' : r === 1 ? '#1' : '#' + ((ECON.lb[i - 1] || [0])[0] + 1) + '–' + r) + '<b><img src="art/icons/cur-nova.webp" alt="">' + q + '<i class="sr"> Nova</i></b></div>').join('') + '</div><p class="lo-sub">Paid in Nova after the week ends on Sunday at midnight UTC. Claim them here.</p></details>');
     } else {
       const lv = Object.keys(rb.lo.fast).filter(b => /^lvl-/.test(b)).map(b => +b.slice(4)).sort((a, b) => a - b), gl = Object.keys(rb.lo.fast).filter(b => /^gal-/.test(b)).map(b => +b.slice(4)).sort((a, b) => a - b);
       const all = lv.map(n => 'lvl-' + n).concat(gl.map(n => 'gal-' + n)); if (!all.includes(sLv)) sLv = all[all.length - 1] || null;
@@ -695,8 +699,8 @@ window.RiftLive = function (X) {
 
   // ================= home entry points: buttons appear only when open =================
   function sideBtn(id, cls, img, label) { const b = document.createElement('button'); b.className = 'sb lo-sb ' + cls; b.id = id; b.innerHTML = '<span class="ib"><img src="' + img + '" alt=""></span><span class="sl">' + label + '</span><b class="bdg" hidden></b>'; return b }
-  const sides = { loShopS: ['shop', 'art/ui/cur-quasar.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
-    loSurvS: ['surv', 'art/cosmic/pulsar.webp', 'Survival', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
+  const sides = { loShopS: ['shop', 'art/icons/cur-nova.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
+    loSurvS: ['surv', 'art/icons/rank-survival.webp', 'Survival', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
   function sideRender() {
     for (const [id, [cls, img, label, side, fn, ok]] of Object.entries(sides)) {
       let b = $(id); const host = document.querySelector('.side.' + side);
@@ -709,7 +713,7 @@ window.RiftLive = function (X) {
     const cb = $('chestN'); if (cb) { const n = rewardsBadge(); cb.hidden = !n; cb.textContent = n; const r = $('chestB'); r && r.setAttribute('aria-label', 'Rewards' + (n ? ', ' + n + ' waiting' : '')) }
   }
   function rewards() { renderRew(); open('loRew') }
-  // the quasar balance on the top bar opens the shop once it exists
+  // the Nova balance on the top bar opens the shop once it exists
   function topRender() { const q = $('mQ'); if (q) q.textContent = rb.q >= 1e4 ? (rb.q / 1e3).toFixed(rb.q >= 1e5 ? 0 : 1) + 'K' : rb.q }
   setInterval(() => { if (!$('loRew').hidden && !$('loRew').contains(document.activeElement)) renderRew(); if (!$('menu').hidden) sideRender() }, 15000);
 
@@ -717,7 +721,7 @@ window.RiftLive = function (X) {
   return {
     ECON, DIRS, PRODUCTS, note, won, started, levelUp, xp, chestExtra, chestApply, chestItems, mul, shields, nextBuy, upReady, renderUp, upClick,
     sideRender, topRender, rewards, rewardsBadge, act, survEnd, survOn: () => survOn, open, renderShop, renderRew, renderSurv, OPEN,
-    enBuyBtn: () => { if (!OPEN.shop()) return ''; const i = enBuys(), c = ECON.shop.energy.q[i]; return c ? '<button class="btn lo-violet" data-a="lo-enbuy"><img src="art/ui/cur-quasar.webp" alt="" style="width:26px;height:26px;margin:-4px 0">' + c + ' for +' + ECON.shop.energy.n + ' energy</button>' : '' },
+    enBuyBtn: () => { if (!OPEN.shop()) return ''; const i = enBuys(), c = ECON.shop.energy.q[i]; return c ? '<button class="btn lo-violet" data-a="lo-enbuy"><img src="art/icons/cur-nova.webp" alt="" style="width:26px;height:26px;margin:-4px 0">' + c + ' for +' + ECON.shop.energy.n + ' energy</button>' : '' },
     pid: () => PID, clock,
     test: { day, drop, claimTask, claimNode, bump, addPts, upDir, canUp, dirCost, buySoft, buyReal, lbPost, lbGet, PROD, grant, rollParts, survStart, setName: n => { rb.lo.name = n }, weekKey, lastWeek, lbClaimCheck, lbClaim, dayNow }
   };

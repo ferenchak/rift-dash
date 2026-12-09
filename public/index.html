@@ -544,6 +544,26 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .vout{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#070b18;border:2px solid var(--ink);font-size:15px;line-height:1.5;color:#e4e8f6}
 @media (max-height:640px){.vart{aspect-ratio:2/1}.voy h2{font-size:22px}}
 .course{margin:2px 0 6px;font:700 15px/1.45 var(--ui);color:#e4e8f6}.vline{margin:-6px 0 10px;font:700 13px var(--ui);color:var(--muted)}.vline .up{color:#9ff7c0}.vline .dn{color:#ffb0bc}
+/* v5 clips: launch from the Ark's bay and the return jump, 4 s each, muted, skippable with a tap */
+.clip{position:fixed;inset:0;z-index:30;background:#03050a;display:grid;place-items:center;cursor:pointer}
+.clip::before{content:'';position:absolute;inset:-40px;background:var(--cp,none) center/cover no-repeat;filter:blur(28px) brightness(.45)}
+.clip video{position:relative;width:100%;height:100%;object-fit:cover;display:block}
+.clip .cskip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));min-height:44px;padding:0 20px;font-size:15px;background:#070b18b3;color:#fff}
+@media (min-aspect-ratio:1/1){.clip video{object-fit:contain}}
+/* v5 victory card: the platform over a sunburst; the title sits on the ribbon (art/story/endcard.json) */
+.vcard{position:relative;width:min(300px,76vw,34vh);aspect-ratio:1;margin:-18px auto -6px}
+.vcard img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vcard .rib{position:absolute;left:16%;top:70.3%;width:68%;height:12.1%;margin:0;display:flex;align-items:center;justify-content:center;font:800 clamp(16px,5.2vw,22px)/1 var(--ui);color:#fff;letter-spacing:0;text-shadow:0 2px 0 #5a0a14;white-space:nowrap}
+.vcard{animation:vcin .55s var(--ease) both}.vcard img{animation:vcsun 1.2s ease-out both}
+@keyframes vcin{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.05);opacity:1}100%{transform:none}}
+@keyframes vcsun{0%{filter:brightness(1.8)}100%{filter:none}}
+@media (prefers-reduced-motion:reduce){.vcard,.vcard img{animation:none}}
+.rfx .vcard,.rfx .vcard img{animation:none}
+/* play: the level name sits on a dark plate over the bridge's ceiling lights */
+#hud .lvl{flex:0 1 auto;margin:0 auto;padding:2px 16px 4px;border-radius:16px;background:#070b18d9;box-shadow:inset 0 0 0 1.5px #ffffff1f;max-width:calc(100% - 120px)}
+/* the calm Ark frame behind choice cards */
+.voy::before{content:'';position:absolute;inset:0;background:url(art/story/ark-decide.webp) center 18%/auto 92% no-repeat;opacity:.55;pointer-events:none}
+.voy .panel{position:relative}
 </style>
 </head>
 <body>
@@ -568,7 +588,7 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
     <header class="tb">
       <button class="ava" id="profB" aria-label="Profile"><span class="fr"><img src="art/spark.webp" alt=""></span><b id="pLv">1</b><span class="xpw"><span class="nm">Spark</span><i class="xp"><i id="pXp"></i></i></span></button>
       <button class="cp en" id="enB" aria-label="Energy"><img src="art/base/icon-energy.webp" alt=""><span id="enN">20/20</span><small id="enT"></small><i class="plus" aria-hidden="true">+</i></button>
-      <button class="cp" id="curB" aria-label="Stargold and quasar shards"><span class="cv"><img src="art/ui/cur-stargold.webp" alt=""><span id="mBit">0</span></span><span class="cv"><img src="art/ui/cur-quasar.webp" alt=""><span id="mQ">0</span></span></button>
+      <button class="cp" id="curB" aria-label="Stargold and Nova"><span class="cv"><img src="art/icons/cur-stardust.webp" alt=""><span id="mBit">0</span></span><span class="cv"><img src="art/icons/cur-nova.webp" alt=""><span id="mQ">0</span></span></button>
       <button class="cp ic" id="setB" aria-label="Settings"><img src="art/ui/ui-settings.webp" alt=""></button>
     </header>
     <div class="home">
@@ -714,6 +734,7 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
     <div class="row"><button class="btn go" id="chGo">Open</button><button class="btn" id="chX">Later</button></div>
   </div></div>
   <p id="rockL" class="rlabel" role="status" hidden></p>
+  <div class="clip" id="clipL" hidden><video id="clipV" muted playsinline webkit-playsinline disablepictureinpicture preload="none" aria-hidden="true"></video><p class="sr" id="clipT"></p><button class="btn cskip" id="clipS">Skip</button></div>
   <div class="layer dim voy" id="voy" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="voyT"><div class="vart"><img id="voyI" alt=""></div><div class="vbody"><p class="vwho" id="voyW"></p><h2 class="st" id="voyT"></h2><p id="voyP"></p><div class="vopts" id="voyO"></div></div></div></div>
   <div class="layer dim" id="msg" hidden><div class="panel" id="msgP" role="dialog" aria-modal="true"></div></div>
 </div>
@@ -770,11 +791,11 @@ function sfx(f,d=.08,type='triangle',v=.05,slide){if(!ac||save.mute)return;const
 // Story v3, "Through the belts": the skiff Long Shot flies from Earth to Alpha Centauri, breaking a way through every
 // layer of rock on the route. Five stages of ten levels; the tenth is a single giant body. See docs/story-v3-meteors.md.
 const WORLDS=[
-  {n:'The Stream',sn:'Stream',st:'stream',arr:'Earth below. Comet dust ahead, burning where it meets the air.',d:'Earth orbit and the Perseid stream, dust shed by comet Swift–Tuttle. Dead satellites drift in the lanes.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
-  {n:'The Belt',sn:'Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'The main asteroid belt, between Mars and Jupiter. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
-  {n:'The Ice Line',sn:'Ice Line',st:'ice',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'The Kuiper belt: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
-  {n:'The Long Dark',sn:'Long Dark',st:'dark',arr:'The Oort cloud. Never seen, only counted from the comets it throws at us.',d:'The Oort cloud and the gap between stars. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
-  {n:'Alpha Centauri',sn:'Centauri',st:'centauri',arr:'Two golden suns, a small red one, and a planet that has been calling us by name.',d:'The approach to Proxima b. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
+  {n:'Earth Orbit',sn:'Earth',st:'stream',arr:'Earth below, the Moon ahead. Comet dust burns where it meets the air.',d:'Earth orbit out to the Moon. The Perseid stream, dust shed by comet Swift–Tuttle, crosses lanes full of dead satellites.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
+  {n:'The Belt',sn:'Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'Mars, then the main asteroid belt beyond it. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
+  {n:'The Ice Line',sn:'Ice Line',st:'ice',arr:'Past the frost line. Jupiter and Saturn, with moons made of ice and rings made of it too.',d:'Jupiter and Saturn, beyond the frost line: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
+  {n:'The Long Dark',sn:'Long Dark',st:'dark',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'Neptune, the Kuiper belt and the dark past it. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
+  {n:'Alpha Centauri',sn:'Centauri',st:'centauri',arr:'A black hole across the way in. Past it, two golden suns, a small red one, and a planet that has been calling us by name.',d:'A black hole between the stars, then the approach to Proxima b. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
 // Forty rocks, ten per layer (docs/story-v3-meteors.md, section 3). Each one reuses a brick code, so the rules stay the same:
 // 1-3 breakable, x iron (can't break), v ore (pays out), p power-up, c volatile (bursts), k beacon (opens the iron).
 // Alpha Centauri reuses the Long Dark set, lit by its suns. Fields: id, name, code, class, shape, colour, vein colour, power.
@@ -872,7 +893,7 @@ const UPS=[
   {k:'luck',v:l=>(100+l*20)+'% ore',n:'Ore luck',e:l=>'Ore rocks drop '+(100+l*20)+'% ore',c:[150,350,600]},
   {k:'lives',v:l=>(3+l)+' cores',n:'Spare cores',e:l=>(3+l)+' cores per level',c:[250,700]},
   {k:'ring',v:l=>l?l+' fewer catch'+(l>1?'es':'')+' per ring':'full rings',n:'Tuned rings',e:l=>(l?'Power-up rings fill with '+l+' fewer catch'+(l>1?'es':''):'Power-up rings need the full count')+' (moonlets stay at 2)',c:[15,40],cur:'eth'}];
-const CUR={bit:'stargold',eth:'blueprints',sol:'blueprints',q:'quasar shards'}; // v5: stargold (was credits), blueprints, quasar shards; the save keys stay bit/eth (sol drops became 3 blueprints each), quasar shards are rb.q
+const CUR={bit:'stargold',eth:'blueprints',sol:'blueprints',q:'Nova'}; // v5: stargold (was credits), blueprints, Nova; the save keys stay bit/eth (sol drops became 3 blueprints each), Nova are rb.q
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
   {id:'forge',n:'Long Shot',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
@@ -918,7 +939,7 @@ const FW=360,FH=580;let VW=0,VH=0,SC=1,FX=0,FY=0,STRIP=0,DUO=false,INS={t:0,b:0}
 function insets(){const s=getComputedStyle($('sap'));return {t:parseFloat(s.paddingTop)||0,b:parseFloat(s.paddingBottom)||0}}
 function layout(){const r=Math.min(DPRC,devicePixelRatio||1);INS=insets();VW=innerWidth;VH=innerHeight;cv.width=VW*r;cv.height=VH*r;cxB.setTransform(r,0,0,r,0,0);cvF.width=VW*r;cvF.height=VH*r;cxF.setTransform(r,0,0,r,0,0);
   const top=Math.max(56,INS.t+52),strip=TOUCH?Math.max(84,VH*.12)+INS.b:18,strip2=DUO&&TOUCH?strip:0;
-  STRIP=strip;const avH=VH-top-strip-strip2-8,avW=VW-16;SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+FH*SC*.56)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);
+  STRIP=strip;const avH=VH-top-strip-strip2-8,avW=VW-16;SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+FH*SC*.56)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);try{brLayout()}catch(e){}
   const pb=$('pauseB'),th=TOUCH&&!DUO;pb.classList.toggle('thumb',th);if(th)document.documentElement.style.setProperty('--pbt',Math.round(FY+FH*SC+4+(VH-INS.b-(FY+FH*SC+4))/2-26)+'px');setTimeout(rotCheck,0);try{ckLayout()}catch(e){}}
 // a phone held sideways gets a rotate card (the field would shrink to a third); tablets keep landscape
 function rotCheck(){const on=TOUCH&&innerWidth>innerHeight&&innerHeight<500;const el=$('rot'),live=G&&!G.over&&!TK;if(on&&live&&!G.paused)togglePause();if(el.hidden===!on)return;el.hidden=!on;$('rotP').textContent='The field is tall, so Rift Breaker plays in portrait.'+(G&&!G.over?' Your game is paused.':'');if(on){el.setAttribute('tabindex','-1');el.focus()}}
@@ -1209,7 +1230,7 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   track('level_clear',{mode:G.mode,level:li+1,stars,time:Math.round(G.t)});
   const next=G.mode==='solo'&&li+1<LEVELS.length,fit=G.mode==='solo'?bestUp():null;G.fit=fit;G.offer=G.mode!=='solo'||fit?null:first&&L.boss&&PK.some(k=>partState(k).s!=='max'&&partState(k).s!=='gate')?'bay':null;
   const out=G.mode==='solo'&&L.boss?'w'+L.w+'_out':null,gateLine=G.mode==='solo'&&li===LEVELS.length-1&&!rb.gate?'<p class="buy">The ring is a relay gate. Build the long-range ship in the base hangar to fly through it.</p>':'';
-  const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1;setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg('<h2 class="st">'+(G.mode==='coop'?'Field cleared':last?'Vault delivered':'Field cleared')+'</h2>'+(G.mode==='solo'?'<p class="course">'+(last?VOY.colony+' has its seeds, '+vaultV()+'% whole.'+(rb.voy.ch.letter===0?' Ama gets her apple trees.':''):(L.boss?WORLDS[L.w].n+' is behind us. ':'Asteroids cleared. ')+courseLine(li))+'</p><div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+(rb.seen.cargo&&!last?'<p class="vline">Seed vault '+vaultV()+'%'+(vd?' <span class="'+(vd>0?'up':'dn')+'">'+(vd>0?'+':'−')+Math.abs(vd)+'</span>':'')+'</p>':''):'')+
+  const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1;setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg('<div class="vcard"><img src="art/story/endcard.webp" alt=""><h2 class="st rib">'+(G.mode==='coop'?'Field cleared':last?'Vault delivered':L.boss?'Stage cleared':'Asteroids cleared')+'</h2></div>'+(G.mode==='solo'?'<p class="course">'+(last?VOY.colony+' has its seeds, '+vaultV()+'% whole.'+(rb.voy.ch.letter===0?' Ama gets her apple trees.':''):(L.boss?WORLDS[L.w].n+' is behind us. ':'')+courseLine(li))+'</p><div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+(rb.seen.cargo&&!last?'<p class="vline">Seed vault '+vaultV()+'%'+(vd?' <span class="'+(vd>0?'up':'dn')+'">'+(vd>0?'+':'−')+Math.abs(vd)+'</span>':'')+'</p>':''):'')+
     '<p>Score '+G.score.toLocaleString('en')+(first?'. First clear bonus: '+bonusBit+' stargold.':'.')+'</p>'+lootHTML()+(fit?fitHTML(fit):'')+(G.offer?'':gateLine||(fit?'':buyLine())),
     (G.offer?'<button class="btn go" data-a="'+G.offer+'">Open the refit bay</button>':'')+(next?'<button class="btn'+(G.offer||(fit&&fit.first)?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&li===LEVELS.length-1?(hasLong()&&!rb.gate?'<button class="btn go" data-a="gate">Fly to the relay gate</button>':'<button class="btn go" data-a="deeper0">Fly the deep route</button>'):'')+'<button class="btn" data-a="again">Play again</button>'+(L.boss&&save.wallet&&!STORE?'<button class="btn tide" data-a="receipt">Sign a Ledger receipt</button>':'')+'<button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>',next&&!G.offer&&!(fit&&fit.first)&&!L.boss))),RM?50:350);
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?WORLDS[L.w].n+' cleared':WORLDS[L.w].n+' '+(L.i+1),stars,score:G.score}}
@@ -1264,7 +1285,7 @@ function fail2(){
 function endDuel(){G.over=true;const w=G.pts[0]>G.pts[1]?'Bottom player wins':'Top player wins';rb.duo++;const dd=today();rb.duoDay=rb.duoDay&&rb.duoDay.d===dd?rb.duoDay:{d:dd,n:0};let bon='Practice, no bonus today.';if(rb.duoDay.n<3){rb.duoDay.n++;G.loot.bit+=10;bon='Winner bonus: 10 stargold.'}bank();track('duel_end',{score:G.pts.join(':'),rally:G.rally||0,secs:Math.round(G.t)});
   G.card={title:'Duel, '+G.pts[0]+' : '+G.pts[1],stars:null,line:w+'. Longest rally '+(G.rally||0),score:0,duel:1};
   msg('<h2 class="st">'+w+'</h2><p class="st" style="font-size:44px;margin:0">'+G.pts[0]+' : '+G.pts[1]+'</p><p>Longest rally '+(G.rally||0)+'. Catches: bottom '+(G.pads[0].got||0)+', top '+(G.pads[1].got||0)+'. '+bon+'</p>','<button class="btn go" data-a="again">Rematch</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
-const curIco=k=>'<img class="curi" src="art/ui/cur-'+(k==='bit'?'stargold':k==='q'?'quasar':'blueprint')+'.webp" alt="" width="26" height="26">';
+const curIco=k=>'<img class="curi" src="'+(k==='bit'?'art/icons/cur-stardust.webp':k==='q'?'art/icons/cur-nova.webp':'art/ui/cur-blueprint.webp')+'" alt="" width="26" height="26">';
 function lootHTML(){const l=G.loot,m=Object.entries(G.matBanked||G.mat||{}).filter(([,n])=>n>0);return '<div class="loot">'+['bit','eth'].filter(k=>l[k]||k==='bit').map(k=>'<span>'+curIco(k)+'+'+l[k]+' '+curN(k,l[k])+'</span>').join('')+'</div>'+
   (m.length&&BASE?'<div class="loot mats2" aria-label="Salvage">'+m.map(([k,n])=>'<span><i class="mdot" style="--mc:'+BASE.MAT[k].c+'" aria-hidden="true"></i>+'+n+' '+BASE.nm(k)+'</span>').join('')+'</div>':'')}
 function bank(){if(LIVE&&!G.salv&&!DUO){G.salv=1;G.loot.bit=Math.round(G.loot.bit*LIVE.mul('salv'))}rb.bit+=G.loot.bit;rb.eth+=G.loot.eth+G.loot.sol*SOLBP;G.loot.eth+=G.loot.sol*SOLBP;G.loot.sol=0;rb.best=Math.max(rb.best,G.score);if(BASE)BASE.bank(G);persist()}
@@ -1320,9 +1341,20 @@ function drawRule(t){const RMt=RM?0:t;
 // ================= the relay gate and the galaxy chapters =================
 const hasLong=()=>!!(BASE&&rb.base&&rb.base.ships.includes('long'));
 const galOn=()=>rb.lvl>=LEVELS.length&&rb.gate;
-function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(mainGo,'returning');return}if($('playB').classList.contains('low')||!$('menu').hidden&&LCH){mainGo0();return}
+function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(mainGo,'returning');return}if($('playB').classList.contains('low')||!$('menu').hidden&&(LCH||CLIP)){mainGo0();return}
   // Start on the bridge: a choice on the way if one is due, then the skiff drops out of the bay
-  const li=Math.min(rb.lvl,LEVELS.length-1);if(rb.lvl<LEVELS.length&&voyDue(li)){voyEvent(li,()=>{show('menu');launchSeq(mainGo0)});show(null);return}launchSeq(mainGo0)}
+  const li=Math.min(rb.lvl,LEVELS.length-1);if(rb.lvl<LEVELS.length&&voyDue(li)){voyEvent(li,()=>{show('menu');launchGo(mainGo0)});show(null);return}launchGo(mainGo0)}
+// ---- launch and return clips (clips/<k>.webm|mp4, poster first frame). A tap skips; reduced motion, a failed load or a stall fall back.
+let CLIP=null;
+function playClip(k,then){if(!SEQ||RM||/[?&]noclip\b/.test(location.search)){then(true);return}
+  const el=$('clipL'),v=$('clipV');CLIP={then,k,t0:performance.now()};v.poster='clips/'+k+'-poster.webp';v.innerHTML='<source src="clips/'+k+'.webm" type="video/webm"><source src="clips/'+k+'.mp4" type="video/mp4">';
+  v.muted=true;v.defaultMuted=true;v.playsInline=true;v.onended=()=>endClip();const srcs=v.querySelectorAll('source');srcs[srcs.length-1].onerror=()=>endClip(true);
+  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.hidden=false;document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Ark':'Back to the Ark. Jumping on.';v.load();
+  const p=v.play();if(p&&p.catch)p.catch(()=>endClip(true));CLIP.to=setTimeout(()=>endClip(v.currentTime<.2),6500);$('clipS').focus({preventScroll:true});track('clip',{k})}
+function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);const v=$('clipV');try{v.pause()}catch(e){}v.onended=null;v.innerHTML='';v.removeAttribute('poster');v.load();$('clipL').hidden=true;document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
+$('clipL').addEventListener('click',e=>{e.stopPropagation();endClip()});addEventListener('keydown',e=>{if(CLIP&&/Escape|Enter|Space/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endClip()}},true);
+// Start: the launch clip (or the canvas launch if the clip cannot play), then the field
+function launchGo(then){playClip('launch',f=>{if(f)launchSeq(then);else then()})}
 function mainGo0(){if(rb.lvl<LEVELS.length){play(Math.min(rb.lvl,LEVELS.length-1));return}if(!rb.gate&&hasLong()){openGate();return}if(rb.gate&&(rb.gal||0)<GLEVELS.length){playGal(rb.gal||0);return}playDepth((rb.depth||0)+1)}
 function launchText(){if(rb.lvl<LEVELS.length)return 'Fly level '+(Math.min(rb.lvl,LEVELS.length-1)+1);if(!rb.gate&&hasLong())return 'Fly to the relay gate';if(rb.gate&&(rb.gal||0)<GLEVELS.length){const L=GLEVELS[rb.gal||0];return 'Fly '+WORLDS[L.w].n+' '+(L.i+1)}return 'Fly depth '+((rb.depth||0)+1)}
 function openGate(){initAudio();G=null;DUO=false;layout();show(null);SKYW=GATEW;arrive(GATEW,()=>talk('gate_open',()=>{if(!rb.gate){rb.gate=1;rb.gal=rb.gal||0;persist();track('gate_opened',{})}playGal(rb.gal||0)}))}
@@ -1351,23 +1383,23 @@ function quitRaid(){if(!RAID)return;const R=RAID;if(G&&!G.over){R.t+=G.t;R.lost+
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Long Shot, Earth control. The drive dropped you out at the Perseid stream. Too dense to fold.'],['hush','Welcome back, Spark.'],['spark','Back? I’ve never left Earth. Who is that?'],['forge','The signal from Proxima b. Ignore it for now. Break us a passage.']],
+ w0_in:[['forge','Long Shot, Earth control. You’re clear of the dock. The Perseid stream crosses Earth orbit here, too dense to fold.'],['hush','Welcome back, Spark.'],['spark','Back? I’ve never left Earth. Who is that?'],['forge','The signal from Proxima b. Ignore it for now. Break us a passage.']],
  w0_mid:[['forge','See the glow inside some rocks? Ore. Break them and catch what falls.'],['forge','Fill a ring and the skiff runs the order inside.'],['spark','You went quiet when it said my name.'],['forge','Keep breaking.']],
  w0_boss:[['spark','Something big ahead. Black crust, venting gas.'],['forge','A fragment of comet Swift–Tuttle, mother of the Perseids. Don’t let the grey ice touch you.']],
- w0_out:[['spark','Through the stream. Earth is a blue marble behind me.'],['gully','Psst. Pilot. Want a bigger skiff? Catch the cracked rock. Trust me.'],['forge','That’s Gully. He sells slag: ore with nothing inside. Let it fall.'],['forge','Next is the main belt, past Mars. A cartographer will meet you there.'],['spark','Control, the signal used my call sign. Mine.'],['forge','...Fly.']],
+ w0_out:[['spark','Past the Moon. Earth is a blue marble behind me.'],['gully','Psst. Pilot. Want a bigger skiff? Catch the cracked rock. Trust me.'],['forge','That’s Gully. He sells slag: ore with nothing inside. Let it fall.'],['forge','Next is Mars, and the main belt past it. A cartographer will meet you there.'],['spark','Control, the signal used my call sign. Mine.'],['forge','...Fly.']],
  w1_in:[['quill','Quill, cartographer. The belt is mostly empty. The rest is in your way.'],['spark','Map me a lane, and look for anything that came this way before.'],['quill','Before? Nothing human goes past Mars without my say. Footnote: usually.'],['spark','Usually.']],
  w1_mid:[['quill','Binary rocks. Two bodies, one orbit. Hit one and the other feels it.'],['quill','A spectral prism works the same way. Fill its ring: one make-up, every rock, gone.']],
  w1_boss:[['quill','A metal world. Nickel and iron, like Psyche. Shots ring off it.'],['quill','It sheds plates to shield itself. Don’t hit the same spot twice.']],
  w1_out:[['quill','Found something. A survey marker, older than my maps.'],['spark','Whose?'],['quill','Yours. Signed with the Long Shot’s key.'],['spark','That can’t be. This is my first flight.'],['forge','The marker is corrupted, Quill.'],['quill','Markers don’t corrupt. I’ll follow the pilot, not the record.']],
- w2_in:[['bo','Hello. I am Bo, engineer. I heat the hull so the ice does not crack it.'],['bo','Out here the Sun is only a bright star. The ice drifts in slow lanes.'],['spark','Bo, read the stamp on every old probe we pass.'],['bo','I will read every stamp. Reading is new for me. I like it.']],
+ w2_in:[['bo','Hello. I am Bo, engineer. I heat the hull so the ice does not crack it.'],['bo','Past the frost line everything is ice. Jupiter’s moons, Saturn’s rings. It drifts in slow lanes.'],['spark','Bo, read the stamp on every old probe we pass.'],['bo','I will read every stamp. Reading is new for me. I like it.']],
  w2_mid:[['bo','Iron under ice does not break. Go around. Walls are patient.'],['bo','Frost grows back on a rock if you wait. Do not wait.'],['bo','Your key and Earth control’s key read almost the same. Is that normal?'],['spark','...Keep reading, Bo.']],
  w2_boss:[['bo','Two frozen lobes, stuck together. A contact binary, like Arrokoth.'],['bo','It has drifted here for four billion years. Today it moves.']],
- w2_out:[['bo','The probe in the ice has a plate. I will read it.'],['bo','“Long Shot. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','You are the second Spark. The first flew a light sail, too small to ever come back.',{dim:1}],['forge','It went quiet in the dark. We built you from its last backup.'],['forge','Go on. Rook waits where the Sun’s pull runs out.']],
- w3_in:[['rook','Rook, security. Past here, no help comes. Light from Earth takes weeks.'],['rook','The Oort cloud. Never seen, only counted from the comets it throws.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
- w3_mid:[['gully','Psst. Lucky comet, fresh from the cloud. Glows brighter every hour. Don’t ask why.'],['rook','If it glows like that, it’s slag. Rule one. Also common sense.'],['hush','Everything that glows ends up out here.']],
+ w2_out:[['bo','The probe in the ice has a plate. I will read it.'],['bo','“Long Shot. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','You are the second Spark. The first flew a light sail, too small to ever come back.',{dim:1}],['forge','It went quiet in the dark. We built you from its last backup.'],['forge','Go on. Rook waits past Neptune.']],
+ w3_in:[['rook','Rook, security. Past here, no help comes. Light from Earth takes weeks.'],['rook','Neptune, then the Kuiper belt. Past it, only the dark between the stars.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
+ w3_mid:[['gully','Psst. Lucky comet, fresh from the Kuiper belt. Glows brighter every hour. Don’t ask why.'],['rook','If it glows like that, it’s slag. Rule one. Also common sense.'],['hush','Everything that glows ends up out here.']],
  w3_boss:[['rook','A comet from another star, waking up. It fires ice.'],['rook','Its crust seals when hurt. Break the beacons it drops, then hit it.']],
  w3_out:[['rook','It broke. Behind it: Alpha Centauri. Two suns, and a small red one.'],['forge','Message from Earth, sent nineteen days ago.',{dim:1}],['forge','“The first Spark reached Proxima b. The signal is its voice.”'],['spark','Then it has been waiting there for me.'],['rook','Rule two: when something waits for you, arrive ready.']],
- w4_in:[['nyx','Nyx, scout. I flew ahead. Proxima flares a lot, and the flares blind the sensors.'],['nyx','Something is built round Proxima b. A ring. It hums on the signal.'],['spark','What else is out here?'],['nyx','Why do you think it says welcome back?']],
+ w4_in:[['nyx','Nyx, scout. I flew ahead. A black hole sits across the way in, no wider than a city. Burn hard past it.'],['nyx','After that, Proxima. It flares a lot, and the flares blind the sensors.'],['nyx','Something is built round Proxima b. A ring. It hums on the signal.'],['spark','What else is out here?'],['nyx','Why do you think it says welcome back?']],
  w4_mid:[['nyx','Listen to the signal. It has your voice, Spark. Older.'],['spark','The first me. It built the ring from rock it mined on the way.'],['nyx','A relay. It was waiting for someone to bring the key.'],['gully','I sold its rocks for years. Never asked where they came from.'],['nyx','Then ask now, Gully. And stop selling slag.']],
  w4_boss:[['hush','Stay in the dark. The ring stays shut until you are ready.'],['spark','I’m ready. I flew the whole way.'],['nyx','Break the warden and the ring opens. For both of you.']],
  depth_in:[['forge','Proxima b is reached. But the ring keeps humming, and it points further out.'],['nyx','Past here, the rocks are older than the Sun.'],['spark','Then let’s see how deep the dark goes.']],
@@ -1443,12 +1475,31 @@ function play(li){if(!enGate('solo',li))return;G=null;DUO=false;layout();SKYW=LE
   const P=L.pat.join(''),q=[id,SEQ&&'cargo',P.includes('h')&&'halving',P.includes('n')&&'consensus'].filter(x=>x&&!rb.seen[x]);const go=()=>{const n=q.shift();if(n)talk(n,go);else newGame('solo',li)};const fly=()=>{if(id&&id.endsWith('_in')&&q[0]===id)arrive(L.w,go);else drive(routeCard('solo',li),go)};
   if(voyDue(li))voyEvent(li,fly);else fly()}
 
+// ================= v5 route: Earth, Moon, Mars, the belt, Jupiter, Saturn, Neptune, the Kuiper belt, a black hole, the colony =================
+// One backdrop per five levels (art/route/route-<k>.webp, 1080x2340, cover-fit). Level numbers did not change, so old saves keep their place.
+const STOPS=[{k:'earth',nm:'Earth orbit',at:'in Earth orbit',a:.0003,b:.0026},{k:'moon',nm:'the Moon',at:'near the Moon',a:.0026,b:.0027},{k:'mars',nm:'Mars',at:'near Mars',a:.6,b:1.5},{k:'belt',nm:'the main belt',at:'in the main belt',a:2.2,b:3.3},
+  {k:'jupiter',nm:'Jupiter',at:'at Jupiter',a:4.2,b:5.2},{k:'saturn',nm:'Saturn',at:'in Saturn’s rings',a:8.5,b:9.5},{k:'neptune',nm:'Neptune',at:'past Neptune',a:29,b:31},{k:'kuiper',nm:'the Kuiper belt',at:'in the Kuiper belt',a:35,b:50},
+  {k:'blackhole',nm:'the black hole',at:'by the black hole',a:2000,b:150000},{k:'colony',nm:'Proxima b',at:'over Proxima b',a:240000,b:267900}];
+const stopOf=li=>Math.max(0,Math.min(STOPS.length-1,Math.floor(li/5)));
+const RTI={};function routeImg(k){let im=RTI[k];if(!im){im=RTI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+k+'.webp'}return im.ok?im:null}
+// which stop the sky shows now: the level in play, the drive's target, or the player's next level on the bridge; -1 = the old stage skies (galaxy, deep route)
+function stopNow(wi){if(wi>=STOPS.length/2)return -1;if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
+  if(ARR)return ARR.w*2;const li=Math.min(rb.lvl,LEVELS.length-1);return LEVELS[li].w===wi?stopOf(li):wi*2}
+// ---- play is seen from the Ark's bridge (art/bridge, Blender): the route outside, the field fitted inside the window, the bridge on top.
+// The steering strip sits on the console. Duo modes keep the open field.
+const BRJ={src:'art/bridge/bridge-1080x2340.webp',w:1080,h:2340,win:{x:76,y:234,w:928,h:1544}};let BR=null;
+const BRI=(()=>{const im=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src=BRJ.src;return im})();
+function brLayout(){const fw=FW*SC,fh=FH*SC,W=BRJ.win,s=Math.max((fw+14)/W.w,(fh+40)/W.h);BR={s,x:FX+fw/2-(W.x+W.w/2)*s,y:FY+fh/2-(W.y+W.h/2)*s,w:BRJ.w*s,h:BRJ.h*s}}
+brLayout();
+const brOn=()=>!!(G&&!DUO&&BRI.ok&&BR);
+function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLinearGradient(0,0,VW,0),a=BR.x/VW,b=(BR.x+BR.w)/VW;g.addColorStop(0,'rgba(3,5,10,.55)');g.addColorStop(Math.max(0,a-.04),'rgba(3,5,10,.25)');g.addColorStop(Math.min(1,b+.04),'rgba(3,5,10,.25)');g.addColorStop(1,'rgba(3,5,10,.55)');c.fillStyle=g;c.fillRect(0,0,VW,VH)}
+  c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}c.restore()}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
 //   glb: 'models/platform.glb' nose along +x, y up, like models/ships (3D field)
 // Empty = keep the current skiff art (no request is made, so nothing 404s).
-const PLATFORM={img:'',glb:''};
+const PLATFORM={img:'art/platform/platform-top.webp',glb:'models/platform/platform.glb',hero:'art/platform/platform-hero.webp',meshy:'models/platform/platform-meshy.glb'};
 const PLAT=(()=>{const im=new Image();if(PLATFORM.img){im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src=PLATFORM.img}return im})();
 const platImg=()=>PLAT.ok?PLAT:ART.skiff&&ART.skiff.ok?ART.skiff:null;
 // launch sequences and choice events run in real play; headless tests skip them unless the URL has ?seq
@@ -1533,7 +1584,7 @@ function voyPick(li){const w=LEVELS[li].w,ok=e=>!(e.id in rb.voy.ch)&&(!e.w||e.w
   return VOY.events.find(e=>e.need&&ok(e))||VOY.events.find(e=>!e.need&&e.w&&ok(e))||VOY.events.find(ok)||null}
 function fxChips(fx){const o=[];if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" style="width:14px;height:14px;display:inline-block;border-radius:4px;background:#6fdc9a"></i>Vault '+(fx.vault>0?'+':'−')+Math.abs(fx.vault)+'%</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
-  if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/ui/cur-credits.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' credits</span>');
+  if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' credits</span>');
   if(fx.eth)o.push('<span class="'+(fx.eth>0?'up':'dn')+'"><img src="art/ui/cur-blueprint.webp" alt="">'+(fx.eth>0?'+':'−')+Math.abs(fx.eth)+' blueprint'+(Math.abs(fx.eth)>1?'s':'')+'</span>');
   if(fx.boon)o.push('<span class="bn">'+VOY.boons[fx.boon]+', next cluster</span>');if(!o.length)o.push('<span class="zero">No cost</span>');return o.join('')}
 function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough credits';if(fx.eth<0&&rb.eth+fx.eth<0)return 'Not enough blueprints';return ''}
@@ -1550,7 +1601,7 @@ $('voyO').addEventListener('click',e=>{const b=e.target.closest('button');if(!b|
 function voyBoon(g){const b=rb.voy&&rb.voy.boon;if(!b||!['solo','galaxy'].includes(g.mode))return;rb.voy.boon=null;persist();
   if(b==='shield')g.fx.shield=(g.fx.shield||0)+1;else if(b==='core')g.lives++;else if(b==='wide')g.fx.wide=20;else if(b==='slow')g.fx.slow=15;setTimeout(()=>{if(G===g)toast(VOY.boons[b],'#4fd6c8')},(g.intro?g.intro.d*1000:0)+300)}
 // where the next cluster is, for the field-cleared card
-function courseLine(li){const n=li+1;if(n>=LEVELS.length)return 'Course set for '+VOY.colony+', Proxima b.';const L=LEVELS[n],R=ROUTE[L.w];return 'Course set for '+(L.i===0?R.nm:L.boss?cap1(WORLDS[L.w].boss):'cluster '+(L.i+1)+' of '+R.nm)+'.'}
+function courseLine(li){const n=li+1;if(n>=LEVELS.length)return 'Course set for '+VOY.colony+', Proxima b.';const L=LEVELS[n],S=STOPS[stopOf(n)];return 'Course set for '+(n%5===0?S.nm:L.boss?WORLDS[L.w].boss:'cluster '+(L.i+1)+' '+S.at)+'.'}
 // ================= ui =================
 const LAYERS=['menu','levels','forge','codex','duo','wallet','msg','credits','bay','prof','curs','sets','base','chest','ens'];
 function show(id){for(const l of LAYERS)$(l).hidden=l!==id;setTab(id);$('hud').hidden=true;$('hSurge').hidden=true;$('rockT').hidden=true;$('rockL').hidden=true;RQ.length=0;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
@@ -1569,7 +1620,7 @@ $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='gnext'){playGal(G.li+1);return}if(a==='gate'){openGate();return}
   if(a==='bay'||a==='bay1'){toMenu();openBay(a==='bay1'?'voucher':null);return}
   if(a==='daytry'){$('dayB').click();return}if(a==='deeper'){playDepth(G.li+1);return}if(a==='deeper0'){playDepth((rb.depth||0)+1);return}if(a==='depthagain'){playDepth(G.li);return}
-  if(a==='resume'){resumeGo()}else if(a==='next')play(G.li+1);else if(a==='again')newGame(G.mode,G.li);else if(a==='menu'){if(G&&G.mode==='raid')quitRaid();if(G&&!G.over){enRefund();bank();if(G.mode==='surv'&&LIVE){G.over=true;LIVE.survEnd(G,1)}if(G.mode==='daily'){(G.day||dayState()).log.push('\u2B1B');persist()}}toMenu()}});
+  if(a==='resume'){resumeGo()}else if(a==='next'){const n=G.li+1;if(G.mode==='solo'&&stopOf(n)!==stopOf(G.li)){$('msg').hidden=true;playClip('return',()=>play(n))}else play(n)}else if(a==='again')newGame(G.mode,G.li);else if(a==='menu'){if(G&&G.mode==='raid')quitRaid();if(G&&!G.over){enRefund();bank();if(G.mode==='surv'&&LIVE){G.over=true;LIVE.survEnd(G,1)}if(G.mode==='daily'){(G.day||dayState()).log.push('\u2B1B');persist()}}toMenu()}});
 // resume after a pause: 3, 2, 1, then play; the thumb has time to get back on the strip
 let CD=null;function cdStop(){if(CD){clearInterval(CD.iv);CD=null}$('cdn').hidden=true}
 function resumeGo(){if(!G||G.over)return;$('msg').hidden=true;$('hud').hidden=false;cdStop();if(!$('rot').hidden){togglePause();return}const el=$('cdn'),g=G;el.style.top=Math.round(FY+FH*SC*.45)+'px';let n=3;
@@ -1639,7 +1690,7 @@ const TABLV={menu:1,levels:1,codex:1,forge:2,base:3};
 const UNLOCKS={2:'Workshop open',3:'Base open',4:'Foundry can be built',5:'Defence ring can be built',6:'Raid dock can be built',7:'Level 3 modules'};
 function xpGain(n,why){if(!(n>0))return;const a=plvl();rb.xp=(rb.xp|0)+Math.round(n);const b=plvl();persist();track('xp',{n,why,level:b});
   if(LIVE)LIVE.xp(n,why);
-  for(let L=a+1;L<=b;L++){if(LIVE)LIVE.levelUp(L);enAdd(EN.max,'level');chestAdd('common','level',1);track('level_up',{level:L});const u=UNLOCKS[L];setTimeout(()=>toast('Level '+L,'#ffc84a','Energy refilled'+(u?'. '+u:'')+'. A supply chest'+(LIVE?' and quasar shards are':' is')+' waiting.',1),900)}
+  for(let L=a+1;L<=b;L++){if(LIVE)LIVE.levelUp(L);enAdd(EN.max,'level');chestAdd('common','level',1);track('level_up',{level:L});const u=UNLOCKS[L];setTimeout(()=>toast('Level '+L,'#ffc84a','Energy refilled'+(u?'. '+u:'')+'. A supply chest'+(LIVE?' and Nova are':' is')+' waiting.',1),900)}
   renderTop()}
 // chests: common, rare, epic. From level-ups, every 10 stars, bosses and missions. Stargold, blueprints, materials, upgrade parts and refit kits.
 const CHEST={common:{n:'Supply chest',img:'common'},rare:{n:'Rare chest',img:'rare'},epic:{n:'Epic chest',img:'epic'}},CHK=['epic','rare','common'];
@@ -1657,7 +1708,7 @@ function openChests(){CHB=$('loRew')&&!$('loRew').hidden?'rew':$('loShop')&&!$('
   CH={k,st:0};const el=$('chest');el.className='layer chestl '+k;$('chH').textContent=CHEST[k].n;$('chImg').src='art/base/icon-chest-'+CHEST[k].img+'.webp';$('chGot').innerHTML='';
   const n=chests()[k];$('chQ').textContent=n>1?n+' of this kind waiting':'Tap the chest to open it';$('chGo').textContent='Open';$('chGo').hidden=false;$('chX').textContent='Later';show('chest');$('chGo').focus()}
 function chestOpen(){if(!CH||CH.st)return;const k=CH.k;if(!(chests()[k]>0))return;CH.st=1;chests()[k]--;const o=chestRoll(k),lost=chestApply(o);track('chest_opened',{kind:k});if(LIVE)LIVE.note('chest');
-  const el=$('chest'),items=[['art/ui/cur-stargold.webp',o.cr+' stargold']].concat(o.bp?[['art/ui/cur-blueprint.webp',o.bp+' blueprint'+(o.bp>1?'s':'')]]:[]).concat(Object.entries(o.mat).map(([m,n])=>['art/cosmic/res-'+m+'.webp',n+' '+(BASE?BASE.nm(m,n):m)])).concat(LIVE?LIVE.chestItems(o):[]).concat(o.free?[['art/ui/ui-workshop.webp','1 refit kit']]:[]);
+  const el=$('chest'),items=[['art/icons/cur-stardust.webp',o.cr+' stargold']].concat(o.bp?[['art/ui/cur-blueprint.webp',o.bp+' blueprint'+(o.bp>1?'s':'')]]:[]).concat(Object.entries(o.mat).map(([m,n])=>['art/cosmic/res-'+m+'.webp',n+' '+(BASE?BASE.nm(m,n):m)])).concat(LIVE?LIVE.chestItems(o):[]).concat(o.free?[['art/ui/ui-workshop.webp','1 refit kit']]:[]);
   $('chGo').hidden=true;$('chX').textContent='Done';const show2=()=>{el.classList.add('open');$('chGot').innerHTML=items.map((it,i)=>'<li style="--i:'+i+'"><img src="'+it[0]+'" alt=""><span>'+it[1]+'</span></li>').join('');
     const l=Object.entries(lost||{});if(l.length)$('chGot').insertAdjacentHTML('beforeend','<li class="lost" style="--i:'+items.length+'">Storage was full: '+l.map(([m,n])=>n+' '+BASE.nm(m)).join(', ')+' did not fit</li>');
     const left=chests()[k];$('chQ').textContent=left?left+' more waiting':CHK.some(x=>chests()[x]>0)?'Another kind is waiting':'All opened';
@@ -1672,7 +1723,7 @@ const bodyOf=id=>COSMIC&&(COSMIC.bodies||[]).find(b=>b.id===id);
 const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 function renderTop(){const P=plvlOf(rb.xp|0),e=enState();$('pLv').textContent=P.L;$('pXp').style.width=Math.round(P.x/P.need*100)+'%';$('profB').setAttribute('aria-label','Profile. Player level '+P.L+', '+P.x+' of '+P.need+' XP');
   $('enN').textContent=e.n+'/'+EN.max;const nx=enNext();$('enT').textContent=nx?clockTxt(nx):'';$('enB').setAttribute('aria-label','Energy '+e.n+' of '+EN.max+(nx?', next point in '+clockTxt(nx):', full'));
-  $('mBit').textContent=rb.bit>=1e4?(rb.bit/1e3).toFixed(rb.bit>=1e5?0:1)+'K':rb.bit;$('mQ').textContent=rb.q>=1e4?(rb.q/1e3).toFixed(rb.q>=1e5?0:1)+'K':(rb.q|0);$('curB').setAttribute('aria-label',rb.bit+' stargold, '+(rb.q|0)+' quasar shards, '+rb.eth+' blueprints');
+  $('mBit').textContent=rb.bit>=1e4?(rb.bit/1e3).toFixed(rb.bit>=1e5?0:1)+'K':rb.bit;$('mQ').textContent=rb.q>=1e4?(rb.q/1e3).toFixed(rb.q>=1e5?0:1)+'K':(rb.q|0);$('curB').setAttribute('aria-label',rb.bit+' stargold, '+(rb.q|0)+' Nova, '+rb.eth+' blueprints');
   const cn=chestN(),cb=$('chestN');cb.hidden=!cn;cb.textContent=cn;$('chestB').setAttribute('aria-label','Rewards'+(cn?', '+cn+' chest'+(cn>1?'s':'')+' to open':''));if(LIVE)LIVE.sideRender()}
 setInterval(()=>{if(!$('menu').hidden||!$('ens').hidden){renderTop();if(!$('ens').hidden)renderEn()}},1000);
 // the chapter object: the world's floating island (art/chapters), dimmed while the next chapter is still to come
@@ -1727,8 +1778,8 @@ $('profB').onclick=()=>{const cal=rb.cal||CAL0,tot=Object.values(rb.stars).reduc
   tok2($('pKv'));const wal=!STORE;$('walB').hidden=!wal;$('pWal').hidden=!wal;show('prof')};
 function tok2(el){el.querySelectorAll('[data-tok2]').forEach(e=>{if(e.firstChild)return;const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='100%';e.appendChild(c);drawTok(c.getContext('2d'),e.dataset.tok2,20,20,17)})}
 $('curB').onclick=()=>{const row=(img,n,t,src)=>'<div><img src="'+img+'" alt=""><b>'+n+' '+t+'</b><small>'+src+'</small></div>';
-  $('cuL').innerHTML=row('art/ui/cur-stargold.webp',rb.bit.toLocaleString('en'),'stargold','Gold is forged when neutron stars collide. From every cleared level, streaks, ore, chests, tasks and cargo sent to Earth. For upgrades, refits, ships and modules.')+row('art/ui/cur-quasar.webp',(rb.q|0).toLocaleString('en'),curN('q',rb.q|0),'Rare. Every '+(LIVE?LIVE.ECON.rocksPerQ:150)+' rocks you break hide one; tasks, reward tracks, bosses and survival ranks pay more. For ultra upgrades, chests, energy and ships.')+row('art/ui/cur-blueprint.webp',rb.eth,curN('eth',rb.eth),'From bosses, chests, missions and Earth shipments. For better parts, paint and modules.')+
-    (BASE?BASE.MATS.map(m=>row('art/cosmic/res-'+m.k+'.webp',rb.mat[m.k]|0,m.n.toLowerCase(),(COSMIC&&(COSMIC.resources||[]).find(r=>r.id===m.k)||{fact:{en:''}}).fact.en)).join(''):'')+'<p class="bnote">Everything here can be earned in play. Quasar shards and offers can also be bought in the app. Nothing can be sold or cashed out.</p>'+(LIVE&&LIVE.OPEN.shop()?'<button class="btn go full" data-shop>Open the shop</button>':'');show('curs')};$('curs').addEventListener('click',e=>{if(e.target.closest('[data-shop]')&&LIVE){LIVE.renderShop();LIVE.open('loShop',$('curB'))}});
+  $('cuL').innerHTML=row('art/icons/cur-stardust.webp',rb.bit.toLocaleString('en'),'stargold','Gold is forged when neutron stars collide. From every cleared level, streaks, ore, chests, tasks and cargo sent to Earth. For upgrades, refits, ships and modules.')+row('art/icons/cur-nova.webp',(rb.q|0).toLocaleString('en'),curN('q',rb.q|0),'Rare. Every '+(LIVE?LIVE.ECON.rocksPerQ:150)+' rocks you break hide one; tasks, reward tracks, bosses and survival ranks pay more. For ultra upgrades, chests, energy and ships.')+row('art/ui/cur-blueprint.webp',rb.eth,curN('eth',rb.eth),'From bosses, chests, missions and Earth shipments. For better parts, paint and modules.')+
+    (BASE?BASE.MATS.map(m=>row('art/cosmic/res-'+m.k+'.webp',rb.mat[m.k]|0,m.n.toLowerCase(),(COSMIC&&(COSMIC.resources||[]).find(r=>r.id===m.k)||{fact:{en:''}}).fact.en)).join(''):'')+'<p class="bnote">Everything here can be earned in play. Nova and offers can also be bought in the app. Nothing can be sold or cashed out.</p>'+(LIVE&&LIVE.OPEN.shop()?'<button class="btn go full" data-shop>Open the shop</button>':'');show('curs')};$('curs').addEventListener('click',e=>{if(e.target.closest('[data-shop]')&&LIVE){LIVE.renderShop();LIVE.open('loShop',$('curB'))}});
 $('setB').onclick=()=>{renderMenu();show('sets')};
 $('hapB').onclick=()=>{rb.hap=hapOn()?0:1;persist();renderMenu();if(rb.hap)buzz(20)};
 $('watchB').onclick=()=>{initAudio();show(null);playCine(()=>{renderMenu();show('sets');$('watchB').focus()},'settings',true)};
@@ -1765,7 +1816,7 @@ function renderLevels(){renderRecap();const open=w=>w<GW0?w*10<=rb.lvl:!!(rb.gat
   const gs=rb.gstars||{};$('lvGrid').innerHTML=wTab>=GW0?GLEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+tag(L)+(i===(rb.gal||0)?' cur':'')+'" data-g="'+i+'"'+(i>(rb.gal||0)?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+lvNote(L)+', '+(gs[i]||0)+' stars">'+(L.boss?bm(L):L.i+1)+st(gs[i]||0)+'</button>').join(''):LEVELS.map((L,i)=>L.w!==wTab?'':'<button class="lv'+(L.boss?' boss':'')+tag(L)+(i===rb.lvl?' cur':'')+'" data-l="'+i+'"'+(i>rb.lvl?' disabled':'')+' aria-label="Level '+(L.i+1)+(L.boss?', boss':'')+lvNote(L)+', '+(rb.stars[i]||0)+' stars">'+(L.boss?bm(L):L.i+1)+st(rb.stars[i]||0)+'</button>').join('');
   const dp=rb.lvl>=LEVELS.length;$('depB').hidden=!dp;if(dp)$('depS').textContent=rb.depth?'Deepest: depth '+rb.depth+'. '+EN.cost+' energy':'Endless seeded fields. '+EN.cost+' energy'}
 const lvNote=L=>L.creep?', rows creep down':L.body?', '+(BODY[L.body]||{n:''}).n.toLowerCase():'';
-$('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wTab=+b.dataset.w;renderLevels()}else if(b.dataset.l){initAudio();play(+b.dataset.l)}else if(b.dataset.g){initAudio();playGal(+b.dataset.g)}else if(b.id==='depB'){initAudio();playDepth((rb.depth||0)+1)}});
+$('levels').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.w){wTab=+b.dataset.w;renderLevels()}else if(b.dataset.l){initAudio();const l=+b.dataset.l;if(SEQ&&enOk('solo',l)){show('menu');launchGo(()=>play(l))}else play(l)}else if(b.dataset.g){initAudio();playGal(+b.dataset.g)}else if(b.id==='depB'){initAudio();playDepth((rb.depth||0)+1)}});
 // ================= Collection tab: rocks met (with real facts), space objects, relics =================
 let cxTab='rocks',cxW=0;
 function renderCodex(){renderRelics();document.querySelectorAll('[data-cx]').forEach(b=>{const on=b.dataset.cx===cxTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));$('cx_'+b.dataset.cx).hidden=!on});
@@ -1927,9 +1978,10 @@ function streak(g,x,y,len,c,a){const gr=g.createLinearGradient(x,y-len,x,y);gr.a
 // draw a stage's sky at a flight speed (1 = cruising on the menu, ~.3 behind the field), alpha for crossfades
 const FLY={t:0,y1:0,y2:0};
 function spaceDraw(wi,dt,speed,alpha){const W=VW,H=VH,Wd=WORLDS[wi],st=Wd.st,sp=RM?0:speed;cx.save();cx.globalAlpha=alpha==null?1:alpha;
-  const fi=bgImg(st,'far');if(fi){const s=Math.max(W/fi.width,H/fi.height);cx.drawImage(fi,(W-fi.width*s)/2,(H-fi.height*s)/2,fi.width*s,fi.height*s)}else cx.drawImage(farLayer(wi,W,H),0,0,W,H);
+  const rs=stopNow(wi),ri=rs>=0?routeImg(STOPS[rs].k):null;if(rs>=0)STOPS.forEach((S,i)=>{if(Math.abs(i-rs)===1)routeImg(S.k)});
+  const fi=ri||bgImg(st,'far');if(fi){const s=Math.max(W/fi.width,H/fi.height);cx.drawImage(fi,(W-fi.width*s)/2,(H-fi.height*s)/2,fi.width*s,fi.height*s)}else cx.drawImage(farLayer(wi,W,H),0,0,W,H);
   if(alpha==null||alpha>=1){FLY.y1=(FLY.y1+dt*16*sp)%1024;FLY.y2+=dt*sp}
-  const mi=bgImg(st,'mid');if(HOMEV()){heroPlanet(st,W,H)}else{const L=mi||midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
+  const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&!G){}else{if(ri)cx.globalAlpha*=.4;const L=mi||midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
   if(st==='stream'&&!RM){const r=seeded('per'+Math.floor(FLY.y2*1.5));if(r()<.5){const x=r()*W,y=H*(.45+r()*.3),u=(FLY.y2*1.5)%1;if(u<.4)streak(cx,x,y+u*60,30+r()*50,'#ffe6b0',(1-u/.4)*.8)}}
   const ni=bgImg(st,'near');if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
   else{if(NEAR.w!==wi||NEAR.W!==W){NEAR.w=wi;NEAR.W=W;NEAR.list=Array.from({length:Math.round(4+W/180)},(_,i)=>nearRock(wi,i,W,H,false))}
@@ -1991,7 +2043,10 @@ function bossSprite(w){const c=document.createElement('canvas');c.width=300;c.he
   if(w===0){g.globalCompositeOperation='lighter';for(const [x,y,a] of [[70,70,-2.4],[232,80,-.7]]){const gr=g.createLinearGradient(x,y,x+Math.cos(a)*60,y+Math.sin(a)*60);gr.addColorStop(0,'rgba(220,240,255,.5)');gr.addColorStop(1,'rgba(220,240,255,0)');g.strokeStyle=gr;g.lineWidth=10;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*60,y+Math.sin(a)*60);g.stroke()}}
   c.ok=1;return c}
 BOSSCOL.push(['#a89070','#4a3424','#120a06'],['#e8a8cc','#8a4a72','#24101c'],['#c8c0f0','#5a5090','#14102a']);ART.boss=[0,1,2,3,4,5,6,7].map(bossSprite);
-function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34;cx.fillStyle=TK&&TK.dim?'rgba(3,4,7,.62)':'rgba(3,4,7,.28)';cx.fillRect(0,0,VW,VH);
+const SFR={cargo:'ark-depart',w0_in:'ark-depart',w4_in:'ark-pull',w4_out:'ark-arrive'},SFI={};
+function storyFrame(id){const k=SFR[id];if(!k)return;let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return;
+  const s=VW<VH?Math.max(VW/1080,VH/2340):VH*1.15/2340,w=1080*s,h=2340*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2-(VW<VH?0:VH*.05),w,h)}
+function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34;if(TK)storyFrame(TK.id);cx.fillStyle=TK&&TK.dim?'rgba(3,4,7,.62)':'rgba(3,4,7,.28)';cx.fillRect(0,0,VW,VH);
   // before a boss: the giant body rises in front of the stage (fades in once; still under reduced motion)
   if(TK&&/_boss$/.test(TK.id)){const im=ART.boss[wi];if(im&&im.ok){if(TK.bt==null)TK.bt=t;const e=t-TK.bt,a=RM?1:Math.min(1,e/.8),k=Math.min(R*1.5/im.width,R*1.2/im.height),dw=im.width*k,dh=im.height*k,bx=VW/2,by=VH*.32+(RM?0:(1-a)*12);
     cx.save();cx.globalAlpha=a;const gl=cx.createRadialGradient(bx,by,4,bx,by,R*.9);gl.addColorStop(0,W.crack+'44');gl.addColorStop(1,W.crack+'00');cx.fillStyle=gl;cx.fillRect(bx-R,by-R,R*2,R*2);cx.translate(bx,by);cx.rotate(RM?0:Math.sin(t*.3)*.06);cx.drawImage(im,-dw/2,-dh/2,dw,dh);cx.restore()}}
@@ -2020,14 +2075,14 @@ function drawArrive(now){const W=WORLDS[ARR.w],e=now-ARR.t0,dur=RM?2.4:3.1;if(e>
 addEventListener('pointerdown',e=>{if(LCH){e.stopPropagation();e.preventDefault();endLaunch()}},true);addEventListener('click',e=>{if(ARR){e.stopPropagation();endArrive()}else if(DRV){e.stopPropagation();endDrive()}},true);addEventListener('keydown',e=>{if(LCH&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endLaunch();return}if(ARR&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();endArrive()}else if(DRV&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endDrive()}},true);
 // ================= the route: the fold drive skips empty space and stops only where rock is too dense to fold =================
 // Every level is the next dense cluster on the real way out. Distances in AU from Earth; Proxima b sits at 4.24 light years.
-const LYAU=63241,ROUTE=[{nm:'the Perseid stream',a:.0026,b:.05},{nm:'the main belt',a:2.2,b:3.3},{nm:'the Kuiper belt',a:30,b:50},{nm:'the Oort cloud',a:2000,b:240000},{nm:'the Centauri approach',a:246000,b:267900}],
+const LYAU=63241,ROUTE=[{nm:'Earth orbit',a:.0003,b:.0026},{nm:'Mars and the belt',a:.6,b:3.3},{nm:'Jupiter and Saturn',a:4.2,b:9.5},{nm:'Neptune and the Kuiper belt',a:29,b:50},{nm:'the black hole and Proxima b',a:2000,b:267900}],
   GROUTE=[{nm:'the Milky Way core',ly:26000},{nm:'the Large Magellanic Cloud',ly:160000},{nm:'Andromeda',ly:2.5e6}];
-function routeAU(li){const L=LEVELS[Math.max(0,Math.min(LEVELS.length-1,li))],R=ROUTE[L.w];return R.a*Math.pow(R.b/R.a,L.i/9)}
+function routeAU(li){li=Math.max(0,Math.min(LEVELS.length-1,li));const S=STOPS[stopOf(li)],i=li%5;return S.a*Math.pow(S.b/S.a,i/4)}
 const toGo=au=>Math.max(0,4.24-au/LYAU),lyTxt=v=>v.toFixed(2)+' light years to go';
 function fromEarth(au){if(au<.1)return (Math.round(au*149.6e3)*1e3).toLocaleString('en')+' km from Earth';if(au<3000)return (au<10?au.toFixed(1):Math.round(au).toLocaleString('en'))+' AU from Earth';return (au/LYAU).toFixed(2)+' light years from Earth'}
 const cap1=t=>t[0].toUpperCase()+t.slice(1);
 function routeCard(mode,li){if(mode==='galaxy'){const L=GLEVELS[li],R=GROUTE[L.w-GW0];return {w:L.w,title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+(L.i+1),line:L.boss?'Blocks the way out of '+R.nm:'of '+R.nm,main:R.ly.toLocaleString('en')+' light years from Earth'}}
-  const L=LEVELS[li],R=ROUTE[L.w],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+(L.i+1),line:L.boss?'Blocks the way out of '+R.nm:'of '+R.nm,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0026,a0),a1]}}
+  const L=LEVELS[li],S=STOPS[stopOf(li)],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,stop:stopOf(li),title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+(L.i+1),line:L.boss?'Blocks the way '+S.at:S.at,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0003,a0),a1]}}
 // between levels: the drive folds for a moment (streaks over the stage's own sky), the counter runs, the next cluster is named. A tap skips.
 let DRV=null;
 function drive(c,then){if(NOINTRO){then&&then();return}DRV=Object.assign({},c,{t0:performance.now()/1000,then,dur:RM?1.3:1.7,sp:1});SKYW=c.w;$('tSr').textContent=c.title+' '+c.line+'. '+(c.ly?lyTxt(c.ly[1]):c.main);if(!RM)sfx(150,1.1,'sawtooth',.022,520);track('drive',{w:c.w})}
@@ -2052,7 +2107,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   $('talk').style.setProperty('--wc',W.crack+'66');
   if(!G){if(LCH)drawLaunch(now,dt);else if(!TK)drawIdle(dt,now);return}
   // control strips
-  if(TOUCH){cx.fillStyle='#ffffff08';const sY=FY+FH*SC+4;cx.fillRect(0,sY,VW,VH-sY);strip(sY+(VH-INS.b-sY)/2,'Slide to steer. Tap to launch.');
+  if(TOUCH&&!brOn()){cx.fillStyle='#ffffff08';const sY=FY+FH*SC+4;cx.fillRect(0,sY,VW,VH-sY);strip(sY+(VH-INS.b-sY)/2,'Slide to steer. Tap to launch.');
     if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,0,VW,FY-4);cx.save();cx.translate(VW/2,(FY-4)/2+20);cx.rotate(Math.PI);strip(0,'Slide to steer. Tap to launch.',true);cx.restore()}}
   speedLines(now);sidePanels();
   let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
@@ -2116,7 +2171,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   let ax=FW-8;for(const k of['fire','laser','slow','wide','magnet','pow','lane','shrink']){const v=G.fx[k];if(v>0){cx.fillStyle=PCOL[k];cx.globalAlpha=.9;cx.fillRect(ax-28,FH-9,28*Math.min(1,v/(9+lvlOf('dur')*2)),3);cx.globalAlpha=1;ax-=34}}
   drawStk();drawAutoRing();
   if((!G.launched||(G.lost&&G.balls.length===1))&&G.balls.some(b=>b.stuck)&&$('msg').hidden&&!G.paused&&!G.intro){cx.fillStyle='#ece4d4cc';cx.font='500 '+fz(14)+'px Sora,sans-serif';cx.textAlign='center';cx.fillText(TOUCH?'Tap to launch':DUO?'Player 1: Space to launch. Player 2: W':'Click or press Space to launch',FW/2,DUO?FH/2+70:G.L.shower?FH-120:FH-80)}
-  cx.restore();cx=cxB;drawIntroHull();flyMats(G);drawFly(dt)}
+  cx.restore();cx=cxB;if(brOn()){brDraw(cxF);if(TOUCH){const sY=FY+FH*SC+4;cx=cxF;strip(sY+(VH-INS.b-sY)/2,'Slide to steer. Tap to launch.');cx=cxB}}drawIntroHull();flyMats(G);drawFly(dt)}
 // boss render as the boss body: contained in a box a little wider and about twice as tall as the hitbox, centred on it, over a soft world-coloured glow
 function drawBoss(k,im){const mx=k.x+k.w/2,my=k.y+k.h/2,s=Math.min(k.w*1.15/im.width,k.h*1.9/im.height),dw=im.width*s,dh=im.height*s,pu=RM?0:Math.sin(G.t*4)*2,R=k.w*.62+pu;
   const gl=cx.createRadialGradient(mx,my,2,mx,my,R);gl.addColorStop(0,G.W.crack+'88');gl.addColorStop(.55,G.W.crack+'33');gl.addColorStop(1,G.W.crack+'00');cx.fillStyle=gl;cx.beginPath();cx.ellipse(mx,my,R,R*.75,0,0,7);cx.fill();
@@ -2209,7 +2264,7 @@ function calVoucher(){const v=rb.cal&&rb.cal.voucher,u=rb.vUsed;if(v&&u&&u!==v&&
 function partState(k){const t=tierOf(k);if(t>=3)return{s:'max',t};const n=t+1;if(rb.lvl<PGATE[n])return{s:'gate',t,n,why:PGATEN[n]};if(vPending()&&k===rb.cal.voucher&&n===1)return{s:'voucher',t,n};if(rb.free>0)return{s:'free',t,n};
   if(n===3&&BASE){const a=BASE.alloyFor(k);if(!BASE.hasAlloy(a))return{s:'short',t,n,why:'Needs 1 '+BASE.nm(a)+' from the foundry'}}
   const c=PCOST[n];for(const cu in c)if(rb[cu]<c[cu])return{s:'short',t,n,why:'Needs '+(c[cu]-rb[cu])+' more '+curN(cu,c[cu]-rb[cu])};return{s:'ok',t,n}}
-const curN=(k,v)=>v===1?{bit:'stargold',eth:'blueprint',sol:'blueprint',q:'quasar shard'}[k]:CUR[k],costTxt=n=>Object.entries(PCOST[n]).map(([k,v])=>v+' '+curN(k,v)).join(', ')+(n===3&&BASE?' and 1 foundry alloy':'');
+const curN=(k,v)=>v===1?{bit:'stargold',eth:'blueprint',sol:'blueprint',q:'Nova'}[k]:CUR[k],costTxt=n=>Object.entries(PCOST[n]).map(([k,v])=>v+' '+curN(k,v)).join(', ')+(n===3&&BASE?' and 1 foundry alloy':'');
 function readyParts(){return PK.filter(k=>['ok','free','voucher'].includes(partState(k).s))}
 function refitLine(){if(G.mode!=='solo')return '';const k=readyParts()[0];if(!k)return '';return '<p class="buy">Refit ready: '+PART[k].n+' tier '+partState(k).n+'. <button class="btn tide sm" data-a="bay">Open the refit bay</button></p>'}
 function surge(){if(!G)return;G.surged=1;G.surge=6;const fit=PK.filter(k=>tierOf(k)>0);if(!fit.length){G.surge=0;return}const top=fit.sort((a,b)=>tierOf(b)-tierOf(a))[0],t=tierOf(top);
@@ -2287,7 +2342,7 @@ const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)|
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{i=FAST?t.length:i+2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(iv);setTimeout(done,FAST?120:380)}},40)};
   type($('bt1'),'Backup restored.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept. Calibrate before the next belt.':'Long Shot, Earth orbit. Course: Proxima b, 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();const cal=()=>openCalib(BACK?()=>{$('menu').inert=false;renderMenu();show('menu')}:()=>play(0));if(rb.seen.launch)cal();else playCine(cal,BACK?'back':'new')}}
-if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH}},newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},endTalk:()=>{if(TK)endTalk()}};
+if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH}},newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()}};
 })();
 </script>
 </body>

@@ -3,7 +3,7 @@ const CSS=`@font-face{font-family:"Grenze Gotisch";font-weight:600 800;src:url(/
 const FM={g:'grenze-gotisch/files/grenze-gotisch-latin-800-normal.woff2',s4:'sora/files/sora-latin-400-normal.woff2',s5:'sora/files/sora-latin-500-normal.woff2',s6:'sora/files/sora-latin-600-normal.woff2'};
 // t41: v5 live ops. Save migration (credits -> stargold, core upgrades -> directions, welcome shards once), currency names on screen,
 // daily tasks and the daily/weekly/monthly tracks, day reset and a clock moved back, the supply drop, upgrade directions, the shop
-// (quasar and stargold buys, the in-app sheet without a bridge, a mock StoreKit bridge, duplicate transactions, the starter pack once),
+// (Nova and stargold buys, the in-app sheet without a bridge, a mock StoreKit bridge, duplicate transactions, the starter pack once),
 // energy refills, survival (endless rows, result, local best, offline queue), fastest clears, and the leaderboard API in server.mjs.
 async function prep(p,errs){p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('console:'+m.text())});
 await p.route(/three@0\.187\.0\//,r=>{const u=r.request().url();const f=L+u.split('three@0.187.0/')[1];r.fulfill({body:fs.readFileSync(f),contentType:'application/javascript'})});
@@ -28,9 +28,9 @@ await p.reload();await p.waitForTimeout(800);
 chk('migrates once',await p.evaluate(()=>__rb.rb.q===50&&__rb.rb.lo.parts.hull===10));
 // 2. names on screen
 const home=await p.evaluate(()=>document.body.innerText);chk('no credits word on home',!/credit/i.test(home));
-chk('top bar aria',await p.evaluate(()=>/stargold, 50 quasar shards/.test(document.getElementById('curB').getAttribute('aria-label'))));
+chk('top bar aria',await p.evaluate(()=>/stargold, 50 Nova/.test(document.getElementById('curB').getAttribute('aria-label'))));
 await p.click('#curB');await p.waitForTimeout(250);const cu=await p.evaluate(()=>document.getElementById('cuL').innerText);
-chk('supplies sheet names',/stargold/.test(cu)&&/quasar shards/.test(cu)&&!/credit/i.test(cu),cu.slice(0,80));await p.keyboard.press('Escape');await p.waitForTimeout(150);
+chk('supplies sheet names',/stargold/.test(cu)&&/Nova/.test(cu)&&!/credit/i.test(cu),cu.slice(0,80));await p.keyboard.press('Escape');await p.waitForTimeout(150);
 // 3. tasks and tracks
 const L=()=>p.evaluate(()=>__rb.LIVE.test);
 const t=await p.evaluate(()=>{const T=__rb.LIVE.test,D=T.day();return {n:D.list.length,first:D.list[0].k,ks:D.list.map(x=>x.k)}});
@@ -63,7 +63,7 @@ const up=await p.evaluate(()=>{const T=__rb.LIVE.test,r=__rb.rb;r.bit=5000;const
   r.lo.parts.core=999;r.bit=999999;for(let i=0;i<10;i++)T.upDir('core');return {okk,paid:b0-r.bit,c,p:p0-r.lo.parts.hull,m,core:r.lo.dir.core,power:r.up.power,lives:r.up.lives}});
 chk('hull level costs stargold and plates',up.okk&&up.p===up.c.parts&&up.m>1,up);chk('core milestones drive rb.up',up.core===25&&up.power===5&&up.lives===2,up);
 const ul=await p.evaluate(()=>{const T=__rb.LIVE.test,r=__rb.rb;r.lo.dir.thr=30;r.lo.parts.thr=50;r.q=0;r.bit=1e6;const c=T.dirCost('thr');const a=T.upDir('thr');r.q=500;const b=T.upDir('thr');return {c,a,b,q:r.q,l:r.lo.dir.thr}});
-chk('ultra needs quasar shards',ul.c.q===100&&!ul.a&&ul.b&&ul.q===400&&ul.l===31,ul);
+chk('ultra needs Nova',ul.c.q===100&&!ul.a&&ul.b&&ul.q===400&&ul.l===31,ul);
 await p.evaluate(()=>__rb.goTab('forge'));await p.waitForTimeout(300);chk('upgrades tab first',await p.evaluate(()=>!document.getElementById('ft_up').hidden&&document.querySelectorAll('#ft_up .lo-dir').length===5));
 // 7. shop
 await p.evaluate(()=>{__rb.toMenu();__rb.rb.q=100});await p.click('#loShopS');await p.waitForTimeout(300);chk('shop open',await p.evaluate(()=>!document.getElementById('loShop').hidden));
@@ -73,10 +73,10 @@ await p.evaluate(()=>{if(!document.getElementById('chest').hidden)document.getEl
 await p.evaluate(()=>{__rb.LIVE.open('loShop');__rb.LIVE.renderShop()});await p.waitForTimeout(200);
 await p.click('[data-buy="chest"][data-k="epic"]');await p.waitForTimeout(200);chk('not enough shards',await p.evaluate(()=>/Not enough yet/.test(document.getElementById('msgP').innerText)&&__rb.rb.q===40));
 await p.click('#msgP [data-a="lo-shop"]');await p.waitForTimeout(200);
-await p.click('[data-iap="rb.quasar.500"]');await p.waitForTimeout(200);chk('in-app sheet on the web',await p.evaluate(()=>/Available in the app/.test(document.getElementById('msgP').innerText)&&__rb.rb.q===40));
+await p.click('[data-iap="rb.nova.500"]');await p.waitForTimeout(200);chk('in-app sheet on the web',await p.evaluate(()=>/Available in the app/.test(document.getElementById('msgP').innerText)&&__rb.rb.q===40));
 await p.click('#msgP [data-a="lo-shop"]');await p.waitForTimeout(200);
-const iap=await p.evaluate(async()=>{let n=0;window.RB_IAP={buy:id=>Promise.resolve({ok:true,id:'tx'+(id==='rb.quasar.500'?1:++n+10)})};const T=__rb.LIVE.test;await T.buyReal('rb.quasar.500');const a=__rb.rb.q;await T.buyReal('rb.quasar.500');const b=__rb.rb.q;
-  await T.buyReal('rb.offer.starter');const s1=__rb.rb.q,sk=__rb.rb.skins.includes('nebula');await T.buyReal('rb.offer.starter');const s2=__rb.rb.q;window.RB_IAP={buy:()=>Promise.resolve({ok:false})};await T.buyReal('rb.quasar.80');const c=__rb.rb.q;delete window.RB_IAP;return {a,b,s1,s2,sk,c}});
+const iap=await p.evaluate(async()=>{let n=0;window.RB_IAP={buy:id=>Promise.resolve({ok:true,id:'tx'+(id==='rb.nova.500'?1:++n+10)})};const T=__rb.LIVE.test;await T.buyReal('rb.nova.500');const a=__rb.rb.q;await T.buyReal('rb.nova.500');const b=__rb.rb.q;
+  await T.buyReal('rb.offer.starter');const s1=__rb.rb.q,sk=__rb.rb.skins.includes('nebula');await T.buyReal('rb.offer.starter');const s2=__rb.rb.q;window.RB_IAP={buy:()=>Promise.resolve({ok:false})};await T.buyReal('rb.nova.80');const c=__rb.rb.q;delete window.RB_IAP;return {a,b,s1,s2,sk,c}});
 chk('bridge grants 500',iap.a===540,iap);chk('duplicate transaction ignored',iap.b===540,iap);chk('starter pack once',iap.s1===740&&iap.s2===740&&iap.sk,iap);chk('cancelled purchase grants nothing',iap.c===740,iap);
 await p.evaluate(()=>{document.getElementById('msg').hidden=true});
 // 8. energy refill

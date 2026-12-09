@@ -74,7 +74,7 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.click('#fitC button');await p.waitForTimeout(700);chk(tag+' fitted in one tap',await p.evaluate(()=>__rb.rb.part.shd===1&&document.getElementById('fitC').classList.contains('done')&&document.activeElement.dataset.a==='next'));
   await p.screenshot({path:O+'r35_upgraded_'+tag+'.png'});
   // Next cluster: the drive moment names the cluster and runs the distance
-  await p.click('[data-a=next]');await p.waitForTimeout(500);chk(tag+' drive moment',await p.evaluate(()=>!!__rb.DRV&&/Cluster 3/.test(__rb.DRV.title)&&/Perseid/.test(__rb.DRV.line)));
+  await p.click('[data-a=next]');await p.waitForTimeout(500);chk(tag+' drive moment',await p.evaluate(()=>!!__rb.DRV&&/Cluster 3/.test(__rb.DRV.title)&&/Earth orbit/.test(__rb.DRV.line)));
   await p.screenshot({path:O+'r35_drive_'+tag+'.png'});await p.waitForTimeout(1700);await skipTalk(p);chk(tag+' level after the drive',await p.evaluate(()=>__rb.G&&__rb.G.li===2&&!__rb.DRV));
   // a tap skips the drive
   await p.evaluate(()=>{__rb.rb.lvl=20;__rb.play(15)});await p.waitForTimeout(200);await p.evaluate(()=>document.body.click());await p.waitForTimeout(150);await skipTalk(p);chk(tag+' tap skips the drive',await p.evaluate(()=>!__rb.DRV&&__rb.G&&__rb.G.li===15));

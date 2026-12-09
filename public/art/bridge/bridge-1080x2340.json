@@ -1,0 +1,20 @@
+{
+ "size": [
+  1080,
+  2340
+ ],
+ "window": {
+  "x": 76,
+  "y": 234,
+  "w": 928,
+  "h": 1544,
+  "radius": 132
+ },
+ "console": {
+  "x": 0,
+  "y": 1778,
+  "w": 1080,
+  "h": 562
+ },
+ "note": "The window is transparent: draw the planet backdrop full-screen, the field inside 'window', the bridge on top; steer from 'console'."
+}

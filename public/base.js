@@ -446,7 +446,7 @@ window.RiftBase = function (X) {
     renderPanel(); draw();
   }
   const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-  const costChips = c => '<span class="costs">' + Object.entries(c).map(([k, v]) => { const ok = stock(k) >= v, ic = MAT[k] ? resIco(k, 20) : k === 'cr' ? '<img class="resi" src="art/ui/cur-stargold.webp" alt="" width="20" height="20">' : k === 'bp' ? '<img class="resi" src="art/ui/cur-blueprint.webp" alt="" width="20" height="20">' : matDot(ALLOY[k] ? ALLOY[k].c : '#fff');
+  const costChips = c => '<span class="costs">' + Object.entries(c).map(([k, v]) => { const ok = stock(k) >= v, ic = MAT[k] ? resIco(k, 20) : k === 'cr' ? '<img class="resi" src="art/icons/cur-stardust.webp" alt="" width="20" height="20">' : k === 'bp' ? '<img class="resi" src="art/ui/cur-blueprint.webp" alt="" width="20" height="20">' : matDot(ALLOY[k] ? ALLOY[k].c : '#fff');
     return '<span class="cc' + (ok ? '' : ' no') + '" aria-label="' + v + ' ' + nm(k, v) + (ok ? '' : ', you have ' + stock(k)) + '">' + ic + (ok ? v : stock(k) + '/' + v) + '</span>' }).join('') + '</span>';
   function upRow(mk, prim) {
     const L = lv(mk), c = ECON.module[mk][L + 1], B = rb.base.bld;

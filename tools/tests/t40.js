@@ -46,13 +46,14 @@ const S2={rb:{lvl:2,stars:{0:3,1:3},seen:{boot:1,boot2:1,launch:1,w0_in:1,w0_mid
 ({p,ctx,errs}=await page(b,S2,'?flat&seq'));
 await p.click('#playB');await p.waitForTimeout(150);
 const l1=await p.evaluate(()=>document.getElementById('menu').classList.contains('lch'));chk('launch plays',l1);
+await p.waitForTimeout(400);chk('launch clip shows',await vis(p,'clipL'));await p.click('#clipL').catch(()=>{});chk('a tap skips the clip',!(await vis(p,'clipL')));
 const t0=Date.now();await p.waitForFunction(()=>__rb.G&&__rb.G.intro,null,{timeout:6000}).catch(()=>{});const tl=Date.now()-t0;
 chk('launch then the field intro, short',await p.evaluate(()=>!!(__rb.G&&__rb.G.intro))&&tl<4000,tl);
 await p.screenshot({path:O+'t40_intro.png'});
 await p.touchscreen.tap(195,(await p.evaluate(()=>innerHeight))-30);await p.waitForTimeout(80);chk('tap skips the intro, no launch',await p.evaluate(()=>!__rb.G.intro&&__rb.G.balls.some(b=>b.stuck)));
 await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('#msgP h2'),null,{timeout:5000}).catch(()=>{});
-const card=await p.evaluate(()=>({h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
-chk('field cleared card',card.h==='Field cleared'&&/Asteroids cleared\. Course set for cluster 4 of the Perseid stream\./.test(card.t)&&card.nx==='Fly on',card);
+const card=await p.evaluate(()=>({img:!!document.querySelector('#msgP .vcard img'),h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
+chk('field cleared card',card.h==='Asteroids cleared'&&/Course set for cluster 4 in Earth orbit\./.test(card.t)&&card.img&&card.nx==='Fly on',card);
 await p.screenshot({path:O+'t40_clear.png'});
 await p.evaluate(()=>{__rb.rb.bit=100;__rb.rb.eth=3});await p.click('#msgP [data-a=next]');await p.waitForTimeout(300);
 const ev=await p.evaluate(()=>({on:!document.getElementById('voy').hidden,t:document.getElementById('voyT').textContent,n:document.querySelectorAll('#voyO .vopt').length,fx:[...document.querySelectorAll('#voyO .vfx')].map(e=>e.textContent),img:document.getElementById('voyI').getAttribute('src')}));

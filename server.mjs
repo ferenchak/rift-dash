@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 const ROOT = join(process.cwd(), 'public');
 const VOICE = process.env.VOICE_ORIGIN || 'https://riftdash-voice-production.up.railway.app';
 const RPC = process.env.SOLANA_RPC || '';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.glb': 'model/gltf-binary', '.webp': 'image/webp', '.png': 'image/png', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4', '.webm': 'video/webm', '.m4a': 'audio/mp4' };
 // text responses are gzipped once and kept in memory (index.html is ~250 kB raw, ~60 kB gzipped)
 const GZ = new Map(), ZIP = /^(text\/|application\/(json|manifest\+json))/;
 
@@ -51,7 +51,7 @@ function table(board, week) {
   const hi = board === 'surv', src = hi ? (LB.weeks[week] && LB.weeks[week].surv) || {} : LB.boards[board] || {};
   return Object.entries(src).map(([id, v]) => ({ id, s: v.s, t: v.t })).sort((a, b) => hi ? b.s - a.s || a.t - b.t : a.s - b.s || a.t - b.t);
 }
-// weekly survival rewards in quasar shards, by rank (also shown in the game)
+// weekly survival rewards in Nova, by rank (also shown in the game)
 const REWARDS = [[1, 500], [3, 300], [10, 200], [25, 120], [100, 60], [Infinity, 20]];
 const rewardFor = rank => (REWARDS.find(([r]) => rank <= r) || [0, 0])[1];
 const json = (res, code, o) => { res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(o)) };
@@ -113,6 +113,13 @@ http.createServer(async (req, res) => {
       const st = await stat(file), key = file + ':' + st.mtimeMs + ':' + (RPC ? 1 : 0);
       let z = GZ.get(key); if (!z) { z = gzipSync(body, { level: 9 }); GZ.set(key, z); }
       head['content-encoding'] = 'gzip'; res.writeHead(200, head); res.end(z); return;
+    }
+    // video and audio: byte ranges (Safari will not play a clip without them)
+    if (/^(video|audio)\//.test(type)) {
+      head['accept-ranges'] = 'bytes'; const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (m) { const n = body.length; let a = m[1] === '' ? Math.max(0, n - (+m[2] || 0)) : +m[1], b = m[1] !== '' && m[2] !== '' ? Math.min(+m[2], n - 1) : n - 1;
+        if (a > b || a >= n) { res.writeHead(416, { 'content-range': 'bytes */' + n }); res.end(); return }
+        head['content-range'] = 'bytes ' + a + '-' + b + '/' + n; res.writeHead(206, head); res.end(body.subarray(a, b + 1)); return }
     }
     res.writeHead(200, head);
     res.end(body);

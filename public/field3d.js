@@ -243,7 +243,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     // ship marks from the base hangar: the miner's drill and the ice cutter's heated blade at the nose (+y is forward)
     const drill = new THREE.Mesh(drillGeo, drillMat); drill.position.set(0, 5.5, 5.5); drill.castShadow = true; drill.visible = false; body.add(drill);
     const blade = new THREE.Mesh(bladeGeo, bladeMat); blade.scale.set(1, 1, .35); blade.position.set(0, 2.6, 5.2); blade.visible = false; body.add(blade);
-    return { root, body, hull, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, drill, blade, shp: '', px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
+    return { root, body, hull, canopy, top, side, deckMat, strip, stripMat, nozMat, wings, wingMesh, wstrips, pods, nozz, flames, arms, armMat, drill, blade, shp: '', px: null, vx: 0, hitT: 9, prevHit: 0, w: 0, skin: '' };
   }
   function fitSkiff(s, w) {                       // lay the wings out for a paddle of logical width w (2D draws w + 10)
     const half = (Math.round(w) + 10) / 2, L = Math.max(6, (half - CW + 1) / Math.cos(DROOP) - 1), g = wingGeo(L);
@@ -269,6 +269,15 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const coins = {}, coinReady = {}, bodyObj = {}, bodyReady = {};
   const shipsG = {}, shipReq = {};
   let platURL = '';
+  // the breaker platform (index.html PLATFORM.glb): the Blender body replaces the drawn hull and canopy; the wings and engine
+  // pods stay procedural, so they still grow with the paddle width (hull upgrades, wide power-ups) around the same 22-unit body
+  let platBody = null, platBodyReq = 0;
+  function platformBody() {
+    if (platBody || platBodyReq || !platURL) return platBody; platBodyReq = 1;
+    loader.loadAsync(platURL).then(gl => { const m = gl.scene; m.traverse(o => { if (o.isMesh) o.castShadow = true });
+      renderer.compileAsync(m, camera, scene).catch(() => { }).then(() => { platBody = m }) }).catch(() => { });
+    return null;
+  }
   function shipGLB(k) {
     if (shipsG[k]) return shipsG[k]; if (shipReq[k]) return null;
     shipReq[k] = loader.loadAsync(k === 'platform' ? platURL : base + 'ships/' + k + '.glb').then(gl => {
@@ -541,7 +550,10 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         if (s.glb) { s.root.remove(s.glb); s.glb = null }
       }
       // hangar ships have their own GLB (models/ships/<id>.glb, nose along +x, y up): it replaces the drawn skiff once loaded
-      if (shp !== 'skiff' && !s.glb) { const G0 = shipGLB(shp); if (G0) { s.glb = G0.clone(); s.glb.userData.sz = G0.userData.sz; s.root.add(s.glb); s.gw = 0 } }
+      if (shp === 'platform') { if (!s.pb) { const B = platformBody(); if (B) { s.pb = B.clone(); s.body.add(s.pb) } } }
+      else if (s.pb) { s.body.remove(s.pb); s.pb = null }
+      s.hull.visible = s.canopy.visible = s.strip.visible = !s.pb;
+      if (shp !== 'skiff' && shp !== 'platform' && !s.glb) { const G0 = shipGLB(shp); if (G0) { s.glb = G0.clone(); s.glb.userData.sz = G0.userData.sz; s.root.add(s.glb); s.gw = 0 } }
       s.body.visible = !s.glb;
       if (s.glb && s.gw !== s.w) { s.gw = s.w; s.glb.scale.setScalar((s.w + 10) / s.glb.userData.sz.z) }
       if (s.drill.visible && !RM) s.drill.rotation.y += dt * 9;
