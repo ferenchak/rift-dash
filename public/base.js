@@ -10,7 +10,8 @@ window.RiftBase = function (X) {
 
   // ================= ECON: every number of the base economy in one place =================
   const ECON = {
-    unlockLvl: 20,                       // the base opens after the Belt (stage 2) is cleared
+    unlockLvl: 20,                       // old saves: the base was open after the Belt (stage 2)
+    unlockPlvl: 3,                       // now it opens at player level 3
     plainChance: .4,                     // a plain rock leaves 1 common material 40% of the time
     // ore rocks (code v) by kind: [material, count]; the rest of the v rocks give 2 of their common material
     ore: { 'g-sgra-4': [['dust', 1], ['metal', 2]], 'g-lmc-4': [['oliv', 1], ['ice', 2]], 'g-and-4': [['diam', 1], ['stone', 2]], 'm-carbon': [['stone', 2]], 'm-platinum': [['plat', 1], ['metal', 1]], 'm-pallasite': [['oliv', 1], ['metal', 1]],
@@ -18,7 +19,7 @@ window.RiftBase = function (X) {
     drill: [['metal', 3]],               // an iron rock the miner drills through
     boss: [[['metal', 4], ['plat', 1]], [['metal', 6], ['plat', 2], ['oliv', 2]], [['ice', 8], ['dust', 1], ['diam', 1]], [['stone', 6], ['diam', 2], ['dust', 2]], [['metal', 6], ['diam', 2], ['dust', 3]],
       [['metal', 8], ['dust', 3]], [['ice', 8], ['oliv', 3], ['plat', 1]], [['stone', 8], ['diam', 3], ['dust', 2]]],   // 5-7: galaxy chapters
-    value: { stone: 1, metal: 2, ice: 2 },          // credits per unit shipped to Earth
+    value: { stone: 2, metal: 4, ice: 4 },          // credits per unit shipped to Earth
     cap: [0, 150, 400, 1000], rareCap: [0, 40, 100, 200],   // storage room per material, by storage level
     growth: [0, .01, .015, .02],         // hydroponics and refinery: common stock grows this much per real hour
     growthMaxH: 24,                      // growth while away counts at most 24 hours
@@ -27,33 +28,40 @@ window.RiftBase = function (X) {
       { k: 'hold', n: 'Cargo hold', lv: 2, units: 80, min: 30, bp: 2, bonus: 1.1 },
       { k: 'freighter', n: 'Full freighter', lv: 3, units: 200, min: 60, bp: 4, bonus: 1.25 }],
     uplinkSpeed: [1, 1, 1, .75],         // uplink level 3 flies 25% faster
-    starter: { cr: 60, bp: 0, mat: { stone: 60, metal: 40, ice: 20, plat: 1, oliv: 2 } },   // first visit, for saves from before the base
-    module: {                            // cost of each level (level 1 of hangar, storage, uplink is free)
-      hangar: [null, null, { cr: 60, bp: 1 }, { cr: 160, bp: 3 }],
-      storage: [null, null, { cr: 50 }, { cr: 140, bp: 2 }],
-      uplink: [null, null, { cr: 70, bp: 1 }, { cr: 180, bp: 2 }],
-      foundry: [null, { cr: 80 }, { cr: 120, bp: 2 }, { cr: 220, bp: 4 }],
-      defence: [null, { cr: 100, bp: 1 }, { cr: 160, bp: 2 }, { cr: 260, bp: 4 }],
-      missions: [null, null, { cr: 90, bp: 1 }, { cr: 200, bp: 3 }],      // level 1 comes with the base
-      raids: [null, { cr: 120, bp: 2 }, { cr: 180, bp: 3 }, { cr: 280, bp: 5 }] },
+    starter: { cr: 150, bp: 0, mat: { stone: 60, metal: 40, ice: 20, plat: 1, oliv: 2 } },   // first visit, for saves from before the base
+    // cost of each level in credits, blueprints and mined materials (level 1 of hangar, storage, uplink, missions comes with the base)
+    module: {
+      hangar: [null, null, { cr: 180, bp: 1, metal: 40, stone: 30 }, { cr: 480, bp: 3, metal: 90, plat: 2 }],
+      storage: [null, null, { cr: 150, stone: 60 }, { cr: 420, bp: 2, stone: 120, metal: 40 }],
+      uplink: [null, null, { cr: 210, bp: 1, metal: 30, ice: 30 }, { cr: 540, bp: 2, metal: 80, plat: 1 }],
+      foundry: [null, { cr: 240, stone: 40, metal: 20 }, { cr: 360, bp: 2, metal: 60, oliv: 1 }, { cr: 660, bp: 4, metal: 120, diam: 1 }],
+      defence: [null, { cr: 300, bp: 1, stone: 60 }, { cr: 480, bp: 2, metal: 60, stone: 60 }, { cr: 780, bp: 4, metal: 120, diam: 1 }],
+      missions: [null, null, { cr: 270, bp: 1, stone: 40 }, { cr: 600, bp: 3, ice: 60, oliv: 1 }],
+      raids: [null, { cr: 360, bp: 2, metal: 40, ice: 20 }, { cr: 540, bp: 3, metal: 80, ice: 40 }, { cr: 840, bp: 5, plat: 2, dust: 1 }] },
+    // one build drone: a module takes real time to build (by the level it reaches); it can only be sped up by waiting
+    buildMs: [0, 60e3, 10 * 60e3, 45 * 60e3],
+    // player level needed to build a module's first level, and to raise any module to level 2 and 3
+    plvl: { first: { foundry: 4, defence: 5, raids: 6 }, up: [0, 0, 4, 7] },
     // mission board: 3 daily missions (4 from level 2), 1 weekly; level 3 gives rerolls. Every reward is finite per day/week.
     missions: { daily: [0, 3, 4, 4], rerolls: [0, 0, 0, 2],
-      reward: { cr: [25, 40], mat: [18, 30], bpCr: 10, rare: .08 },       // a daily pays credits, or common material, or 1 blueprint + 10 credits; 8% add 1 rare
-      weekly: { cr: 90, bp: 2, mat: 40, rare: 1 } },
+      reward: { cr: [50, 80], mat: [18, 30], bpCr: 25, rare: .08, en: 5 },   // a daily pays credits, or common material, or 1 blueprint + 25 credits; 8% add 1 rare; each also gives 5 energy
+      weekly: { cr: 200, bp: 2, mat: 40, rare: 1, en: 10 } },
     // raid dock: 3 raids a week, 3 linked levels each, one attempt costs 1 fuel cell (12 ice at the foundry)
     fuel: { in: { ice: 12 }, cap: [0, 3, 4, 6], start: 1 },
     raid: { parts: 3, par: 80, hard: [0, 4, 5, 6],                        // par seconds per part; rock hardness by tier
-      loot: [null, { cr: 40, metal: 15, stone: 15 }, { cr: 60, metal: 25, ice: 15, bp: 1 }, { cr: 90, metal: 30, stone: 20, bp: 2 }],
+      loot: [null, { cr: 80, metal: 15, stone: 15 }, { cr: 120, metal: 25, ice: 15, bp: 1 }, { cr: 180, metal: 30, stone: 20, bp: 2 }],
       rare: [0, .25, .5, 1], time: [.6, 1.5], lossStep: .15, lossMin: .5, full: 2, after: .3 },   // full loot for the first 2 clears of a raid a week, then 30%, no blueprints or rares
     gate: { lvl: 50 },                                                    // the long-range ship and the relay gate open after level 50
-    shower: { delayH: 4, graceH: 72, loss: .15, armourFull: 6, win: { cr: 25, mat: { stone: 10, metal: 6 } } },
+    shower: { delayH: 4, graceH: 72, loss: .15, armourFull: 6, win: { cr: 60, mat: { stone: 10, metal: 6 } } },
     refit3: { hull: 'comp', thr: 'osteel', cra: 'pmesh', shd: 'dplate' }   // tier 3 refits also need one alloy
   };
 
   const MATS = [
-    { k: 'stone', n: 'Stone', c: '#b8a890' }, { k: 'metal', n: 'Metal', c: '#9aa4b0' }, { k: 'ice', n: 'Ice', c: '#bfe6f8' },
+    { k: 'stone', n: 'Chondrite stone', c: '#b8a890' }, { k: 'metal', n: 'Iron-nickel', c: '#9aa4b0' }, { k: 'ice', n: 'Water ice', c: '#bfe6f8' },
     { k: 'plat', n: 'Platinum', c: '#f4f0e8', rare: 1 }, { k: 'oliv', n: 'Olivine', c: '#b8d84a', rare: 1 },
-    { k: 'diam', n: 'Diamond', c: '#e8f8ff', rare: 1 }, { k: 'dust', n: 'Stardust', c: '#d8c8ff', rare: 1 }];
+    { k: 'diam', n: 'Nanodiamonds', c: '#e8f8ff', rare: 1 }, { k: 'dust', n: 'Presolar dust', c: '#d8c8ff', rare: 1 }];
+  // icons: art/cosmic/res-<k>.webp (art-src/cosmic); a coloured dot until they load
+  const resIco = (k, sz) => '<img class="resi" src="art/cosmic/res-' + k + '.webp" alt="" width="' + (sz || 22) + '" height="' + (sz || 22) + '">';
   const MAT = Object.fromEntries(MATS.map(m => [m.k, m]));
   // the common material each rock class leaves
   const CLS = { dust: 'stone', stone: 'stone', crust: 'stone', basalt: 'stone', carbon: 'stone', tholin: 'stone', glass: 'stone', shard: 'stone',
@@ -77,7 +85,7 @@ window.RiftBase = function (X) {
     { k: 'interceptor', n: 'Interceptor', d: 'Narrow and fast. Double-tap or press Shift to dash.', w: .82, thr: 1.3, dash: 1, lv: 2, cost: { metal: 40, osteel: 2 } },
     { k: 'miner', n: 'Miner', d: 'Drills through one iron rock a level for 3 metal. One shield fewer.', w: 1, thr: .95, drill: 1, shd: -1, lv: 2, cost: { metal: 60, comp: 1 } },
     { k: 'cutter', n: 'Ice cutter', d: 'Heated hull. Ice rocks take one extra hit of damage.', w: .95, thr: 1.05, ice: 1, lv: 3, cost: { ice: 40, cryo: 2 } },
-    { k: 'long', n: 'Long-range', d: 'Light hull, big fuel tanks. The only ship that can fly through the relay gate.', w: .9, thr: 1.1, lv: 1, cost: { bp: 6, cr: 150, metal: 40 }, story: 1 }];
+    { k: 'long', n: 'Long-range', d: 'Light hull, big fuel tanks. The only ship that can fly through the relay gate.', w: .9, thr: 1.1, lv: 1, cost: { bp: 6, cr: 400, metal: 40 }, story: 1 }];
   const CORES = [
     { k: 'plasma', n: 'Plasma core', d: 'Balanced. Good against stone.', tint: null, lv: 1, cost: null },
     { k: 'iron', n: 'Iron slug', d: 'Heavy and slow: 2 damage a hit, 3 against metal rocks.', tint: '#9aa4b0', speed: .86, lv: 1, cost: { metal: 50 } },
@@ -105,6 +113,9 @@ window.RiftBase = function (X) {
     for (const x of MATS) m[x.k] = Math.max(0, Math.floor(+m[x.k] || 0));
     const b = rb.base = Object.assign({}, rb.base && typeof rb.base === 'object' ? rb.base : {});
     b.on = b.on ? 1 : 0; b.cr = Math.max(0, Math.floor(+b.cr || 0)); b.bp = Math.max(0, Math.floor(+b.bp || 0));
+    // one pool of credits and blueprints for the whole game: they live in rb.bit and rb.eth (old save keys); the base's own move in once
+    if (!b.cur2) { rb.bit = (+rb.bit || 0) + b.cr; rb.eth = (+rb.eth || 0) + b.bp; b.cr = b.bp = 0; b.cur2 = 1 }
+    if (b.bld && !(b.bld.end > 0 && MOD[b.bld.k])) b.bld = null;
     b.mod = Object.assign({ hangar: 1, storage: 1, uplink: 1, foundry: 0, defence: 0, missions: 1, raids: 0 }, b.mod || {});
     for (const k in b.mod) b.mod[k] = Math.max(0, Math.min(3, b.mod[k] | 0));
     for (const k of ['hangar', 'storage', 'uplink', 'missions']) b.mod[k] = Math.max(1, b.mod[k]);
@@ -122,17 +133,18 @@ window.RiftBase = function (X) {
   }
   norm();
 
-  const unlocked = () => !!(rb.base.on || rb.lvl >= ECON.unlockLvl);
+  const plvl = () => X.plvl ? X.plvl() : 99;
+  const unlocked = () => !!(rb.base.on || rb.lvl >= ECON.unlockLvl || plvl() >= ECON.unlockPlvl);
   const lv = k => rb.base.mod[k] | 0;
   const cap = k => (MAT[k].rare ? ECON.rareCap : ECON.cap)[lv('storage')];
   const ship = () => SHIP[rb.base.ship] || SHIPS[0], core = () => CORE[rb.base.core] || CORES[0];
-  const nm = (k, v) => MAT[k] ? MAT[k].n.toLowerCase() : ALLOY[k] ? ALLOY[k].n.toLowerCase() : k === 'cr' ? (v === 1 ? 'credit' : 'credits') : k === 'bp' ? (v === 1 ? 'blueprint' : 'blueprints') : k;
+  const nm = (k, v) => MAT[k] ? MAT[k].n.toLowerCase() : ALLOY[k] ? ALLOY[k].n.toLowerCase() : k === 'cr' ? (v === 1 ? 'credit' : 'credits') : k === 'bp' ? (v === 1 ? 'blueprint' : 'blueprints') : k === 'en' ? 'energy' : k;
   const costTxt = c => Object.entries(c).map(([k, v]) => v + ' ' + nm(k, v)).join(', ');
-  const stock = k => k === 'cr' ? rb.base.cr : k === 'bp' ? rb.base.bp : MAT[k] ? rb.mat[k] : rb.base.alloy[k] | 0;
+  const stock = k => k === 'cr' ? rb.bit : k === 'bp' ? rb.eth : MAT[k] ? rb.mat[k] : rb.base.alloy[k] | 0;
   const short = c => { for (const [k, v] of Object.entries(c || {})) if (stock(k) < v) return v - stock(k) + ' more ' + nm(k, v - stock(k)); return '' };
   function pay(c) {
     if (short(c)) return false;
-    for (const [k, v] of Object.entries(c)) { if (k === 'cr') rb.base.cr -= v; else if (k === 'bp') rb.base.bp -= v; else if (MAT[k]) rb.mat[k] -= v; else rb.base.alloy[k] -= v }
+    for (const [k, v] of Object.entries(c)) { if (k === 'cr') rb.bit -= v; else if (k === 'bp') rb.eth -= v; else if (MAT[k]) rb.mat[k] -= v; else rb.base.alloy[k] -= v }
     return true;
   }
 
@@ -179,6 +191,7 @@ window.RiftBase = function (X) {
       if (h >= 1 && Object.keys(grew).length) grewNote = grew;
     }
     b.tick = Math.max(b.tick, t);
+    finishBuild();
     // one shower warning a day, from the second day of the station on; if nobody answers it, it hits a few hours later
     // and the armour decides the loss. During the first days (grace) a shower only warns: nothing is lost.
     const d = X.today();
@@ -198,7 +211,7 @@ window.RiftBase = function (X) {
   }
   function showerWon() {
     const s = rb.base.shw; if (!s || s.st !== 'warn') return null;
-    s.st = 'won'; const W = ECON.shower.win; rb.base.cr += W.cr; for (const k in W.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + W.mat[k]);
+    s.st = 'won'; const W = ECON.shower.win; rb.bit += W.cr; for (const k in W.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + W.mat[k]);
     X.persist(); return W;
   }
 
@@ -221,16 +234,27 @@ window.RiftBase = function (X) {
   }
   function unload() {
     const o = rb.base.out; if (!o || now() < o.end) return false;
-    rb.base.cr += o.cr; rb.base.bp += o.bp; rb.base.out = null; rb.base.sent = (rb.base.sent | 0) + 1;
+    rb.bit += o.cr; rb.eth += o.bp; rb.base.out = null; rb.base.sent = (rb.base.sent | 0) + 1;
     X.track('shipment_received', { credits: o.cr, blueprints: o.bp }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); return o;
   }
   function make(ak) {
     const a = ALLOY[ak]; if (!a || lv('foundry') < a.lv || !pay(a.in)) return false;
     rb.base.alloy[ak]++; X.track('alloy_made', { alloy: ak }); note('alloy'); X.persist(); X.sfx(330, .25, 'sawtooth', .05, 660); return true;
   }
+  // the player level a module's next level asks for (0 = open)
+  const gateFor = mk => { const L = lv(mk); return L ? ECON.plvl.up[L + 1] || 0 : ECON.plvl.first[mk] || 0 };
+  const building = () => rb.base.bld || null;
+  // building: pay now, the drone works for ECON.buildMs; the module keeps working at its old level until done
   function upgrade(mk) {
-    const L = lv(mk), c = ECON.module[mk] && ECON.module[mk][L + 1]; if (!c || !pay(c)) return false;
-    rb.base.mod[mk] = L + 1; if (mk === 'raids' && !L) rb.base.raid.fuel = Math.max(rb.base.raid.fuel, ECON.fuel.start); X.track('module_built', { module: mk, level: L + 1 }); X.persist(); X.sfx(330, .3, 'sawtooth', .05, 990); return true;
+    const L = lv(mk), c = ECON.module[mk] && ECON.module[mk][L + 1]; if (!c || rb.base.bld || plvl() < gateFor(mk) || !pay(c)) return false;
+    const t = now(); rb.base.bld = { k: mk, lv: L + 1, at: t, end: t + ECON.buildMs[L + 1] };
+    X.track('module_build_started', { module: mk, level: L + 1 }); X.persist(); X.sfx(330, .3, 'sawtooth', .05, 990); return true;
+  }
+  function finishBuild() {
+    const B = rb.base.bld; if (!B || now() < B.end) return null;
+    rb.base.bld = null; rb.base.mod[B.k] = Math.max(lv(B.k), B.lv); if (B.k === 'raids' && B.lv === 1) rb.base.raid.fuel = Math.max(rb.base.raid.fuel, ECON.fuel.start);
+    X.track('module_built', { module: B.k, level: B.lv }); X.xp && X.xp(20 * B.lv, 'build'); X.persist();
+    X.toast(MOD[B.k].n + ' level ' + B.lv, '#4fd6c8', 'The build drone is free again.'); return B;
   }
   function own(list, k, D, ev) {
     const b = rb.base, have = b[list].includes(k), it = D[k]; if (!it || it.later || (it.story && !X.storyDone())) return false;
@@ -244,7 +268,7 @@ window.RiftBase = function (X) {
   }
   function starter() {
     if (rb.base.starter) return null; rb.base.starter = 1; rb.base.on = 1; const S = ECON.starter;
-    rb.base.cr += S.cr; rb.base.bp += S.bp; for (const k in S.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + S.mat[k]); X.persist(); return S;
+    rb.bit += S.cr; rb.eth += S.bp; for (const k in S.mat) rb.mat[k] = Math.min(cap(k), rb.mat[k] + S.mat[k]); X.persist(); return S;
   }
 
   // ================= mission board: daily and weekly requests from the crew, tied to real play =================
@@ -272,9 +296,9 @@ window.RiftBase = function (X) {
     m.n = weekly ? K.w : K.d[0] + Math.floor(r() * (K.d[1] - K.d[0] + 1));
     if (k === 'break' || k === 'catch') m.n = Math.round(m.n / 5) * 5;
     const E = ECON.missions, rw = {};
-    if (weekly) { const W = E.weekly, c = ['stone', 'metal', 'ice'][Math.floor(r() * 3)]; rw.cr = W.cr; rw.bp = W.bp; rw[c] = W.mat; const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = W.rare }
+    if (weekly) { const W = E.weekly, c = ['stone', 'metal', 'ice'][Math.floor(r() * 3)]; rw.cr = W.cr; rw.bp = W.bp; rw[c] = W.mat; const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = W.rare; rw.en = W.en }
     else { const q = r(); if (q < .45) rw.cr = E.reward.cr[0] + Math.floor(r() * (E.reward.cr[1] - E.reward.cr[0] + 1)); else if (q < .8) rw[['stone', 'metal', 'ice'][Math.floor(r() * 3)]] = E.reward.mat[0] + Math.floor(r() * (E.reward.mat[1] - E.reward.mat[0] + 1)); else { rw.bp = 1; rw.cr = E.reward.bpCr }
-      if (r() < E.reward.rare) { const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = 1 } }
+      if (r() < E.reward.rare) { const ro = rareOpen(); rw[ro[Math.floor(r() * ro.length)]] = 1 } rw.en = E.reward.en }
     m.r = rw; return m;
   }
   function ensureMs() {
@@ -307,14 +331,17 @@ window.RiftBase = function (X) {
   }
   const rewardTxt = r => Object.entries(r).map(([k, v]) => v + ' ' + nm(k, v)).join(', ');
   function give(r) { const lost = {};
-    for (const [k, v] of Object.entries(r)) { if (k === 'cr') rb.base.cr += v; else if (k === 'bp') rb.base.bp += v; else if (MAT[k]) { const put = Math.min(v, Math.max(0, cap(k) - rb.mat[k])); rb.mat[k] += put; if (put < v) lost[k] = v - put } }
+    for (const [k, v] of Object.entries(r)) { if (k === 'cr') rb.bit += v; else if (k === 'bp') rb.eth += v; else if (k === 'en') X.energy && X.energy(v); else if (MAT[k]) { const put = Math.min(v, Math.max(0, cap(k) - rb.mat[k])); rb.mat[k] += put; if (put < v) lost[k] = v - put } }
     return lost }
   function claim(i) {
     const all = msAll(), m = all[i]; if (!m || m.got || m.p < m.n) return false;
     m.got = 1; const M = rb.base.ms, D = M.done = M.done || {}; D[m.wk ? 'w' + M.wk : M.d + '_' + i] = 1;
     const ks = Object.keys(D).sort((a, b) => a.replace(/^w/, '').localeCompare(b.replace(/^w/, ''))); while (ks.length > 40) delete D[ks.shift()];
-    const lost = give(m.r); X.track('mission_claimed', { kind: m.k, weekly: !!m.wk, crew: m.crew }); X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); X.chip && X.chip();
-    return { m, lost };
+    const lost = give(m.r); X.track('mission_claimed', { kind: m.k, weekly: !!m.wk, crew: m.crew }); X.xp && X.xp(m.wk ? 60 : 25, 'mission');
+    // a supply chest for the whole daily board, a rare one for the weekly
+    let chest = null; if (m.wk) chest = 'rare'; else if (M.list.every(x => x.got)) chest = 'common'; if (chest && X.chest) X.chest(chest, 'missions');
+    X.persist(); X.sfx(660, .3, 'triangle', .06, 1320); X.chip && X.chip();
+    return { m, lost, chest };
   }
   function reroll(i) {
     const M = ensureMs(), m = M.list[i]; if (!m || m.got || m.p >= m.n || M.rr >= ECON.missions.rerolls[lv('missions')]) return false;
@@ -371,30 +398,64 @@ window.RiftBase = function (X) {
     if (sel && MOD[sel]) UI.sel = sel; else if (rb.base.out && now() >= rb.base.out.end) UI.sel = 'uplink'; else if (rb.base.shw && rb.base.shw.st === 'warn' && lv('defence')) UI.sel = 'defence'; else if (ready()) UI.sel = 'missions';
     X.show('base'); render(); X.track('base_opened', { first: !!st });
     if (st) X.toast('Your station', '#e3b95c', 'Earth sent a starter crate: ' + st.cr + ' credits and supplies.', 1);
-    clearInterval(UI.iv); UI.iv = setInterval(() => { if ($('base').hidden) { clearInterval(UI.iv); return } if (rb.base.out) { renderBal(); if (UI.sel === 'uplink') renderPanel(); draw() } }, 1000);
+    clearInterval(UI.iv); UI.iv = setInterval(() => { if ($('base').hidden) { clearInterval(UI.iv); return } if (rb.base.bld && finishBuild()) { render(); X.renderMenu(); return } if (rb.base.out || rb.base.bld) { renderBal(); if (UI.sel === 'uplink' || (rb.base.bld && rb.base.bld.k === UI.sel)) renderPanel(); if (ISO) isoTimers(); else draw() } }, 1000);
     requestAnimationFrame(() => { const f = $('baseHot').querySelector('[aria-pressed=true]'); if (f) f.focus({ preventScroll: true }) });
     return true;
   }
   function renderBal() {
-    const b = rb.base;
-    $('baseBal').innerHTML = '<span>' + matDot('#e3b95c') + b.cr + ' ' + nm('cr', b.cr) + '</span><span>' + matDot('#4fd6c8') + b.bp + ' ' + nm('bp', b.bp) + '</span>' +
-      (b.out ? '<span>' + (now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now())) + '</span>' : '');
+    const b = rb.base, B = b.bld;
+    $('baseBal').innerHTML = '<span class="rp">' + resIco('stone') + rb.mat.stone + '</span><span class="rp">' + resIco('metal') + rb.mat.metal + '</span><span class="rp">' + resIco('ice') + rb.mat.ice + '</span>' +
+      MATS.filter(x => x.rare && rb.mat[x.k]).map(x => '<span class="rp">' + resIco(x.k) + rb.mat[x.k] + '</span>').join('') +
+      (B ? '<span class="rp bld">' + MOD[B.k].n + ' ' + (now() >= B.end ? 'done' : 'in ' + mins(B.end - now())) + '</span>' : '') +
+      (b.out ? '<span class="rp">' + (now() >= b.out.end ? 'Shipment landed' : 'Shipment lands in ' + mins(b.out.end - now())) + '</span>' : '');
+    $('baseBal').setAttribute('aria-label', MATS.map(x => rb.mat[x.k] + ' ' + nm(x.k)).join(', '));
     const s = b.shw, w = $('baseWarn');
     w.hidden = !(s && (s.st === 'warn' || (s.st === 'hit' && s.lost && !s.told)));
     if (s && s.st === 'warn') w.innerHTML = '<b>Meteor shower today.</b> It reaches the station in ' + mins(s.at - now()) + '. ' + (graceLeft() > s.at - now() ? 'Rook’s crew can still catch this one, so nothing will be lost. ' : '') + '<button class="btn sm" data-mod="defence">Get ready</button>';
     else if (s && s.st === 'hit') { const l = Object.entries(s.lost || {}); w.innerHTML = '<b>The shower passed.</b> ' + (l.length ? 'Storage lost ' + l.map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.' : s.grace ? 'Rook’s crew caught it. Nothing was lost.' : 'The armour held. Nothing was lost.'); s.told = 1; X.persist() }
   }
+  // ---------- isometric base (art/base, art-src/base): platform, one sprite per module and level, pads from base-layout.json ----------
+  let ISO = null;
+  fetch('art/base/base-layout.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.pads && j.platform) { ISO = j; if (!$('base').hidden) render() } }).catch(() => { });
+  function isoTimers() { const B = rb.base.bld; $('baseHot').querySelectorAll('[data-t]').forEach(el => { el.textContent = B && B.k === el.dataset.t ? mins(B.end - now()) : '' }) }
+  function renderIso() {
+    const H = $('baseHot'), [PW, PH] = ISO.platform.size, pct = (v, d) => (v / d * 100).toFixed(3) + '%', B = rb.base.bld;
+    $('baseMap').classList.add('iso'); $('baseMap').style.setProperty('--ar', PW + '/' + PH);
+    const order = MODS.slice().sort((a, b) => ISO.pads[a.k][1] - ISO.pads[b.k][1]);
+    let art = '<img class="plat" src="art/base/' + ISO.platform.file + '" alt="">';
+    for (const m of order) { const L = lv(m.k), pad = ISO.pads[m.k]; if (!L || !pad) continue; const sp = ISO.sprites[m.k + '-' + Math.min(3, L)]; if (!sp) continue;
+      // the sprite canvas may reach past the platform's edge (transparent margin): clip it to the platform
+      const l = pad[0] - sp.anchor[0], L0 = Math.max(0, l), R0 = Math.min(PW, l + sp.size[0]), w = R0 - L0;
+      const bx = w === sp.size[0] ? 0 : (l - L0) / (w - sp.size[0]) * 100;
+      art += '<i class="mod' + (B && B.k === m.k ? ' bld' : '') + '" style="left:' + pct(L0, PW) + ';top:' + pct(pad[1] - sp.anchor[1], PH) + ';width:' + pct(w, PW) + ';height:' + pct(sp.size[1], PH) + ';background-image:url(art/base/' + sp.file + ');background-size:' + pct(sp.size[0], w) + ' 100%;background-position:' + bx.toFixed(2) + '% 0"></i>' }
+    $('baseArt').innerHTML = art;
+    H.innerHTML = order.map(m => { const L = lv(m.k), pad = ISO.pads[m.k], gate = !L && plvl() < gateFor(m.k), bld = B && B.k === m.k, st = L ? 'level ' + L : gate ? 'locked, player level ' + gateFor(m.k) : 'not built';
+      const pos = 'left:' + pct(pad[0], PW) + ';top:' + pct(pad[1], PH);
+      if (!L && !bld) return '<button class="ipad' + (gate ? ' lock' : '') + '" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st + '" style="' + pos + '"><span class="ib">' + (gate ? LOCK : '+') + '</span><span class="in">' + (gate ? 'Level ' + gateFor(m.k) : 'Build') + '</span></button>';
+      return '<button class="itag" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st + (bld ? ', building' : '') + '" style="' + pos + '"><span>' + (TAGN[m.k] || m.n) + '</span><b>' + (L || '') + '</b><i data-t="' + m.k + '"></i></button>' }).join('');
+    isoTimers();
+  }
+  // short names on the map tags (the panel and the aria-label keep the full name)
+  const TAGN = { missions: 'Missions', uplink: 'Uplink', raids: 'Raids', defence: 'Defence' };
   function render() {
     renderBal();
+    if (ISO) { renderIso(); renderPanel(); return }
     const H = $('baseHot');
     H.innerHTML = MODS.map(m => { const L = m.teaser ? 0 : lv(m.k), st = m.teaser ? 'Coming later' : L ? 'Level ' + L : 'Not built';
       return '<button class="bslot' + (m.ring ? ' ring' : '') + (m.teaser ? ' tz' : L ? '' : ' nb') + '" data-mod="' + m.k + '" aria-pressed="' + (UI.sel === m.k) + '" aria-label="' + m.n + ', ' + st.toLowerCase() + '" style="left:' + m.x * 100 + '%;top:' + m.y * 100 + '%"><span>' + m.n + '</span>' + (m.teaser ? '' : pips(L)) + '</button>' }).join('');
     renderPanel(); draw();
   }
+  const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+  const costChips = c => '<span class="costs">' + Object.entries(c).map(([k, v]) => { const ok = stock(k) >= v, ic = MAT[k] ? resIco(k, 20) : k === 'cr' ? '<img class="resi" src="art/ui/cur-credits.webp" alt="" width="20" height="20">' : k === 'bp' ? '<img class="resi" src="art/ui/cur-blueprint.webp" alt="" width="20" height="20">' : matDot(ALLOY[k] ? ALLOY[k].c : '#fff');
+    return '<span class="cc' + (ok ? '' : ' no') + '" aria-label="' + v + ' ' + nm(k, v) + (ok ? '' : ', you have ' + stock(k)) + '">' + ic + (ok ? v : stock(k) + '/' + v) + '</span>' }).join('') + '</span>';
   function upRow(mk, prim) {
-    const L = lv(mk), c = ECON.module[mk][L + 1]; if (!c) return '<p class="bnote">Level 3. Fully built.</p>';
-    const sh = short(c), verb = L ? 'Upgrade to level ' + (L + 1) : 'Build the ' + MOD[mk].n.toLowerCase();
-    return '<div class="prow bup"><div><b>' + verb + '</b><p>' + costTxt(c) + '. ' + UPNOTE[mk][L + 1] + '</p></div>' + (sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn ' + (!L && prim !== false ? 'go' : 'tide') + '" data-up="' + mk + '">' + (L ? 'Upgrade' : 'Build') + '</button>') + '</div>';
+    const L = lv(mk), c = ECON.module[mk][L + 1], B = rb.base.bld;
+    if (B && B.k === mk) { const u = Math.max(0, Math.min(1, (now() - B.at) / Math.max(1, B.end - B.at)));
+      return '<div class="prow bup"><div><b>Building level ' + B.lv + '</b><div class="prog" role="progressbar" aria-label="Build" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(u * 100) + '"><i style="width:' + u * 100 + '%"></i></div><p>Ready in ' + mins(B.end - now()) + '. The drone works while you fly.</p></div></div>' }
+    if (!c) return '<p class="bnote">Level 3. Fully built.</p>';
+    const sh = short(c), gate = gateFor(mk), verb = L ? 'Upgrade to level ' + (L + 1) : 'Build the ' + MOD[mk].n.toLowerCase(), tm = mins(ECON.buildMs[L + 1]);
+    const act = plvl() < gate ? '<span class="need">' + LOCK + 'Player level ' + gate + '</span>' : B ? '<span class="need">Drone busy: ' + MOD[B.k].n + '</span>' : sh ? '<span class="need">Needs ' + sh + '</span>' : '<button class="btn ' + (!L && prim !== false ? 'go' : 'tide') + '" data-up="' + mk + '">' + (L ? 'Upgrade' : 'Build') + '</button>';
+    return '<div class="prow bup"><div><b>' + verb + '</b><p>' + UPNOTE[mk][L + 1] + '. Takes ' + tm + '.</p>' + costChips(c) + '</div>' + act + '</div>';
   }
   const UPNOTE = {
     hangar: [, , 'Opens the interceptor, the miner, the thermal and magnetic cores', 'Opens the ice cutter and the gravity core'],
@@ -564,7 +625,7 @@ window.RiftBase = function (X) {
   $('baseWarn').addEventListener('click', e => { const b = e.target.closest('[data-mod]'); if (b) { UI.sel = b.dataset.mod; render() } });
   $('baseP').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return; const D = b.dataset; let ok = false, focus = null;
-    if (D.up) { ok = upgrade(D.up); if (ok) { pulse(D.up); X.toast(MOD[D.up].n + ' level ' + lv(D.up), '#4fd6c8') } }
+    if (D.up) { ok = upgrade(D.up); if (ok) { pulse(D.up); X.toast('Building ' + MOD[D.up].n.toLowerCase(), '#4fd6c8', 'Level ' + rb.base.bld.lv + ' in ' + mins(rb.base.bld.end - rb.base.bld.at) + '.') } }
     else if (D.ship) { ok = pickShip(D.ship); focus = '[data-launch]' }
     else if (D.core) { ok = pickCore(D.core); focus = '[data-launch]' }
     else if (D.cargo) { UI.cargo = D.cargo; ok = true; focus = '[data-cargo="' + D.cargo + '"]' }
@@ -603,11 +664,11 @@ window.RiftBase = function (X) {
     if (r.code === 'x') return 'The miner can drill it for metal';
     return 'Sometimes leaves ' + nm(CLS[r.cls] || 'stone');
   }
-  return { ECON, MATS, MAT, leaves, note, ready, raids, raidMods, RMODS, finishRaid, clock, rewardTxt, ensureMs, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
+  return { ECON, MATS, MAT, resIco, gift: give, building, finishBuild, gateFor, lv, leaves, note, ready, raids, raidMods, RMODS, finishRaid, clock, rewardTxt, ensureMs, SHIPS, CORES, ALLOYS, ship, core, salvage, bank, isIce, isMetal, unlocked, open, tile, tick, showerWon, brace, draw, render, nm,
     // the one-tap upgrade after a level: can this ship or core be built and fitted right now?
     canOwn: (list, k) => { const D = list === 'ships' ? SHIP : CORE, it = D[k]; return !!(it && !it.later && !(it.story && !X.storyDone()) && !rb.base[list].includes(k) && lv('hangar') >= it.lv && it.cost && !short(it.cost)) },
-    pickShip, pickCore, costTxt,
+    pickShip, pickCore, costTxt, costChips,
     alloyFor: k => ECON.refit3[k], hasAlloy: k => (rb.base.alloy[k] | 0) > 0, useAlloy: k => { rb.base.alloy[k]--; X.persist() },
     // #test helpers
-    test: { unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() }, claim, reroll, makeFuel, startRaid, msAll } };
+    test: { finish() { if (rb.base.bld) { rb.base.bld.end = now(); finishBuild(); if (!$('base').hidden) render() } }, unlock() { rb.base.on = 1; X.persist() }, ff(ms) { rb.base.skew = (rb.base.skew || 0) + ms; tick(); if (!$('base').hidden) render() }, send, unload, make, upgrade, pickShip, pickCore, fitArmour, sel(k) { UI.sel = k; render() }, claim, reroll, makeFuel, startRaid, msAll } };
 };

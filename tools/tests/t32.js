@@ -31,19 +31,19 @@ const pr1=await p.evaluate(()=>__rb.base.msAll().map(m=>m.k+' '+m.p+'/'+m.n));lo
 chk('missions progress',await p.evaluate(a=>__rb.base.msAll().reduce((s,m)=>s+m.p,0)>a,pr0),pr1);
 await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.toMenu()});
 await p.evaluate(()=>{const m=__rb.base.msAll()[1];m.p=m.n;__rb.toMenu()});await settle(p);
-chk('menu chip',await p.evaluate(t=>t==='m'?/mission/.test(document.getElementById('baseS').textContent):!document.getElementById('msnB').hidden&&/mission/.test(document.getElementById('msnB').textContent),tag));
+chk('menu chip',await p.evaluate(()=>!document.getElementById('msnN').hidden&&+document.getElementById('msnN').textContent>=1));
 await p.screenshot({path:O+'r32_menu_chip_'+tag+'.png'});
-await p.click(tag==='m'?'#baseB':'#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
+await p.click('#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
 await p.screenshot({path:O+'r32_missions_'+tag+'.png'});await p.evaluate(()=>document.getElementById('baseP').scrollIntoView());await p.screenshot({path:O+'r32_missions_panel_'+tag+'.png'});
-const before=await p.evaluate(()=>JSON.stringify([__rb.rb.base.cr,__rb.rb.base.bp,__rb.rb.mat]));
+const before=await p.evaluate(()=>JSON.stringify([__rb.rb.bit,__rb.rb.eth,__rb.rb.mat]));
 await p.click("[data-claim=\"1\"]");await settle(p,400);
-chk('claimed',await p.evaluate(b=>__rb.base.msAll()[1].got===1&&JSON.stringify([__rb.rb.base.cr,__rb.rb.base.bp,__rb.rb.mat])!==b,before));
+chk('claimed',await p.evaluate(b=>__rb.base.msAll()[1].got===1&&JSON.stringify([__rb.rb.bit,__rb.rb.eth,__rb.rb.mat])!==b,before));
 chk('mission_claimed event',ev.includes('mission_claimed'),ev.slice(-5));
 chk('no second claim after a clock change',await p.evaluate(()=>{const M=__rb.rb.base.ms;M.d='2000-01-01';M.wk='';const L=__rb.base.msAll();return L[1].got===1&&__rb.base.claim(1)===false}));
 // ---- raid dock
 await p.click('[data-mod="raids"]');await settle(p);await p.screenshot({path:O+'r32_raid_unbuilt_'+tag+'.png'});
-await p.click('[data-up="raids"]');await settle(p,400);chk('dock built',await p.evaluate(()=>__rb.rb.base.mod.raids===1&&__rb.rb.base.raid.fuel===1));
-await p.evaluate(()=>{__rb.base.upgrade('raids');__rb.base.upgrade('raids');__rb.base.sel('raids')});await settle(p);
+await p.click('[data-up="raids"]');await p.evaluate(()=>__rb.base.finish());await settle(p,400);chk('dock built',await p.evaluate(()=>__rb.rb.base.mod.raids===1&&__rb.rb.base.raid.fuel===1));
+await p.evaluate(()=>{Object.assign(__rb.rb.mat,{stone:150,metal:150,ice:150,plat:9,oliv:9,diam:9,dust:9});__rb.rb.bit+=3000;__rb.rb.eth+=30;__rb.base.upgrade('raids');__rb.base.finish();__rb.base.upgrade('raids');__rb.base.finish();__rb.base.sel('raids')});await settle(p);
 await p.click('[data-raid="1"]');await p.click('[data-tier="3"]');await settle(p,300);
 await p.screenshot({path:O+'r32_raids_'+tag+'.png'});
 // foundry makes fuel from ice
@@ -89,7 +89,7 @@ chk('twin respawn',tw.mir>0,tw);
 await settle(p,600);await p.screenshot({path:O+'r32_andromeda_'+tag+'.png'});
 const aw=await finish(p);chk('andromeda level won',aw&&aw.won,aw);await settle(p,900);await p.evaluate(()=>document.getElementById('msg').hidden=true);
 // star map shows the chapters, menu shows the chapter
-await p.evaluate(()=>__rb.toMenu());await settle(p,500);chk('menu chapter',await p.evaluate(()=>/chapter/.test(document.getElementById('mWhere').textContent)),await p.evaluate(()=>document.getElementById('mWhere').textContent));
+await p.evaluate(()=>__rb.toMenu());await settle(p,500);chk('menu chapter',await p.evaluate(()=>/chapter/.test(document.getElementById('mSub').textContent)),await p.evaluate(()=>document.getElementById('mSub').textContent));
 await p.screenshot({path:O+'r32_menu_gal_'+tag+'.png'});
 await p.click('#lvlB');await settle(p,500);chk('star map galaxy tab',await p.evaluate(()=>!!document.querySelector('[data-g]')&&document.querySelectorAll('#wTabs .pl').length===8));await p.screenshot({path:O+'r32_map_'+tag+'.png'});
 // boss of each chapter runs

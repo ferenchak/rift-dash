@@ -1,13 +1,18 @@
 # Rift Breaker
 
-A story-driven brick-breaker on a real route through space. You are Spark, the pilot AI of the skiff *Long Shot*, flying from Earth to Proxima b at Alpha Centauri, 4.24 light years out, where a signal keeps calling you by name. Every belt of rock on the way has to be broken through: the Perseid stream in Earth orbit, the main asteroid belt, the Kuiper belt's ice, the Oort cloud and the dark between stars, then the approach to Alpha Centauri. Each stage adds its own rule: binary rocks, drifting ice lanes, iron walls opened by old beacons, flares that hide the field. Catch the ore that falls to fill rings and fire superpowers. Reach Proxima b, then fly the deep route. Ore is game currency with no cash value.
+A story-driven brick-breaker on a real route through space. You are Spark, the pilot AI of the skiff *Long Shot*, flying from Earth to Proxima b at Alpha Centauri, 4.24 light years out, where a signal keeps calling you by name. Every belt of rock on the way has to be broken through: the Perseid stream in Earth orbit, the main asteroid belt, the Kuiper belt's ice, the Oort cloud and the dark between stars, then the approach to Alpha Centauri. Each stage adds its own rule: binary rocks, drifting ice lanes, iron walls opened by old beacons, flares that hide the field. Catch the power-ups that fall (neutron stars, solar flares, moonlets and more) to fill rings and fire superpowers. Reach Proxima b, then fly the deep route. Credits, blueprints and mined materials are earned in play only: nothing to buy, sell or cash out.
 
 - Five stages of ten levels, each ending in one giant body: a comet fragment, a metal world, a contact binary, a rogue nucleus, the gate warden
-- Forty kinds of meteoroid, ten per layer, each with its own look and a short card the first time you meet it
+- Forty kinds of meteoroid, ten per layer, each with its own look and a compact card the first time you meet it (name and one line; tap it for a real fact, all facts are in Collection)
 - The main screen is the flight: the sky behind the skiff changes with the stage you have reached
 - A short story between levels, with three twists about who flew this way first
 - A daily shower: one shared layout, three tries a day
 - Two players on one screen: duel, or clear a field together
+- Phone-game shell: top bar (Spark's level, energy, credits, blueprints), the chapter's island with Start, side buttons (missions, daily shower, raids, rewards, duo) and a five-tab bar (Workshop, Map, Play, Base, Collection)
+- Energy: 20 max, a story level costs 4 (2 back on a loss, the first three clusters free), +1 every 12 minutes also while closed; missions and level-ups refill it
+- Supply chests (common, rare, epic) from bosses, every 10 stars, level-ups and missions, opened in one reveal
+- The core speeds up a little with every hit and resets when a core is lost; creeping rows from stage 2; black holes, stars and pulsars bend the core on some levels
+- Six ships (skiff, hauler, interceptor, miner, ice cutter, long-range) with stat bars in the Workshop and their own GLB in the field
 
 Story and rock list: `docs/story-v3-meteors.md`.
 
@@ -18,11 +23,12 @@ Story and rock list: `docs/story-v3-meteors.md`.
 - Music: one calm loop per stage in `public/music/` (voyage, ice, dark, galaxy, plus the launch cue), loaded per stage and crossfaded with Web Audio. Sound effects stay generative.
 - Stage skies: `art/bg/<stage>-<far|mid|near>.webp` (stage = stream, belt, ice, dark, centauri) are used when present; otherwise the sky is drawn procedurally.
 - `server.mjs` serves `public/` and injects `window.RIFT_RPC` from `SOLANA_RPC` if set.
-- Run locally: `npm start`, then open http://localhost:3000. Add `#test` to expose `window.__rb` for headless tests.
+- Art used by the shell: `art/chapters/` (chapter islands), `art/ships/` and `models/ships/` (ships), `art/cosmic/` and `models/cosmic/` (power-ups, gravity bodies, resources), `art/base/` (isometric station from `base-layout.json`), `data/cosmic.json` (names and real facts).
+- Run locally: `npm start`, then open http://localhost:3000. Add `#test` to expose `window.__rb` for headless tests (energy is not enforced there unless `rb.enForce` is set).
 
 ## Builds
-- Web and Solana dApp Store: wallet sign-in on Solana devnet only (a signed message, no transactions). It unlocks a cosmetic skiff and free "Ledger receipts" after bosses.
-- App Store, Google Play and Steam: open with `?store` or set `window.RIFT_STORE=true`. This hides the wallet, the receipts and the wallet skiff, and changes the coin note.
+- Default (App Store, Google Play, Steam, web): the store build. No wallet, no receipts, no wallet skiff, no crypto wording anywhere.
+- Web3 build: open with `?web3` or set `window.RIFT_WEB3=true` to show the optional Solana devnet wallet sign-in (a signed message, no transactions), the cosmetic wallet skiff and free receipts after bosses. Save keys (`bit`, `eth`, `sol`) stay as they were; old sol drops move into blueprints (1 for 3).
 
 Environment variables (optional): `PORT`, `SOLANA_RPC` (devnet RPC URL; empty uses the public devnet endpoint). No mainnet.
 

@@ -13,6 +13,8 @@ const TILT = 30 * Math.PI / 180, TAN = Math.tan(TILT), COS = Math.cos(TILT);
 const M = 30;                                   // margin around the field, in logical units
 const CAP = 160, SHARDS = 220, CORES = 14, COINS = 24;
 const COIN_KEYS = ['bit', 'eth', 'sol', 'pup', 'usd', 'cat', 'rug'];
+// pickup key -> cosmic object model (models/cosmic/<id>.glb, built by art-src/cosmic): the keys stay as in old saves
+const PICK = { bit: 'neutron', eth: 'spectro', sol: 'flare', pup: 'moonlets', usd: 'magneto', cat: 'beacon', rug: 'slag' };
 
 export function create(env) {
   const { FW, FH, canvas } = env;
@@ -264,7 +266,19 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   }
 
   // ---------- coins: one InstancedMesh per coin type, filled when its GLB arrives ----------
-  const coins = {}, coinReady = {};
+  const coins = {}, coinReady = {}, bodyObj = {}, bodyReady = {};
+  const shipsG = {}, shipReq = {};
+  function shipGLB(k) {
+    if (shipsG[k]) return shipsG[k]; if (shipReq[k]) return null;
+    shipReq[k] = loader.loadAsync(base + 'ships/' + k + '.glb').then(gl => {
+      const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+      m.position.sub(c); m.traverse(o => { if (o.isMesh) o.castShadow = true });
+      const inner = new THREE.Group(); inner.add(m); inner.rotation.set(Math.PI / 2, 0, 0);
+      const g = new THREE.Group(); g.add(inner); g.rotation.z = Math.PI / 2; g.position.z = 4; g.userData.sz = sz;
+      renderer.compileAsync(g, camera, scene).catch(() => { }).then(() => { shipsG[k] = g });
+    }).catch(() => { });
+    return null;
+  }
 
   // ---------- bosses: a giant rock per world (comet fragment, metal world, contact binary, rogue nucleus, gate warden) ----------
   const bossMat = rockMat.clone(); bossMat.onBeforeCompile = rockShader; bossMat.transparent = true;
@@ -293,7 +307,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       c.spin.clear(); const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; c.spin.add(mesh); c.glb = mesh;
     }
   }).catch(() => { }));
-  for (const k of COIN_KEYS) loads.push(loader.loadAsync(base + 'coin-' + k + '.glb').then(gl => {
+  for (const k of COIN_KEYS) loads.push(loader.loadAsync(base + 'cosmic/' + PICK[k] + '.glb').then(gl => {
     const m = firstMesh(gl.scene); if (!m) return;
     const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.computeBoundingBox();
     const bb = geo.boundingBox, sz = new THREE.Vector3(); bb.getSize(sz); const ctr = new THREE.Vector3(); bb.getCenter(ctr); geo.translate(-ctr.x, -ctr.y, -ctr.z);
@@ -521,7 +535,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         s.shp = shp; const B = SHIPLOOK[shp] || SHIPLOOK.skiff; s.hull.scale.set(1, B.by, B.bz);
         for (const pd of s.pods) pd.scale.setScalar(B.pod); s.wings.forEach((wg, j) => { wg.rotation.y = (j ? 1 : -1) * B.droop });
         s.drill.visible = shp === 'miner'; s.blade.visible = shp === 'cutter';
+        if (s.glb) { s.root.remove(s.glb); s.glb = null }
       }
+      // hangar ships have their own GLB (models/ships/<id>.glb, nose along +x, y up): it replaces the drawn skiff once loaded
+      if (shp !== 'skiff' && !s.glb) { const G0 = shipGLB(shp); if (G0) { s.glb = G0.clone(); s.glb.userData.sz = G0.userData.sz; s.root.add(s.glb); s.gw = 0 } }
+      s.body.visible = !s.glb;
+      if (s.glb && s.gw !== s.w) { s.gw = s.w; s.glb.scale.setScalar((s.w + 10) / s.glb.userData.sz.z) }
       if (s.drill.visible && !RM) s.drill.rotation.y += dt * 9;
       const sk = i ? o.skin2 : o.skin, skey = sk.id + (p.stun > 0 ? 's' : '');
       if (s.skin !== skey) {
@@ -597,9 +616,28 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     }
     for (const k in coins) coins[k].instanceMatrix.needsUpdate = true;
 
+    // gravity bodies (black hole, stars, pulsar): the cosmic GLB turning slowly, with a thin ring at the edge of its field
+    for (const k in bodyObj) bodyObj[k].visible = false;
+    if (G.bodies) for (let i = 0; i < G.bodies.length; i++) {
+      const b = G.bodies[i], key = b.id + ':' + i; let ob = bodyObj[key];
+      if (!ob) {
+        ob = bodyObj[key] = new THREE.Group(); scene.add(ob);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1, .01, 6, 120), new THREE.MeshBasicMaterial({ color: new THREE.Color(b.col), transparent: true, opacity: .5, depthWrite: false }));
+        ob.add(ring); ob.userData.ring = ring;
+        loader.loadAsync(base + 'cosmic/' + b.id + '.glb').then(gl => {
+          const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+          m.position.sub(c); const piv = new THREE.Group(); piv.add(m); piv.userData.k = 2 / (Math.max(sz.x, sz.y, sz.z) || 1); ob.add(piv); ob.userData.m = piv;
+          renderer.compileAsync(piv, camera, scene).catch(() => { }).then(() => { bodyReady[b.id] = true });
+        }).catch(() => { });
+      }
+      ob.visible = true; const z = b.r * .6; ob.position.set(wx(b.x), wy(b.y, z), z);
+      ob.userData.ring.scale.setScalar(b.R); ob.userData.ring.position.set(0, (z - 1) * TAN, -z + 1);
+      const m = ob.userData.m; if (m) { m.visible = !!bodyReady[b.id]; m.scale.setScalar(m.userData.k * b.r * 1.7); if (!RM) m.rotation.y += dt * (b.k === 'pulsar' ? 2.2 : .35) }
+    }
+
     renderer.render(scene, camera);
     if (broken) throw new Error('shader compile failed');
   }
   function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; D.n = 0; dustGeo.setDrawRange(0, 0); for (const s of skiffs) { s.px = null; s.w = 0 } } }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, useModels, modelShape, get rect() { return rect } };
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, get rect() { return rect } };
 }
