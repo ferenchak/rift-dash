@@ -39,7 +39,7 @@ const stars={};for(let i=0;i<23;i++)stars[i]=3;
 ({p,ctx,errs}=await page(b,{rb:{lvl:23,stars,bit:300,eth:4,seen:{boot:1,boot2:1,launch:1,cargo:1},cal:{coins:['bit','pup'],style:'careful',goal:'story'}},mute:true}));
 const o=await p.evaluate(()=>({n:document.querySelectorAll('.new,.nw').length,shown:[...document.querySelectorAll('#menu .sb,#modeRow .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id)}));
 chk('old save: no reveals',o.n===0,o);chk('old save: features there',['lvlB','upB','relB','dayB','duoB','homeB'].every(i=>o.shown.includes(i)),o.shown);
-chk('vault gauge',await vis(p,'vaultG')&&/4,000 kinds cold/.test(await p.textContent('#vaultN')));
+chk('vault line under the stop name (v5r5: no ring gauge)',!(await vis(p,'vaultG'))&&/Vault cold\. [\d.]+ light years to go\./.test(await p.textContent('#mSub')));
 await ctx.close();
 // 4. Start: the launch from the bay, skippable; the field intro; the Field cleared card; a choice on the way
 const S2={rb:{lvl:2,stars:{0:3,1:3},seen:{boot:1,boot2:1,launch:1,w0_in:1,w0_mid:1,cargo:1},cal:{coins:['bit','pup'],style:'careful',goal:'story'},unl:{levels:1}},mute:true};
