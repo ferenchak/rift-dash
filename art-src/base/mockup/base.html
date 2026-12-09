@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Base screen spec</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{width:390px;height:844px;overflow:hidden;font-family:Sora,sans-serif;color:#fff;background:#05070d url(../../../public/art/bg/belt-far-phone.webp) center/cover}
+.top{position:absolute;left:10px;right:10px;top:50px;display:flex;gap:5px;flex-wrap:wrap;z-index:3}
+.pill{display:flex;align-items:center;gap:2px;background:#141a2ad8;border:1.5px solid #ffffff22;border-radius:16px;height:30px;padding:0 8px 0 0;font:800 12px Sora}
+.pill img{width:32px;height:32px;margin:-4px -2px -4px -2px}
+.en{background:linear-gradient(#1e4a34,#123022);border-color:#5aff9a66}.en small{font:700 9px Sora;color:#9affc0;margin-left:4px}
+.plat{position:absolute;left:0;top:110px;width:390px;height:585px}
+.plat>img.bg{position:absolute;left:0;top:0;width:390px}
+.spr{position:absolute;pointer-events:none}.spr.sel{filter:drop-shadow(0 0 6px #ffc84a) drop-shadow(0 0 2px #ffc84a)}
+.tag{position:absolute;transform:translateX(-50%);background:#000a;border-radius:8px;padding:1px 6px;font:700 9px Sora;white-space:nowrap}.tag b{color:#ffc84a}
+.build{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#3ad0a0cc;border:3px solid #bff6ef;font:800 26px/40px Sora;text-align:center;box-shadow:0 0 16px #3ad0a0}
+.build small{display:block;font:700 9px Sora;margin-top:-10px}
+.panel{position:absolute;left:10px;right:10px;bottom:24px;background:linear-gradient(#1a2236f4,#0e1424f4);border:2px solid #ffffff26;border-radius:22px;padding:12px 14px 14px;z-index:3}
+.panel h2{font:800 17px Sora}.panel h2 span{color:#ffc84a}.panel p{font:500 11px Sora;color:#b8c2d8;margin:3px 0 8px}
+.row{display:flex;gap:6px;align-items:center}.cost{display:flex;align-items:center;background:#0008;border-radius:12px;padding:0 8px 0 0;font:800 12px Sora}.cost img{width:34px;margin:-5px -2px}.cost.no{color:#ff6a7a}
+.btn{margin-left:auto;height:46px;padding:0 18px;border-radius:16px;border:2px solid #ffe0a0;background:linear-gradient(#ffb44a,#ff7a20);box-shadow:0 5px 0 #a8400a;font:800 15px/42px Sora;text-shadow:0 2px 0 #a8400a}
+.btn small{font:700 10px Sora}
+</style></head><body>
+<div class="top">
+ <div class="pill en"><img src="../../../public/art/base/icon-energy.webp">18/20<small>+1 in 7:41</small></div>
+ <div class="pill"><img src="../../../public/art/cosmic/res-stone.webp">212</div><div class="pill"><img src="../../../public/art/cosmic/res-metal.webp">96</div><div class="pill"><img src="../../../public/art/cosmic/res-ice.webp">40</div>
+ <div class="pill"><img src="../../../public/art/cosmic/res-plat.webp">3</div><div class="pill"><img src="../../../public/art/cosmic/res-oliv.webp">2</div><div class="pill"><img src="../../../public/art/ui/cur-credits.webp">1,240</div>
+</div>
+<div class="plat"><img class="bg" src="../../../public/art/base/base-platform.webp"><img class="spr" src="../../../public/art/base/storage-2.webp" style="left:62.4px;top:55.3px;width:184.9px"><div class="tag" style="left:154.9px;top:183.5px">Storage <b>2</b></div><img class="spr" src="../../../public/art/base/missions-1.webp" style="left:195.2px;top:75.9px;width:184.9px"><div class="tag" style="left:287.6px;top:204.1px">Missions <b>1</b></div><img class="spr sel" src="../../../public/art/base/foundry-2.webp" style="left:-31.7px;top:107.8px;width:184.9px"><div class="tag" style="left:60.7px;top:236.0px">Foundry <b>2</b></div><img class="spr" src="../../../public/art/base/hangar-3.webp" style="left:102.6px;top:127.6px;width:184.9px"><div class="tag" style="left:195.0px;top:255.8px">Hangar <b>3</b></div><img class="spr" src="../../../public/art/base/uplink-1.webp" style="left:232.2px;top:150.0px;width:184.9px"><div class="tag" style="left:324.6px;top:278.2px">Uplink <b>1</b></div><div class="build" style="left:97.8px;top:296.0px">+<small>Build</small></div><img class="spr" src="../../../public/art/base/defence-1.webp" style="left:138.1px;top:202.5px;width:184.9px"><div class="tag" style="left:230.5px;top:330.7px">Defence <b>1</b></div></div>
+<div class="panel"><h2>Foundry <span>Lv 2 → 3</span></h2><p>Melts ore into alloys. Level 3: cryo steel and a second furnace, smelts 25% faster.</p>
+<div class="row"><div class="cost"><img src="../../../public/art/cosmic/res-metal.webp">60</div><div class="cost"><img src="../../../public/art/cosmic/res-stone.webp">80</div><div class="cost no"><img src="../../../public/art/cosmic/res-plat.webp">3/4</div><div class="btn">UPGRADE</div></div></div>
+</body></html>
