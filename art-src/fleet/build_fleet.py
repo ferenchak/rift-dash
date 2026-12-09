@@ -68,14 +68,6 @@ def ring(R, r, loc, m, rot=(0, 0, 0), seg=48, half=None):
     return o
 
 
-def engine(x, y, z, r, L, shell, jet, glow=None):
-    cyl(r, L, x, y, z, shell, axis="X", v=32, bevel=0.06)
-    cyl(r * 1.08, L * 0.18, x + L * 0.3, y, z, GRA(), axis="X", v=32)
-    cyl(r * 0.92, L * 0.35, x - L * 0.6, y, z, MET(), axis="X", v=32, r2=r * 1.12)
-    cyl(r * 0.85, 0.05, x - L * 0.79, y, z, jet, axis="X", v=32)
-    if glow:   # a soft cone of exhaust behind
-        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=r * 0.8, radius2=0, depth=r * 3, location=(x - L * 0.8 - r * 1.5, y, z), rotation=(0, -math.pi / 2, 0))
-        track(bpy.context.active_object, glow, smooth=True)
 
 
 def light(x, y, z, m, r=0.18):
@@ -109,11 +101,24 @@ def rig(rad, ctr, key=1.0, bg=(0.02, 0.025, 0.04)):
         lo.rotation_euler = (-Vector(d)).to_track_quat("-Z", "Y").to_euler()
 
 
-def shoot(obj, path, d, size, pad=1.05, lens=50, fmt="WEBP", key=1.0):
+
+
+def ao_on():
+    s = bpy.context.scene.eevee
+    for k, v in (("use_gtao", True), ("gtao_distance", 0.6), ("use_raytracing", True), ("use_shadows", True)):
+        try:
+            setattr(s, k, v)
+        except Exception:
+            pass
+
+
+def shoot(obj, path, d, size, pad=1.05, lens=50, fmt="WEBP", key=1.0, rad_override=None):
     bpy.context.view_layer.update()
-    pts = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    pts = [o.matrix_world @ Vector(c) for o in bpy.context.scene.objects if o.type == "MESH" for c in o.bound_box]
     lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)])
     ctr, rad = (lo + hi) / 2, (hi - lo).length / 2
+    if rad_override:
+        rad = rad_override
     for o in [o for o in bpy.context.scene.objects if o.type in ("LIGHT", "CAMERA")]:
         bpy.data.objects.remove(o)
     rig(rad, ctr, key)
@@ -121,121 +126,165 @@ def shoot(obj, path, d, size, pad=1.05, lens=50, fmt="WEBP", key=1.0):
     aim(cam, ctr, d, rad * pad / math.tan(cam.data.angle / 2))
     cam.data.clip_start, cam.data.clip_end = rad * 0.05, rad * 50
     eevee((size, size), samples=64, transparent=True, fmt=fmt)
+    ao_on() if os.environ.get("FLEET_AO", "1") == "1" else None
     bpy.context.scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
 
 
-# ---------------------------------------------------------------- ships (modelled ~20 long, exported at 0.1)
+# ---------------------------------------------------------------- ships: one toy set (modelled ~20 long, exported at 0.1)
+# Shared rules: bevel BEV everywhere, a warm orange trim on every ship, teal glowing engines with a soft plume,
+# dark graphite structure, chunky proportions (hull height about a fifth of the length).
+BEV = 0.35
+TRIM = lambda: M("trim", "#ff8a3a", 0.3, 0.35, coat=0.5)
+JET = lambda: M("jet", "#7ff8ee", 0.0, 0.3, "#4fd6c8", 9)
+PLUME = lambda: M("plume", "#5fe8dc", 0.0, 0.6, "#4fd6c8", 2.2)
+NAV_G, NAV_R = (lambda: M("nav-g", "#9fffe8", 0, 0.3, "#4fd6c8", 7)), (lambda: M("nav-r", "#ff8090", 0, 0.3, "#ff3050", 7))
+
+
+def engine(x, y, z, r, L, shell):
+    cyl(r, L, x, y, z, shell, axis="X", v=32, bevel=BEV * 0.4)
+    cyl(r * 1.1, L * 0.16, x + L * 0.28, y, z, TRIM(), axis="X", v=32)
+    cyl(r * 0.9, L * 0.32, x - L * 0.62, y, z, MET(), axis="X", v=32, r2=r * 1.08)
+    cyl(r * 0.82, 0.08, x - L * 0.79, y, z, JET(), axis="X", v=32)
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=r * 0.78, radius2=0, depth=r * 3.2,
+                                    location=(x - L * 0.8 - r * 1.6, y, z), rotation=(0, -math.pi / 2, 0))
+    track(bpy.context.active_object, PLUME(), smooth=True)
+
+
+def navs(x, y, z, r=0.28):
+    light(x, y, z, NAV_G(), r)
+    light(x, -y, z, NAV_R(), r)
+
+
+def skiff():
+    hull, deck = paint("sk-hull", "#8796ac", 0.4), paint("sk-deck", "#c9d2dc", 0.2)
+    top([(0, 11), (-9, 11), (-15, 7), (-19, 0)], -1.6, 2.4, hull, BEV, mirror=False)
+    top([(0, -11), (-9, -11), (-15, -7), (-19, 0)], -1.6, 2.4, hull, BEV, mirror=False)
+    top([(0, 11), (0, -11), (-19, 0)], -1.6, 2.4, hull, BEV, mirror=False)
+    top([(-1, 9.5), (-8.5, 9.5), (-13.5, 6), (-13.5, -6), (-8.5, -9.5), (-1, -9.5)], 2.0, 2.9, deck, BEV)
+    box(1.2, 21.5, 1.4, 0.2, 0, 2.2, AMB(), bevel=0.2)                                   # the striking strip
+    ball(1, (-8.5, 0, 3.0), GLS(), scale=(4.2, 3.6, 2.2))                                  # canopy
+    ring(3.8, 0.35, (-8.5, 0, 2.9), TRIM(), rot=(0, 0, 0), seg=48)
+    for s in (-1, 1):
+        w = top([(0, 10), (0, 21), (-4, 22.5), (-9.5, 19.5), (-12.5, 10)], -1.0, 1.4, hull, BEV, mirror=False)[0]
+        if s < 0:
+            w.scale.y = -1
+        w.rotation_euler = (s * -0.2, 0, 0)
+        box(0.9, 10.5, 1.1, 0.0, s * 15.8, 1.5 - 1.1, AMB(), bevel=0.15, rot=(s * -0.2, 0, 0))
+        box(6, 0.6, 0.6, -6, s * 10.6, 2.0, TRIM(), bevel=0.15)
+        engine(-6.5, s * 21.2, -1.2, 2.3, 13, paint("sk-pod", "#4a5668", 0.6))
+        navs(1.0, 22.5, -1.6, 0.45) if s > 0 else None
+    return finish("skiff")
+
+
 def interceptor():
     white, red = paint("int-white", "#eef1f4", 0.1), paint("int-red", "#d8263a")
-    side([(10.5, 0.1), (5, 1.1), (-2, 1.5), (-8.5, 1.2), (-9.5, 0.6), (-9.5, -0.8), (-4, -1.1), (6, -0.6)], 1.15, white, 0.35)
-    side([(10.5, 0.1), (8.5, 0.55), (8.5, -0.35)], 1.2, red, 0.1)                         # red nose cone band
-    ball(1, (2.4, 0, 1.15), GLS(), scale=(2.8, 0.75, 0.75))                                  # canopy
-    top([(2.5, 1.0), (-5.5, 7.8), (-7.8, 7.8), (-7.2, 1.0)], -0.18, 0.18, red, 0.08)          # swept wings
-    top([(-4.6, 6.0), (-5.6, 7.9), (-7.8, 7.9), (-7.4, 6.0)], -0.2, 0.2, white, 0.05)         # white wing tips
-    top([(6.5, 0.9), (2.5, 2.4), (1.5, 2.4), (2.6, 0.9)], -0.12, 0.12, red, 0.05)             # canards
+    side([(10.5, 0.2), (5, 1.8), (-2, 2.4), (-8.5, 2.0), (-9.5, 1.0), (-9.5, -1.4), (-4, -1.8), (6, -0.9)], 1.9, white, BEV)
+    side([(10.6, 0.2), (8.2, 0.95), (8.2, -0.55)], 1.95, red, BEV * 0.5)
+    ball(1, (2.6, 0, 1.9), GLS(), scale=(3.0, 1.15, 1.0))
+    top([(2.5, 1.6), (-5.0, 8.0), (-8.0, 8.0), (-7.2, 1.6)], -0.45, 0.45, red, BEV)
+    top([(-4.2, 6.2), (-5.2, 8.1), (-8.0, 8.1), (-7.6, 6.2)], -0.5, 0.5, white, BEV * 0.6)
+    top([(6.5, 1.5), (3.0, 3.2), (1.8, 3.2), (2.6, 1.5)], -0.3, 0.3, red, BEV * 0.6)
     for s in (-1, 1):
-        f = side([(-5.5, 1.0), (-9.2, 4.4), (-10.4, 4.4), (-9.8, 1.0)], 0.12, red, 0.06, y=s * 1.0)
-        f.rotation_euler = (math.pi / 2 - s * 0.25, 0, 0)
-        light(-7.6, s * 7.85, 0, CYA() if s > 0 else RED(), 0.22)
-        box(7, 0.08, 0.25, 1.5, s * 1.16, 0.2, red, bevel=0.02)                              # side stripe
-    engine(-9.2, 0, 0, 1.0, 2.4, MET(), NOZ(), M("int-jet", "#ffb060", 0, 0.5, "#ff8a30", 3, 0.5))
+        f = side([(-5.5, 1.6), (-9.0, 5.2), (-10.6, 5.2), (-10.0, 1.6)], 0.32, red, BEV * 0.6, y=s * 1.4)
+        f.rotation_euler = (math.pi / 2 - s * 0.28, 0, 0)
+        box(8, 0.25, 0.45, 1.0, s * 1.95, 0.4, TRIM(), bevel=0.1)
+    navs(-7.2, 8.15, 0)
+    engine(-9.0, 0, 0, 1.5, 2.8, MET())
     return finish("interceptor")
 
 
 def hauler():
     yel, grey = paint("hau-yellow", "#f2b51e"), paint("hau-grey", "#7c8590", 0.4)
-    box(4.6, 5.4, 3.4, 7.2, 0, 0.6, yel, bevel=0.45)                                       # cab
-    box(0.4, 4.4, 1.3, 9.45, 0, 1.25, GLS(), bevel=0.15, rot=(0, math.radians(-22), 0))     # windshield
-    for k in range(6):                                                                       # hazard band on the bumper
-        box(0.5, 0.7, 0.6, 9.6, -2.25 + k * 0.9, -0.75, BLK() if k % 2 else yel, bevel=0.05, rot=(math.radians(25), 0, 0))
-    box(15, 6.2, 1.0, -1.8, 0, -1.4, GRA(), bevel=0.25)                                      # chassis
+    box(4.8, 6.0, 4.2, 7.2, 0, 0.9, yel, bevel=BEV * 1.6)
+    box(0.5, 4.6, 1.5, 9.65, 0, 1.75, GLS(), bevel=0.2, rot=(0, math.radians(-22), 0))
+    box(0.8, 6.2, 0.8, 9.6, 0, -0.9, TRIM(), bevel=BEV * 0.6)
+    box(15, 6.6, 1.3, -1.8, 0, -1.6, GRA(), bevel=BEV)
     for i, x in enumerate((2.6, -1.4, -5.4)):
         c = grey if i % 2 == 0 else yel
-        box(3.7, 6.8, 3.2, x, 0, 0.7, c, bevel=0.2)
-        for yy in (-3.45, 3.45):
-            for dx in (-1.2, -0.4, 0.4, 1.2):
-                box(0.18, 0.12, 2.8, x + dx, yy, 0.7, MET(), bevel=0.03)                     # container ribs
-        box(3.0, 0.1, 0.5, x, -3.48, 1.6, BLK(), bevel=0.02)                                  # label plate
-    for y in (-2.3, 2.3):
-        for z in (0.9, -0.9):
-            engine(-9.8, y, z, 0.85, 2.2, grey, NOZ())
-        box(12, 0.5, 0.6, -1, y * 1.3, -2.1, GRA(), bevel=0.1)                                # landing skids
-    for s in (-1, 1):
-        light(9.4, s * 2.6, 2.1, AMB(), 0.25)
-        light(-7.4, s * 3.5, 2.4, RED() if s < 0 else CYA(), 0.2)
+        box(3.7, 7.0, 3.6, x, 0, 0.9, c, bevel=BEV)
+        for yy in (-3.55, 3.55):
+            for dx in (-1.1, 0, 1.1):
+                box(0.3, 0.2, 3.0, x + dx, yy, 0.9, GRA(), bevel=0.08)
+        box(3.7, 7.1, 0.35, x, 0, 2.6, TRIM(), bevel=0.1)
+    for y in (-2.4, 2.4):
+        for z in (1.2, -0.9):
+            engine(-9.8, y, z, 1.0, 2.4, grey)
+    navs(9.5, 3.1, 2.4)
     return finish("hauler")
 
 
 def miner():
-    org, dark = paint("min-orange", "#e8731e", 0.3), M("min-steel", "#5a626e", 0.85, 0.35)
-    side([(6, 1.9), (0, 2.5), (-7, 2.3), (-8.6, 1.5), (-8.6, -1.6), (-5, -2.2), (5, -2.0)], 3.0, org, 0.5)
-    box(4.6, 3.6, 1.3, -1.5, 0, 2.8, dark, bevel=0.3)                                        # top cab
-    box(1.4, 3.0, 0.8, 0.6, 0, 3.0, GLS(), bevel=0.2)
-    cyl(2.3, 1.2, 6.4, 0, 0, dark, axis="X", v=40, bevel=0.1)                                # drill collar
-    cyl(2.0, 5.2, 9.5, 0, 0, M("min-drill", "#b8c0ca", 0.95, 0.22), axis="X", v=40, r2=0.15)  # main drill
-    for k in range(6):                                                                         # cutting rings on the cone
+    org, dark = paint("min-orange", "#e8731e", 0.3), M("min-steel", "#4c5562", 0.8, 0.38)
+    drillm = M("min-drill", "#c8d0da", 0.95, 0.22)
+    side([(6, 2.2), (0, 2.8), (-7, 2.6), (-8.6, 1.6), (-8.6, -1.8), (-5, -2.4), (5, -2.2)], 3.2, org, BEV * 1.4)
+    box(4.6, 3.8, 1.6, -1.5, 0, 3.1, dark, bevel=BEV)
+    box(1.4, 3.2, 1.0, 0.6, 0, 3.3, GLS(), bevel=0.25)
+    box(13, 6.8, 0.5, -1, 0, -0.3, dark, bevel=0.15)                                       # graphite belt
+    cyl(2.4, 1.3, 6.4, 0, 0, TRIM(), axis="X", v=40, bevel=0.1)
+    cyl(2.1, 5.4, 9.6, 0, 0, drillm, axis="X", v=40, r2=0.2)
+    for k in range(6):
         t = k / 6
-        ring(2.0 - 1.75 * t - 0.05, 0.12, (7.2 + t * 4.8, 0, 0), dark, rot=(0, math.pi / 2, 0), seg=32)
+        ring(2.05 - 1.75 * t, 0.16, (7.2 + t * 4.8, 0, 0), dark, rot=(0, math.pi / 2, 0), seg=32)
     for s in (-1, 1):
-        box(6, 1.0, 1.0, 4.5, s * 3.6, -0.8, dark, bevel=0.2, rot=(0, 0, s * math.radians(-6)))   # arms
-        cyl(0.9, 0.8, 7.6, s * 3.95, -0.8, org, axis="X", v=24)
-        cyl(0.8, 2.4, 9.2, s * 3.95, -0.8, M("min-drill", "#b8c0ca", 0.95, 0.22), axis="X", v=24, r2=0.08)
-        for k in range(5):                                                                     # hazard stripes on the flanks
-            box(0.7, 0.1, 1.6, 3 - k * 1.3, s * 3.02, 0.2, BLK() if k % 2 else M("min-yel", "#f6c41e", 0.1, 0.4), bevel=0.02, rot=(0, math.radians(30), 0))
-        engine(-9.3, s * 1.5, 0, 1.25, 2.6, dark, NOZ())
-        light(5.5, s * 3.05, 1.6, AMB(), 0.25)
+        box(6, 1.3, 1.3, 4.5, s * 3.8, -0.9, dark, bevel=BEV * 0.6, rot=(0, 0, s * math.radians(-6)))
+        cyl(1.0, 0.9, 7.6, s * 4.15, -0.9, TRIM(), axis="X", v=24)
+        cyl(0.9, 2.6, 9.3, s * 4.15, -0.9, drillm, axis="X", v=24, r2=0.1)
+        for k in range(5):
+            box(0.7, 0.12, 1.8, 3 - k * 1.3, s * 3.22, 0.3, BLK() if k % 2 else M("min-yel", "#f6c41e", 0.1, 0.4), bevel=0.05, rot=(0, math.radians(30), 0))
+        engine(-9.3, s * 1.6, 0.2, 1.35, 2.8, dark)
+    navs(5.5, 3.25, 1.9)
     return finish("miner")
 
 
 def cutter():
     ice = M("cut-ice", "#5ea8dc", 0.45, 0.22, coat=0.8)
     blade = M("cut-blade", "#e4f4ff", 0.95, 0.12)
-    edge = M("cut-edge", "#7ff0ff", 0.0, 0.2, "#6ff0ff", 4)
-    side([(11, 0.0), (4, 0.9), (-6, 1.2), (-8, 0.7), (-8, -0.8), (-3, -1.0), (6, -0.45)], 1.3, ice, 0.3)
-    ball(1, (3.4, 0, 0.85), GLS(), scale=(2.6, 0.7, 0.55))
-    top([(-3.5, 1.2), (4.2, 7.0), (5.4, 7.0), (-1.0, 1.2)], -0.1, 0.1, blade, 0.03)           # forward-swept blades
-    top([(5.4, 7.0), (5.9, 7.2), (0.2, 1.2), (-0.8, 1.2)], -0.12, 0.12, edge, 0.0)            # glowing leading edges
-    top([(8.5, 0.6), (11.2, 0.0), (8.5, -0.0)], -0.05, 0.05, edge, 0.0)                     # glowing nose edge
-    for k in range(4):                                                                         # radiator fins
-        box(1.6, 0.12, 1.4, -2.5 - k * 1.1, 0, 1.7, M("cut-fin", "#bfe8ff", 0.3, 0.3, "#5fd8ff", 0.8), bevel=0.04)
+    edge = M("cut-edge", "#9ff8ff", 0.0, 0.2, "#6ff0ff", 4)
+    side([(11, 0.1), (4, 1.6), (-6, 2.1), (-8, 1.2), (-8, -1.4), (-3, -1.8), (6, -0.8)], 2.1, ice, BEV)
+    ball(1, (3.4, 0, 1.5), GLS(), scale=(2.8, 1.1, 0.9))
+    top([(-3.5, 1.9), (4.2, 7.4), (5.6, 7.4), (-0.8, 1.9)], -0.32, 0.32, blade, BEV * 0.6)
+    top([(5.6, 7.4), (6.2, 7.6), (0.4, 1.9), (-0.6, 1.9)], -0.36, 0.36, edge, 0.05)
+    for k in range(4):
+        box(1.6, 0.3, 1.6, -2.5 - k * 1.15, 0, 2.5, M("cut-fin", "#bfe8ff", 0.3, 0.3, "#5fd8ff", 0.8), bevel=0.1)
     for s in (-1, 1):
-        engine(-8.2, s * 0.8, -0.1, 0.65, 2.0, ice, M("cut-jet", "#8ff4ff", 0, 0.3, "#5ff0ff", 8), M("cut-plume", "#9ff4ff", 0, 0.5, "#4fe0ff", 2.5, 0.45))
-        light(4.9, s * 7.1, 0, M("cut-tip", "#ffffff", 0, 0.3, "#c8f8ff", 6), 0.2)
+        box(7, 0.25, 0.45, 0.5, s * 2.1, 0.2, TRIM(), bevel=0.1)
+        engine(-8.2, s * 1.2, -0.1, 0.95, 2.3, ice)
+    navs(5.3, 7.5, 0, 0.3)
     return finish("cutter")
 
 
 def long_range():
     teal, white = paint("lr-teal", "#1fa39a"), CER()
-    cyl(0.55, 17, -0.5, 0, 0, GRA(), axis="X", v=24)                                        # spine
-    ball(1, (8.4, 0, 0), teal, scale=(2.8, 1.7, 1.5))                                         # command pod
-    ring(1.72, 0.12, (8.6, 0, 0), GLS(), rot=(0, math.pi / 2, 0), seg=48)                     # window band
-    cyl(0.07, 5.5, 13.6, 0, 0.2, MET(), axis="X", v=8)                                        # long antenna forward
-    light(16.4, 0, 0.2, RED(), 0.16)
-    for x in (3.6, 0.2, -3.2):                                                               # fuel tanks
-        cyl(1.45, 2.6, x, 0, 0, white, axis="X", v=40, bevel=0.35)
-        cyl(1.5, 0.35, x, 0, 0, teal, axis="X", v=40)
-    cyl(0.12, 2.6, -1.6, 0, 1.7, MET(), axis="Z", v=8)                                        # dish mast
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.9, location=(-1.6, 0, 4.85), segments=40, ring_count=20)
+    cyl(0.9, 17, -0.5, 0, 0, GRA(), axis="X", v=24)
+    ball(1, (8.4, 0, 0), teal, scale=(3.0, 2.2, 1.9))
+    ring(2.22, 0.18, (8.6, 0, 0), GLS(), rot=(0, math.pi / 2, 0), seg=48)
+    cyl(0.12, 5.0, 13.6, 0, 0.3, MET(), axis="X", v=8)
+    light(16.2, 0, 0.3, NAV_R(), 0.22)
+    for x in (3.6, 0.2, -3.2):
+        cyl(1.9, 2.7, x, 0, 0, white, axis="X", v=40, bevel=BEV)
+        cyl(1.96, 0.45, x, 0, 0, TRIM(), axis="X", v=40)
+    cyl(0.16, 2.6, -1.6, 0, 2.6, MET(), axis="Z", v=8)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=2.0, location=(-1.6, 0, 5.8), segments=40, ring_count=20)
     dish = bpy.context.active_object
     bm = bmesh.new(); bm.from_mesh(dish.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -1.0], context="VERTS")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -1.05], context="VERTS")
     bm.to_mesh(dish.data); bm.free()
     dish.rotation_euler = (0, math.radians(-30), 0)
-    cyl(0.08, 1.4, -1.6, 0, 3.6, MET(), axis="Z", v=8)                                        # feed horn
-    sol = dish.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.08
+    sol = dish.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.12
     track(dish, white, smooth=True)
+    cyl(0.1, 1.4, -1.6, 0, 4.6, MET(), axis="Z", v=8)
     for s in (-1, 1):
-        box(2.4, 5.0, 0.08, -5.4, s * 3.4, 0, M("lr-solar", "#1c3a66", 0.6, 0.25, "#2a5aa0", 0.15), bevel=0.02)
-        box(0.2, 1.4, 0.2, -5.4, s * 0.9, 0, MET(), bevel=0.03)
-        light(-5.4, s * 5.9, 0, CYA() if s > 0 else RED(), 0.16)
-    box(2.2, 3.2, 2.2, -8.6, 0, 0, teal, bevel=0.3)                                          # engine block
-    for y, z in ((0, 0.75), (-0.8, -0.55), (0.8, -0.55)):
-        engine(-10.2, y, z, 0.55, 1.6, MET(), M("lr-jet", "#8ff4ff", 0, 0.3, "#4fd6c8", 7))
+        box(2.6, 5.2, 0.16, -5.4, s * 3.9, 0, M("lr-solar", "#1c3a66", 0.6, 0.25, "#2a5aa0", 0.15), bevel=0.04)
+        box(0.3, 1.6, 0.3, -5.4, s * 1.2, 0, TRIM(), bevel=0.05)
+    navs(-5.4, 6.5, 0, 0.22)
+    box(2.4, 3.6, 2.6, -8.6, 0, 0, teal, bevel=BEV)
+    for y, z in ((0, 0.8), (-0.95, -0.6), (0.95, -0.6)):
+        engine(-10.4, y, z, 0.7, 1.8, MET())
     return finish("long")
 
 
-SHIPS = {"interceptor": interceptor, "hauler": hauler, "miner": miner, "cutter": cutter, "long": long_range}
+SHIPS = {"skiff": skiff, "interceptor": interceptor, "hauler": hauler, "miner": miner, "cutter": cutter, "long": long_range}
 
 for k, fn in SHIPS.items():
     if ONLY and k not in ONLY:
@@ -248,37 +297,59 @@ for k, fn in SHIPS.items():
     print("FLEET", k, len(o.data.polygons))
 
 
-# ---------------------------------------------------------------- chests
-TIERS = {"common": ("#5a7da6", "#8fd0ff"), "rare": ("#13a39a", "#6ff8e8"), "epic": ("#7a3ad0", "#e090ff"), "legendary": ("#e8a818", "#fff0a0")}
+# ---------------------------------------------------------------- chests: rarity grows in size, trim and sparkle
+# tier: body colour, trim colour, lock glow, size, extras
+TIERS = {"common": ("#5a7da6", "#a8b4c2", "#8fd0ff", 0.82, 0), "rare": ("#13a39a", "#ffc848", "#6ff8e8", 0.94, 1),
+         "epic": ("#7a3ad0", "#ffc848", "#e090ff", 1.08, 2), "legendary": ("#f2b21e", "#fff2d0", "#fff0a0", 1.25, 3)}
+
+
+def crystal(loc, h, r, m, tilt=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0, depth=h, location=loc, rotation=tilt)
+    o = bpy.context.active_object
+    track(o, m)
+    bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, radius2=0, depth=h * 0.35, location=loc, rotation=(tilt[0] + math.pi, tilt[1], tilt[2]))
+    track(bpy.context.active_object, m)
 
 
 def chest(tier):
-    col, glow = TIERS[tier]
-    body = paint("ch-body-" + tier, col, 0.35 if tier != "legendary" else 0.8, 0.35)
-    gold = M("ch-gold", "#ffc848", 0.95, 0.22)
-    if tier == "legendary":
-        gold = M("ch-gold-w", "#fff0c8", 0.95, 0.18)                                          # pale gold on gold
-    lit = M("ch-glow-" + tier, glow, 0.0, 0.3, glow, 2.5)
+    col, trimc, glow, size, lv = TIERS[tier]
+    body = paint("ch-body-" + tier, col, 0.85 if tier == "legendary" else 0.35, 0.3)
+    trim = M("ch-trim-" + tier, trimc, 0.95 if lv else 0.8, 0.25 if lv else 0.4)
+    lit = M("ch-glow-" + tier, glow, 0.0, 0.3, glow, 2.5 + lv)
+    gem = M("ch-gem-" + tier, glow, 0.1, 0.05, glow, 0.5 + lv * 0.25, coat=1.0)
     box(1.6, 1.0, 0.72, 0, 0, 0.36, body, bevel=0.07)
     lid = prism([(math.cos(k * math.pi / 32) * 0.5, math.sin(k * math.pi / 32) * 0.5) for k in range(33)], -0.8, 0.8, body, bevel=0.04)
     lid.rotation_euler = (math.pi / 2, 0, math.pi / 2); lid.location.z = 0.76
     for p_ in lid.data.polygons:
         p_.use_smooth = True
-    box(1.62, 1.02, 0.05, 0, 0, 0.74, lit, bevel=0.0)                                          # glowing seam
-    for x in (-0.62, 0.0, 0.62):                                                               # gold bands
-        w = 0.16 if x else 0.12
-        box(w, 1.05, 0.72, x, 0, 0.36, gold, bevel=0.02)
-        ring(0.51, 0.05, (x, 0, 0.76), gold, rot=(0, math.pi / 2, 0), seg=48, half=(0, -1))
-    for x in (-0.8, 0.8):                                                                      # corner caps
-        for y in (-0.5, 0.5):
-            box(0.16, 0.16, 0.74, x, y, 0.37, gold, bevel=0.04)
-    box(0.42, 0.08, 0.46, 0, -0.53, 0.66, gold, bevel=0.04)                                    # lock plate
+    box(1.62, 1.02, 0.05, 0, 0, 0.74, lit, bevel=0.0)
+    bands = (-0.62, 0.62) if lv == 0 else (-0.62, 0.0, 0.62)
+    for x in bands:
+        box(0.14, 1.05, 0.72, x, 0, 0.36, trim, bevel=0.02)
+        ring(0.51, 0.05 + 0.01 * lv, (x, 0, 0.76), trim, rot=(0, math.pi / 2, 0), seg=48, half=(0, -1))
+    if lv >= 1:
+        for x in (-0.8, 0.8):
+            for y in (-0.5, 0.5):
+                box(0.16, 0.16, 0.74, x, y, 0.37, trim, bevel=0.04)
+    box(0.42, 0.08, 0.46, 0, -0.53, 0.66, trim, bevel=0.04)
     star = prism([(math.cos(math.pi / 2 + k * math.pi / 5) * (0.15 if k % 2 == 0 else 0.065),
                    math.sin(math.pi / 2 + k * math.pi / 5) * (0.15 if k % 2 == 0 else 0.065)) for k in range(10)], 0, 0.05, lit, bevel=0.0)
     star.rotation_euler = (math.pi / 2, 0, 0); star.location = (0, -0.565, 0.68)
-    for x in (-0.36, 0.36):                                                                    # studs
-        for z in (0.16, 0.56):
-            ball(0.035, (x, -0.51, z), gold, seg=12)
+    if lv >= 1:                                                                                # crystal inlay on the lid front
+        crystal((0, -0.42, 1.05), 0.34, 0.11, gem, tilt=(math.radians(-60), 0, 0))
+    if lv >= 2:                                                                                # crystals on the lid and corners
+        for x, h in ((-0.35, 0.32), (0.35, 0.3), (0.0, 0.42)):
+            crystal((x, 0.05, 1.22 + h * 0.3), h, 0.09, gem, tilt=(0, math.radians(x * 30), 0))
+        for x in (-0.8, 0.8):
+            crystal((x, -0.5, 0.82), 0.22, 0.07, gem)
+    if lv >= 3:                                                                                # horns, gems on the bands, a halo
+        for s in (-1, 1):
+            bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=0.1, radius2=0.0, depth=0.6, location=(s * 0.86, 0, 1.2), rotation=(0, s * math.radians(35), 0))
+            track(bpy.context.active_object, trim, smooth=True)
+        for x in (-0.62, 0.62):
+            ball(0.07, (x, -0.53, 0.36), M("ch-ruby", "#ff3050", 0.1, 0.05, "#ff2040", 1.5, coat=1.0), seg=16)
+            ball(0.06, (x, -0.36, 1.12), M("ch-sapph", "#4080ff", 0.1, 0.05, "#3060ff", 1.5, coat=1.0), seg=16)
+        ring(0.95, 0.03, (0, 0.2, 0.75), M("ch-halo", "#ffd860", 0, 0.3, "#ffc840", 2.5), rot=(math.pi / 2, 0, 0), seg=64)
     return finish("chest-" + tier)
 
 
@@ -288,11 +359,11 @@ for t in TIERS:
         continue
     reset()
     o = chest(t)
-    export(o, os.path.join(PUB, "models/chests", k + ".glb"), 1.0)
-    shoot(o, os.path.join(PUB, "art/chests", k + ".webp"), (0.45, -1.0, 0.6), 256, pad=0.98, key=0.8)
-    shoot(o, os.path.join(PUB, "art/base", "icon-" + k + ".webp"), (0.45, -1.0, 0.6), 256, pad=0.98, key=0.8)
-    if t == "legendary":
-        shoot(o, os.path.join(PUB, "art/icons", "chest-legendary.webp"), (0.45, -1.0, 0.6), 256, pad=0.98, key=0.8)
+    export(o, os.path.join(PUB, "models/chests", k + ".glb"), TIERS[t][3])
+    # same camera for every tier, so the size step reads on the shelf (legendary fills the frame)
+    for path in [os.path.join(PUB, "art/chests", k + ".webp"), os.path.join(PUB, "art/base", "icon-" + k + ".webp")] + \
+            ([os.path.join(PUB, "art/icons", "chest-legendary.webp")] if t == "legendary" else []):
+        shoot(o, path, (0.45, -1.0, 0.6), 256, pad=1.0, key=0.8, rad_override=1.25 * 1.4)
     print("FLEET", k, len(o.data.polygons))
 
 
@@ -301,20 +372,31 @@ def probe():
     foil = M("pr-foil", "#c99a38", 0.95, 0.38)
     foil2 = M("pr-foil2", "#a87a28", 0.9, 0.5)
     white, frost = M("pr-white", "#e8ecf0", 0.05, 0.4), M("pr-frost", "#e8f6ff", 0.0, 0.6, alpha=0.85)
-    cyl(1.0, 0.9, 0, 0, 0, foil, axis="Z", v=6, bevel=0.05)                                    # hexagonal bus
-    for k in range(6):                                                                         # crinkled foil panels
+    dark, rtg = M("pr-dark", "#2a2e36", 0.6, 0.45), M("pr-rtg", "#3a3e46", 0.7, 0.5)
+    dishglow = M("pr-dishglow", "#7ff8ee", 0.0, 0.3, "#4fd6c8", 5)
+    cyl(1.0, 0.9, 0, 0, 0, foil, axis="Z", v=6, bevel=0.05)
+    for k in range(6):
         ang = k * math.pi / 3 + math.pi / 6
         box(0.62, 0.03, 0.6, math.cos(ang) * 0.86, math.sin(ang) * 0.86, 0, foil2, bevel=0.02, rot=(0.05 * (k % 2), 0.04, ang + math.pi / 2))
-    cyl(0.25, 0.4, 0, 0, 0.62, MET(), axis="Z", v=16)                                          # dish mount
+        for j in range(3):                                                                     # louvres
+            box(0.4, 0.035, 0.05, math.cos(ang) * 0.885, math.sin(ang) * 0.885, -0.18 + j * 0.12, dark, bevel=0.0, rot=(0, 0, ang + math.pi / 2))
+    cyl(1.04, 0.08, 0, 0, 0.47, dark, axis="Z", v=6)                                           # top and bottom deck rims
+    cyl(1.04, 0.08, 0, 0, -0.47, dark, axis="Z", v=6)
+    cyl(0.25, 0.4, 0, 0, 0.62, MET(), axis="Z", v=16)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=2.2, location=(0, 0, 2.95), segments=48, ring_count=24)
-    dish = bpy.context.active_object                                                           # parabolic high-gain dish
+    dish = bpy.context.active_object
     bm = bmesh.new(); bm.from_mesh(dish.data)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -1.4], context="VERTS")
     bm.to_mesh(dish.data); bm.free()
     sol = dish.modifiers.new("s", "SOLIDIFY"); sol.thickness = 0.06
     track(dish, white, smooth=True)
     ring(1.7, 0.05, (0, 0, 1.55), MET(), seg=48)
-    for k in range(3):                                                                         # feed tripod and horn
+    ring(1.62, 0.025, (0, 0, 1.58), dishglow, seg=64)                                          # glowing inner rim
+    ring(0.6, 0.02, (0, 0, 0.92), dishglow, seg=48)
+    for k in range(12):                                                                        # ribs on the back of the dish
+        ang = k * math.pi / 6
+        box(1.25, 0.04, 0.06, math.cos(ang) * 1.0, math.sin(ang) * 1.0, 1.08, MET(), bevel=0.0, rot=(0, math.radians(-38), ang))
+    for k in range(3):
         ang = k * 2 * math.pi / 3
         p0, p1 = Vector((math.cos(ang) * 1.3, math.sin(ang) * 1.3, 1.4)), Vector((0, 0, 2.6))
         mid, dv = (p0 + p1) / 2, p1 - p0
@@ -323,23 +405,26 @@ def probe():
         st.rotation_euler = dv.to_track_quat("Z", "Y").to_euler()
         track(st, MET())
     cyl(0.12, 0.4, 0, 0, 2.7, foil, axis="Z", v=16, r2=0.06)
-    # RTG on a boom, with fins
+    ball(0.07, (0, 0, 2.48), dishglow, seg=16)                                                 # glowing feed
     cyl(0.05, 2.0, -1.8, 0.4, -0.1, MET(), axis="X", v=8)
-    cyl(0.26, 0.9, -3.0, 0.4, -0.1, M("pr-rtg", "#3a3e46", 0.7, 0.5), axis="X", v=24)
+    cyl(0.26, 0.9, -3.0, 0.4, -0.1, rtg, axis="X", v=24)
     for k in range(6):
         ang = k * math.pi / 3
-        box(0.8, 0.03, 0.5, -3.0, 0.4 + math.cos(ang) * 0.3, -0.1 + math.sin(ang) * 0.3, M("pr-rtg", "#3a3e46", 0.7, 0.5), bevel=0.01, rot=(ang, 0, 0))
-    # magnetometer boom with a sensor at the tip
+        box(0.8, 0.03, 0.5, -3.0, 0.4 + math.cos(ang) * 0.3, -0.1 + math.sin(ang) * 0.3, rtg, bevel=0.01, rot=(ang, 0, 0))
+    cyl(0.3, 0.06, -3.48, 0.4, -0.1, M("pr-rtgglow", "#ff9050", 0, 0.4, "#ff6a20", 2.5), axis="X", v=24)
     cyl(0.03, 3.4, 1.8, -1.2, 0.0, MET(), axis="X", v=8)
     box(0.12, 0.12, 0.12, 3.5, -1.2, 0.0, white, bevel=0.02)
-    # thrusters
+    cyl(0.015, 1.8, 0.3, 0.9, 1.2, MET(), axis="Z", v=6)                                       # whip antennae
+    cyl(0.015, 1.4, -0.5, -0.7, 1.0, MET(), axis="Z", v=6)
     for k in range(3):
         ang = k * 2 * math.pi / 3 + 0.5
-        cyl(0.09, 0.25, math.cos(ang) * 0.95, math.sin(ang) * 0.95, -0.5, MET(), axis="Z", v=12, r2=0.14)
-    # the stamped plate the crew reads, and the status light that still blinks
+        for j in (-0.12, 0.12):
+            cyl(0.06, 0.22, math.cos(ang) * 0.95 + j * math.sin(ang), math.sin(ang) * 0.95 - j * math.cos(ang), -0.55, MET(), axis="Z", v=12, r2=0.1)
+    for k in range(4):                                                                         # cable runs down the bus
+        ang = k * math.pi / 2 + 0.3
+        cyl(0.02, 0.9, math.cos(ang) * 0.98, math.sin(ang) * 0.98, 0, dark, axis="Z", v=6)
     box(0.5, 0.04, 0.32, 0.0, -0.98, 0.05, M("pr-plate", "#f2d27a", 0.95, 0.25), bevel=0.02, rot=(0, 0, math.radians(-30)))
     light(0.55, -0.62, 0.36, CYA(), 0.12)
-    # frost caught on the upper side
     for p, r in (((0.5, 0.4, 0.47), 0.35), ((-0.4, -0.3, 0.46), 0.28), ((0.9, -0.9, 1.6), 0.22), ((-1.2, 0.6, 1.62), 0.2)):
         ball(r, p, frost, scale=(1, 1, 0.3), seg=16)
     return finish("m-key-ice")
@@ -350,17 +435,13 @@ if not ONLY or "probe" in ONLY:
     o = probe()
     o.rotation_euler = (math.radians(14), math.radians(-10), 0)
     bpy.context.view_layer.update()
-    dims = o.dimensions
-    s = 2.0 / max(dims)                                                                        # about 2 units, like the other kinds
+    s = 2.0 / max(o.dimensions)
     export(o, os.path.join(PUB, "models/meteors/m-key-ice.glb"), s)
-    # in play the game takes the first mesh's geometry and COLOR_0 only, under its own rock material:
-    # bake each material's colour into the vertex colours of a one-material copy
     pl = o.copy(); pl.data = o.data.copy(); bpy.context.scene.collection.objects.link(pl)
     me = pl.data
     ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
     for poly in me.polygons:
-        mat = me.materials[poly.material_index]
-        b_ = mat.node_tree.nodes["Principled BSDF"]
+        b_ = me.materials[poly.material_index].node_tree.nodes["Principled BSDF"]
         c = list(b_.inputs["Base Color"].default_value)
         if b_.inputs["Emission Strength"].default_value > 1:
             c = [1, 1, 1, 1]
@@ -379,4 +460,6 @@ if not ONLY or "probe" in ONLY:
     bpy.data.objects.remove(pl)
     shoot(o, os.path.join(PUB, "art/meteors", "m-key-ice.webp"), (0.5, -1.0, 0.45), 256, pad=0.95)
     shoot(o, os.path.join(PUB, "art/story", "probe.webp"), (0.6, -1.0, 0.25), 1024, pad=0.8)
+    o.rotation_euler = (math.radians(28), math.radians(-38), math.radians(42))                 # a gentle tumble
+    shoot(o, os.path.join(PUB, "art/story", "probe-tumble.webp"), (0.6, -1.0, 0.25), 1024, pad=0.8)
     print("FLEET probe", len(o.data.polygons))
