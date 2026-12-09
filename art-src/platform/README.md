@@ -16,3 +16,9 @@ Emissive materials: `amber` (striking strip, pulse it on hit), `nozzle` (engine)
 Renders: `public/art/platform/platform-hero.webp`, `-rear`, `-top`.
 
     Blender -b -P art-src/platform/build_platform.py -- <glb out> <art out>
+
+## Meshy version (`public/models/platform/platform-meshy.glb`)
+
+Generated in Meshy (image-to-3d, smart topology, about 20k triangles, 1k webp PBR textures, meshopt) from `public/art/platform/platform-hero.webp`, so it follows this design with more surface detail (panel lines, bolts, painted strips).
+It is one solid model with no modular wing parts: use it where the platform is shown whole (hangar, menus, launch clip, end card). The in-game paddle that changes width stays on the modular Blender parts above.
+Size about 0.39 x 0.95 x 0.23 (Meshy units, nose along its long axis): scale it to the paddle in code. Compare: `docs/ui/meshy-platform-vs-blender.webp` (left Blender, right Meshy).
