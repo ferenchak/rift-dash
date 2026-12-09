@@ -1517,6 +1517,7 @@ function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(tr
   if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
   const poster=()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('poster');c.to=setTimeout(()=>endClip(),1400)};
   c.to=setTimeout(()=>{if(CLIP===c&&!c.c)poster()},4000);
+  if(/[?&]flat\b/.test(location.search)){poster();return}   // ?flat: no WebGL at all, the poster stands in
   import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('run');c.to=setTimeout(()=>endClip(),6000)}})}catch(e){poster();return}
     c.c=q;q.done.then(f=>{if(CLIP!==c)return;if(f)poster();else endClip()})}).catch(poster)}
 function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);if(c.c)c.c.stop();const el=$('clipL');el.hidden=true;el.className='clip';document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
@@ -1690,7 +1691,7 @@ const platImg=()=>PLAT.ok?PLAT:ART.skiff&&ART.skiff.ok?ART.skiff:null;
 // launch sequences and choice events run in real play; headless tests skip them unless the URL has ?seq
 const SEQ=!NOINTRO||/[?&]seq\b/.test(location.search);
 // the launch sequence's renderer and models load while the home screen idles, so Start plays at once
-if(SEQ&&!RM&&!/[?&]noclip\b/.test(location.search))(window.requestIdleCallback||setTimeout)(()=>import('./cine3d.js').then(m=>m.preload()).catch(()=>{}),{timeout:4000});
+if(SEQ&&!RM&&!/[?&](noclip|flat)\b/.test(location.search))(window.requestIdleCallback||setTimeout)(()=>import('./cine3d.js').then(m=>m.preload()).catch(()=>{}),{timeout:4000});
 const VOY=window.RB_VOYAGE||{events:[],vault:{start:100,lose:2,clean:1,floor:40,easy:3},boons:{},scene:[]};
 
 // ---- the cockpit frame: one Blender render per shape of screen, placed so its launch bay sits under the Start button

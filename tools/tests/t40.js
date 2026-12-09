@@ -26,18 +26,18 @@ chk('no locked icons',h.locks===0,h);chk('no side buttons yet',h.side.length===0
 await p.screenshot({path:O+'t40_home_new.png'});
 // 2. features arrive one per visit, with one reveal and a New tag; opening it clears the tag
 await p.evaluate(()=>{__rb.rb.lvl=3;__rb.rb.xp=400;__rb.toMenu()});await p.waitForTimeout(200);
-let r1=await p.evaluate(()=>({n:document.querySelectorAll('.new').length,shown:[...document.querySelectorAll('#menu .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id),nw:[...document.querySelectorAll('.nw')].map(e=>e.parentElement.id),tab:!document.getElementById('tabbar').hidden}));
+let r1=await p.evaluate(()=>({n:document.querySelectorAll('.new').length,shown:[...document.querySelectorAll('#menu .sb,#modeRow .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id),nw:[...document.querySelectorAll('.nw')].map(e=>e.parentElement.id),tab:!document.getElementById('tabbar').hidden}));
 chk('one reveal per visit',r1.n===1&&r1.nw.length===1&&r1.nw[0]==='lvlB',r1);chk('tab bar with two tabs',r1.tab&&r1.shown.includes('lvlB')&&r1.shown.includes('homeB'),r1);
 await p.waitForTimeout(500);await p.screenshot({path:O+'t40_reveal.png'});
 for(let i=0;i<4;i++){await p.evaluate(()=>__rb.toMenu());await p.waitForTimeout(80)}
-const r2=await p.evaluate(()=>({shown:[...document.querySelectorAll('#menu .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id),unl:__rb.rb.unl}));
+const r2=await p.evaluate(()=>({shown:[...document.querySelectorAll('#menu .sb,#modeRow .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id),unl:__rb.rb.unl}));
 chk('later visits add the rest',['upB','dayB','relB'].every(i=>r2.shown.includes(i)),r2);
 await p.click('#lvlB');await p.waitForTimeout(200);chk('opening clears New',await p.evaluate(()=>!document.querySelector('#lvlB .nw')&&__rb.rb.unl.levels===1));
 await ctx.close();
 // 3. an old save keeps every opened feature, with no reveal
 const stars={};for(let i=0;i<23;i++)stars[i]=3;
 ({p,ctx,errs}=await page(b,{rb:{lvl:23,stars,bit:300,eth:4,seen:{boot:1,boot2:1,launch:1,cargo:1},cal:{coins:['bit','pup'],style:'careful',goal:'story'}},mute:true}));
-const o=await p.evaluate(()=>({n:document.querySelectorAll('.new,.nw').length,shown:[...document.querySelectorAll('#menu .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id)}));
+const o=await p.evaluate(()=>({n:document.querySelectorAll('.new,.nw').length,shown:[...document.querySelectorAll('#menu .sb,#modeRow .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id)}));
 chk('old save: no reveals',o.n===0,o);chk('old save: features there',['lvlB','upB','relB','dayB','duoB','homeB'].every(i=>o.shown.includes(i)),o.shown);
 chk('vault gauge',await vis(p,'vaultG')&&/4,000 kinds cold/.test(await p.textContent('#vaultN')));
 await ctx.close();
@@ -53,7 +53,7 @@ await p.screenshot({path:O+'t40_intro.png'});
 await p.touchscreen.tap(195,(await p.evaluate(()=>innerHeight))-30);await p.waitForTimeout(80);chk('tap skips the intro, no launch',await p.evaluate(()=>!__rb.G.intro&&__rb.G.balls.some(b=>b.stuck)));
 await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('#msgP h2'),null,{timeout:5000}).catch(()=>{});
 const card=await p.evaluate(()=>({img:!!document.querySelector('#msgP .vcard img'),h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
-chk('field cleared card',card.h==='Field cleared'&&!/Next:/.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
+chk('field cleared card (v5r4: the ribbon names the stop and level)',/^Earth orbit 3 cleared$/.test(card.h)&&!/Next:/.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
 await p.screenshot({path:O+'t40_clear.png'});
 await p.evaluate(()=>{__rb.rb.bit=100;__rb.rb.eth=3});await p.click('#msgP [data-a=next]');await p.waitForTimeout(300);
 const ev=await p.evaluate(()=>({on:!document.getElementById('voy').hidden,t:document.getElementById('voyT').textContent,n:document.querySelectorAll('#voyO .vopt').length,fx:[...document.querySelectorAll('#voyO .vfx')].map(e=>e.textContent),img:document.getElementById('voyI').getAttribute('src')}));

@@ -589,7 +589,7 @@ window.RiftLive = function (X) {
 #forge .tabs.seg .btn{white-space:nowrap;font-size:13px;padding:0 4px;min-width:0}
 .lo-chs{gap:18px}.lo-chs b{right:-10px;top:-8px}
 .lo-none{display:block;font:700 13px/1.3 var(--ui);color:#c9d2f0}
-.lo-rows li.me{position:sticky;bottom:0;z-index:1;background:linear-gradient(90deg,#ffb24a40,#ff7a2f26)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 -6px 16px #0008}
+.lo-rows li.me{position:relative;z-index:1;background:linear-gradient(90deg,#ffb24a40,#ff7a2f26)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 -6px 16px #0008}
 .lo-rows li.pod{min-height:58px;font-size:17px}.lo-rows li.pod .rk img{width:34px;height:34px}.lo-rows li.pod .sc{font-size:18px}
 .lo-offer.star{position:relative;box-shadow:0 0 0 2px #ffd27a,0 0 28px #ffb24a88,0 6px 0 var(--ink)}
 .lo-rib{position:absolute;top:10px;right:-34px;z-index:2;transform:rotate(35deg);width:140px;padding:5px 0;text-align:center;font:800 12px var(--ui);color:#2a1204;background:linear-gradient(180deg,#ffe08a,#ffb24a);box-shadow:0 2px 0 var(--ink)}
@@ -630,7 +630,7 @@ window.RiftLive = function (X) {
 .lo-mecard{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#1f5a64,#173a4a);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
 .lo-mecard .rk{font:800 22px var(--ui);color:#bff5ee;text-align:center}.lo-mecard b{display:block;font:800 15px var(--ui);color:#fff}.lo-mecard small{font:600 12.5px var(--ui);color:#c9f0ea}.lo-mecard img{width:44px;height:44px}
 .lo-bot{width:16px;height:16px;vertical-align:-3px;margin-left:5px;flex:none}.lo-rows .nm{display:flex;align-items:center;min-width:0}
-.lo-mecard{position:sticky;bottom:8px;z-index:2;box-shadow:0 0 0 2px #ffb24a,0 4px 0 var(--ink),0 -8px 20px #000a!important}
+.lo-mecard{margin:10px 0;box-shadow:0 0 0 2px #ffb24a,0 4px 0 var(--ink)!important}
 .lo-pod+.lo-rows li:nth-child(n) .rk{background:#22305c;color:#fff}.lo-pod+.lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -730,7 +730,7 @@ window.RiftLive = function (X) {
     return '<section class="lo-mecard"><span class="rk">' + (me ? '#' + me.rank : '–') + '</span><div><b>' + esc(pName()) + '</b><small>' + (me ? clock(me.s) + (hi ? ' survived' : '') + ', ' + me.rank + ' of ' + n : 'Play to get on the board') + '</small></div><img src="art/icons/' + (hi ? 'rank-survival' : 'rank-speed') + '.webp" alt=""></section>';
   }
   function boardHTML(all, hi, note) {
-    return podiumHTML(all) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + meCard(all, hi) + (note ? '<p class="lo-sub">' + note + '</p>' : '');
+    return podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';

@@ -150,7 +150,7 @@ export function play(opts) {
   // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
   function frame(t) {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-    const dpr = Math.min(2, devicePixelRatio || 1);
+    const dpr = Math.min(1.5, devicePixelRatio || 1);   // a 3 s sequence: 1.5x is sharp enough and keeps phones smooth
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px' }
     camera.aspect = w / h;
     world.rotation.z = camera.aspect < .8 ? .62 : camera.aspect < 1.1 ? .25 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
