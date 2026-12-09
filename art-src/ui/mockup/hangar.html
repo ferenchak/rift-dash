@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rift Breaker hangar: ships as rarity cards (spec)</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* A layout spec for the code session, not game code. Art paths point at public/. */
+:root{--A:../../../public/art;--orange:#ff8a30;--gold:#ffc84a;--panel:#141a2acc;--line:#ffffff22}
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Sora,system-ui,sans-serif;color:#fff;
+  background:#05070d url(../../../public/art/bg/stream-far-phone.webp) center/cover}
+.mid{position:absolute;inset:0;background:url(../../../public/art/bg/stream-mid-phone.webp) center top/100% auto;opacity:.9}
+.wrap{position:absolute;inset:0;padding:54px 14px 0;display:flex;flex-direction:column}
+/* top bar */
+.top{display:flex;align-items:center;gap:8px}
+.me{display:flex;align-items:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:28px;padding:4px 12px 4px 4px}
+.ava{width:40px;height:40px;border-radius:50%;background:#2a3550 url(../../../public/art/spark.webp) center/cover;border:2px solid var(--gold);position:relative}
+.ava b{position:absolute;right:-6px;bottom:-4px;background:var(--gold);color:#3a2200;font:800 10px Sora;border-radius:8px;padding:1px 5px}
+.xp{width:54px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}.xp i{display:block;width:35%;height:100%;background:linear-gradient(90deg,#5ae8b0,#3ad0c0)}
+.me small{font:700 11px Sora;display:block;margin-bottom:3px}
+.cur{flex:1;display:flex;justify-content:flex-end;gap:6px}
+.pill{display:flex;align-items:center;gap:4px;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;height:32px;padding:0 4px 0 2px;font:800 13px Sora}
+.pill img{width:30px;height:30px;margin:-4px 0}
+.pill .plus{width:18px;height:18px;border-radius:6px;background:#3ad0a0;color:#06261c;font:800 14px/18px Sora;text-align:center}
+/* title and path */
+h1{font:800 54px/1 'Grenze Gotisch',serif;text-align:center;margin-top:18px;letter-spacing:.5px;
+  background:linear-gradient(#fff 40%,#ffd9a8);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #a0400a) drop-shadow(0 6px 14px #000)}
+h1 span{background:linear-gradient(#ffd070,#ff7a20);-webkit-background-clip:text}
+.world{text-align:center;font:700 13px Sora;color:#ffd9a8;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+.path{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:14px}
+.n{width:22px;height:22px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff40}
+.n.on{width:34px;height:34px;background:radial-gradient(#ffb060,#ff6a20);border:3px solid #fff;box-shadow:0 0 16px #ff8a30;font:800 14px/28px Sora;text-align:center}
+.n.boss{width:30px;height:30px;background:#20283a url(../../../public/art/meteors/m-fusion.webp) center/140%;border-color:#ff5d73}
+.hero{flex:1;position:relative}
+.hero>img{position:absolute;left:50%;top:50%;width:300px;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 20px #000)}
+/* side buttons */
+.side{position:absolute;top:8px;display:flex;flex-direction:column;gap:12px}.side.l{left:0}.side.r{right:0}
+.sb{width:68px;text-align:center;font:800 11px Sora;text-shadow:0 2px 3px #000}
+.sb .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 3px;position:relative;
+  background:linear-gradient(#2c3a5e,#18203a);border:2px solid #ffffff30;box-shadow:0 4px 0 #0a0e1a,0 8px 14px #0008}
+.sb .ic img{width:76px;position:absolute;left:-6px;top:-8px}
+.badge{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff3b5c;font:800 11px/20px Sora;padding:0 5px;border:2px solid #fff}
+.timer{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#000c;border-radius:8px;font:700 10px Sora;padding:1px 6px;white-space:nowrap}
+/* play */
+.play{margin:0 18px 14px;height:78px;border-radius:24px;border:3px solid #ffe0a0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:linear-gradient(#ffb44a,#ff7a20 60%,#f0600e);box-shadow:0 7px 0 #a8400a,0 14px 26px #ff6a2066;text-shadow:0 2px 0 #a8400a}
+.play b{font:800 30px/1 Sora;letter-spacing:3px}.play small{font:700 12px Sora;opacity:.95;margin-top:4px}
+/* tab bar */
+.tabs{height:92px;margin:0 -14px;padding:8px 8px 26px;display:flex;align-items:flex-end;background:linear-gradient(#0d1322f0,#070a12);border-top:1.5px solid #ffffff1c}
+.t{flex:1;text-align:center;font:700 10px Sora;color:#9aa6c0}.t img{width:48px;display:block;margin:0 auto -2px}
+.t.on{color:#fff}.t.on img{filter:drop-shadow(0 0 8px #ffb060)}
+.t.lock{opacity:.45}.t.lock img{filter:grayscale(1)}
+.lockb{display:inline-block;margin-left:2px;font-size:9px}
+
+.top .cur{gap:4px}.top .pill{font-size:12px}.me{padding-right:8px}.me .xp{width:40px}.top .pill.en{background:linear-gradient(#3ad07a,#1a9a50);border-color:#a0ffc8}
+.tabs .t.on{background:linear-gradient(#ffd060,#ff9a20);color:#3a1a00;border-radius:18px 18px 0 0;margin-top:-18px;padding-top:4px}
+.tabs .t.on img{width:62px}
+.dot{position:absolute;right:6px;top:-2px;width:18px;height:18px;border-radius:9px;background:#ff3b5c;border:2px solid #fff;font:800 11px/14px Sora;text-align:center}
+.t{position:relative}
+
+body{background:#0b1022}
+.stage{height:270px;margin:8px -14px 0;position:relative;background:radial-gradient(ellipse at 50% 80%,#2a3a6a,#0b1022 70%)}
+.stage>img{position:absolute;left:50%;top:6px;width:300px;transform:translateX(-50%);filter:drop-shadow(0 16px 20px #000)}
+.stats{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:8px}
+.stats div{background:#000a;border-radius:12px;padding:4px 10px;font:800 12px Sora}.stats em{font-style:normal;color:#9ad8ff;margin-right:4px}
+.slot{position:absolute;width:70px;height:70px;border-radius:16px;border:3px solid #ffe08a;background:linear-gradient(#ffc040,#c06a10);box-shadow:0 4px 0 #6a3a00}
+.slot img{width:100%}.slot small{position:absolute;bottom:-14px;left:0;right:0;text-align:center;font:800 10px Sora;text-shadow:0 1px 2px #000}
+.subtabs{display:flex;margin:6px -14px 0;background:#141a34}
+.subtabs div{flex:1;text-align:center;padding:10px 0;font:800 14px Sora;color:#9aa6c0}
+.subtabs .on{background:linear-gradient(#ffd060,#ff9a20);color:#3a1a00;border-radius:14px 14px 0 0}
+.grid{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 2px;align-content:start}
+.card{position:relative;border-radius:16px;border:3px solid #ffffffb0;background:radial-gradient(circle at 50% 35%,var(--c1),var(--c2));box-shadow:0 5px 0 #0008;text-align:center;padding:4px 2px 8px;height:140px}
+.card img{width:96px;margin:-2px 0 -8px}
+.card b{display:block;font:800 12px Sora;text-shadow:0 2px 0 #0008}.card i{font:700 10px Sora;font-style:normal;opacity:.9}
+.rk{position:absolute;left:4px;top:0;font:800 26px 'Sora';font-style:italic;color:#fff;-webkit-text-stroke:1.5px #0008;text-shadow:0 2px 0 #0008}
+.up{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:11px;background:#3ad07a;border:2px solid #fff;font:800 11px/18px Sora}
+.lockc img{filter:brightness(.25)}
+</style></head><body><div class="wrap">
+  <div class="top">
+    <div class="me"><div class="ava"><b>7</b></div><div><small>Spark</small><div class="xp"><i></i></div></div></div>
+    <div class="cur">
+      <div class="pill en"><img src="../../../public/art/base/icon-energy.webp">18/20</div>
+      <div class="pill"><img src="../../../public/art/ui/cur-credits.webp">12.4K<span class="plus">+</span></div>
+      <div class="pill"><img src="../../../public/art/ui/cur-star.webp">86</div>
+    </div></div>
+  <div class="stage"><img src="../../../public/art/ships/ship-miner.webp">
+    <div class="slot" style="left:16px;top:20px"><img src="../../../public/art/cosmic/neutron.webp"><small>Core</small></div>
+    <div class="slot" style="left:16px;top:120px;background:linear-gradient(#a85ae8,#5a2a9a);border-color:#e0b0ff"><img src="../../../public/art/cosmic/magneto.webp"><small>Magnet</small></div>
+    <div class="slot" style="right:16px;top:20px;background:linear-gradient(#3a8ad8,#1a4a9a);border-color:#a0d0ff"><img src="../../../public/art/base/icon-fuel.webp"><small>Engine</small></div>
+    <div class="slot" style="right:16px;top:120px;background:linear-gradient(#7a8698,#4a5468);border-color:#d0d8e0"><img src="../../../public/art/cosmic/res-metal.webp"><small>Hull</small></div>
+    <div class="stats"><div><em>SPD</em>1.2K</div><div><em>HULL</em>3.4K</div><div><em>GRIP</em>860</div></div>
+  </div>
+  <div class="subtabs"><div class="on">Ships</div><div>Parts</div><div>Relics</div></div>
+  <div class="grid"><div class="card" style="--c1:#7a8698;--c2:#4a5468"><span class="rk">C</span><img src="../../../public/art/ships/ship-skiff.webp"><b>Skiff</b><i>Lv.8</i></div><div class="card" style="--c1:#3a8ad8;--c2:#1a4a9a"><span class="rk">R</span><img src="../../../public/art/ships/ship-miner.webp"><b>Miner</b><i>Lv.7</i><span class=up>▲</span></div><div class="card" style="--c1:#3a8ad8;--c2:#1a4a9a"><span class="rk">R</span><img src="../../../public/art/ships/ship-hauler.webp"><b>Hauler</b><i>Lv.6</i><span class=up>▲</span></div><div class="card" style="--c1:#a85ae8;--c2:#5a2a9a"><span class="rk">E</span><img src="../../../public/art/ships/ship-cutter.webp"><b>Ice Cutter</b><i>Lv.5</i></div><div class="card lockc" style="--c1:#a85ae8;--c2:#5a2a9a"><span class="rk">E</span><img src="../../../public/art/ships/ship-interceptor.webp"><b>Interceptor</b><i>🔒 blueprint 12/30</i></div><div class="card lockc" style="--c1:#ffc040;--c2:#c06a10"><span class="rk">L</span><img src="../../../public/art/ships/ship-long.webp"><b>Long-range</b><i>🔒 blueprint 12/30</i></div></div>
+  <div class="tabs"><div class="t"><span class=dot>!</span><img src="../../../public/art/ui/ui-shop.webp">Shop</div><div class="t on"><span class=dot>!</span><img src="../../../public/art/ui/ui-workshop.webp">Hangar</div><div class="t"><img src="../../../public/art/ui/ui-story.webp">Flight</div><div class="t"><span class=dot>!</span><img src="../../../public/art/ui/ui-base.webp">Base</div><div class="t"><img src="../../../public/art/ui/ui-relics.webp">Events</div></div>
+</div></body></html>
