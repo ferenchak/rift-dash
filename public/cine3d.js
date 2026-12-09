@@ -116,9 +116,14 @@ export function play(opts) {
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   // warp streaks (return): line segments flying past the camera
   const NS = 140, sp = new Float32Array(NS * 6), sv = [];
-  for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 5; sv.push({ a, r, z: -Math.random() * 40, s: 18 + Math.random() * 26 }) }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
-  const streakMat = new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  // v5r5: each streak its own length, warm-tinted (a few cool), bright at the head and gone at the tail; streaks near the centre of view stay faint
+  const scol = new Float32Array(NS * 6);
+  for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 5, k = .35 + Math.random() * 1.3, warm = Math.random() < .75;
+    const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), c = warm ? [1, .78, .52] : [.75, .88, 1], b = e * e * (.55 + Math.random() * .45);
+    sv.push({ a, r, k, z: -Math.random() * 40, s: 18 + Math.random() * 26 }); scol.set([c[0] * b, c[1] * b, c[2] * b, 0, 0, 0], i * 6) }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
+  // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
+  const streakMat = new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false });
   const streaks = new THREE.LineSegments(sg, streakMat); streaks.frustumCulled = false; camera.add(streaks); scene.add(camera);
 
   let ark = null, plat = null, tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
@@ -205,7 +210,7 @@ export function play(opts) {
     streakMat.opacity = w > 0 ? Math.min(1, w * 2.2) : 0;
     if (w > 0) for (let i = 0; i < NS; i++) {
       const s = sv[i]; s.z += s.s * (.25 + 2.2 * w) / 60; if (s.z > -1) s.z -= 40;
-      const x = Math.cos(s.a) * s.r, y = Math.sin(s.a) * s.r, len = .3 + 6 * w * w;
+      const x = Math.cos(s.a) * s.r, y = Math.sin(s.a) * s.r, len = (.3 + 6 * w * w) * s.k;
       sp.set([x, y, s.z, x, y, s.z - len], i * 6);
     }
     sg.attributes.position.needsUpdate = true;
