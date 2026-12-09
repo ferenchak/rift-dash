@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rift Breaker campaign map, Archero-style (spec)</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@800&family=Sora:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* A layout spec for the code session, not game code. Art paths point at public/. */
+:root{--A:../../../public/art;--orange:#ff8a30;--gold:#ffc84a;--panel:#141a2acc;--line:#ffffff22}
+*{box-sizing:border-box;margin:0}
+body{width:390px;height:844px;overflow:hidden;font-family:Sora,system-ui,sans-serif;color:#fff;
+  background:#05070d url(../../../public/art/bg/stream-far-phone.webp) center/cover}
+.mid{position:absolute;inset:0;background:url(../../../public/art/bg/stream-mid-phone.webp) center top/100% auto;opacity:.9}
+.wrap{position:absolute;inset:0;padding:54px 14px 0;display:flex;flex-direction:column}
+/* top bar */
+.top{display:flex;align-items:center;gap:8px}
+.me{display:flex;align-items:center;gap:8px;background:var(--panel);border:1.5px solid var(--line);border-radius:28px;padding:4px 12px 4px 4px}
+.ava{width:40px;height:40px;border-radius:50%;background:#2a3550 url(../../../public/art/spark.webp) center/cover;border:2px solid var(--gold);position:relative}
+.ava b{position:absolute;right:-6px;bottom:-4px;background:var(--gold);color:#3a2200;font:800 10px Sora;border-radius:8px;padding:1px 5px}
+.xp{width:54px;height:6px;border-radius:3px;background:#ffffff22;overflow:hidden}.xp i{display:block;width:35%;height:100%;background:linear-gradient(90deg,#5ae8b0,#3ad0c0)}
+.me small{font:700 11px Sora;display:block;margin-bottom:3px}
+.cur{flex:1;display:flex;justify-content:flex-end;gap:6px}
+.pill{display:flex;align-items:center;gap:4px;background:var(--panel);border:1.5px solid var(--line);border-radius:18px;height:32px;padding:0 4px 0 2px;font:800 13px Sora}
+.pill img{width:30px;height:30px;margin:-4px 0}
+.pill .plus{width:18px;height:18px;border-radius:6px;background:#3ad0a0;color:#06261c;font:800 14px/18px Sora;text-align:center}
+/* title and path */
+h1{font:800 54px/1 'Grenze Gotisch',serif;text-align:center;margin-top:18px;letter-spacing:.5px;
+  background:linear-gradient(#fff 40%,#ffd9a8);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #a0400a) drop-shadow(0 6px 14px #000)}
+h1 span{background:linear-gradient(#ffd070,#ff7a20);-webkit-background-clip:text}
+.world{text-align:center;font:700 13px Sora;color:#ffd9a8;letter-spacing:2px;text-transform:uppercase;margin-top:6px}
+.path{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:14px}
+.n{width:22px;height:22px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff40}
+.n.on{width:34px;height:34px;background:radial-gradient(#ffb060,#ff6a20);border:3px solid #fff;box-shadow:0 0 16px #ff8a30;font:800 14px/28px Sora;text-align:center}
+.n.boss{width:30px;height:30px;background:#20283a url(../../../public/art/meteors/m-fusion.webp) center/140%;border-color:#ff5d73}
+.hero{flex:1;position:relative}
+.hero>img{position:absolute;left:50%;top:50%;width:300px;transform:translate(-50%,-50%);filter:drop-shadow(0 10px 20px #000)}
+/* side buttons */
+.side{position:absolute;top:8px;display:flex;flex-direction:column;gap:12px}.side.l{left:0}.side.r{right:0}
+.sb{width:68px;text-align:center;font:800 11px Sora;text-shadow:0 2px 3px #000}
+.sb .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 3px;position:relative;
+  background:linear-gradient(#2c3a5e,#18203a);border:2px solid #ffffff30;box-shadow:0 4px 0 #0a0e1a,0 8px 14px #0008}
+.sb .ic img{width:76px;position:absolute;left:-6px;top:-8px}
+.badge{position:absolute;right:-6px;top:-6px;min-width:20px;height:20px;border-radius:10px;background:#ff3b5c;font:800 11px/20px Sora;padding:0 5px;border:2px solid #fff}
+.timer{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#000c;border-radius:8px;font:700 10px Sora;padding:1px 6px;white-space:nowrap}
+/* play */
+.play{margin:0 18px 14px;height:78px;border-radius:24px;border:3px solid #ffe0a0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  background:linear-gradient(#ffb44a,#ff7a20 60%,#f0600e);box-shadow:0 7px 0 #a8400a,0 14px 26px #ff6a2066;text-shadow:0 2px 0 #a8400a}
+.play b{font:800 30px/1 Sora;letter-spacing:3px}.play small{font:700 12px Sora;opacity:.95;margin-top:4px}
+/* tab bar */
+.tabs{height:92px;margin:0 -14px;padding:8px 8px 26px;display:flex;align-items:flex-end;background:linear-gradient(#0d1322f0,#070a12);border-top:1.5px solid #ffffff1c}
+.t{flex:1;text-align:center;font:700 10px Sora;color:#9aa6c0}.t img{width:48px;display:block;margin:0 auto -2px}
+.t.on{color:#fff}.t.on img{filter:drop-shadow(0 0 8px #ffb060)}
+.t.lock{opacity:.45}.t.lock img{filter:grayscale(1)}
+.lockb{display:inline-block;margin-left:2px;font-size:9px}
+
+.top .cur{gap:4px}.top .pill{font-size:12px}.me{padding-right:8px}.me .xp{width:40px}.top .pill.en{background:linear-gradient(#3ad07a,#1a9a50);border-color:#a0ffc8}
+.tabs .t.on{background:linear-gradient(#ffd060,#ff9a20);color:#3a1a00;border-radius:18px 18px 0 0;margin-top:-18px;padding-top:4px}
+.tabs .t.on img{width:62px}
+.dot{position:absolute;right:6px;top:-2px;width:18px;height:18px;border-radius:9px;background:#ff3b5c;border:2px solid #fff;font:800 11px/14px Sora;text-align:center}
+.t{position:relative}
+
+.map{flex:1;position:relative;overflow:hidden;margin:0 -14px}
+.isle{position:absolute;text-align:center}
+.isle img{width:100%;filter:drop-shadow(0 14px 18px #000a)}
+.isle h2{font:800 22px Sora;text-shadow:0 3px 0 #0008,0 0 12px #000;display:flex;align-items:center;gap:8px;justify-content:center}
+.isle h2 i{font-style:normal;width:34px;height:38px;background:linear-gradient(#6a8ad8,#3a4a9a);clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%);font:800 15px/38px Sora}
+.isle .st{display:inline-flex;gap:4px;background:#0008;border-radius:14px;padding:3px 10px;margin-top:-10px;font-size:18px}
+.isle .st b{color:#ffc84a}.isle .st s{color:#ffffff30;text-decoration:none}
+.isle .cl{font:800 15px Sora;color:#ffd070;text-shadow:0 2px 0 #7a3a00}
+.isle.big{left:50%;top:150px;width:300px;transform:translateX(-50%)}
+.isle.next{left:50%;top:-50px;width:170px;margin-left:-85px;opacity:.8}.isle.next h2{font-size:14px}
+.isle.prev{right:-50px;bottom:-60px;width:190px;opacity:.85}.isle.prev h2{font-size:14px}
+.lock{filter:grayscale(.7) brightness(.6)}
+.side{top:150px}
+.row{display:flex;gap:10px;align-items:stretch;margin:0 4px 14px}
+.play{flex:1;margin:0;height:82px;background:linear-gradient(#ffe070,#ffc030 55%,#f0a010);border-color:#fff3c0;box-shadow:0 7px 0 #a86a00,0 14px 26px #ffb02066;color:#5a3000;text-shadow:none}
+.play small{font:800 22px Sora;display:flex;align-items:center;gap:2px}.play small img{width:34px;margin:-6px -2px}
+.sq{width:82px;border-radius:20px;background:linear-gradient(#2c3a5e,#18203a);border:2px solid #ffffff30;position:relative;text-align:center;font:800 11px Sora;padding-top:4px}
+.sq img{width:62px;display:block;margin:-2px auto -4px}
+</style></head><body>
+<div class="mid" style="opacity:.5"></div>
+<div class="wrap">
+  <div class="top">
+    <div class="me"><div class="ava"><b>7</b></div><div><small>Spark</small><div class="xp"><i></i></div></div></div>
+    <div class="cur">
+      <div class="pill en"><img src="../../../public/art/base/icon-energy.webp">18/20</div>
+      <div class="pill"><img src="../../../public/art/ui/cur-credits.webp">12.4K<span class="plus">+</span></div>
+      <div class="pill"><img src="../../../public/art/ui/cur-star.webp">86</div>
+    </div></div>
+  <div class="map">
+    <div class="isle next lock"><h2><i>2</i>The Belt</h2><img src="../../../public/art/chapters/chapter-belt.webp"></div>
+    <div class="isle big"><h2><i>1</i>The Stream</h2><div class="cl">Earth orbit · 5 waves + boss</div><img src="../../../public/art/chapters/chapter-stream.webp" style="margin-top:4px"><div class="st"><b>★</b><b>★</b><s>★</s></div></div>
+    <div class="side l">
+      <div class="sb"><div class="ic"><img src="../../../public/art/ui/ui-daily.webp"><span class="badge">1</span><span class="timer">7:41:02</span></div>Daily</div>
+      <div class="sb"><div class="ic"><img src="../../../public/art/base/icon-chest-rare.webp"><span class="badge">!</span></div>Chests</div>
+    </div>
+    <div class="side r">
+      <div class="sb"><div class="ic"><img src="../../../public/art/ui/ui-map.webp"></div>Star map</div>
+      <div class="sb"><div class="ic"><img src="../../../public/art/ui/ui-duo.webp"><span class="badge">!</span></div>Duo</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="sq"><img src="../../../public/art/ships/ship-skiff.webp">Skiff</div>
+    <div class="play"><b>START</b><small><img src="../../../public/art/base/icon-energy.webp">×5</small></div>
+    <div class="sq"><img src="../../../public/art/base/hangar-2.webp" style="width:70px">Base<span class="badge" style="position:absolute;right:-6px;top:-6px">!</span></div>
+  </div>
+  <div class="tabs"><div class="t"><span class=dot>!</span><img src="../../../public/art/ui/ui-shop.webp">Shop</div><div class="t"><span class=dot>!</span><img src="../../../public/art/ui/ui-workshop.webp">Hangar</div><div class="t on"><img src="../../../public/art/ui/ui-story.webp">Flight</div><div class="t"><span class=dot>!</span><img src="../../../public/art/ui/ui-base.webp">Base</div><div class="t"><img src="../../../public/art/ui/ui-relics.webp">Events</div></div>
+</div></body></html>
