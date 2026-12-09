@@ -406,8 +406,8 @@ body{background:var(--bg)}
 .tab img{width:46px;height:46px;object-fit:contain;filter:drop-shadow(0 3px 0 var(--ink));transition:transform .18s var(--ease)}
 .tab span{font:800 11.5px/1.2 var(--ui);letter-spacing:-.01em;white-space:nowrap;text-shadow:0 1px 0 var(--ink)}
 .tab .bdg{top:2px;right:calc(50% - 32px)}
-.tab.on{margin-left:-5px;margin-right:-5px;background:linear-gradient(180deg,#ffd27a,#ff9a3c);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #ffffffa0;transform:translateY(-14px);height:84px;margin-bottom:-8px;color:#2a1204}
-.tab.on img{transform:scale(1.18) translateY(-4px)}.tab.on span{color:#2a1204;text-shadow:none;font-size:11px}
+.tab.on{margin-left:-5px;margin-right:-5px;background:linear-gradient(180deg,#ffd27a,#ff9a3c);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #ffffffa0;transform:none;align-self:center;height:68px;margin-top:0;margin-bottom:0;border-radius:16px;color:#2a1204}
+.tab.on img{transform:scale(1.08)}.tab.on span{color:#2a1204;text-shadow:none;font-size:11px}
 .tab .lkb{display:none}.tab.lock img{filter:grayscale(1) brightness(.55) drop-shadow(0 3px 0 var(--ink))}.tab.lock .lkb{display:grid;place-items:center;position:absolute;top:18px;left:50%;transform:translateX(-50%);width:28px;height:28px;border-radius:10px;background:#070b18d0;color:#fff}
 .tab.lock span{color:#7f89ad}
 @media (prefers-reduced-motion:reduce){.tab img{transition:none}}.rfx .tab img{transition:none}
@@ -636,6 +636,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk .tbox.hush{border-color:#c8b4ff!important}#talk .tbox.hush::before{background:#c8b4ff}
 #talk .face.big{border:2px solid #4fd6c8;box-shadow:0 0 0 2px var(--ink),0 8px 20px #000a}
 #talk .face.big.off{border-color:#4fd6c855}
+/* v5r4: the speaker as a bust (head and shoulders fill the frame), and the screen behind the dialogue dimmed */
+#talk .face.big{background-size:150%;background-position:50% 6%}#talk{background:linear-gradient(180deg,#05070d8c 0%,#05070da6 40%,#0b0e13f2 78%)}
 
 /* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
 .vart{overflow:hidden}
@@ -644,7 +646,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @keyframes vtumble{from{transform:scale(var(--vs,1.32)) rotate(-5deg) translateY(2%)}to{transform:scale(var(--vs,1.32)) rotate(6deg) translateY(-2%)}}
 .voy.ev-probe .vart img{--vs:1.12}
 @media (prefers-reduced-motion:reduce){.vart img{animation:none}}.rfx .vart img{animation:none}
-.vwho img{width:52px;height:52px;margin-top:0;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+.vwho img{width:76px;height:76px;margin-top:-34px;border-radius:18px;box-shadow:0 3px 0 var(--ink),0 8px 18px #000a;object-fit:cover;object-position:50% 8%;background:#1a2547}.vwho{font:800 19px var(--ui);color:#fff;gap:12px}
+.vfx span img{width:20px;height:20px;object-fit:contain}
 .vbody{padding-top:14px}
 .voy #voyP{font-size:14.5px;line-height:1.4;margin-bottom:12px;text-wrap:balance}
 
@@ -1770,7 +1773,7 @@ function fxChips(fx,tag,note){const o=[];if(fx.vault)o.push('<span class="'+(fx.
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' stargold</span>');
   
-  if(fx.boon)o.push('<span class="bn">'+VOY.boons[fx.boon]+'</span>');if(note)o.push('<span class="nt">'+note+'</span>');if(!o.length)o.push('<span class="zero">'+(tag||'No cost')+'</span>');return o.join('')}
+  if(fx.boon)o.push('<span class="bn"><img src="art/icons/up-strike.webp" alt="">'+VOY.boons[fx.boon]+'</span>');if(note)o.push('<span class="nt"><img src="art/ui/ui-story.webp" alt="">'+note+'</span>');if(!o.length)o.push('<span class="zero"><img src="art/ui/ui-story.webp" alt="">'+(tag||'No cost')+'</span>');return o.join('')}
 // an option that needs a story flag: shut only when the flag says otherwise (a flag never set leaves it open)
 const optOk=o=>{if(!o.need)return true;const [f,v]=o.need.split(':'),c=((rb.voy&&rb.voy.fl)||{})[f];return c===undefined||String(c)===v};
 // how the voyage ends, from the choices on the way: apples, the first crops, Kit's tray

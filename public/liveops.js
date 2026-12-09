@@ -133,15 +133,15 @@ window.RiftLive = function (X) {
 
   // ================= tasks: four a day, seeded by the date; points fill the daily, weekly and monthly tracks =================
   const TASKS = {
-    clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/ui/ui-story.webp' },
+    clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/ships/ship-skiff.webp' },
     rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/meteors/toy/m-chondrite.webp' },
-    catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/cosmic/moonlets.webp' },
+    catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/icons/up-magnet.webp' },
     chest: { t: () => 'Open a chest', n: [1, 1], go: 'rewards', icon: 'art/chests/chest-common.webp' },
-    upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/ui/ui-workshop.webp' },
-    stars3: { t: () => 'Clear a level with 3 stars', n: [1, 1], go: 'play', icon: 'art/ui/cur-star.webp' },
-    clean: { t: () => 'Clear a level without losing a core', n: [1, 1], go: 'play', icon: 'art/core.webp' },
-    surv: { t: n => 'Last ' + n + ' s in survival', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/cosmic/pulsar.webp' },
-    shower: { t: () => 'Play the daily shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-shower.svg' } };
+    upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/icons/up-engine.webp' },
+    stars3: { t: () => 'Clear a level with 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
+    clean: { t: () => 'Clear a level without losing a core', n: [1, 1], go: 'play', icon: 'art/icons/up-hull.webp' },
+    surv: { t: n => 'Last ' + n + ' s in survival', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/icons/rank-survival.webp' },
+    shower: { t: () => 'Play the daily meteors', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteors.webp' } };
   function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
   function day() {
     const d = dayNow(), L = rb.lo;
@@ -270,10 +270,14 @@ window.RiftLive = function (X) {
   }
   // v5r3: one stat change per row, what the next level gives: a milestone if it lands there, else the step (+1% steer), else the next milestone
   const STEP = { hull: L => fx1(hullPct(L + 1) - hullPct(L)) + '% width', thr: L => fx1(thrPct(L + 1) - thrPct(L)) + '% steer', salv: L => (salvPct(L + 1) - salvPct(L)) + '% stargold' };
+  // v5r4: the card says what the next level changes as before -> after, in a few words (no orphan words on a phone)
+  const NTH = ['none', '1 in 5', '1 in 4', '1 in 3', '1 in 2', 'all'];
+  const VAL = { hull: L => ['+' + fx1(hullPct(L)) + '%', 'width'], thr: L => ['+' + fx1(thrPct(L)) + '%', 'steering'], salv: L => ['+' + salvPct(L) + '%', 'stargold'],
+    pups: L => [(9 + 2 * pupDur(L)) + ' s', 'power-ups'], core: L => [NTH[Math.min(5, Math.floor(L / 5))], 'hits double'] };
+  const LIVES = { core: L => [(3 + coreLives(L)) + '', 'cores'], hull: L => [shieldsAt(L) + '', 'floor shields'], pups: L => [pupRing(L) + '', 'faster rings'], salv: L => ['×' + fx1(1 + .2 * salvLuck(L)), 'ore'] };
   function delta(d, L) {
-    const m = d.ms.find(x => x[0] === L + 1); if (m) return m[1].replace(/^Ultra: /, '');
-    if (STEP[d.k]) return '+' + STEP[d.k](L);
-    const n = d.ms.find(x => x[0] > L); return n ? 'Lv ' + (n[0] + 1) + ': ' + n[1].replace(/^Ultra: /, '').replace(/^(?!2×)./, c => c.toLowerCase()) : '+1 level';
+    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span> ' + b[1] }
+    const n = d.ms.find(x => x[0] > L); return n ? '<small>At level ' + (n[0] + 1) + '</small>' + n[1].replace(/^Ultra: /, '') : '+1 level';
   }
   function renderUp(el) {
     if (!el) return;
@@ -287,7 +291,7 @@ window.RiftLive = function (X) {
       const cost = max ? '' : '<span class="lo-cost">' + (c.cr ? '<span class="' + (rb.bit >= c.cr ? '' : 'no') + '"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) + '<i class="sr"> stargold</i></span>' : '') + (c.q ? '<span class="' + (rb.q >= c.q ? '' : 'no') + '"><img src="art/icons/cur-nova.webp" alt="">' + c.q + '<i class="sr"> Nova</i></span>' : '') +
         '<span class="lo-pp' + (have >= c.parts ? ' ok' : ' no') + '">' + partIco(d.k, 22) + '<span class="lo-pbar" role="progressbar" aria-label="' + d.part + ': ' + Math.min(have, c.parts) + ' of ' + c.parts + '" aria-valuemin="0" aria-valuemax="' + c.parts + '" aria-valuenow="' + Math.min(have, c.parts) + '"><i style="width:' + Math.min(100, Math.round(have / c.parts * 100)) + '%"></i></span>' + (have >= c.parts ? '' : '<small>' + (c.parts - have) + ' more</small>') + '</span></span>';
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
-        '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p><div class="lo-bar" role="progressbar" aria-label="' + d.n + ' level ' + (L + 1) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
         (max ? '<span class="lo-max">Max</span>' : '<button class="btn ' + (can ? 'go' : '') + ' lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + '">' + (L >= ECON.dirMax ? 'Ultra' : 'Upgrade') + '</button>') + '</article>' }).join('') + '</div>';
   }
@@ -486,6 +490,8 @@ window.RiftLive = function (X) {
 .lo-drop b{display:block;font:800 16px var(--ui);color:#fff}.lo-drop small{display:block;font:700 12.5px var(--ui);color:var(--muted)}
 .lo-drop.lo-hot{background:linear-gradient(180deg,#4a3a12,#2a2210);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #ffc84a}
 .lo-drop .btn{min-height:48px;padding:0 16px}
+.lo-delta .lo-was{opacity:.7;font-weight:700}.lo-delta b{color:#fff;font-weight:800}.lo-delta .lo-v{white-space:nowrap}.lo-delta small{display:block;font:700 12.5px var(--ui);color:var(--muted)}
+.lo-drop:not(.lo-chrow){grid-template-columns:100px minmax(0,1fr) auto;padding:6px 12px 6px 6px}.lo-drop:not(.lo-chrow)>img{width:96px;height:96px;margin:-10px 0;transform:scale(1.6);filter:drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 0 10px #ffc84a66)}.lo-drop:not(.lo-chrow) b{font-size:18px}
 .lo-chs{display:flex;gap:8px;align-items:center}.lo-chs span{position:relative;display:inline-block}.lo-chs img{width:48px;height:48px}
 .lo-chs b{position:absolute;right:-6px;top:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--red);border:2px solid var(--ink);font:800 12px/18px var(--ui);color:#fff;text-align:center}
 /* upgrade directions */
