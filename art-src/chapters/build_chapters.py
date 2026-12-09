@@ -156,15 +156,111 @@ def crystals(x, y, col, n=5, h=0.9, seed=3, es=0.8):
         tp.matrix_world = c.matrix_world @ Matrix.Translation((0, 0, hh / 2 + 0.08))
 
 
-def satellite(x, y, z):
-    bpy.ops.mesh.primitive_cube_add(size=0.3, location=(x, y, z))
-    put(bpy.context.active_object, M("#d8c070", 0.8, 0.3), False)
-    for s in (1, -1):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x + s * 0.45, y, z))
+def satellite(x, y, z, k=1.5):
+    """Gold-foil bus, two blue solar wings with cell grid, and a dish."""
+    bpy.ops.mesh.primitive_cube_add(size=0.3 * k, location=(x, y, z))
+    bus = bpy.context.active_object
+    bv = bus.modifiers.new("b", "BEVEL"); bv.width, bv.segments = 0.02, 2
+    put(bus, M("#e0b048", 0.9, 0.35, noise=0.25), False)
+    pm = bpy.data.materials.new("cells"); pm.use_nodes = True
+    PN, PL = pm.node_tree.nodes, pm.node_tree.links
+    pb = PN["Principled BSDF"]; pb.inputs["Metallic"].default_value, pb.inputs["Roughness"].default_value = 0.6, 0.25
+    br = PN.new("ShaderNodeTexBrick"); br.inputs["Scale"].default_value = 6
+    br.inputs["Color1"].default_value = br.inputs["Color2"].default_value = (*lin("#1a3a9a"), 1)
+    br.inputs["Mortar"].default_value = (*lin("#c0c8d8"), 1); br.inputs["Mortar Size"].default_value = 0.03
+    PL.new(br.outputs["Color"], pb.inputs["Base Color"])
+    pb.inputs["Emission Color"].default_value, pb.inputs["Emission Strength"].default_value = (*lin("#2a4aff"), 1), 0.25
+    for sgn in (1, -1):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.015 * k, depth=0.18 * k, location=(x + sgn * 0.24 * k, y, z), rotation=(0, math.radians(90), 0))
+        put(bpy.context.active_object, M("#c0c8d0", 0.9, 0.3))
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x + sgn * 0.62 * k, y, z))
         p = bpy.context.active_object
-        p.scale = (0.55, 0.22, 0.015)
-        put(p, M("#2a3a8a", 0.4, 0.3, emit="#3a5aff", es=0.3), False)
+        p.scale = (0.6 * k, 0.24 * k, 0.012)
+        put(p, pm, False)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.14 * k, location=(x, y - 0.2 * k, z + 0.12 * k), segments=24, ring_count=12)
+    d = bpy.context.active_object
+    d.scale = (1, 1, 0.35); d.rotation_euler = (math.radians(-60), 0, 0)
+    put(d, M("#f0f0f0", 0.2, 0.4))
 
+
+
+def _ramp(N, L, src, stops):
+    r = N.new("ShaderNodeValToRGB")
+    L.new(src, r.inputs[0])
+    el = r.color_ramp.elements
+    while len(el) < len(stops):
+        el.new(0.5)
+    for e, (pos, col) in zip(el, stops):
+        e.position, e.color = pos, (*lin(col), 1)
+    return r
+
+
+def planet(kind, r, loc):
+    """A readable planet: Earth with continents, clouds and air glow; Mars with dark plains and a polar cap;
+    an ice giant with soft bands."""
+    m = bpy.data.materials.new(kind)
+    m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.9
+    b.inputs["Specular IOR Level"].default_value = 0.1
+    tc = N.new("ShaderNodeTexCoord")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(tc.outputs["Object"], sep.inputs[0])
+    nz = N.new("ShaderNodeTexNoise")
+    L.new(tc.outputs["Object"], nz.inputs["Vector"])
+    if kind == "earth":
+        nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value, nz.inputs["Roughness"].default_value = 1.1, 10, 0.6
+        land = _ramp(N, L, nz.outputs["Fac"], [(0.0, "#0a2a6a"), (0.5, "#1a5ab0"), (0.53, "#3a8a3a"), (0.6, "#6a8a3a"), (0.68, "#a8885a")])
+        pole = N.new("ShaderNodeMath"); pole.operation = "ABSOLUTE"; L.new(sep.outputs["Z"], pole.inputs[0])
+        ice = N.new("ShaderNodeMapRange"); L.new(pole.outputs[0], ice.inputs[0])
+        ice.inputs[1].default_value, ice.inputs[2].default_value = 0.93 * r, 0.97 * r
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        L.new(ice.outputs[0], mx.inputs[0]); L.new(land.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (0.95, 0.97, 1, 1)
+        L.new(mx.outputs[2], b.inputs["Base Color"])
+        b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (*lin("#0a2050"), 1), 0.4
+    elif kind == "mars":
+        nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value = 1.6, 8
+        c = _ramp(N, L, nz.outputs["Fac"], [(0.35, "#5a2a18"), (0.5, "#b8582e"), (0.65, "#e09060")])
+        pole = N.new("ShaderNodeMapRange"); L.new(sep.outputs["Z"], pole.inputs[0])
+        pole.inputs[1].default_value, pole.inputs[2].default_value = 0.94 * r, 0.97 * r
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        L.new(pole.outputs[0], mx.inputs[0]); L.new(c.outputs[0], mx.inputs[6]); mx.inputs[7].default_value = (0.95, 0.92, 0.9, 1)
+        L.new(mx.outputs[2], b.inputs["Base Color"])
+    else:   # ice giant: bands along z, warped
+        wv = N.new("ShaderNodeTexWave"); wv.bands_direction = "Z"
+        L.new(tc.outputs["Object"], wv.inputs["Vector"])
+        wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value, wv.inputs["Detail"].default_value = 0.6 / r, 2, 1
+        c = _ramp(N, L, wv.outputs["Fac"], [(0.1, "#3a62c8"), (0.5, "#5a8ae4"), (0.9, "#7aa8ec")])
+        L.new(c.outputs[0], b.inputs["Base Color"])
+    o = sphere(r, loc, m, 96)
+    o.rotation_euler = (-0.35, 0.2, 0.8)
+    if kind == "earth":   # clouds
+        cm = bpy.data.materials.new("cl"); cm.use_nodes = True
+        try: cm.surface_render_method = "BLENDED"
+        except AttributeError: pass
+        CN, CL = cm.node_tree.nodes, cm.node_tree.links
+        cb = CN["Principled BSDF"]; cb.inputs["Base Color"].default_value = (1, 1, 1, 1)
+        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 2.4, 8
+        ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0])
+        ca.inputs[1].default_value, ca.inputs[2].default_value = 0.52, 0.66
+        CL.new(ca.outputs[0], cb.inputs["Alpha"])
+        sphere(r * 1.015, loc, cm, 96)
+    # thin air glow on the rim
+    am = bpy.data.materials.new("air"); am.use_nodes = True
+    try: am.surface_render_method = "BLENDED"
+    except AttributeError: pass
+    AN, AL = am.node_tree.nodes, am.node_tree.links
+    AN.remove(AN["Principled BSDF"])
+    lw = AN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.12
+    pw = AN.new("ShaderNodeMath"); pw.operation = "POWER"; AL.new(lw.outputs["Facing"], pw.inputs[0]); pw.inputs[1].default_value = 5
+    em, tr, ms = AN.new("ShaderNodeEmission"), AN.new("ShaderNodeBsdfTransparent"), AN.new("ShaderNodeMixShader")
+    em.inputs[0].default_value = (*lin({"earth": "#7ab8ff", "mars": "#ffb088"}.get(kind, "#9ad0ff")), 1)
+    em.inputs[1].default_value = 2
+    AL.new(pw.outputs[0], ms.inputs[0]); AL.new(tr.outputs[0], ms.inputs[1]); AL.new(em.outputs[0], ms.inputs[2])
+    AL.new(ms.outputs[0], AN["Material Output"].inputs[0])
+    sphere(r * 1.03, loc, am, 96)
+    return o
 
 def beacon(x, y, col="#ff8a30"):
     bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.04, depth=0.8, location=(x, y, 0.48))
@@ -232,7 +328,7 @@ def disc_galaxy(loc, R, col, core):
     mx.inputs[6].default_value, mx.inputs[7].default_value = (*lin(col), 1), (*lin(core), 1)
     em, tr, ms = N.new("ShaderNodeEmission"), N.new("ShaderNodeBsdfTransparent"), N.new("ShaderNodeMixShader")
     L.new(mx.outputs[2], em.inputs[0])
-    em.inputs[1].default_value = 3
+    em.inputs[1].default_value = 2
     L.new(tot.outputs[0], ms.inputs[0])
     L.new(tr.outputs[0], ms.inputs[1])
     L.new(em.outputs[0], ms.inputs[2])
@@ -243,9 +339,9 @@ def disc_galaxy(loc, R, col, core):
 # ---------------------------------------------------------------- the nine worlds
 def stream():
     slab("#8a8478", "#5a5048", rim="#7fc8ff")
-    sphere(1.5, (-1.3, 2.6, 0.6), M("#2a6ad0", rough=0.6, emit="#1a4aa0", es=0.25, noise=0.3), 64)
+    planet("earth", 1.3, (-1.4, 2.6, 1.0))
     pebbles("#6a6258")
-    satellite(0.8, 0.5, 0.9)
+    satellite(0.7, 0.3, 1.05)
     rock("m-chondrite", (-0.7, -0.4, 0.45), 0.75)
     rock("m-pebble", (0.2, -1.0, 0.25), 0.4)
     rock("m-fusion", (1.2, -0.6, 0.35), 0.55)
@@ -255,7 +351,7 @@ def stream():
 
 def belt():
     slab("#9a7458", "#5a4030", rim="#ffa060")
-    sphere(0.9, (1.05, 2.5, 0.8), M("#c8643a", rough=0.8, noise=0.35), 48)
+    planet("mars", 0.8, (1.2, 2.5, 0.95))
     pebbles("#7a5a40")
     rock("m-m-type", (-0.6, -0.2, 0.5), 1.0)
     rock("m-platinum", (0.8, 0.3, 0.45), 0.8)
@@ -266,7 +362,7 @@ def belt():
 
 def ice():
     slab("#a8cce4", "#4a6a8a", rim="#9fe0ff")
-    sphere(1.2, (-1.5, 2.5, 0.7), M("#3f6ad6", rough=0.5, emit="#2a4aa0", es=0.3, noise=0.2), 48)
+    planet("ice", 0.95, (-1.5, 2.5, 0.9))
     pebbles("#e8f4ff")
     crystals(-0.5, 0.1, "#9fd6ff", 7, 1.6, es=0.5)
     crystals(0.9, -0.6, "#ff9ac8", 5, 1.1, seed=5, es=0.5)
