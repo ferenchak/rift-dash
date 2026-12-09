@@ -1,7 +1,7 @@
 // Rift Breaker service worker: the page itself is network-first (a new deploy shows up on the next load),
 // our scripts are network-first too; art, models and three.js are served from the cache and refreshed in the background, so a level
 // you have played before still loads offline. Analytics, the RPC and the voice archive are never cached.
-const V = 'rb-v1', SHELL = ['./', 'base.js', 'field3d.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const V = 'rb-v2', SHELL = ['./', 'base.js', 'field3d.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/;
@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   if (r.method !== 'GET') return;
   const same = u.origin === location.origin;
   if (!same && !CDN.test(r.url)) return;                       // posthog, RPC, anything else: straight to the network
-  if (same && (u.pathname.includes('/voice/') || u.pathname.endsWith('/health'))) return;
+  if (same && (u.pathname.includes('/voice/') || u.pathname.endsWith('/health') || u.pathname.endsWith('.mp4'))) return;   // the launch video streams with range requests
   if (r.mode === 'navigate' || (same && /\.html?$|\/$/.test(u.pathname))) {
     // network-first for the page; the cached copy is the offline fallback only
     e.respondWith(fetch(r).then(res => { if (res.ok) { const c = res.clone(); caches.open(V).then(k => k.put('./', c)); } return res; })

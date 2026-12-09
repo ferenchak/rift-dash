@@ -14,6 +14,8 @@ Story and rock list: `docs/story-v3-meteors.md`.
 ## Code
 - `public/index.html` is the whole game (vanilla JS, canvas 2D). Portraits are in `public/art/`.
 - `public/field3d.js` draws the play field in 3D (three.js r187): procedural meteoroids, the skiff, cores, ore and the boss. `METEOR_MODELS` in `index.html` maps a rock kind to a GLB to replace its procedural shape.
+- New game: a short cold open, a 14 s launch cinematic (`public/intro/`, captions in `intro/captions.json`, replay from Settings), calibration with a one-tap quick start, then level 1. Every level is the next dense cluster on the real route, where the fold drive has to stop; a 1-2 s drive moment between levels shows the distance left to Proxima b.
+- Music: one calm loop per stage in `public/music/` (voyage, ice, dark, galaxy, plus the launch cue), loaded per stage and crossfaded with Web Audio. Sound effects stay generative.
 - Stage skies: `art/bg/<stage>-<far|mid|near>.webp` (stage = stream, belt, ice, dark, centauri) are used when present; otherwise the sky is drawn procedurally.
 - `server.mjs` serves `public/` and injects `window.RIFT_RPC` from `SOLANA_RPC` if set.
 - Run locally: `npm start`, then open http://localhost:3000. Add `#test` to expose `window.__rb` for headless tests.
