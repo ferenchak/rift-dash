@@ -131,7 +131,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 #hud .hmat{gap:4px;padding:0 10px}#hud .hmat b{font-weight:600;margin-right:4px}#hud .hmat b:last-child{margin-right:0}#hud .hmat.pop{animation:hmp .25s var(--ease)}@keyframes hmp{50%{transform:scale(1.1)}}@media (prefers-reduced-motion:reduce){#hud .hmat.pop{animation:none}}
 @media (max-width:380px){#hud .hmat .mdot~.mdot,#hud .hmat b~b{display:none}}
 #hud .lvl{flex:1;text-align:center;font:800 clamp(18px,5.6vw,24px) var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.toast{position:absolute;left:0;right:0;top:34%;text-align:center;font:800 clamp(30px,8vw,48px)/1.1 var(--display);pointer-events:none;z-index:3;text-shadow:0 2px 16px #000c;animation:tst 1.3s var(--ease) forwards}
+.toast{position:absolute;left:0;right:0;top:60%;text-align:center;font:800 clamp(30px,8vw,48px)/1.1 var(--display);pointer-events:none;z-index:3;text-shadow:0 2px 16px #000c;animation:tst 1.3s var(--ease) forwards}
 .toast.hi{top:44%;left:50%;right:auto;transform:translateX(-50%);width:min(320px,86%);padding:12px 16px 14px;border-radius:14px;background:#0b0e13e6;box-shadow:0 0 0 1px #ffffff14,0 10px 30px #000a;font-size:30px;animation:tsh 2.2s var(--ease) forwards}@keyframes tsh{0%{opacity:0}10%{opacity:1}85%{opacity:1}100%{opacity:0}}.toast.hi small{margin:6px 0 0;line-height:1.35}
 .toast small{display:block;font:500 14px var(--ui);color:var(--bone);margin-top:6px}
 @keyframes tst{0%{transform:translateY(10px);opacity:0}15%{transform:none;opacity:1}80%{opacity:1}100%{opacity:0}}
@@ -1105,13 +1105,13 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
     enPaid:ENF()?enPay(mode,li):0,pads:[mkPad(FH-46,1)],fx:{wide:0,fire:0,laser:0,slow:0,shield:0,magnet:0,pow:0,lane:0,shrink:0,contract:0,nine:0,hash:0,soft:0},meter:{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0},airT:30,shake:0,hits:0,pts:[0,0],over:false,boss:null};
   if(DUO)G.pads.push(mkPad(46,-1));
   G.ship=mode==='duel'||!BASE?SHIP0:BASE.ship();G.core=mode==='duel'||!BASE?CORE0:BASE.core();G.pads[0].w=Math.max(56,G.pads[0].w*G.ship.w);G.drill=G.ship.drill?1:0;
-  const rows=L.pat,cols=11,bw=FW/cols,bh=18,y0=DUO?FH/2-rows.length*(bh+4)/2:64;
+  const rows=L.pat,cols=11,bw=FW/cols,bh=DUO?18:23,gp=DUO?4:6,y0=DUO?FH/2-rows.length*(bh+gp)/2:62;   // v5r4: rocks 28% taller and 2 units wider, so the field fills the window
   const keyed=rows.some(r=>r.includes('k'));
   rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'||ch==='h'?2:1,hp=ch==='x'?Infinity:ch==='k'||ch==='n'?1:Math.min(L.crust?6:5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3))+(L.crust?1:0));
-    G.bricks.push({x:ci*bw+2,y:y0+ri*(bh+4),bx:ci*bw+2,by:y0+ri*(bh+4),ci,w:bw-4,h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
-  if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+4)+20,w:92,h:40,hp:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),max:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),k:'B',flash:0,vx:60+Math.min(4,L.w)*15,shot:2};G.bricks.push(G.boss)}
+    G.bricks.push({x:ci*bw+(DUO?2:1),y:y0+ri*(bh+gp),bx:ci*bw+(DUO?2:1),by:y0+ri*(bh+gp),ci,w:bw-(DUO?4:2),h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
+  if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+gp)+20,w:92,h:40,hp:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),max:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),k:'B',flash:0,vx:60+Math.min(4,L.w)*15,shot:2};G.bricks.push(G.boss)}
   for(const k of G.bricks)rockOf(k,L.w);wantModels(G);if(L.boss&&WORLDS[L.w+1])setTimeout(()=>preSky(L.w+1),1500);SALV.length=0;setupRule(L);
-  for(const p of G.pads)serve(p);if(!DUO)G.fx.shield=Math.max(0,shdN()+(G.ship.shd||0)+(LIVE&&mode!=='duel'?LIVE.shields():0));G.easy=mode==='solo'&&li<3;G.speed=(280+L.hard*14)*(G.easy?1:1.12)*(G.core.speed||1)*(L.fast?1.2:1);G.ramp=1;G.evT=G.easy?20:13+Math.random()*5;G.evN=0;if(mode==='raid'){G.lives=RAID.lives!=null?RAID.lives:L.lean?2:G.lives}$('hSurge').hidden=true;$('hMat').hidden=true;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='raid'?raidHud():mode==='galaxy'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='shower'?'Meteor shower':mode==='surv'?'Survival':mode==='depth'?(L.boss?'Depth '+li+', boss':'Depth '+li):mode==='daily'?'Daily shower':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:placeName(li)+' '+(L.i+1)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
+  for(const p of G.pads)serve(p);if(!DUO)G.fx.shield=Math.max(0,shdN()+(G.ship.shd||0)+(LIVE&&mode!=='duel'?LIVE.shields():0));G.easy=mode==='solo'&&li<3;G.speed=(280+L.hard*14)*(G.easy?1:1.12)*(G.core.speed||1)*(L.fast?1.2:1);G.ramp=1;G.evT=G.easy?20:13+Math.random()*5;G.evN=0;if(mode==='raid'){G.lives=RAID.lives!=null?RAID.lives:L.lean?2:G.lives}$('hSurge').hidden=true;$('hMat').hidden=true;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='raid'?raidHud():mode==='galaxy'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='shower'?'Meteor shower':mode==='surv'?'Survival':mode==='depth'?(L.boss?'Depth '+li+', boss':'Depth '+li):mode==='daily'?'Daily shower':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:placeName(li)+' '+stopN(li)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
   fieldIntro(G);voyBoon(G);
   if(mode==='daily')G.day=dayState();G.rocksN=0;if(LIVE)LIVE.started(G);if(mode==='depth'){G.lives=Math.min(6,Math.max(G.lives,rb.dLives||0));rb.dLives=0;persist()}track('level_start',{mode,level:mode==='solo'||mode==='galaxy'?li+1:null});if(mode!=='duel'){const g=G;setTimeout(()=>rockNews(g),(g.L.creep||g.L.body)&&!DUO?(RM?2500:3300):RM?150:650)}}
 // first sight of a rock kind: a small card under the bricks with its name and what it does, one at a time
@@ -1147,7 +1147,7 @@ function rockLabel(k,cxp,cyp){const el=$('rockL');if(!k){el.hidden=true;el.datas
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')rockLabel(rockAt(e.clientX,e.clientY),e.clientX,e.clientY);else if(RLP&&Math.hypot(e.clientX-RLP[0],e.clientY-RLP[1])>10){clearTimeout(RLT);RLP=null}});
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(RLT);RLP=[e.clientX,e.clientY];RLT=setTimeout(()=>{const k=rockAt(RLP[0],RLP[1]);if(k){rockLabel(k,RLP[0],RLP[1]);setTimeout(()=>rockLabel(null),2600)}},500)});
 cv.addEventListener('pointerleave',()=>rockLabel(null));addEventListener('pointerup',()=>{clearTimeout(RLT);RLP=null});
-cv.addEventListener('pointermove',e=>{if(!G)return;const t=touches[e.pointerId];
+cv.addEventListener('pointermove',e=>{if(!G)return;const t=touches[e.pointerId];if(t&&!G.mv)G.mv=performance.now();
   if(e.pointerType==='mouse'&&!t){const p=G.pads[0];p.tx=(e.clientX-FX)/SC;return}
   if(!t)return;
   // dead zone: the first 4 px of a touch don't steer (a launch tap that slides doesn't nudge the skiff); past it, steer from where the finger is, so there's no jump
@@ -1262,6 +1262,10 @@ function drawStk(){const S=G.stk;if(!S)return;const d=Math.sign(S.vx)||1,L=RM?18
   const gr=cx.createRadialGradient(S.x-2,S.y-2,1,S.x,S.y,S.r);gr.addColorStop(0,'#fff4d6');gr.addColorStop(.55,'#c8a080');gr.addColorStop(1,'#5a3a24');cx.fillStyle=gr;cx.beginPath();cx.arc(S.x,S.y,S.r,0,7);cx.fill();
   cx.strokeStyle='#ffb24a';cx.lineWidth=1.5;cx.setLineDash([3,4]);cx.beginPath();cx.arc(S.x,S.y,S.r+6,0,7);cx.stroke();cx.setLineDash([])}
 // screen-edge speed lines while the core is fast: under the field panel, never under reduced motion
+// hits left on a multi-hit rock: a row of pips under it (lit = still to break), so tough rocks read as armour, not as locked
+function hitPips(k){const n=Math.min(6,k.max),w=5,x0=k.x+k.w/2-(n-1)*w/2,y=k.y+k.h-3;for(let i=0;i<n;i++){const on=i<k.hp;cx.fillStyle='#070b18';cx.beginPath();cx.arc(x0+i*w,y,2.3,0,7);cx.fill();if(on){cx.fillStyle='#ffd8a0';cx.beginPath();cx.arc(x0+i*w,y,1.4,0,7);cx.fill()}}}
+// unbreakable metal: a slow glint crosses it now and then (a still highlight with reduced motion)
+function glint(k){const ph=RM?.35:((G.t*.45+k.ci*.09+k.by*.003)%1.6);if(ph>1)return;cx.save();cx.beginPath();cx.roundRect(k.x+1,k.y+1,k.w-2,k.h-2,5);cx.clip();const x=k.x-8+(k.w+16)*ph;const g=cx.createLinearGradient(x-6,0,x+6,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(235,245,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=g;cx.beginPath();cx.moveTo(x-4,k.y+k.h);cx.lineTo(x+6,k.y);cx.lineTo(x+12,k.y);cx.lineTo(x+2,k.y+k.h);cx.fill();cx.restore()}
 function speedLines(now){if(RM||!G||G.over||G.paused||!(G.fastK>1.12))return;const k=Math.min(1,(G.fastK-1.12)/.3),r=seeded('sl'),bw=Math.max(28,Math.min(FX+20,VW*.14));cx.save();cx.globalCompositeOperation='lighter';
   for(let i=0;i<22;i++){const side=i%2,x=side?VW-r()*bw:r()*bw,v=.6+r(),len=40+v*90,y=((r()*VH+now*VH*1.6*v)%(VH+len));streak(cx,x,y,len,'#dfe8ff',(.12+r()*.22)*(.4+.6*k)*(1-Math.abs((side?VW-x:x)/bw)*.6))}cx.restore()}
 // the auto-launch ring around a served core: fills over 1.5 s
@@ -1344,7 +1348,7 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
     '<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+winHaul()+
     ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline'+(vv<100?' dn':'')+'">'+vaultLine(vv)+'</p>':'')+(ff?fitHTML(ff):'')+gateLine,
     prim+winIcons(L.boss&&save.wallet&&!STORE),next&&!L.boss&&!ff))),RM?50:350);
-  G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+(L.i+1),stars,score:G.score}}
+  G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
 function winCard(t,tier){return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/chests/chest-'+(tier||'common')+'.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
@@ -1611,6 +1615,7 @@ const STOPS=[{k:'earth',nm:'Earth orbit',at:'in Earth orbit',a:.0003,b:.0026},{k
   {k:'jupiter',nm:'Jupiter',at:'at Jupiter',a:4.2,b:5.2},{k:'saturn',nm:'Saturn',at:'in Saturn’s rings',a:8.5,b:9.5},{k:'neptune',nm:'Neptune',at:'past Neptune',a:29,b:31},{k:'kuiper',nm:'the Kuiper belt',at:'in the Kuiper belt',a:35,b:50},
   {k:'blackhole',nm:'the dead star',at:'by the dead star',a:2000,b:150000},{k:'colony',nm:'Landfall',at:'over Landfall',a:240000,b:267900}];
 const stopOf=li=>Math.max(0,Math.min(STOPS.length-1,Math.floor(li/5)));
+const stopN=li=>li%5+1;   // the level's number at its stop (five per stop): home, the HUD and the victory card all use it
 const placeName=li=>{const t=STOPS[stopOf(li)].nm;return t[0].toUpperCase()+t.slice(1)};
 // two cuts per stop: the bridge view with the dashboard lip (home), and a clean half-size one behind the field (play, dimmed)
 const RTS=new Map();function routeSoft(im){let c=RTS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if('filter' in g)g.filter='blur(3px)';g.drawImage(im,0,0);RTS.set(im,c)}return c}
@@ -1625,7 +1630,8 @@ const BRI=(()=>{const im=new Image();im.decoding='async';im.onload=()=>{im.ok=1}
 function brLayout(){const fw=FW*SC,fh=FH*SC,W=BRJ.win,s=Math.max((fw+14)/W.w,(fh+40)/W.h);BR={s,x:FX+fw/2-(W.x+W.w/2)*s,y:FY+fh/2-(W.y+W.h/2)*s,w:BRJ.w*s,h:BRJ.h*s}}
 brLayout();
 const brOn=()=>!!(G&&!DUO&&BRI.ok&&BR);
-function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLinearGradient(0,0,VW,0),a=BR.x/VW,b=(BR.x+BR.w)/VW;g.addColorStop(0,'rgba(2,4,9,.92)');g.addColorStop(Math.max(0,a-.02),'rgba(2,4,9,.78)');g.addColorStop(Math.min(1,b+.02),'rgba(2,4,9,.78)');g.addColorStop(1,'rgba(2,4,9,.92)');c.fillStyle=g;c.fillRect(0,0,VW,VH);c.fillStyle='#4fd6c833';c.fillRect(BR.x-2,0,2,VH);c.fillRect(BR.x+BR.w,0,2,VH)}
+function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLinearGradient(0,0,VW,0),a=BR.x/VW,b=(BR.x+BR.w)/VW;g.addColorStop(0,'rgba(2,4,9,.5)');g.addColorStop(Math.max(0,a-.02),'rgba(2,4,9,.22)');g.addColorStop(Math.min(1,b+.02),'rgba(2,4,9,.22)');g.addColorStop(1,'rgba(2,4,9,.5)');c.fillStyle=g;c.fillRect(0,0,BR.x,VH);c.fillRect(BR.x+BR.w,0,VW-BR.x-BR.w,VH);   // v5r4: only the sides, lighter (the window itself is never dimmed)
+  c.fillStyle='#4fd6c833';c.fillRect(BR.x-2,0,2,VH);c.fillRect(BR.x+BR.w,0,2,VH)}
   c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}brConsole(c);c.restore()}
 // v5r3: the console under the window is redrawn as one compact panel with a coloured frame (the baked radar and bars read as generic):
 // a small radar on the left, the field's progress along the top edge, room for the steering strip in the middle and pause on the right
@@ -1636,7 +1642,7 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
   const r=Math.min(16,ph/2-8),rx=px+12+r,ry=pt+ph/2;c.fillStyle='#0b2a2e';c.beginPath();c.arc(rx,ry,r,0,7);c.fill();c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.arc(rx,ry,r,0,7);c.stroke();c.beginPath();c.arc(rx,ry,r*.5,0,7);c.stroke();
   const a=RM?-.8:performance.now()/700;c.fillStyle='#4fd6c855';c.beginPath();c.moveTo(rx,ry);c.arc(rx,ry,r,a,a+.7);c.closePath();c.fill();
-  if(G&&G.lives>0){c.fillStyle='#ff9a3c';for(let i=0;i<Math.min(6,G.lives);i++){c.beginPath();c.arc(rx+r+12+i*9,ry,3,0,7);c.fill()}}}
+  if(G&&G.lives>0){const lx=rx+r+12;c.fillStyle='#ffb24a';c.beginPath();c.moveTo(lx,ry-6);c.lineTo(lx+6,ry+5);c.lineTo(lx,ry+2.5);c.lineTo(lx-6,ry+5);c.closePath();c.fill();c.fillStyle='#ece4d4';c.font='700 13px Sora,sans-serif';c.textBaseline='middle';c.fillText('\u00d7'+G.lives,lx+9,ry+1)}}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
@@ -1879,10 +1885,11 @@ function renderMenu(lit){renderDay();renderTop();
   $('sndB').setAttribute('aria-checked',String(!save.mute));$('sndE').textContent=save.mute?'Off':'On';$('rfxB').setAttribute('aria-checked',String(!!rb.rfx));$('rfxE').textContent=rb.rfx?'On':'Off';$('hapB').hidden=!CANBUZZ;$('hapB').setAttribute('aria-checked',String(hapOn()));$('hapE').textContent=hapOn()?'On':'Off';$('steerE').textContent=STEER[rb.steer==null?1:rb.steer].n;$('touchB').hidden=!TOUCH&&!/[?&]touch\b/.test(location.search);$('touchB').setAttribute('aria-checked',String(!!rb.touchAbs));$('touchE').textContent=rb.touchAbs?'On':'Off';$('autoB').setAttribute('aria-checked',String(autoOn()));$('autoE').textContent=autoOn()?'On':'Off';
   const done=rb.lvl>=LEVELS.length,gal=done&&rb.gate,gn=Math.min(rb.gal||0,GLEVELS.length-1),gdone=gal&&(rb.gal||0)>=GLEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=gal?GLEVELS[gn]:LEVELS[n],w=L.w,W=WORLDS[w],prog=gal?(rb.gal||0):rb.lvl,base0=gal?(w-GW0)*10:w*10,stars=gal?(rb.gstars||{}):rb.stars,glit=gal?null:lit;SKYW=w;
   const toGate=done&&!rb.gate&&hasLong(),deep=(done&&!gal&&!toGate)||gdone;
-  $('mWhere').textContent=deep?'The deep route':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':L.i+1;
+  $('mWhere').textContent=deep?'The deep route':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':gal?L.i+1:stopN(n);
   $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima’s outer moon':L.boss?'Boss: '+W.boss:'';$('mSub').hidden=!$('mSub').textContent;
-  let ws=0;$('rail').innerHTML=Array.from({length:10},(_,i)=>{const li=base0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+(i===9?' boss':'')+(li===glit?' lit':'')+'"><i></i></li>'}).join('');
-  $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':W.n+': level '+(L.i+1)+' of 10 next, '+ws+' of 30 stars here');
+  // the rail: ten dots per galaxy stage, five per route stop (the same stop and number as the title, the HUD and the victory card)
+  const rN=gal?10:5,rb0=gal?base0:stopOf(n)*5;let ws=0;$('rail').innerHTML=Array.from({length:rN},(_,i)=>{const li=rb0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+((gal?i===9:LEVELS[li]&&LEVELS[li].boss)?' boss':'')+(li===glit?' lit':'')+'"><i></i></li>'}).join('');
+  $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':(gal?W.n+': level '+(L.i+1)+' of 10':placeName(n)+': level '+stopN(n)+' of 5')+' next, '+ws+' of '+rN*3+' stars here');
   [...$('mStars').children].forEach((s,i)=>s.classList.toggle('on',ws>=(i+1)*10));$('mStars').setAttribute('aria-label',ws+' of 30 stars in '+W.n);$('mStars').title=ws+' of 30 stars';
   const oid=deep?'dark':toGate?'gate':W.st;if($('mObjI').dataset.id!==oid){$('mObjI').dataset.id=oid;$('mObjI').src='art/chapters/chapter-'+oid+'.webp'}
   const mode=deep?'depth':gal?'galaxy':'solo',li=gal?gn:n,c=toGate?0:enCost(mode,li),ok=enState().n>=c;
@@ -2249,7 +2256,7 @@ const toGo=au=>Math.max(0,4.24-au/LYAU),lyTxt=v=>v.toFixed(2)+' light years to g
 function fromEarth(au){if(au<.1)return (Math.round(au*149.6e3)*1e3).toLocaleString('en')+' km from Earth';if(au<3000)return (au<10?au.toFixed(1):Math.round(au).toLocaleString('en'))+' AU from Earth';return (au/LYAU).toFixed(2)+' light years from Earth'}
 const cap1=t=>t[0].toUpperCase()+t.slice(1);
 function routeCard(mode,li){if(mode==='galaxy'){const L=GLEVELS[li],R=GROUTE[L.w-GW0];return {w:L.w,title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+(L.i+1),line:L.boss?'Blocks the way out of '+R.nm:'of '+R.nm,main:R.ly.toLocaleString('en')+' light years from Earth'}}
-  const L=LEVELS[li],S=STOPS[stopOf(li)],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,stop:stopOf(li),title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+(L.i+1),line:L.boss?'Blocks the way '+S.at:S.at,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0003,a0),a1]}}
+  const L=LEVELS[li],S=STOPS[stopOf(li)],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,stop:stopOf(li),title:L.boss?cap1(WORLDS[L.w].boss):'Cluster '+stopN(li),line:L.boss?'Blocks the way '+S.at:S.at,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0003,a0),a1]}}
 // between levels: the drive folds for a moment (streaks over the stage's own sky), the counter runs, the next cluster is named. A tap skips.
 let DRV=null;
 function drive(c,then){if(NOINTRO){then&&then();return}DRV=Object.assign({},c,{t0:performance.now()/1000,then,dur:RM?1.3:1.7,sp:1});SKYW=c.w;$('tSr').textContent=c.title+' '+c.line+'. '+(c.ly?lyTxt(c.ly[1]):c.main);if(!RM)sfx(150,1.1,'sawtooth',.022,520);track('drive',{w:c.w})}
@@ -2286,9 +2293,9 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
     for(const k of G.bricks)if(!k.kind&&k.k!=='B')rockOf(k,G.L.w);wantModels(G);const o=R3O||(R3O={crys,padW,skin2:SKINS[1],hq:R3HQ});o.bossW=G.L.w;o.light=G.W.lk;o.rimK=G.L.w>=3&&G.L.w<GATEW?.6:0;o.rimC=G.W.crack;o.dt=dt;o.RM=RM;o.skin=SKINS.find(s=>s.id===rb.skin)||SKINS[0];o.part=G.mode==='duel'?NOPART:(rb.part||NOPART);o.bossImg=bim;o.glowCol=G.W.crack;o.move=G.L.move;o.ship=G.ship.k;o.plat=PLATFORM.glb;o.coreTint=G.core.tint||null;o.idle=!!(G.paused||G.over||!$('msg').hidden);
     try{R3.render(G,o)}catch(e){console.warn('3D field off:',e&&e.message);R3.hide();R3=null}}
   const D3c=D3&&R3?R3.coinReady:null,D3b=D3&&!!R3;
-  for(const k of G.bricks){if(k.hp<=0)continue;const bi=k.k==='B'&&bim;if(k.k==='B'){cx.save();if(k.fade>0)cx.globalAlpha=.2}if(bi){if(!D3b)drawBoss(k,bi)}else if(!D3){const ts=k.kind&&toySpr(k.kind.id,k.hp!==Infinity&&k.hp<k.max);if(ts)toyDraw(k,ts);else gem(k.x,k.y,k.w,k.h,crys(k),k.flash,RIMC[k.lock?'x':k.k])}if(!D3&&/[123]/.test(k.k)&&k.tier>1){cx.fillStyle='#12161d99';for(let i=0;i<k.tier-1;i++)cx.fillRect(k.x+k.w/2-1.5+(i-(k.tier-2)/2)*6,k.y+k.h-6,3,3)}if(k.hp!==Infinity&&k.hp<k.max&&k.k!=='B'&&!toyCracked(k,D3)){const d=1-k.hp/k.max;cx.strokeStyle='#ffffffb0';cx.lineWidth=1;cx.beginPath();cx.moveTo(k.x+k.w*.2,k.y+3);cx.lineTo(k.x+k.w*.35,k.y+k.h*.6);if(d>.34){cx.moveTo(k.x+k.w*.8,k.y+k.h-3);cx.lineTo(k.x+k.w*.62,k.y+k.h*.35)}if(d>.6){cx.moveTo(k.x+4,k.y+k.h*.5);cx.lineTo(k.x+k.w-4,k.y+k.h*.45)}cx.stroke()}
+  for(const k of G.bricks){if(k.hp<=0)continue;const bi=k.k==='B'&&bim;if(k.k==='B'){cx.save();if(k.fade>0)cx.globalAlpha=.2}if(bi){if(!D3b)drawBoss(k,bi)}else if(!D3){const ts=k.kind&&toySpr(k.kind.id,k.hp!==Infinity&&k.hp<k.max);if(ts)toyDraw(k,ts);else gem(k.x,k.y,k.w,k.h,crys(k),k.flash,RIMC[k.lock?'x':k.k])}if(k.hp!==Infinity&&k.max>1&&k.k!=='B')hitPips(k);if(k.hp===Infinity&&k.k!=='B'&&!k.lock)glint(k);if(k.hp!==Infinity&&k.hp<k.max&&k.k!=='B'&&!toyCracked(k,D3)){const d=1-k.hp/k.max;cx.strokeStyle='#ffffffb0';cx.lineWidth=1;cx.beginPath();cx.moveTo(k.x+k.w*.2,k.y+3);cx.lineTo(k.x+k.w*.35,k.y+k.h*.6);if(d>.34){cx.moveTo(k.x+k.w*.8,k.y+k.h-3);cx.lineTo(k.x+k.w*.62,k.y+k.h*.35)}if(d>.6){cx.moveTo(k.x+4,k.y+k.h*.5);cx.lineTo(k.x+k.w-4,k.y+k.h*.45)}cx.stroke()}
     if(k.k==='v'){if(!D3)drawTok(cx,'bit',k.x+k.w/2,k.y+k.h/2,6)}
-    else if(k.k==='m'){cx.strokeStyle='#12161d';cx.lineWidth=1.5;cx.beginPath();const m=k.x+k.w/2;cx.moveTo(m-5,k.y+5);cx.lineTo(m-1,k.y+k.h/2);cx.lineTo(m-5,k.y+k.h-5);cx.moveTo(m+5,k.y+5);cx.lineTo(m+1,k.y+k.h/2);cx.lineTo(m+5,k.y+k.h-5);cx.stroke()}
+    else if(k.k==='m'){const m=k.x+k.w/2,y=k.y+k.h/2;cx.lineWidth=2.6;cx.strokeStyle='#070b18aa';cx.beginPath();cx.arc(m-2.4,y,2.6,0,7);cx.moveTo(m+5,y);cx.arc(m+2.4,y,2.6,0,7);cx.stroke();cx.lineWidth=1.1;cx.strokeStyle='#9ff0ff';cx.beginPath();cx.arc(m-2.4,y,2.6,0,7);cx.moveTo(m+5,y);cx.arc(m+2.4,y,2.6,0,7);cx.stroke()}
     else if(k.k==='h'){cx.save();cx.strokeStyle='#12161d';cx.lineWidth=1.5;cx.setLineDash([2,2]);cx.beginPath();cx.moveTo(k.x+k.w/2,k.y+2);cx.lineTo(k.x+k.w/2,k.y+k.h-2);cx.stroke();cx.restore()}
     else if(k.k==='n'){const mx=k.x+k.w/2,my=k.y+k.h/2;cx.fillStyle='#12161d';cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+.52;cx.lineTo(mx+Math.cos(a)*4,my+Math.sin(a)*4)}cx.fill();
       if(G.cons&&G.cons.length===1&&!G.final){const u=Math.max(0,1-(G.t-G.cons[0].t)/4);cx.strokeStyle='#b8c4d8';cx.lineWidth=1.5;cx.beginPath();cx.arc(mx,my,14,-Math.PI/2,-Math.PI/2+6.283*(RM?1:u));cx.stroke()}}
@@ -2346,15 +2353,11 @@ function drawBoss(k,im){const mx=k.x+k.w/2,my=k.y+k.h/2,s=Math.min(k.w*1.15/im.w
   cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);if(k.flash>0){const a=cx.globalAlpha;cx.globalCompositeOperation='lighter';cx.globalAlpha=a*Math.min(1,k.flash/.12)*.7;cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);cx.globalCompositeOperation='source-over';cx.globalAlpha=a}}
 // field units to css px: in-field labels keep their size on small screens
 const UIS=()=>Math.min(1.4,Math.max(1,1/SC)),fz=n=>Math.round(Math.max(n,n/SC));
-// the steering strip: a finger ghost slides along a track (and taps while the core waits), instead of written instructions
-function strip(y,t,flip){const x0=flip?0:VW/2,T=performance.now()/1000,wait=!!(G&&G.balls&&G.balls.some(b=>b.stuck)),on=wait||(G&&G.t<6);
-  cx.save();cx.lineCap='round';cx.strokeStyle='#4fd6c855';cx.lineWidth=3;cx.beginPath();cx.moveTo(x0-74,y+16);cx.lineTo(x0+74,y+16);cx.stroke();
-  for(const d of [-1,1]){cx.beginPath();cx.moveTo(x0+d*84,y+16);cx.lineTo(x0+d*76,y+10);cx.moveTo(x0+d*84,y+16);cx.lineTo(x0+d*76,y+22);cx.stroke()}
-  if(on){const hx=x0+(RM?0:Math.sin(T*2.1)*58),tp=wait&&!RM?(T*1.1)%1:1,hy=y-2+(tp<.15?3:0);
-    if(wait&&tp<.6){cx.strokeStyle='rgba(255,255,255,'+(.6*(1-tp/.6))+')';cx.lineWidth=2;cx.beginPath();cx.arc(hx,y-16,8+tp*26,0,7);cx.stroke()}
-    cx.fillStyle='rgba(255,255,255,.92)';cx.strokeStyle='#070b18';cx.lineWidth=2;cx.beginPath();cx.roundRect(hx-8,hy-20,16,30,8);cx.fill();cx.stroke();
-    cx.beginPath();cx.roundRect(hx-13,hy+2,26,22,9);cx.fill();cx.stroke();cx.fillStyle='#070b1833';cx.fillRect(hx-4,hy-16,8,2)}
-  cx.restore()}
+// the steering strip: one thin track with arrows and a small dot gliding along it; it fades out after the first drag
+function strip(y,t,flip){const x0=flip?0:VW/2,T=performance.now(),fa=G&&G.mv?Math.max(0,1-(T-G.mv)/700):1;if(fa<=0)return;
+  cx.save();cx.globalAlpha=fa;cx.lineCap='round';cx.strokeStyle='#4fd6c866';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(x0-70,y);cx.lineTo(x0+70,y);cx.stroke();
+  for(const d of [-1,1]){cx.beginPath();cx.moveTo(x0+d*80,y);cx.lineTo(x0+d*74,y-5);cx.moveTo(x0+d*80,y);cx.lineTo(x0+d*74,y+5);cx.stroke()}
+  const hx=x0+(RM?0:Math.sin(T/1000*1.8)*56);cx.fillStyle='#bff4ee';cx.beginPath();cx.arc(hx,y,4,0,7);cx.fill();cx.restore()}
 // menu: the skiff flying up through the stage's rocks, its core riding on top
 let STG=null;function stageBox(){const st=$('stage');if(st&&!$('menu').hidden){const r=st.getBoundingClientRect();if(r.height>40)STG={x:r.left,y:r.top,w:r.width,h:r.height}}return STG||{x:0,y:VH*.08,w:VW,h:VH*.45}}
 // the bridge: what is ahead through the glass (the skiff is us now, so it is not drawn here)
