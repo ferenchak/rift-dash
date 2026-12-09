@@ -1,0 +1,781 @@
+{
+ "note": "Space objects that replace the crypto coins, the gravity bodies, real-science names and facts for the resources and the 52 rocks. Icons: art/cosmic/<id>.webp; models: models/cosmic/<id>.glb (same format as the old coin-*.glb: one mesh, one material, colour in map).",
+ "pickups": [
+  {
+   "id": "neutron",
+   "replaces": "bit",
+   "name": {
+    "en": "Neutron star",
+    "uk": "Нейтронна зоря"
+   },
+   "does": {
+    "en": "Heavy core: triple damage, cracks the rocks next to it.",
+    "uk": "Важке ядро: потрійна шкода, тріскає сусідні камені."
+   },
+   "fact": {
+    "en": "A teaspoon of neutron star matter weighs about a billion tonnes.",
+    "uk": "Чайна ложка речовини нейтронної зорі важить близько мільярда тонн."
+   },
+   "color": "#9fd0ff",
+   "model": "models/cosmic/neutron.glb",
+   "icon": "art/cosmic/neutron.webp"
+  },
+  {
+   "id": "spectro",
+   "replaces": "eth",
+   "name": {
+    "en": "Spectral prism",
+    "uk": "Спектральна призма"
+   },
+   "does": {
+    "en": "The next rock you hit breaks every rock of the same make-up.",
+    "uk": "Наступний камінь, у який влучиш, розбиває всі камені того ж складу."
+   },
+   "fact": {
+    "en": "Astronomers learn what an asteroid is made of by splitting its light into a spectrum.",
+    "uk": "Астрономи дізнаються склад астероїда, розкладаючи його світло в спектр."
+   },
+   "color": "#d8e8ff",
+   "model": "models/cosmic/spectro.glb",
+   "icon": "art/cosmic/spectro.webp"
+  },
+  {
+   "id": "flare",
+   "replaces": "sol",
+   "name": {
+    "en": "Solar flare",
+    "uk": "Сонячний спалах"
+   },
+   "does": {
+    "en": "Core speeds up, burns through rocks, double score.",
+    "uk": "Ядро пришвидшується, пропалює камені, подвійні очки."
+   },
+   "fact": {
+    "en": "A big solar flare releases the energy of billions of hydrogen bombs in minutes.",
+    "uk": "Великий сонячний спалах за хвилини вивільняє енергію мільярдів водневих бомб."
+   },
+   "color": "#ffb24a",
+   "model": "models/cosmic/flare.glb",
+   "icon": "art/cosmic/flare.webp"
+  },
+  {
+   "id": "moonlets",
+   "replaces": "pup",
+   "name": {
+    "en": "Moonlets",
+    "uk": "Малі супутники"
+   },
+   "does": {
+    "en": "Five echo cores launch from the ship and burn out.",
+    "uk": "П'ять ядер-відлунь злітають із корабля й згоряють."
+   },
+   "fact": {
+    "en": "Some asteroids have moons: in 2022 NASA's DART probe hit Dimorphos and shortened its orbit around Didymos by 32 minutes.",
+    "uk": "Деякі астероїди мають супутники: 2022 року зонд DART влучив у Диморф і скоротив його оберт навколо Дідима на 32 хвилини."
+   },
+   "color": "#e8c06a",
+   "model": "models/cosmic/moonlets.glb",
+   "icon": "art/cosmic/moonlets.webp"
+  },
+  {
+   "id": "magneto",
+   "replaces": "usd",
+   "name": {
+    "en": "Magnetosphere",
+    "uk": "Магнітосфера"
+   },
+   "does": {
+    "en": "Wide ship and two shields on the floor.",
+    "uk": "Широкий корабель і два щити внизу."
+   },
+   "fact": {
+    "en": "Earth's magnetic field turns the solar wind aside. Where it leaks in at the poles, we see auroras.",
+    "uk": "Магнітне поле Землі відхиляє сонячний вітер. Там, де він проривається біля полюсів, ми бачимо полярне сяйво."
+   },
+   "color": "#5ae8b0",
+   "model": "models/cosmic/magneto.glb",
+   "icon": "art/cosmic/magneto.webp"
+  },
+  {
+   "id": "beacon",
+   "replaces": "cat",
+   "name": {
+    "en": "Backup beacon",
+    "uk": "Резервний маяк"
+   },
+   "does": {
+    "en": "The next core you drop restores from backup.",
+    "uk": "Наступне втрачене ядро відновлюється з резервної копії."
+   },
+   "fact": {
+    "en": "Voyager 1, launched in 1977, still sends data home from more than 24 billion km away.",
+    "uk": "«Вояджер-1», запущений 1977 року, досі надсилає дані з відстані понад 24 мільярди км."
+   },
+   "color": "#d8a6ff",
+   "model": "models/cosmic/beacon.glb",
+   "icon": "art/cosmic/beacon.webp"
+  },
+  {
+   "id": "slag",
+   "replaces": "rug",
+   "name": {
+    "en": "Slag",
+    "uk": "Шлак"
+   },
+   "does": {
+    "en": "Hazard. Shrinks the ship and drains your fullest ring. Let it fall.",
+    "uk": "Небезпека. Зменшує корабель і спустошує найповніше кільце. Пропусти його."
+   },
+   "fact": {
+    "en": "A falling meteorite melts on the outside into a thin black fusion crust.",
+    "uk": "Метеорит, що падає крізь повітря, оплавлюється зовні в тонку чорну кору плавлення."
+   },
+   "color": "#ff5a28",
+   "model": "models/cosmic/slag.glb",
+   "icon": "art/cosmic/slag.webp"
+  }
+ ],
+ "bodies": [
+  {
+   "id": "blackhole",
+   "name": {
+    "en": "Black hole",
+    "uk": "Чорна діра"
+   },
+   "idea": {
+    "en": "Pulls the core towards it and bends its path. Rocks near it orbit slowly.",
+    "uk": "Притягує ядро й викривлює його шлях. Камені поруч повільно кружляють."
+   },
+   "fact": {
+    "en": "Sagittarius A*, the black hole at the centre of the Milky Way, weighs about 4 million Suns.",
+    "uk": "Стрілець A*, чорна діра в центрі Чумацького Шляху, важить як 4 мільйони Сонць."
+   },
+   "model": "models/cosmic/blackhole.glb",
+   "icon": "art/cosmic/blackhole.webp"
+  },
+  {
+   "id": "star-sun",
+   "name": {
+    "en": "Yellow star",
+    "uk": "Жовта зоря"
+   },
+   "idea": {
+    "en": "Hot: the core speeds up near it, ice rocks close by melt.",
+    "uk": "Гаряча: ядро біля неї пришвидшується, крижані камені поруч тануть."
+   },
+   "fact": {
+    "en": "The Sun holds 99.8% of all the mass in the Solar System.",
+    "uk": "Сонце містить 99,8% усієї маси Сонячної системи."
+   },
+   "model": "models/cosmic/star-sun.glb",
+   "icon": "art/cosmic/star-sun.webp"
+  },
+  {
+   "id": "star-red",
+   "name": {
+    "en": "Red dwarf",
+    "uk": "Червоний карлик"
+   },
+   "idea": {
+    "en": "Weak pull, but it flares: every few seconds a flash hides the rocks.",
+    "uk": "Слабке тяжіння, але спалахує: раз на кілька секунд спалах ховає камені."
+   },
+   "fact": {
+    "en": "Proxima Centauri, the closest star to the Sun, is a red dwarf that flares often.",
+    "uk": "Проксима Центавра, найближча до Сонця зоря, є червоним карликом і часто спалахує."
+   },
+   "model": "models/cosmic/star-red.glb",
+   "icon": "art/cosmic/star-red.webp"
+  },
+  {
+   "id": "star-blue",
+   "name": {
+    "en": "Blue giant",
+    "uk": "Блакитний гігант"
+   },
+   "idea": {
+    "en": "Strong pull and a hot wind that pushes the core away.",
+    "uk": "Сильне тяжіння й гарячий вітер, що відштовхує ядро."
+   },
+   "fact": {
+    "en": "Blue giants burn so hot that they live only a few million years, a thousand times shorter than the Sun.",
+    "uk": "Блакитні гіганти горять так гаряче, що живуть лише кілька мільйонів років, у тисячу разів менше за Сонце."
+   },
+   "model": "models/cosmic/star-blue.glb",
+   "icon": "art/cosmic/star-blue.webp"
+  },
+  {
+   "id": "pulsar",
+   "name": {
+    "en": "Pulsar",
+    "uk": "Пульсар"
+   },
+   "idea": {
+    "en": "Sweeping beams: a core that crosses a beam is flung faster.",
+    "uk": "Промені обертаються: ядро, що перетинає промінь, летить швидше."
+   },
+   "fact": {
+    "en": "Some pulsars spin more than 700 times a second, keeping time as well as atomic clocks.",
+    "uk": "Деякі пульсари обертаються понад 700 разів за секунду й тримають час не гірше за атомний годинник."
+   },
+   "model": "models/cosmic/pulsar.glb",
+   "icon": "art/cosmic/pulsar.webp"
+  }
+ ],
+ "resources": [
+  {
+   "id": "stone",
+   "name": {
+    "en": "Chondrite stone",
+    "uk": "Хондритовий камінь"
+   },
+   "fact": {
+    "en": "The most common meteorites. Their round grains formed 4.6 billion years ago, before the planets.",
+    "uk": "Найпоширеніші метеорити. Їхні круглі зерна утворилися 4,6 мільярда років тому, ще до планет."
+   },
+   "icon": "art/cosmic/res-stone.webp"
+  },
+  {
+   "id": "metal",
+   "name": {
+    "en": "Iron-nickel",
+    "uk": "Залізо-нікель"
+   },
+   "fact": {
+    "en": "Iron meteorites are the cores of shattered asteroids. Cut and etched, they show crossing Widmanstätten lines.",
+    "uk": "Залізні метеорити — це ядра розбитих астероїдів. На зрізі після травлення видно перехресні лінії Відманштеттена."
+   },
+   "icon": "art/cosmic/res-metal.webp"
+  },
+  {
+   "id": "ice",
+   "name": {
+    "en": "Water ice",
+    "uk": "Водяний лід"
+   },
+   "fact": {
+    "en": "Ice from comets and asteroids can be split into hydrogen fuel and oxygen to breathe.",
+    "uk": "Лід із комет і астероїдів можна розкласти на водневе пальне й кисень для дихання."
+   },
+   "icon": "art/cosmic/res-ice.webp"
+  },
+  {
+   "id": "plat",
+   "name": {
+    "en": "Platinum",
+    "uk": "Платина"
+   },
+   "fact": {
+    "en": "A single metal-rich asteroid may hold more platinum than has ever been mined on Earth.",
+    "uk": "Один металевий астероїд може містити більше платини, ніж її будь-коли видобули на Землі."
+   },
+   "icon": "art/cosmic/res-plat.webp"
+  },
+  {
+   "id": "oliv",
+   "name": {
+    "en": "Olivine",
+    "uk": "Олівін"
+   },
+   "fact": {
+    "en": "The green gem peridot. Pallasite meteorites hold it set in iron.",
+    "uk": "Зелений самоцвіт хризоліт. Метеорити-паласити містять його, вкрапленим у залізо."
+   },
+   "icon": "art/cosmic/res-oliv.webp"
+  },
+  {
+   "id": "diam",
+   "name": {
+    "en": "Nanodiamonds",
+    "uk": "Наноалмази"
+   },
+   "fact": {
+    "en": "Some meteorites carry diamonds a few nanometres across, made in older stars or in impacts.",
+    "uk": "Деякі метеорити несуть алмази в кілька нанометрів, народжені в давніших зорях або під час ударів."
+   },
+   "icon": "art/cosmic/res-diam.webp"
+  },
+  {
+   "id": "dust",
+   "name": {
+    "en": "Presolar stardust",
+    "uk": "Досонячний пил"
+   },
+   "fact": {
+    "en": "Grains older than the Sun: dust from stars that died before it was born.",
+    "uk": "Зерна, старші за Сонце: пил зір, що загинули ще до його народження."
+   },
+   "icon": "art/cosmic/res-dust.webp"
+  }
+ ],
+ "rocks": {
+  "m-pebble": {
+   "name": {
+    "en": "Stream pebble",
+    "uk": "Струминна галька"
+   },
+   "fact": {
+    "en": "Grains like this, shed by comets, burn up as shooting stars when Earth crosses their stream."
+   }
+  },
+  "m-chondrite": {
+   "name": {
+    "en": "Grey chondrite",
+    "uk": "Сірий хондрит"
+   },
+   "fact": {
+    "en": "Ordinary chondrites make up about 80% of the meteorites that reach Earth."
+   }
+  },
+  "m-fusion": {
+   "name": {
+    "en": "Scorched stone",
+    "uk": "Обпалений камінь"
+   },
+   "fact": {
+    "en": "The black crust is only about a millimetre thick: the fall is too quick for the heat to reach inside."
+   }
+  },
+  "m-debris": {
+   "name": {
+    "en": "Dead satellite",
+    "uk": "Мертвий супутник"
+   },
+   "fact": {
+    "en": "Tens of thousands of tracked pieces of space junk circle the Earth."
+   }
+  },
+  "m-iron-small": {
+   "name": {
+    "en": "Iron pebble",
+    "uk": "Залізна галька"
+   },
+   "fact": {
+    "en": "Iron meteorites are about 90% iron and the rest mostly nickel."
+   }
+  },
+  "m-ice-pebble": {
+   "name": {
+    "en": "Frost pebble",
+    "uk": "Інеєва галька"
+   },
+   "fact": {
+    "en": "Frost forms where sunlight never reaches, at about -150 °C."
+   }
+  },
+  "m-carbon": {
+   "name": {
+    "en": "Coal-black stone",
+    "uk": "Вугільно-чорний камінь"
+   },
+   "fact": {
+    "en": "Carbon-rich rocks reflect only a few percent of sunlight, darker than fresh asphalt."
+   }
+  },
+  "m-glass": {
+   "name": {
+    "en": "Tektite",
+    "uk": "Тектит"
+   },
+   "fact": {
+    "en": "Tektites are glass made when a big impact flung molten rock into the sky."
+   }
+  },
+  "m-key-stream": {
+   "name": {
+    "en": "Beacon rock",
+    "uk": "Скеля-маяк"
+   },
+   "fact": {
+    "en": "Navigation beacons mark safe paths through crowded rock."
+   }
+  },
+  "m-dust": {
+   "name": {
+    "en": "Dust clump",
+    "uk": "Пиловий згусток"
+   },
+   "fact": {
+    "en": "Many small asteroids are rubble piles: loose gravel held together by their own weak gravity, like Bennu."
+   }
+  },
+  "m-s-type": {
+   "name": {
+    "en": "Stony fragment",
+    "uk": "Кам'яний уламок"
+   },
+   "fact": {
+    "en": "S-type asteroids are stony and common in the inner asteroid belt."
+   }
+  },
+  "m-l-chondrite": {
+   "name": {
+    "en": "Pale chondrite",
+    "uk": "Блідий хондрит"
+   },
+   "fact": {
+    "en": "L chondrites are low in iron; many come from one asteroid breakup 470 million years ago."
+   }
+  },
+  "m-basalt": {
+   "name": {
+    "en": "Vesta basalt",
+    "uk": "Базальт Вести"
+   },
+   "fact": {
+    "en": "Vesta once had volcanoes; about one in twenty meteorites found on Earth comes from it."
+   }
+  },
+  "m-m-type": {
+   "name": {
+    "en": "Metal slab",
+    "uk": "Металева плита"
+   },
+   "fact": {
+    "en": "M-type asteroids such as Psyche may be the bare metal core of a destroyed protoplanet."
+   }
+  },
+  "m-platinum": {
+   "name": {
+    "en": "Platinum vein",
+    "uk": "Платинова жила"
+   },
+   "fact": {
+    "en": "Platinum-group metals sank into Earth's core long ago, so most we mine came later from impacts."
+   }
+  },
+  "m-pallasite": {
+   "name": {
+    "en": "Pallasite",
+    "uk": "Паласит"
+   },
+   "fact": {
+    "en": "Pallasites are olivine crystals in iron, from where an asteroid's core met its mantle."
+   }
+  },
+  "m-mesosiderite": {
+   "name": {
+    "en": "Mesosiderite",
+    "uk": "Мезосидерит"
+   },
+   "fact": {
+    "en": "Mesosiderites are stone and iron mixed by a violent collision."
+   }
+  },
+  "m-c-type": {
+   "name": {
+    "en": "Dark C-type",
+    "uk": "Темний вуглистий"
+   },
+   "fact": {
+    "en": "C-type asteroids are the most common kind and hold water locked in clay."
+   }
+  },
+  "m-volatile-belt": {
+   "name": {
+    "en": "Hissing rock",
+    "uk": "Шиплячий камінь"
+   },
+   "fact": {
+    "en": "When ice warms in sunlight it turns straight to gas, skipping the liquid."
+   }
+  },
+  "m-key-belt": {
+   "name": {
+    "en": "Survey marker",
+    "uk": "Знак розвідки"
+   },
+   "fact": {
+    "en": "An old survey marker left on a claimed asteroid."
+   }
+  },
+  "m-water-ice": {
+   "name": {
+    "en": "Water-ice block",
+    "uk": "Брила водяного льоду"
+   },
+   "fact": {
+    "en": "Space ice is so cold it is as hard as rock."
+   }
+  },
+  "m-methane": {
+   "name": {
+    "en": "Pink methane ice",
+    "uk": "Рожевий метановий лід"
+   },
+   "fact": {
+    "en": "Pluto's pink and red plains are coloured by methane ice changed by sunlight."
+   }
+  },
+  "m-nitrogen": {
+   "name": {
+    "en": "Nitrogen frost",
+    "uk": "Азотний іній"
+   },
+   "fact": {
+    "en": "Nitrogen ice glaciers flow across Sputnik Planitia on Pluto."
+   }
+  },
+  "m-tholin": {
+   "name": {
+    "en": "Red tholin crust",
+    "uk": "Червона толінова кірка"
+   },
+   "fact": {
+    "en": "Tholins are reddish compounds made when ultraviolet light cooks methane and nitrogen."
+   }
+  },
+  "m-dirty-snow": {
+   "name": {
+    "en": "Dirty snowball",
+    "uk": "Брудна сніжка"
+   },
+   "fact": {
+    "en": "A comet nucleus is a dirty snowball of ice, dust and rock a few kilometres across."
+   }
+  },
+  "m-ammonia": {
+   "name": {
+    "en": "Ammonia ice",
+    "uk": "Аміачний лід"
+   },
+   "fact": {
+    "en": "Ammonia ice is a possible fuel source for future spacecraft."
+   }
+  },
+  "m-ice-core": {
+   "name": {
+    "en": "Deep ice core",
+    "uk": "Глибинне крижане ядро"
+   },
+   "fact": {
+    "en": "The oldest ice holds gases from the birth of the Solar System."
+   }
+  },
+  "m-frozen-iron": {
+   "name": {
+    "en": "Frozen iron",
+    "uk": "Мерзле залізо"
+   },
+   "fact": {
+    "en": "Iron covered in frost from a cold, dark orbit."
+   }
+  },
+  "m-crystal-ice": {
+   "name": {
+    "en": "Clear ice prism",
+    "uk": "Прозора крижана призма"
+   },
+   "fact": {
+    "en": "Slow-frozen ice grows clear six-sided crystals."
+   }
+  },
+  "m-key-ice": {
+   "name": {
+    "en": "Old probe",
+    "uk": "Старий зонд"
+   },
+   "fact": {
+    "en": "Probes that run out of power keep drifting for millions of years."
+   }
+  },
+  "m-oort": {
+   "name": {
+    "en": "Oort comet",
+    "uk": "Комета Оорта"
+   },
+   "fact": {
+    "en": "The Oort cloud may hold a trillion comets, far beyond Pluto."
+   }
+  },
+  "m-dark-comet": {
+   "name": {
+    "en": "Dormant comet",
+    "uk": "Згасла комета"
+   },
+   "fact": {
+    "en": "A comet that has lost its ice is covered by a dark crust and looks like an asteroid."
+   }
+  },
+  "m-interstellar": {
+   "name": {
+    "en": "Interstellar shard",
+    "uk": "Міжзоряний уламок"
+   },
+   "fact": {
+    "en": "'Oumuamua, found in 2017, was the first object seen passing through from another star."
+   }
+  },
+  "m-graphite": {
+   "name": {
+    "en": "Graphite nodule",
+    "uk": "Графітова грудка"
+   },
+   "fact": {
+    "en": "Graphite in meteorites is pure carbon in thin sheets."
+   }
+  },
+  "m-presolar": {
+   "name": {
+    "en": "Stardust grain",
+    "uk": "Зерно зоряного пилу"
+   },
+   "fact": {
+    "en": "Presolar grains formed around other stars before the Sun was born."
+   }
+  },
+  "m-diamond": {
+   "name": {
+    "en": "Nanodiamond rock",
+    "uk": "Наноалмазна порода"
+   },
+   "fact": {
+    "en": "Ureilite meteorites carry diamonds made by shock or deep pressure."
+   }
+  },
+  "m-rogue-iron": {
+   "name": {
+    "en": "Rogue iron",
+    "uk": "Блукаюче залізо"
+   },
+   "fact": {
+    "en": "Some iron may come from planets torn apart around other stars."
+   }
+  },
+  "m-cryovolcanic": {
+   "name": {
+    "en": "Geyser ice",
+    "uk": "Гейзерний лід"
+   },
+   "fact": {
+    "en": "Enceladus sprays ice from geysers at its south pole into space."
+   }
+  },
+  "m-quasi": {
+   "name": {
+    "en": "Glowing fragment",
+    "uk": "Сяйний уламок"
+   },
+   "fact": {
+    "en": "A fragment that glows with trapped heat."
+   }
+  },
+  "m-key-dark": {
+   "name": {
+    "en": "Pioneer plaque",
+    "uk": "Табличка «Піонера»"
+   },
+   "fact": {
+    "en": "The Pioneer 10 and 11 probes carry a plaque that shows who sent them and from where."
+   }
+  },
+  "g-sgra-1": {
+   "name": {
+    "en": "Horizon pebble",
+    "uk": "Галька обрію"
+   },
+   "fact": {
+    "en": "Near a black hole, gas moves at a large share of the speed of light."
+   }
+  },
+  "g-sgra-2": {
+   "name": {
+    "en": "Old star cinder",
+    "uk": "Попіл давньої зорі"
+   },
+   "fact": {
+    "en": "The centre of the galaxy is crowded with old stars and their remains."
+   }
+  },
+  "g-sgra-3": {
+   "name": {
+    "en": "Tidal shard",
+    "uk": "Припливний уламок"
+   },
+   "fact": {
+    "en": "A black hole's tide stretches objects long and thin: spaghettification."
+   }
+  },
+  "g-sgra-4": {
+   "name": {
+    "en": "Runaway ore",
+    "uk": "Втікаюча руда"
+   },
+   "fact": {
+    "en": "Black holes can fling stars out of the galaxy at thousands of km/s."
+   }
+  },
+  "g-lmc-1": {
+   "name": {
+    "en": "Nebula floss",
+    "uk": "Туманне пасмо"
+   },
+   "fact": {
+    "en": "Gas in the Tarantula Nebula of the Large Magellanic Cloud glows from young hot stars."
+   }
+  },
+  "g-lmc-2": {
+   "name": {
+    "en": "Pink glass",
+    "uk": "Рожеве скло"
+   },
+   "fact": {
+    "en": "Hydrogen gas glows pink-red around newborn stars."
+   }
+  },
+  "g-lmc-3": {
+   "name": {
+    "en": "Supernova slag",
+    "uk": "Шлак наднової"
+   },
+   "fact": {
+    "en": "Supernova 1987A in the Large Magellanic Cloud was the closest supernova seen in 400 years."
+   }
+  },
+  "g-lmc-4": {
+   "name": {
+    "en": "Starbirth ore",
+    "uk": "Руда зоряної колиски"
+   },
+   "fact": {
+    "en": "Star nurseries are clouds of gas and dust where new stars form."
+   }
+  },
+  "g-and-1": {
+   "name": {
+    "en": "Halo pebble",
+    "uk": "Галька гало"
+   },
+   "fact": {
+    "en": "Andromeda's halo of old stars stretches over a million light years."
+   }
+  },
+  "g-and-2": {
+   "name": {
+    "en": "Twin stone",
+    "uk": "Камінь-близнюк"
+   },
+   "fact": {
+    "en": "Andromeda and the Milky Way will merge in about 4 to 5 billion years."
+   }
+  },
+  "g-and-3": {
+   "name": {
+    "en": "Spiral basalt",
+    "uk": "Спіральний базальт"
+   },
+   "fact": {
+    "en": "Andromeda is about 2.5 million light years away, one of the farthest things you can see with the naked eye."
+   }
+  },
+  "g-and-4": {
+   "name": {
+    "en": "Giant star ore",
+    "uk": "Руда зоряного гіганта"
+   },
+   "fact": {
+    "en": "Giant stars forge heavy elements and scatter them when they explode."
+   }
+  }
+ }
+}
