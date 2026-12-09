@@ -351,7 +351,19 @@ body{background:var(--bg)}
 /* home: chapter in the middle, round side buttons, the big start */
 .home{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;width:min(760px,100%);margin:0 auto;padding:6px 0 calc(96px + env(safe-area-inset-bottom))}
 .chap{padding:0 72px}
-.side{position:absolute;top:18px;display:grid;gap:16px;z-index:1}.side.l{left:8px}.side.r{right:8px}
+.side{position:absolute;top:18px;display:grid;gap:16px;z-index:1}
+.bdg.quiet{display:none!important}
+#vaultN{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#vaultG{padding:4px!important;min-height:0}
+.modes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:4px 0 14px}.modes .sb{position:static}.modes[hidden]{display:none}
+/* home depth: a few big toy rocks drift slowly in front of the planet (still with reduced motion) */
+.ckpit .drift{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ckpit .drift img{position:absolute;opacity:1!important;transition:none;filter:drop-shadow(0 0 18px #ffb24a40) drop-shadow(0 10px 18px #000a) brightness(1.08);animation:drift 26s ease-in-out infinite alternate}
+.ckpit .drift img:nth-child(1){width:120px;left:8%;top:52%;animation-duration:31s}
+.ckpit .drift img:nth-child(2){width:80px;right:14%;top:40%;animation-duration:24s;animation-delay:-6s}
+.ckpit .drift img:nth-child(3){width:60px;left:24%;top:24%;opacity:.85;animation-duration:28s;animation-delay:-12s}
+.ckpit .drift img:nth-child(4){width:96px;right:10%;top:62%;animation-duration:35s;animation-delay:-3s}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(18px,-22px) rotate(24deg)}}
+@media (prefers-reduced-motion:reduce){.ckpit .drift img{animation:none}}.rfx .ckpit .drift img{animation:none}.side.l{left:8px}.side.r{right:8px}
 .sb{position:relative;width:64px;display:grid;justify-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;color:#fff}
 .sb .ib{width:56px;height:56px;border-radius:18px;border:2px solid var(--ink);background:radial-gradient(circle at 50% 35%,#3e5bb5,#22305c 70%);box-shadow:var(--lip),inset 0 2px 0 #ffffff33;display:grid;place-items:center;overflow:hidden}
 .sb .ib img{width:54px;height:54px;object-fit:contain;filter:drop-shadow(0 2px 2px #0008)}
@@ -685,7 +697,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
   <p id="rockT" class="rtoast" role="status" hidden></p>
 
   <div class="layer" id="menu">
-    <div class="ckpit" id="ckpit" aria-hidden="true"><img id="ckImg" alt=""></div>
+    <div class="ckpit" id="ckpit" aria-hidden="true"><div class="drift"><img src="art/meteors/toy/m-chondrite.webp" alt=""><img src="art/meteors/toy/m-carbon.webp" alt=""><img src="art/meteors/toy/m-s-type.webp" alt=""><img src="art/meteors/toy/m-ice-core.webp" alt=""></div><img id="ckImg" alt=""></div>
     <header class="tb">
       <button class="ava" id="profB" aria-label="Profile"><span class="fr"><img src="art/spark.webp" alt=""></span><b id="pLv">1</b><span class="xpw"><span class="nm">Spark</span><i class="xp"><i id="pXp"></i></i></span></button>
       <button class="cp en" id="enB" aria-label="Energy"><img src="art/base/icon-energy.webp" alt=""><span id="enN">20/20</span><small id="enT"></small><i class="plus" aria-hidden="true">+</i></button>
@@ -695,15 +707,14 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <div class="home">
       <div class="side l">
         <button class="sb" id="msnB"><span class="ib"><img src="art/icons/task-weekly.webp" alt=""></span><span class="sl">Missions</span><b class="bdg" id="msnN" hidden></b></button>
-        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-shower.svg" alt=""></span><span class="sl">Shower</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
+        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-meteors.webp" alt=""></span><span class="sl">Meteors</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Raids</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
         <button class="sb" id="chestB"><span class="ib"><img src="art/chests/chest-rare.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
         <button class="sb" id="duoB"><span class="ib"><img src="art/icons/rank-trophy.webp" alt=""></span><span class="sl">Duo</span></button>
-        <button class="sb more" id="moreB" hidden aria-expanded="false" aria-controls="moreP"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/></svg></span><span class="sl">More</span><b class="bdg dot" id="moreN" hidden></b></button>
+        
       </div>
-      <div class="morep" id="moreP" role="group" aria-label="More" hidden></div>
       <section class="chap" id="stage" aria-labelledby="mWhere">
         <div class="cht"><span class="shield" id="mNum" aria-hidden="true">1</span><h1 id="mWhere">Earth orbit</h1></div>
         <p class="chs" id="mSub">Cluster 1 of 10</p>
@@ -713,7 +724,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
       </section>
       <div class="startw">
         <p class="vault" id="vaultG" role="img" aria-label="Seed vault: 4,000 kinds cold"><svg class="vring" viewBox="0 0 36 36" aria-hidden="true"><circle class="vtr" cx="18" cy="18" r="15"/><circle class="vfg" id="vaultR" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100 100"/><rect x="11" y="11" width="14" height="14" rx="3" class="vdoor"/><circle cx="18" cy="18" r="3.4" class="vwheel"/><path d="M18 13.6v1.6M18 20.8v1.6M13.6 18h1.6M20.8 18h1.6" class="vspoke"/></svg><b id="vaultN">4,000 kinds cold</b></p>
-        <button class="btn go play" id="playB"><span id="playT">Start</span><small id="playS"><img src="art/base/icon-energy.webp" alt="">4</small></button>
+        <button class="btn go play" id="playB"><span id="playT">Launch</span><small id="playS"><img src="art/base/icon-energy.webp" alt="">4</small></button>
         <p class="pnext" id="pNext"></p>
       </div>
     </div>
@@ -764,6 +775,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 
   <div class="layer page" id="levels" hidden><div class="pin" role="region" aria-label="Star map">
     <h2 class="st">Star map</h2>
+    <div class="modes" id="modeRow" role="group" aria-label="More ways to play"></div>
     <div class="planets" id="wTabs"></div>
     <h3 class="pln" id="wName"></h3>
     <p id="wDesc"></p>
@@ -1002,6 +1014,14 @@ const UPS=[
   {k:'ring',v:l=>l?l+' fewer catch'+(l>1?'es':'')+' per ring':'full rings',n:'Tuned rings',e:l=>(l?'Power-up rings fill with '+l+' fewer catch'+(l>1?'es':''):'Power-up rings need the full count')+' (moonlets stay at 2)',c:[375,1000]}];
 const CUR={bit:'stargold',eth:'stargold',sol:'stargold',q:'Nova'}; // v5: stargold (was credits), blueprints, Nova; the save keys stay bit/eth (sol drops became 3 blueprints each), Nova are rb.q
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
+// a paint shown on the ship itself: the skiff render recoloured (hue and saturation from the paint, light from the render),
+// a glint of the trim colour, drawn at the device's pixel ratio so it stays sharp
+const SHIPIMG=new Image();SHIPIMG.src='art/ships/ship-skiff.webp';
+function paintShip(c,sk){const draw=()=>{const r=Math.min(3,devicePixelRatio||1),W=c.clientWidth||c.width,H=c.clientHeight||c.height;c.width=Math.round(W*r);c.height=Math.round(H*r);const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,W,H);
+    const im=SHIPIMG,k=Math.min(W*.9/im.naturalWidth,H*.92/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,x=(W-w)/2,y=(H-h)/2;
+    g.drawImage(im,x,y,w,h);if(sk&&sk.id!=='forge'){g.globalCompositeOperation='color';g.fillStyle=sk.body[0];g.fillRect(x,y,w,h);g.globalCompositeOperation='soft-light';const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,sk.top);gr.addColorStop(1,sk.body[1]);g.fillStyle=gr;g.fillRect(x,y,w,h);
+    g.globalCompositeOperation='destination-in';g.drawImage(im,x,y,w,h)}g.globalCompositeOperation='source-over'};
+  if(SHIPIMG.complete&&SHIPIMG.naturalWidth)draw();else SHIPIMG.addEventListener('load',draw,{once:true})}
 const SKINS=[
   {id:'forge',n:'Long Shot',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
   {id:'tide',n:'Tide skiff',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{bit:200}},
@@ -1709,7 +1729,7 @@ function vaultAdd(n){const v=vaultV();rb.vault=Math.max(0,Math.min(100,v+n));per
 function vaultHit(){if(!G||!['solo','galaxy'].includes(G.mode)||G.easy)return;const v=vaultV(),f=rb.lvl<(VOY.vault.lateFrom||99)?VOY.vault.floor:(VOY.vault.floorLate||VOY.vault.floor);if(v<=f)return;const d=vaultAdd(-Math.min(VOY.vault.lose,v-f));G.vaultD=(G.vaultD||0)+d;
   if(!G.vaultT){G.vaultT=1;toast(vaultLine(vaultV()),'#ffb0bc',rb.seen.vaultTip?null:'Lost cores shake the hold. A clean clear settles it.');rb.seen.vaultTip=1}}
 function vaultClear(){if(!G||!['solo','galaxy'].includes(G.mode))return 0;if(G.lost===0&&!G.easy){const d=vaultAdd(VOY.vault.clean);G.vaultD=(G.vaultD||0)+d}return G.vaultD||0}
-function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;$('vaultN').textContent=kindsTxt(v)+' kinds cold';$('vaultR').setAttribute('stroke-dasharray',v+' 100');g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+kindsTxt(v)+' kinds of seed cold, '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in)}
+function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;g.hidden=v>=100;$('vaultN').textContent=kindsTxt(v)+' kinds cold';$('vaultR').setAttribute('stroke-dasharray',v+' 100');g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+kindsTxt(v)+' kinds of seed cold, '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in)}
 // ---- progressive unlocks: a feature's button does not exist until it opens, then it arrives with one reveal
 const FEAT=[
   {id:'levels',el:'lvlB',on:()=>rb.lvl>=1},
@@ -1893,7 +1913,7 @@ function renderMenu(lit){renderDay();renderTop();
   [...$('mStars').children].forEach((s,i)=>s.classList.toggle('on',ws>=(i+1)*10));$('mStars').setAttribute('aria-label',ws+' of 30 stars in '+W.n);$('mStars').title=ws+' of 30 stars';
   const oid=deep?'dark':toGate?'gate':W.st;if($('mObjI').dataset.id!==oid){$('mObjI').dataset.id=oid;$('mObjI').src='art/chapters/chapter-'+oid+'.webp'}
   const mode=deep?'depth':gal?'galaxy':'solo',li=gal?gn:n,c=toGate?0:enCost(mode,li),ok=enState().n>=c;
-  $('playT').textContent=rb.lvl===0?'Start':toGate?'Fly to the relay gate':'Start';$('playS').innerHTML=c?'<img src="art/base/icon-energy.webp" alt="">'+c:'Free';$('playB').classList.toggle('low',!ok);
+  $('playT').textContent=toGate?'Fly to the relay gate':'Launch';$('playS').innerHTML=c?'<img src="art/base/icon-energy.webp" alt="">'+c:'Free';$('playB').classList.toggle('low',!ok);
   $('playB').setAttribute('aria-label',$('playT').textContent+', '+(c?c+' energy':'free')+(ok?'':', not enough energy'));
   $('pNext').textContent=ok?'':'Next energy in '+clockTxt(enNext());
   // side buttons
@@ -1915,21 +1935,17 @@ $('msnB').onclick=()=>{featSeen('msn');if(BASE&&BASE.unlocked()){initAudio();BAS
 $('raidB').onclick=()=>{featSeen('raid');if(BASE&&BASE.unlocked()&&BASE.lv('raids')>0){initAudio();BASE.open('raids')}else if(BASE&&BASE.unlocked()){initAudio();BASE.open('raids')}else toast('Raids','#ffc84a','Build the raid dock at your base. The base opens at player level '+TABLV.base+'.',1)};
 $('chestB').onclick=()=>{featSeen('chest');initAudio();if(LIVE&&LIVE.OPEN.tasks())LIVE.rewards();else openChests()};
 $('duoB').onclick=()=>{featSeen('duo');show('duo')};
-// v5r3 home: at most two buttons a side, so the planet stays clear at 390 px. The three most used stay out; the rest go under More,
-// a small tray that opens beside it. Order of use: Tasks, Shop, Shower, then Missions, Survival, Raids, Duo.
-const SIDEPRI=['chestB','loShopS','dayB','msnB','loSurvS','raidB','duoB'];
-function sideLayout(){const L=document.querySelector('.side.l'),R=document.querySelector('.side.r'),mb=$('moreB'),mp=$('moreP');if(!L||!R||!mb)return;
-  const av=SIDEPRI.map(id=>$(id)).filter(b=>b&&!b.hidden),main=av.length>4?av.slice(0,3):av,over=av.length>4?av.slice(3):[];
+// v5r4 home: two buttons a side (Tasks, Shop, Meteors, Survival); Missions, Raids and Duo live on the Star map page.
+// Only one badge shows at a time: the single best next action (oneBadge).
+const SIDEPRI=['chestB','loShopS','dayB','loSurvS','msnB','raidB','duoB'];
+function sideLayout(){const L=document.querySelector('.side.l'),R=document.querySelector('.side.r'),mr=$('modeRow');if(!L||!R||!mr)return;
+  const av=SIDEPRI.map(id=>$(id)).filter(b=>b&&(!b.hidden||b.parentNode===mr)),main=av.filter(b=>!b.hidden).slice(0,4),over=av.filter(b=>!main.includes(b));
   main.forEach((b,i)=>{const h=i%2?R:L;if(b.parentNode!==h||h.children[i>>1]!==b)h.insertBefore(b,h.children[i>>1]||null)});
-  mb.hidden=!over.length;if(over.length&&mb.parentNode!==R)R.appendChild(mb);if(over.length)R.appendChild(mb);
-  for(const b of over)if(b.parentNode!==mp)mp.appendChild(b);
-  const hot=over.some(b=>{const d=b.querySelector('.bdg');return (d&&!d.hidden)||b.querySelector('.nw')});$('moreN').hidden=!hot;
-  mb.setAttribute('aria-label','More'+(hot?', something waiting':''));if(!over.length)moreOpen(false)}
-function moreOpen(on){const mp=$('moreP'),mb=$('moreB');if(!mp)return;mp.hidden=!on;mb.setAttribute('aria-expanded',String(!!on));mb.classList.toggle('on',!!on);if(on){const r=mb.getBoundingClientRect(),h=mp.offsetParent.getBoundingClientRect();mp.style.top=Math.round(r.bottom-h.top+8)+'px';const f=mp.querySelector('button');f&&f.focus()}}
-$('moreB').onclick=e=>{e.stopPropagation();moreOpen($('moreP').hidden)};
-$('moreP').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>moreOpen(false),0)});
-addEventListener('pointerdown',e=>{if(!$('moreP').hidden&&!e.target.closest('#moreP,#moreB'))moreOpen(false)},true);
-addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('moreP').hidden){moreOpen(false);$('moreB').focus()}});
+  for(const b of over)if(b.parentNode!==mr)mr.appendChild(b);mr.hidden=!mr.querySelector('.sb:not([hidden])');oneBadge()}
+const BADGEPRI=['chestN','upN','dayN','loShopS','baseN','msnN','raidN','relN2'];
+function oneBadge(){let kept=false;for(const id of BADGEPRI){let b=$(id);if(b&&!b.classList.contains('bdg'))b=b.querySelector('.bdg');if(!b)continue;const on=!b.hidden&&!kept&&!(b.closest('#modeRow'));b.classList.toggle('quiet',!b.hidden&&!on);if(on)kept=true}
+  document.querySelectorAll('#menu .bdg,#tabbar .bdg').forEach(b=>{if(!BADGEPRI.includes(b.id)&&!(b.parentNode&&b.parentNode.id==='loShopS'))b.classList.toggle('quiet',kept||!!b.closest('#modeRow'))})}
+{const mo=new MutationObserver(()=>{clearTimeout(oneBadge.t);oneBadge.t=setTimeout(oneBadge,30)});for(const id of ['menu','tabbar'])mo.observe($(id),{subtree:true,attributes:true,attributeFilter:['hidden']})}
 $('enB').onclick=()=>{renderEn();show('ens')};
 function renderEn(){const e=enState(),nx=enNext();$('enBig').textContent=e.n+'/'+EN.max;$('enP').textContent=e.n>=EN.max?'Full. A point comes back every 12 minutes, also while the game is closed.':'Next point in '+clockTxt(nx)+', full in '+clockTxt(enFull())+'. A point comes back every 12 minutes, also while the game is closed.';
   $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three clusters are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The daily shower, survival and duo don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
@@ -2021,7 +2037,7 @@ function renderForge(){if(!BASE)return;if(LIVE)LIVE.renderUp($('ft_up'));{const 
       (max?'<span class="need">Maxed</span>':can?'<button class="btn '+(u.k===recU?'go':'tide')+'" data-u="'+u.k+'">Build</button>':'<span class="need">Needs '+(c-rb[cu])+' more '+curN(cu,c-rb[cu])+'</span>')+'</div>'}).join('');
   $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
     return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.shop?'In the starter pack':s.wallet?'Unlocked by signing in':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
-  $('skinList').querySelectorAll('[data-skin]').forEach(c=>{const g=c.getContext('2d');drawPad(g,SKINS.find(s=>s.id===c.dataset.skin),80,18,110,1)})}
+  $('skinList').querySelectorAll('[data-skin]').forEach(c=>paintShip(c,SKINS.find(s=>s.id===c.dataset.skin)))}
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.dir&&LIVE){LIVE.upClick(e);return}
   if(b.dataset.ft){fTab=b.dataset.ft;renderForge();b.focus();return}
   if(b.dataset.pick){const [l,k]=b.dataset.pick.split(':');const was=rb.base[l].includes(k);if(l==='ships'?BASE.pickShip(k):BASE.pickCore(k)){sfx(660,.12,'triangle',.07,990);if(!was&&rb.base[l].includes(k))toast((l==='ships'?BASE.SHIPS:BASE.CORES).find(x=>x.k===k).n,'#4fd6c8','Built and fitted.',1)}renderForge();renderTop();const nb=$('forge').querySelector('[data-pick="'+l+':'+k+'"]')||$('forge').querySelector('[data-ft=ships]');if(nb)nb.focus();return}
@@ -2498,7 +2514,7 @@ try{BASE=window.RiftBase?window.RiftBase({rb,persist,track,toast,sfx,today,show,
   launchText,launch:mainGo,storyDone:()=>rb.lvl>=LEVELS.length,stageName:w=>WORLDS[w]?WORLDS[w].n:'',raid:(d,t)=>startRaidRun(d,t),chip:()=>chipM(),shower:()=>{initAudio();newGame('shower',0)},plvl,xp:(n,w)=>xpGain(n,w),chest:(k,w)=>chestAdd(k,w),energy:n=>enAdd(n,'mission')}):null}catch(e){BASE=null;console.warn('Base off:',e&&e.message)}
 try{LIVE=window.RiftLive?window.RiftLive({rb,persist,track,toast,sfx,today,show,msg,sideLayout:()=>sideLayout(),renderMenu,renderTop,plvl,initAudio,layers:LAYERS,RM:()=>RM,G:()=>G,get BASE(){return BASE},
   tabLocked,goTab,forgeTab:t=>{fTab=t;renderForge()},newGame,openChests,chestAdd,enAdd,chestName:k=>CHEST[k].n,skinName:id=>(SKINS.find(s=>s.id===id)||{n:id}).n,
-  drawPaint:(c,id)=>drawPad(c.getContext('2d'),SKINS.find(s=>s.id===id)||SKINS[0],80,18,110,1)}):null}catch(e){LIVE=null;console.warn('Live ops off:',e&&e.message)}
+  drawPaint:(c,id)=>paintShip(c,SKINS.find(s=>s.id===id)||SKINS[0])}):null}catch(e){LIVE=null;console.warn('Live ops off:',e&&e.message)}
 // rocks broken and catches feed the tasks too
 if(LIVE&&BASE){const bn=BASE.note;BASE.note=(ev,a)=>{bn(ev,a);if(ev==='rock'&&G)G.rocksN=(G.rocksN|0)+1;LIVE.note(ev,a)}}
 // offline replay: a small service worker (off in headless tests unless ?sw, so test routes still see every request)

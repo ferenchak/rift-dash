@@ -33,7 +33,7 @@ await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.toMenu()})
 await p.evaluate(()=>{const m=__rb.base.msAll()[1];m.p=m.n;__rb.toMenu()});await settle(p);
 chk('menu chip',await p.evaluate(()=>!document.getElementById('msnN').hidden&&+document.getElementById('msnN').textContent>=1));
 await p.screenshot({path:O+'r32_menu_chip_'+tag+'.png'});
-if(!(await p.isVisible('#msnB'))&&await p.isVisible('#moreB'))await p.click('#moreB');await p.click('#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
+if(!(await p.isVisible('#msnB')))await p.evaluate(()=>__rb.goTab('levels'));await p.waitForTimeout(200);await p.click('#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
 await p.screenshot({path:O+'r32_missions_'+tag+'.png'});await p.evaluate(()=>document.getElementById('baseP').scrollIntoView());await p.screenshot({path:O+'r32_missions_panel_'+tag+'.png'});
 const before=await p.evaluate(()=>JSON.stringify([__rb.rb.bit,__rb.rb.eth,__rb.rb.mat]));
 await p.click("[data-claim=\"1\"]");await settle(p,400);

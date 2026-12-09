@@ -204,12 +204,12 @@ window.RiftLive = function (X) {
   // a reward line for cards: icons and amounts, short
   function rewardChips(g) {
     const c = [];
-    if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) c.push('<span class="lo-rc"><img src="art/chests/chest-' + k + '.webp" alt="">' + (v > 1 ? '×' + v : '') + '<i class="sr">' + v + ' ' + X.chestName(k) + '</i></span>') }
+    if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) c.push('<span class="lo-rc"><img src="art/chests/chest-' + k + '.webp" alt="">×' + v + '<i class="sr">' + v + ' ' + X.chestName(k) + '</i></span>') }
     if (g.q) c.push('<span class="lo-rc"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '<i class="sr"> Nova</i></span>');
     if (g.cr) c.push('<span class="lo-rc"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
     if (g.parts) c.push('<span class="lo-rc">' + partIco(null, 26) + (typeof g.parts === 'number' ? g.parts : '') + '<i class="sr"> upgrade parts</i></span>');
     if (g.en) c.push('<span class="lo-rc"><img src="art/base/icon-energy.webp" alt="">' + g.en + '<i class="sr"> energy</i></span>');
-    if (g.skin) c.push('<span class="lo-rc"><img src="art/ships/ship-skiff.webp" alt=""><i class="sr">' + X.skinName(g.skin) + ' paint</i></span>');
+    if (g.skin) c.push('<span class="lo-rc"><img src="art/ships/ship-skiff.webp" alt="">' + X.skinName(g.skin).replace(/ skiff$/, '') + ' paint</span>');
     return c.join('');
   }
   // a part icon: the direction's art on a small plate in its colour; null = a generic part
@@ -438,7 +438,7 @@ window.RiftLive = function (X) {
 
 .lo.layer.page{z-index:4;padding-top:max(8px,env(safe-area-inset-top))}
 .lo .pin{width:min(600px,100%);display:flex;flex-direction:column;gap:10px;padding-bottom:16px}
-.lo-hd{position:sticky;top:-8px;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:56px;margin:-8px -16px 0;padding:8px 16px 6px;background:linear-gradient(180deg,#152152 70%,#15215200)}
+.lo-hd{position:sticky;top:-8px;z-index:2;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;min-height:56px;margin:-8px -16px 0;padding:8px 16px 10px;background:#152152;box-shadow:0 8px 14px -8px #000c,0 1px 0 #ffffff14}
 .lo-hd h2.st{margin:0;font:800 26px/1.1 var(--ui);color:#fff;text-shadow:0 3px 0 var(--ink);text-align:center}
 .lo-hd .x{position:static;width:44px;min-height:44px;padding:0}
 .lo-hd .lo-bals{grid-column:1/-1;display:flex;justify-content:center;gap:8px}
@@ -513,7 +513,7 @@ window.RiftLive = function (X) {
 .lo-card h4{margin:0;font:800 14px/1.2 var(--ui);color:#fff}.lo-card p{margin:0;font:600 12px/1.35 var(--ui);color:var(--muted);flex:1}
 .lo-card .btn{min-height:44px;width:100%;margin-top:auto;padding:0 8px;font-size:15px}.lo-card.lo-hot{box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #ffc84a}
 .lo-card.ch.rare{background:linear-gradient(180deg,#24418a,#1a2b5c)}.lo-card.ch.epic{background:linear-gradient(180deg,#3a2378,#22174a)}
-.lo-card canvas{width:100%;height:56px}
+.lo-card canvas{width:100%;height:84px}
 .lo-done{font:700 12px var(--ui);color:var(--muted);min-height:44px;display:grid;place-items:center}
 .lo-price{gap:4px}.lo-price img{width:26px;height:26px;margin:-4px 0}
 .lo-offer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;background:linear-gradient(135deg,#4a2a9a,#22174a 60%,#1a2547);position:relative;overflow:hidden}
