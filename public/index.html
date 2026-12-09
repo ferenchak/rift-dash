@@ -638,7 +638,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk .face.big{border:2px solid #4fd6c8;box-shadow:0 0 0 2px var(--ink),0 8px 20px #000a}
 #talk .face.big.off{border-color:#4fd6c855}
 /* v5r4: the speaker as a bust (head and shoulders fill the frame), and the screen behind the dialogue dimmed */
-#talk .face.big{background-size:150%;background-position:50% 6%}#talk{background:linear-gradient(180deg,#05070d8c 0%,#05070da6 40%,#0b0e13f2 78%)}
+#talk .face.big{background-size:150%;background-position:50% 6%}#talk{background:linear-gradient(180deg,#05070d22 0%,#05070d44 45%,#0b0e13e0 80%)}
 
 /* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
 .vart{overflow:hidden}
@@ -688,6 +688,35 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vh small{font:700 12px/1.2 var(--ui);color:var(--muted)}
 .vh:not(:has(img)){grid-template-columns:auto}.vh:not(:has(img)) b{color:#fff}
 .vline.dn{color:#ffc2b0}.vline.up{color:#bfe8ff}
+
+/* v5r5 story: a game panel, not an app dialog. The speaker stands on the box edge (framed portrait + gold nameplate),
+   the line types in (a tap completes it, reduced motion shows it at once), a small caret says "more" */
+#talk .cast,#talk .tbox>.face{display:none!important}
+#talk .tbox{display:block;width:min(560px,100%);margin-top:78px;padding:46px 18px 14px;border-radius:20px;border:3px solid var(--ink)!important;
+  background:linear-gradient(180deg,#22305c 0%,#1a2547 46%,#141d3c 100%);box-shadow:inset 0 2px 0 #ffffff22,inset 0 0 0 2px #4fd6c855,0 6px 0 var(--ink),0 22px 40px -10px #000c}
+#talk .tbox::before{left:26px;right:26px;top:6px;height:3px;background:linear-gradient(90deg,#ffd27a00,#ffd27a 20%,#ffd27a 80%,#ffd27a00)}
+.tplate{position:absolute;top:-70px;left:14px;display:flex;align-items:flex-end;gap:0;pointer-events:none}
+.tpor{display:block;width:104px;height:104px;border-radius:18px;border:3px solid #ffd27a;box-shadow:0 0 0 3px var(--ink),0 10px 18px #000a;background:#0d1530 50% 8%/150% no-repeat;flex:none;position:relative;z-index:1}
+.tpor.forge{background:radial-gradient(circle at 45% 40%,#fff4d6,#ffb24a 30%,#ff7a2f 55%,#5a2410 80%)}
+.tpor.hush{filter:grayscale(.5) contrast(1.1);border-color:#c8b4ff}
+.tname{margin:0 0 22px -10px;padding:7px 16px 7px 20px;border-radius:0 12px 12px 0;background:linear-gradient(180deg,#ffe28a,#f0b43a 60%,#d8901e);box-shadow:0 0 0 3px var(--ink),inset 0 2px 0 #fff8d8;color:#3a2200;white-space:nowrap}
+#talk .tbox .tname b#tWho{display:inline;margin:0;padding:0;background:none;border:0;box-shadow:none;font:800 17px/1 var(--ui);color:#3a2200}
+.tname small{display:inline;margin-left:7px;font:700 12px/1 var(--ui);color:#6a4400}
+.tbox.r .tplate{left:auto;right:14px;flex-direction:row-reverse}.tbox.r .tname{margin:0 -10px 22px 0;padding:7px 20px 7px 16px;border-radius:12px 0 0 12px}
+.tbox.hush .tname{background:linear-gradient(180deg,#e4dcff,#b8a4f0);color:#24183e}.tbox.hush .tname b#tWho,.tbox.hush .tname small{color:#24183e}
+#talk .tbox p#tTxt{font:500 17px/1.5 var(--ui);color:#f2f4fb;min-height:3em;margin:0 0 4px}
+#tTxt::after{content:'';display:inline-block;width:0;height:0;margin-left:6px;border:6px solid transparent;border-top:8px solid #ffd27a;border-bottom:0;vertical-align:middle;opacity:0}
+#talk .tbox.done #tTxt::after{opacity:1}
+#talk .tbox .tnav{margin-top:8px}
+
+/* v5r5 choice: the speaker as a framed portrait on the art's edge with the same gold nameplate as the story box; an option that only gives gets a warm accent */
+.voy .vbody{position:relative;z-index:2;overflow:visible}.voy .panel{overflow-y:auto;overflow-x:hidden}.voy .vwho{gap:0;align-items:flex-end;margin:0 0 2px}
+.voy .vwho img{width:84px;height:84px;margin-top:-52px;border-radius:18px;border:3px solid #ffd27a;box-shadow:0 0 0 3px var(--ink),0 10px 18px #000a;object-fit:cover;object-position:50% 8%;background:#0d1530;position:relative;z-index:1}
+.voy .vwho .tname{margin:0 0 10px -10px}.voy .vwho .tname b{font:800 17px/1 var(--ui);color:#3a2200}
+.vopt.warm{background:linear-gradient(180deg,#6a4414,#43290c);box-shadow:inset 0 0 0 2px #ffb24a,0 4px 0 var(--ink)}
+.vopt.warm b{color:#ffe28a}.vopt.warm .vfx span{background:#2a1806cc}
+@media (max-width:420px){.tpor{width:88px;height:88px}.tplate{top:-60px}#talk .tbox{padding-top:40px;margin-top:66px}}
+@media (max-height:640px){.tpor{width:72px;height:72px}.tplate{top:-48px}#talk .tbox{padding-top:34px;margin-top:52px}#talk .tbox p#tTxt{font-size:16px}}
 @keyframes vchop{50%{transform:translateY(-6px) scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.vcard.win.haul img{animation:none}}.rfx .vcard.win.haul img{animation:none}
 </style>
@@ -842,7 +871,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <section class="bpanel" id="baseP" aria-label="Module"></section>
   </div></div>
   <div id="calib" hidden role="dialog" aria-modal="true" aria-labelledby="cQ"><div class="cbar"><button class="btn ghost" id="cBack">Back</button><span id="cStep">Step 1 of 3</span><button class="btn ghost" id="cSkip">Skip</button></div><div class="cbody" id="cBody"></div></div>
-  <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div><b id="tWho"></b><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
+  <p id="tSr" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%)"></p><div id="talk" hidden role="dialog" aria-modal="true" aria-labelledby="tWho"><div class="cast" aria-hidden="true"><div class="face big" id="cL"></div><div class="face big" id="cR"></div></div><div class="tbox"><div class="face" id="tFace"></div><div class="tplate" aria-hidden="false"><i class="tpor" id="tPor" aria-hidden="true"></i><span class="tname"><b id="tWho"></b><small id="tRole"></small></span></div><div><p id="tTxt"></p><div class="tnav"><button class="btn" id="tSkip">Skip</button><button class="btn go" id="tNext">Next</button></div></div></div></div>
 
   <div class="layer" id="credits" hidden role="dialog" aria-modal="true" aria-label="Credits"><div class="roll" id="roll"></div><button class="btn" id="crSkip" style="position:absolute;right:16px;bottom:max(16px,env(safe-area-inset-bottom))">Skip</button></div>
   <div id="cine" hidden role="dialog" aria-modal="true" aria-label="The launch"><img id="cnPost" alt=""><p id="cnCap" aria-live="polite"></p><i id="cnBar" aria-hidden="true"></i><button class="btn ghost" id="cnSkip">Skip</button></div>
@@ -1588,6 +1617,8 @@ const STORY={
  linked:[['rook','Linked beacons. Three of them talk to each other.'],['rook','Break two of the three close together, and the whole row goes.']],
  slag_lesson:[['gully','Bigger skiff, I said. I never said for how long.'],['forge','Slag shrinks the skiff and drains your fullest ring. Let it fall.']],
  relight:[['forge','Core rebooted. −50 stargold.'],['spark','Restored from backup. It seems I’m good at that.']]};
+// speaker portraits: art/portraits/<who>.webp when the new set is there (v5r5), else the round-3 faces in art/
+const PORT=new Set();function portrait(w){return PORT.has(w)?'art/portraits/'+w+'.webp':'art/'+w+'.webp'}
 const WHO={forge:'Earth control',spark:'Spark',quill:'Quill, cartographer',bo:'Bo, engineer',rook:'Rook, security',nyx:'Nyx, scout',gully:'Gully, trader',hush:'The signal'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1,forge:1,gully:1,hush:1};
 rb.seen=rb.seen||{};
@@ -1602,15 +1633,15 @@ function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.s
   $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
   R.style.top='100%';R.innerHTML=pages.join('<div style="height:40px"></div>');const h=R.offsetHeight+innerHeight;const an=R.animate([{transform:'translateY(0)'},{transform:'translateY(-'+h+'px)'}],{duration:36000,easing:'linear',fill:'forwards'});an.onfinish=end}
-function talk(id,then,force){const lines=STORY[id]&&STORY[id].map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
+function talk(id,then,force){const lines=STORY[id]&&STORY[id].map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
 function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url(art/'+w+'.webp)':''}
 function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
   if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
   if(w!==TK.cast.L&&w!==TK.cast.R){TK.cast.R=w;castFace($('cR'),w)}$('cL').classList.toggle('off',w!==TK.cast.L);$('cR').classList.toggle('off',w!==TK.cast.R);
   document.querySelector('.tbox').classList.toggle('hush',w==='hush');$('talk').style.setProperty('--tb',document.querySelector('.tbox').offsetHeight+16+'px');$('tSr').textContent=WHO[w]+(TK.cue.relay?' (relayed)':'')+': '+t;cv.style.filter=w==='hush'?'grayscale(.8)':'';const f=$('tFace');f.className='face'+(FACE[w]?'':' forge '+w);f.style.backgroundImage=FACE[w]?'url(art/'+w+'.webp)':'';
-  $('tWho').textContent=WHO[w]+(TK.cue.relay?' (relayed)':'');$('tNext').textContent=TK.i===TK.lines.length-1?'Continue':'Next';
-  clearInterval(TK.tw);if(RM){$('tTxt').textContent=t;return}let n=0;TK.full=t;TK.tw=setInterval(()=>{n+=2;$('tTxt').textContent=t.slice(0,n);if(n>=t.length)clearInterval(TK.tw)},16);if(TK.i)sfx(420,.03,'sine',.02)}
-function nextLine(){if(!TK)return;if($('tTxt').textContent!==TK.lines[TK.i][1]){clearInterval(TK.tw);$('tTxt').textContent=TK.lines[TK.i][1];return}
+  {const [nm,role]=WHO[w].split(', '),tb=document.querySelector('.tbox'),P=$('tPor');$('tWho').textContent=nm;$('tRole').textContent=TK.cue.relay?'relayed':(role||'');tb.classList.toggle('r',w!==TK.cast.L);P.className='tpor'+(FACE[w]?'':' forge')+(w==='hush'?' hush':'');P.style.backgroundImage=FACE[w]?'url('+portrait(w)+')':''}$('tNext').textContent=TK.i===TK.lines.length-1?'Continue':'Next';
+  clearInterval(TK.tw);const tb=document.querySelector('.tbox');tb.classList.remove('done');if(RM){$('tTxt').textContent=t;tb.classList.add('done');return}let n=0;TK.full=t;TK.tw=setInterval(()=>{n+=1;$('tTxt').textContent=t.slice(0,n);if(n>=t.length){clearInterval(TK.tw);tb.classList.add('done')}},22);if(TK.i)sfx(420,.03,'sine',.02)}
+function nextLine(){if(!TK)return;if($('tTxt').textContent!==TK.lines[TK.i][1]){clearInterval(TK.tw);$('tTxt').textContent=TK.lines[TK.i][1];document.querySelector('.tbox').classList.add('done');return}
   TK.i++;if(TK.i>=TK.lines.length)endTalk();else showLine()}
 function endTalk(){cv.style.filter='';clearInterval(TK&&TK.tw);$('talk').hidden=true;if(G&&!G.over&&$('msg').hidden)$('hud').hidden=false;duck(0);const t=TK&&TK.then;TK=null;t&&t()}
 $('talk').addEventListener('click',e=>{if(e.target.id==='tSkip'){endTalk();return}nextLine()});
@@ -1659,7 +1690,8 @@ const placeName=li=>{const t=STOPS[stopOf(li)].nm;return t[0].toUpperCase()+t.sl
 const RTS=new Map();function routeSoft(im){let c=RTS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if('filter' in g)g.filter='blur(3px)';g.drawImage(im,0,0);RTS.set(im,c)}return c}
 const RTI={};function routeImg(k,c){const id=k+(c?'-c':'');let im=RTI[id];if(!im){im=RTI[id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+id+'.webp'}return im.ok?im:c&&!im.bad?routeImg(k):null}
 // which stop the sky shows now: the level in play, the drive's target, or the player's next level on the bridge; -1 = the old stage skies (galaxy, deep route)
-function stopNow(wi){if(wi>=STOPS.length/2)return -1;if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
+function stopNow(wi){if(wi>=STOPS.length/2)return -1;const sc=TK&&/^w(\d)_(in|mid|boss|out)$/.exec(TK.id);if(sc&&+sc[1]===wi)return Math.min(STOPS.length-1,wi*2+(sc[2]==='in'?0:1));if(TK&&TK.id==='landfall')return STOPS.length-1;   // v5r5: a scene shows its own stop (Bo's ice-line lines at Jupiter/Saturn), whatever the save's progress
+  if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
   if(ARR)return ARR.w*2;const li=Math.min(rb.lvl,LEVELS.length-1);return LEVELS[li].w===wi?stopOf(li):wi*2}
 // ---- play is seen from the Ark's bridge (art/bridge, Blender): the route outside, the field fitted inside the window, the bridge on top.
 // The steering strip sits on the console. Duo modes keep the open field.
@@ -1787,8 +1819,8 @@ function endLines(){const f=(rb.voy&&rb.voy.fl)||{},o=[];o.push(f.ama===1&&f.app
 function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough stargold';return ''}
 let VOYE=null;
 function voyEvent(li,then){const e=voyPick(li);rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
-  $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;$('voyW').innerHTML='<img src="art/'+(e.who==='forge'?'forge':e.who)+'.webp" alt="">'+WHO[e.who];$('voyT').textContent=e.t;$('voyP').textContent=e.p;
-  $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):o.need==='apple:1'?'The apples thawed':'Not open';return '<button class="btn vopt" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note))+'</span></button>'}).join('');
+  $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;{const [nm,role]=WHO[e.who].split(', ');$('voyW').innerHTML='<img src="'+portrait(e.who)+'" alt=""><span class="tname"><b>'+nm+'</b>'+(role?'<small>'+role+'</small>':'')+'</span>'}$('voyT').textContent=e.t;$('voyP').textContent=e.p;
+  $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):o.need==='apple:1'?'The apples thawed':'Not open';const fx=o.fx,warm=!no&&(fx.bit>0||fx.vault>0||fx.en>0||fx.boon)&&!(fx.bit<0||fx.vault<0||fx.en<0||fx.risk);return '<button class="btn vopt'+(warm?' warm':'')+'" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note))+'</span></button>'}).join('');
   $('voy').hidden=false;$('hud').hidden=true;track('voyage_event',{id:e.id,level:li+1});const b=$('voyO').querySelector('button:not([disabled])');if(b)b.focus()}
 function voyChoose(i){const V=VOYE;if(!V)return;const o=V.e.o[i],fx=o.fx;rb.voy.ch[V.e.id]=i;
   if(fx.bit)rb.bit=Math.max(0,rb.bit+fx.bit);if(fx.vault)vaultAdd(fx.vault);let out=o.out;if(fx.risk&&!fx.risk.later){const hit=Math.random()<fx.risk.p;if(hit)vaultAdd(fx.risk.vault);if(Array.isArray(out))out=out[hit?1:0]}else if(Array.isArray(out))out=out[0];if(fx.en){if(fx.en>0)enAdd(fx.en,'voyage');else{const s=enState();s.n=Math.max(0,s.n+fx.en);persist()}}if(fx.boon)rb.voy.boon=fx.boon;if(fx.flag)rb.voy.fl=Object.assign(rb.voy.fl||{},fx.flag);
