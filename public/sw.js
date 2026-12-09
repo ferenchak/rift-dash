@@ -1,7 +1,7 @@
 // Rift Breaker service worker: the page itself is network-first (a new deploy shows up on the next load),
 // our scripts are network-first too; art, models and three.js are served from the cache and refreshed in the background, so a level
 // you have played before still loads offline. Analytics, the RPC, the leaderboards (/api/) and the voice archive are never cached.
-const V = 'rb-v5r2', SHELL = ['./', 'base.js', 'liveops.js', 'field3d.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const V = 'rb-v5r4', SHELL = ['./', 'base.js', 'liveops.js', 'field3d.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.(googleapis|gstatic)\.com\/)/;

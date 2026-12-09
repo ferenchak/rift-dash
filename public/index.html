@@ -546,10 +546,16 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .course{margin:2px 0 6px;font:700 15px/1.45 var(--ui);color:#e4e8f6}.vline{margin:-6px 0 10px;font:700 13px var(--ui);color:var(--muted)}.vline .up{color:#9ff7c0}.vline .dn{color:#ffb0bc}
 /* v5 clips: launch from the Ark's bay and the return jump, 4 s each, muted, skippable with a tap */
 .clip{position:fixed;inset:0;z-index:30;background:#03050a;display:grid;place-items:center;cursor:pointer}
-.clip::before{content:'';position:absolute;inset:-40px;background:var(--cp,none) center/cover no-repeat;filter:blur(28px) brightness(.45)}
-.clip video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* launch and return: the route backdrop as two CSS layers (the next stop fades in on return), the three.js stage (cine3d.js) on top */
+.clip .cbg{position:absolute;inset:0;background:#03050a center/cover no-repeat;transform:scale(1.02);opacity:0;transition:opacity .35s ease}
+.clip.on #clipB1{opacity:1}.clip.go.k-launch #clipB1{transform:scale(1.14);transition:opacity .35s ease,transform 3s cubic-bezier(.5,0,.8,.4)}
+.clip.go.k-return #clipB1{transform:scale(1.1);opacity:.0;transition:opacity .9s ease 1.9s,transform 2.8s ease-in}
+.clip.go.k-return #clipB2{opacity:1;transition:opacity .9s ease 2s}
+.clip .cstage{position:absolute;inset:0}.clip .cstage canvas{position:absolute;inset:0;display:block}
+.clip .cfl{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .3s ease;pointer-events:none}.clip.go .cfl{opacity:0}
+.clip.poster .cbg{transition:none}.clip.poster #clipB1{opacity:1;background-image:var(--cp)!important}.clip.poster .cfl{opacity:0}
+.clip.rm .cbg,.clip.rm .cfl{transition:opacity .45s ease!important;transform:none!important}
 .clip .cskip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));min-height:44px;padding:0 20px;font-size:15px;background:#070b18b3;color:#fff}
-@media (min-aspect-ratio:1/1){.clip video{object-fit:contain}}
 /* v5 victory card: the platform over a sunburst; the title sits on the ribbon (art/story/endcard.json) */
 .vcard{position:relative;container-type:inline-size;width:min(300px,76vw,34vh);aspect-ratio:1;margin:-18px auto -6px}
 .vcard img{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -824,7 +830,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <div class="row"><button class="btn go" id="chGo">Open</button><button class="btn" id="chX">Later</button></div>
   </div></div>
   <p id="rockL" class="rlabel" role="status" hidden></p>
-  <div class="clip" id="clipL" hidden><video id="clipV" muted playsinline webkit-playsinline disablepictureinpicture preload="none" aria-hidden="true"></video><p class="sr" id="clipT"></p><button class="btn cskip" id="clipS">Skip</button></div>
+  <div class="clip" id="clipL" hidden><div class="cbg" id="clipB1" aria-hidden="true"></div><div class="cbg" id="clipB2" aria-hidden="true"></div><div class="cstage" id="clipC" aria-hidden="true"></div><div class="cfl" aria-hidden="true"></div><p class="sr" id="clipT"></p><button class="btn cskip" id="clipS">Skip</button></div>
   <div class="layer dim voy" id="voy" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="voyT"><div class="vart"><img id="voyI" alt=""></div><div class="vbody"><p class="vwho" id="voyW"></p><h2 class="st" id="voyT"></h2><p id="voyP"></p><div class="vopts" id="voyO"></div></div></div></div>
   <div class="layer dim" id="msg" hidden><div class="panel" id="msgP" role="dialog" aria-modal="true"></div></div>
 </div>
@@ -1460,14 +1466,21 @@ const galOn=()=>rb.lvl>=LEVELS.length&&rb.gate;
 function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(mainGo,'returning');return}if($('playB').classList.contains('low')||!$('menu').hidden&&(LCH||CLIP)){mainGo0();return}
   // Start on the bridge: a choice on the way if one is due, then the skiff drops out of the bay
   const li=Math.min(rb.lvl,LEVELS.length-1);if(rb.lvl<LEVELS.length&&voyDue(li)){voyEvent(li,()=>{show('menu');launchGo(mainGo0)});show(null);return}launchGo(mainGo0)}
-// ---- launch and return clips (clips/<k>.webm|mp4, poster first frame). A tap skips; reduced motion, a failed load or a stall fall back.
+// ---- launch and return: live three.js sequences (cine3d.js: the textured ark and platform before the route backdrop), about 3 s.
+// A tap or a key skips; reduced motion gets a short crossfade of the backdrops; if WebGL or the models fail, the poster holds for a moment.
 let CLIP=null;
-function playClip(k,then){if(!SEQ||RM||/[?&]noclip\b/.test(location.search)){then(true);return}
-  const el=$('clipL'),v=$('clipV');CLIP={then,k,t0:performance.now()};v.poster='clips/'+k+'-poster.webp';v.innerHTML='<source src="clips/'+k+'.webm" type="video/webm"><source src="clips/'+k+'.mp4" type="video/mp4">';
-  v.muted=true;v.defaultMuted=true;v.playsInline=true;v.onended=()=>endClip();const srcs=v.querySelectorAll('source');srcs[srcs.length-1].onerror=()=>endClip(true);
-  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.hidden=false;document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';v.load();
-  const p=v.play();if(p&&p.catch)p.catch(()=>endClip(true));CLIP.to=setTimeout(()=>endClip(v.currentTime<.2),6500);$('clipS').focus({preventScroll:true});track('clip',{k})}
-function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);const v=$('clipV');try{v.pause()}catch(e){}v.onended=null;v.innerHTML='';v.removeAttribute('poster');v.load();$('clipL').hidden=true;document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
+function clipStops(k){const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
+function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
+  const el=$('clipL'),st=clipStops(k);CLIP={then,k,t0:performance.now()};const c=CLIP;
+  $('clipB1').style.backgroundImage='url(art/route/route-'+st.a+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+'.webp)';
+  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
+  document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
+  if(RM){requestAnimationFrame(()=>el.classList.add('go'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
+  const poster=()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('poster');c.to=setTimeout(()=>endClip(),1400)};
+  c.to=setTimeout(()=>{if(CLIP===c&&!c.c)poster()},4000);
+  import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('go');c.to=setTimeout(()=>endClip(),6000)}})}catch(e){poster();return}
+    c.c=q;q.done.then(f=>{if(CLIP!==c)return;if(f)poster();else endClip()})}).catch(poster)}
+function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);if(c.c)c.c.stop();const el=$('clipL');el.hidden=true;el.className='clip';document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
 $('clipL').addEventListener('click',e=>{e.stopPropagation();endClip()});addEventListener('keydown',e=>{if(CLIP&&/Escape|Enter|Space/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endClip()}},true);
 // Start: the launch clip (or the canvas launch if the clip cannot play), then the field
 function launchGo(then){playClip('launch',f=>{if(f)launchSeq(then);else then()})}
@@ -1634,6 +1647,8 @@ const PLAT=(()=>{const im=new Image();if(PLATFORM.img){im.decoding='async';im.on
 const platImg=()=>PLAT.ok?PLAT:ART.skiff&&ART.skiff.ok?ART.skiff:null;
 // launch sequences and choice events run in real play; headless tests skip them unless the URL has ?seq
 const SEQ=!NOINTRO||/[?&]seq\b/.test(location.search);
+// the launch sequence's renderer and models load while the home screen idles, so Start plays at once
+if(SEQ&&!RM&&!/[?&]noclip\b/.test(location.search))(window.requestIdleCallback||setTimeout)(()=>import('./cine3d.js').then(m=>m.preload()).catch(()=>{}),{timeout:4000});
 const VOY=window.RB_VOYAGE||{events:[],vault:{start:100,lose:2,clean:1,floor:40,easy:3},boons:{},scene:[]};
 
 // ---- the cockpit frame: one Blender render per shape of screen, placed so its launch bay sits under the Start button
