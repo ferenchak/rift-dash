@@ -1046,7 +1046,7 @@ function rotCheck(){const on=TOUCH&&innerWidth>innerHeight&&innerHeight<500;cons
 // ================= 3D field: three.js loads on the first game; any failure falls back to the 2D drawing =================
 const AUTOL=location.hash!=='#test'||/[?&]auto\b/.test(location.search);let R3=null,R3L=0,R3S=0;const R3HQ=/[?&]hq\b/.test(location.search);const NOPART={};let R3O=null;
 function load3D(){if(R3L||/[?&]flat\b/.test(location.search))return;R3L=1;
-  import('./field3d.js').then(m=>{try{const c=$('gl');R3=m.create({FW,FH,canvas:c});R3.resize(FX,FY,SC);/* rock material kit hook: art/rocks/kit.json, when the new rock art lands (field3d setRockKit) */fetch('art/rocks/kit.json').then(r=>r.ok?r.json():null).then(k=>{if(k&&R3&&R3.setRockKit)R3.setRockKit(k)}).catch(()=>{});
+  import('./field3d.js').then(m=>{try{const c=$('gl');R3=m.create({FW,FH,canvas:c});R3.resize(FX,FY,SC);
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3S=1});c.addEventListener('webglcontextrestored',()=>{R3S=0});if(location.hash==='#test')window.__r3=R3}catch(e){R3=null;console.warn('3D field off:',e&&e.message)}}).catch(e=>console.warn('3D field off:',e&&e.message))}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));layout();
 // ================= game state =================

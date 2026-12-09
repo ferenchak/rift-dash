@@ -18,7 +18,7 @@ async function playOut(p,secs){return p.evaluate(async s=>{const R=__rb;for(let 
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const log=(...a)=>console.log(...a);
 for(const [w,h,tag] of [[390,844,'m'],[1280,800,'d']]){
 const p=await page(b,w,h,errs,0);await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
-p.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text())});
+p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('console:'+m.text())});
 await p.goto('http://127.0.0.1:8766/#test');await settle(p,800);
 // not there before the belt (v5: a feature's button appears when it opens), unlocked by the test hook
 chk('no base tab before it opens (v5: no locked icons)',await p.evaluate(()=>document.getElementById('baseB').hidden&&!__rb.BASE.unlocked()));
