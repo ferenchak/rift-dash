@@ -241,9 +241,13 @@ def planet(kind, r, loc):
         except AttributeError: pass
         CN, CL = cm.node_tree.nodes, cm.node_tree.links
         cb = CN["Principled BSDF"]; cb.inputs["Base Color"].default_value = (1, 1, 1, 1)
-        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 2.4, 8
+        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 1.7, 4
+        cn.inputs["Roughness"].default_value, cn.inputs["Distortion"].default_value = 0.45, 0.6
+        ct = CN.new("ShaderNodeTexCoord")
+        st = CN.new("ShaderNodeVectorMath"); st.operation = "MULTIPLY"; st.inputs[1].default_value = (1.0, 1.0, 2.6)
+        CL.new(ct.outputs["Object"], st.inputs[0]); CL.new(st.outputs[0], cn.inputs["Vector"])
         ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0])
-        ca.inputs[1].default_value, ca.inputs[2].default_value = 0.52, 0.66
+        ca.inputs[1].default_value, ca.inputs[2].default_value = 0.47, 0.72
         CL.new(ca.outputs[0], cb.inputs["Alpha"])
         sphere(r * 1.015, loc, cm, 96)
     # thin air glow on the rim
@@ -260,7 +264,34 @@ def planet(kind, r, loc):
     AL.new(pw.outputs[0], ms.inputs[0]); AL.new(tr.outputs[0], ms.inputs[1]); AL.new(em.outputs[0], ms.inputs[2])
     AL.new(ms.outputs[0], AN["Material Output"].inputs[0])
     sphere(r * 1.03, loc, am, 96)
+    halo(r, loc, {"earth": "#7ab8ff", "mars": "#ffb088"}.get(kind, "#9ad0ff"), k=1.08, strength=0.7)
     return o
+
+
+def halo(r, loc, col, k=1.14, strength=1.1):
+    """A soft glow just outside the limb: an emissive shell bright where it grazes the planet's edge."""
+    hm = bpy.data.materials.new("halo"); hm.use_nodes = True; HN, HL = hm.node_tree.nodes, hm.node_tree.links
+    try: hm.surface_render_method = "BLENDED"
+    except AttributeError: pass
+    HN.remove(HN["Principled BSDF"])
+    lw = HN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5   # facing is linear in the view angle at blend 0.5
+    flimb = 1 - math.sqrt(1 - 1 / (k * k))              # facing (0 = towards the camera) where the shell meets the limb
+    mr = HN.new("ShaderNodeMapRange"); HL.new(lw.outputs["Facing"], mr.inputs[0])
+    mr.inputs[1].default_value, mr.inputs[2].default_value = flimb, 1.0
+    mr.inputs[3].default_value, mr.inputs[4].default_value = 1.0, 0.0
+    gt = HN.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; HL.new(lw.outputs["Facing"], gt.inputs[0]); gt.inputs[1].default_value = flimb
+    pw = HN.new("ShaderNodeMath"); pw.operation = "POWER"; HL.new(mr.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 3.0
+    pg = HN.new("ShaderNodeMath"); pg.operation = "MULTIPLY"; HL.new(pw.outputs[0], pg.inputs[0]); HL.new(gt.outputs[0], pg.inputs[1])
+    em, tr, ms = HN.new("ShaderNodeEmission"), HN.new("ShaderNodeBsdfTransparent"), HN.new("ShaderNodeMixShader")
+    em.inputs[0].default_value = (*lin(col), 1); em.inputs[1].default_value = strength
+    mul = HN.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 0.85; HL.new(pg.outputs[0], mul.inputs[0])
+    HL.new(mul.outputs[0], ms.inputs[0]); HL.new(tr.outputs[0], ms.inputs[1]); HL.new(em.outputs[0], ms.inputs[2])
+    HL.new(ms.outputs[0], HN["Material Output"].inputs[0])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * k, location=loc, segments=96, ring_count=48)
+    h = bpy.context.active_object; h.data.materials.append(hm); h.data.shade_smooth()
+
+
+
 
 def beacon(x, y, col="#ff8a30"):
     bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.04, depth=0.8, location=(x, y, 0.48))
@@ -382,9 +413,9 @@ def dark():
 
 def centauri():
     slab("#a8805a", "#5a4030", rim="#ffc060")
-    cosmic("star-sun", (-1.3, 2.6, 0.9), 1.8, es=0.7)
-    cosmic("star-sun", (0.55, 2.9, 1.5), 1.0, es=0.7)
-    cosmic("star-red", (1.45, 2.0, 1.1), 0.4, es=0.7)
+    cosmic("star-sun", (-1.2, 2.6, 0.9), 2.0, es=0.7)
+    cosmic("star-sun", (1.2, 3.0, 1.5), 1.2, es=0.7)
+    cosmic("star-red", (2.1, 2.0, 0.6), 0.45, es=0.7)
     pebbles("#7a5a40")
     rock("m-rogue-iron", (-0.6, -0.3, 0.45), 0.8)
     rock("m-presolar", (0.7, 0.1, 0.4), 0.6)
@@ -421,7 +452,7 @@ def lmc():
 
 def andromeda():
     slab("#5a6a90", "#2a3048", rim="#7ad0ff")
-    disc_galaxy((-0.3, 2.4, 1.0), 1.55, "#7a9aff", "#fff0d0")
+    disc_galaxy((0.2, 2.4, 1.2), 2.0, "#7a9aff", "#fff0d0")
     pebbles("#3a4060")
     rock("g-and-4", (-0.4, 0.0, 0.55), 1.0)
     rock("g-and-1", (0.9, -0.6, 0.3), 0.5)

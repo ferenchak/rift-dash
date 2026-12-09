@@ -23,3 +23,10 @@ The review found the Meshy ships too alike (one hull, different add-ons) and lit
 - `models/chests/chest-*.glb`, `art/chests/chest-*.webp`, `art/base/icon-chest-*.webp`: gold trim, glowing star lock, tier colours (common steel blue, rare teal, epic violet, legendary gold). The Meshy chests are kept as `chest-*-meshy.glb`.
 - The derelict probe `m-key-ice` (the "Old probe" key rock and the probe in the story): gold-foil bus, dish on a tripod, RTG and magnetometer booms, the stamped plate, frost, a cyan light. `models/meteors/play/m-key-ice.glb` is one mesh with the colours in COLOR_0, as the field expects. Story render: `art/story/probe.webp`.
 Preview: `docs/ui/fleet-v5.webp`. The Meshy ship files (`*-meshy.glb`) stay for reference.
+
+## Round 3 (Blender only, no Meshy credits spent; 15 left in reserve)
+
+- `art-src/fleet/build_fleet.py` now builds the ships as one toy set: bevel 0.35 on every hull, orange trim (`#ff8a3a`) on each ship, teal engine discs with glowing cone plumes, ambient occlusion in the renders. It adds **`models/ships/skiff.glb`** (nose +X, y up, like the other ships) with `art/ships/ship-skiff.webp` and `-top.webp`. Portraits are re-rendered with the same warm key and cool rim.
+- Chests grow by tier (export scale 0.82 / 0.94 / 1.08 / 1.25): common is plain steel-blue; rare is teal with gold bands and a crystal inlay; epic is violet with crystals; legendary is gold with gems, horns and a halo. The shelf renders share one camera, so the size step shows.
+- The probe (`m-key-ice`) has louvres, cables, dish ribs, a glowing dish rim and feed, and a tumbling shot `art/story/probe-tumble.webp`.
+- The toy rock set: see `art-src/meteors/README-toyrocks.md`.

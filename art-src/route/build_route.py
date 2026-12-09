@@ -65,9 +65,7 @@ def sky(neb, neb2, density=0.6):
     L.new(acc, sc_.inputs[0]); L.new(acc, sc_.inputs[1]); L.new(acc, sc_.inputs[2])
     L.new(sc_.outputs[0], mul.inputs[7])
     L.new(mul.outputs[2], bg.inputs[0])
-    lp = N.new("ShaderNodeLightPath"); mr = N.new("ShaderNodeMapRange")       # the sky is seen, but barely lights the planets
-    L.new(lp.outputs["Is Camera Ray"], mr.inputs[0]); mr.inputs[3].default_value, mr.inputs[4].default_value = 0.04, 1.0
-    L.new(mr.outputs[0], bg.inputs[1])
+    bg.inputs[1].default_value = 1.0
 
 
 def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
@@ -86,8 +84,7 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
         wv = N.new("ShaderNodeTexWave"); wv.bands_direction = "Z"
         L.new(tc.outputs["Object"], wv.inputs["Vector"])
         wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = scale / r, dist
-        wv.inputs["Detail"].default_value = 6
-        wv.inputs["Detail Scale"].default_value = 2.5
+        wv.inputs["Detail"].default_value = 3
         return ramp(N, L, wv.outputs["Fac"], stops)
 
     if kind == "earth":
@@ -105,19 +102,15 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
     elif kind == "mars":
         nz.inputs["Scale"].default_value = 1.6 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.3, "#4a2214"), (0.5, "#b0542a"), (0.7, "#e8a070")])
-    elif kind == "jupiter":
-        c = bands([(0.0, "#5a2e1a"), (0.18, "#c8925e"), (0.34, "#f0dcb8"), (0.48, "#9a5230"), (0.62, "#e8caa0"), (0.8, "#7a4024"), (1.0, "#d6a874") ], 1.3, 3.5)
-    elif kind == "saturn":
-        c = bands([(0.0, "#a8844c"), (0.5, "#ecd8a4"), (1.0, "#8a6a3c")], 1.6, 0.8)
-    elif kind == "neptune":
-        c = bands([(0.0, "#1a3a9a"), (0.5, "#3a6ae0"), (1.0, "#6a9af0")], 1.0, 2.0)
+    elif kind in ("jupiter", "saturn", "neptune"):
+        c = gas(N, L, tc, r, kind)
     elif kind == "ice":
         nz.inputs["Scale"].default_value = 2.0 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.35, "#8a5a50"), (0.5, "#e0d6d0"), (0.65, "#f8f4f0")])
     elif kind == "colony":
         nz.inputs["Scale"].default_value = 1.0 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.0, "#0a3a4a"), (0.5, "#1a7a8a"), (0.53, "#3a9a5a"), (0.62, "#9ab84a"), (0.72, "#d8c890")])
-    L.new(c.outputs[0], b.inputs["Base Color"])
+    L.new(c.outputs[2] if c.bl_idname == "ShaderNodeMix" else c.outputs[0], b.inputs["Base Color"])
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=128, ring_count=64)
     o = bpy.context.active_object
     o.rotation_euler = rot
@@ -128,30 +121,85 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
         try: cm.surface_render_method = "BLENDED"
         except AttributeError: pass
         cb = CN["Principled BSDF"]; cb.inputs["Base Color"].default_value = (1, 1, 1, 1); cb.inputs["Roughness"].default_value = 1
-        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 2.4 / r * 3, 10
-        ct = CN.new("ShaderNodeTexCoord"); CL.new(ct.outputs["Object"], cn.inputs["Vector"])
-        ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0]); ca.inputs[1].default_value, ca.inputs[2].default_value = 0.52, 0.68
-        CL.new(ca.outputs[0], cb.inputs["Alpha"])
+        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 1.6 / r * 3, 4
+        cn.inputs["Roughness"].default_value, cn.inputs["Distortion"].default_value = 0.45, 0.6
+        ct = CN.new("ShaderNodeTexCoord")
+        st = CN.new("ShaderNodeVectorMath"); st.operation = "MULTIPLY"; st.inputs[1].default_value = (1.0, 1.0, 2.6)   # streaks along latitudes
+        CL.new(ct.outputs["Object"], st.inputs[0]); CL.new(st.outputs[0], cn.inputs["Vector"])
+        ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0]); ca.inputs[1].default_value, ca.inputs[2].default_value = 0.47, 0.72
+        cs = CN.new("ShaderNodeMath"); cs.operation = "MULTIPLY"; cs.inputs[1].default_value = 0.92; CL.new(ca.outputs[0], cs.inputs[0])
+        CL.new(cs.outputs[0], cb.inputs["Alpha"])
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.01, location=loc, segments=128, ring_count=64)
         cl = bpy.context.active_object; cl.rotation_euler = rot; cl.data.materials.append(cm); cl.data.shade_smooth()
     if atmo:
         am = bpy.data.materials.new("air"); AN, AL = nodes(am)
+        try: am.surface_render_method = "BLENDED"
+        except AttributeError: pass
         AN.remove(AN["Principled BSDF"])
         lw = AN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.1
-        pw = AN.new("ShaderNodeMath"); pw.operation = "POWER"; AL.new(lw.outputs["Facing"], pw.inputs[0]); pw.inputs[1].default_value = 3
-        # brighter on the side that faces the sun, a thin cool rim on the night side
-        geo = AN.new("ShaderNodeNewGeometry"); dp = AN.new("ShaderNodeVectorMath"); dp.operation = "DOT_PRODUCT"
-        AL.new(geo.outputs["Normal"], dp.inputs[0]); dp.inputs[1].default_value = Vector(SUN_DIR).normalized()
-        lit = AN.new("ShaderNodeMapRange"); AL.new(dp.outputs["Value"], lit.inputs[0])
-        lit.inputs[1].default_value, lit.inputs[2].default_value, lit.inputs[3].default_value, lit.inputs[4].default_value = -0.4, 0.8, 0.05, 1.0
-        mm = AN.new("ShaderNodeMath"); mm.operation = "MULTIPLY"; AL.new(pw.outputs[0], mm.inputs[0]); AL.new(lit.outputs[0], mm.inputs[1])
+        pw = AN.new("ShaderNodeMath"); pw.operation = "POWER"; AL.new(lw.outputs["Facing"], pw.inputs[0]); pw.inputs[1].default_value = 4
         em, tr, ms = AN.new("ShaderNodeEmission"), AN.new("ShaderNodeBsdfTransparent"), AN.new("ShaderNodeMixShader")
-        em.inputs[0].default_value = (*lin(atmo), 1); em.inputs[1].default_value = 6
-        AL.new(mm.outputs[0], ms.inputs[0]); AL.new(tr.outputs[0], ms.inputs[1]); AL.new(em.outputs[0], ms.inputs[2])
+        em.inputs[0].default_value = (*lin(atmo), 1); em.inputs[1].default_value = 2.2
+        AL.new(pw.outputs[0], ms.inputs[0]); AL.new(tr.outputs[0], ms.inputs[1]); AL.new(em.outputs[0], ms.inputs[2])
         AL.new(ms.outputs[0], AN["Material Output"].inputs[0])
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.045, location=loc, segments=128, ring_count=64)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.02, location=loc, segments=128, ring_count=64)
         at = bpy.context.active_object; at.data.materials.append(am); at.data.shade_smooth()
+        halo(r, loc, atmo)
     return o
+
+
+def halo(r, loc, col, k=1.14, strength=1.1):
+    """A soft glow just outside the limb: an emissive shell bright where it grazes the planet's edge."""
+    hm = bpy.data.materials.new("halo"); HN, HL = nodes(hm)
+    try: hm.surface_render_method = "BLENDED"
+    except AttributeError: pass
+    HN.remove(HN["Principled BSDF"])
+    lw = HN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5   # facing is linear in the view angle at blend 0.5
+    flimb = 1 - math.sqrt(1 - 1 / (k * k))              # facing (0 = towards the camera) where the shell meets the limb
+    mr = HN.new("ShaderNodeMapRange"); HL.new(lw.outputs["Facing"], mr.inputs[0])
+    mr.inputs[1].default_value, mr.inputs[2].default_value = flimb, 1.0
+    mr.inputs[3].default_value, mr.inputs[4].default_value = 1.0, 0.0
+    gt = HN.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; HL.new(lw.outputs["Facing"], gt.inputs[0]); gt.inputs[1].default_value = flimb
+    pw = HN.new("ShaderNodeMath"); pw.operation = "POWER"; HL.new(mr.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 3.0
+    pg = HN.new("ShaderNodeMath"); pg.operation = "MULTIPLY"; HL.new(pw.outputs[0], pg.inputs[0]); HL.new(gt.outputs[0], pg.inputs[1])
+    em, tr, ms = HN.new("ShaderNodeEmission"), HN.new("ShaderNodeBsdfTransparent"), HN.new("ShaderNodeMixShader")
+    em.inputs[0].default_value = (*lin(col), 1); em.inputs[1].default_value = strength
+    mul = HN.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 0.85; HL.new(pg.outputs[0], mul.inputs[0])
+    HL.new(mul.outputs[0], ms.inputs[0]); HL.new(tr.outputs[0], ms.inputs[1]); HL.new(em.outputs[0], ms.inputs[2])
+    HL.new(ms.outputs[0], HN["Material Output"].inputs[0])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * k, location=loc, segments=96, ring_count=48)
+    h = bpy.context.active_object; h.data.materials.append(hm); h.data.shade_smooth()
+
+
+def gas(N, L, tc, r, kind):
+    """Gas giant colour: soft latitude belts (object z), stirred by low noise, with a storm oval on Jupiter and Neptune."""
+    sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sep.inputs[0])
+    tn = N.new("ShaderNodeTexNoise"); L.new(tc.outputs["Object"], tn.inputs["Vector"])
+    tn.inputs["Scale"].default_value, tn.inputs["Detail"].default_value, tn.inputs["Distortion"].default_value = 3.5 / r, 6, 1.5
+    tw = N.new("ShaderNodeMath"); tw.operation = "MULTIPLY_ADD"; L.new(tn.outputs["Fac"], tw.inputs[0])
+    tw.inputs[1].default_value, tw.inputs[2].default_value = r * 0.1, -r * 0.05
+    z = N.new("ShaderNodeMath"); z.operation = "ADD"; L.new(sep.outputs["Z"], z.inputs[0]); L.new(tw.outputs[0], z.inputs[1])
+    zn = N.new("ShaderNodeMapRange"); L.new(z.outputs[0], zn.inputs[0]); zn.inputs[1].default_value, zn.inputs[2].default_value = -r, r
+    pal = {"jupiter": [(0.0, "#8a6040"), (0.12, "#d8c0a0"), (0.22, "#9a5a30"), (0.3, "#f4e6cc"), (0.4, "#b06e40"), (0.47, "#f8ecd8"),
+                       (0.55, "#a2602f"), (0.64, "#f0dcbc"), (0.74, "#94583a"), (0.86, "#dccab0"), (1.0, "#7a6048")],
+           "saturn": [(0.0, "#b89a6a"), (0.25, "#e4cf9c"), (0.4, "#d0b480"), (0.5, "#f0e2bc"), (0.6, "#d8bc88"), (0.78, "#e8d6a8"), (1.0, "#a88a5a")],
+           "neptune": [(0.0, "#1a3a8a"), (0.3, "#2f5ed0"), (0.45, "#4a7ae8"), (0.55, "#3a68dc"), (0.7, "#5a8af0"), (1.0, "#22449a")]}[kind]
+    c = ramp(N, L, zn.outputs[0], pal)
+    c.color_ramp.interpolation = "B_SPLINE"
+    if kind in ("jupiter", "neptune"):
+        # the storm: an oval in object space, facing the camera side (-y), in the southern belts
+        cen = (-r * 0.45, -r * 0.84, -r * 0.22) if kind == "jupiter" else (-r * 0.3, -r * 0.85, -r * 0.42)
+        sub = N.new("ShaderNodeVectorMath"); sub.operation = "SUBTRACT"; L.new(tc.outputs["Object"], sub.inputs[0]); sub.inputs[1].default_value = cen
+        sc = N.new("ShaderNodeVectorMath"); sc.operation = "MULTIPLY"; L.new(sub.outputs[0], sc.inputs[0]); sc.inputs[1].default_value = (1 / (r * 0.24), 1 / (r * 0.24), 1 / (r * 0.12))
+        ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(sc.outputs[0], ln.inputs[0])
+        sp = ramp(N, L, ln.outputs["Value"], [(0.0, "#c8502a" if kind == "jupiter" else "#0a1a50"), (0.55, "#e07a48" if kind == "jupiter" else "#12286a"),
+                                              (0.8, "#f2d8b8" if kind == "jupiter" else "#8ab0ff"), (1.0, "#ffffff")])
+        mk = N.new("ShaderNodeMapRange"); L.new(ln.outputs["Value"], mk.inputs[0]); mk.inputs[1].default_value, mk.inputs[2].default_value = 0.85, 1.0
+        inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L.new(mk.outputs[0], inv.inputs[1])
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        L.new(inv.outputs[0], mx.inputs[0]); L.new(c.outputs[0], mx.inputs[6]); L.new(sp.outputs[0], mx.inputs[7])
+        return mx
+    return c
 
 
 def ring(r0, r1, loc, rot, col="#d8c8a0"):
@@ -187,9 +235,6 @@ def sun(loc, r, col, e=30):
     return o
 
 
-SUN_DIR = [(-1, -0.4, 0.3)]
-
-
 def key(direction, e=6, col=(1, 0.96, 0.9)):
     ld = bpy.data.lights.new("sun", "SUN"); ld.energy, ld.color = e, col
     lo = bpy.data.objects.new("sun", ld); bpy.context.scene.collection.objects.link(lo)
@@ -211,29 +256,18 @@ def rocks(n, seed, box_, size, col="#6a625a"):
 
 
 # camera looks +y from the origin; the window area is the middle ~66% of the frame height
-D = lambda d: d  # noqa
 STOPS = {
-    "earth":   ((-1, -0.3, 0.45), lambda: (sky("#0a1a3a", "#1a2a5a"), planet(36, (8, 170, -15), "earth", atmo="#6ab0ff"), planet(4, (-30, 210, 62), "moon"))),
-    "moon":    ((-1, -0.3, 0.4), lambda: (sky("#0a1020", "#1a2030"), planet(34, (8, 170, -15), "moon"), planet(6, (-30, 230, 74), "earth", atmo="#6ab0ff"))),
-    "mars":    ((1, -0.3, 0.35), lambda: (sky("#2a0e0a", "#401a10"), planet(34, (6, 170, -15), "mars", atmo="#ffa070"), planet(2.5, (-30, 150, 40), "moon"))),
-    "belt":    ((-1, -0.3, 0.4), lambda: (sky("#1a1008", "#2a1a10"), sun((-60, 400, 90), 6, "#fff4d8", 40), rocks(60, 3, ((-50, 50), (70, 220), (-60, 80)), 5, "#7a6a5a"))),
-    "jupiter": ((-1, -0.3, 0.35), lambda: (sky("#1a1008", "#3a2010"), planet(38, (8, 170, -16), "jupiter", rot=(0.12, 0, 0.1), atmo="#ffd8a8"), planet(3, (-30, 150, 44), "moon"))),
-    "saturn":  ((-1, -0.3, 0.5), lambda: (sky("#1a140a", "#2a2010"), planet(24, (4, 180, -10), "saturn", rot=(math.radians(16), math.radians(-14), 0), atmo="#ffe6b0"), ring(30, 56, (4, 180, -10), (math.radians(16), math.radians(-14), 0)))),
-    "neptune": ((1, -0.3, 0.35), lambda: (sky("#06102a", "#0a1a40"), planet(32, (6, 170, -15), "neptune", atmo="#7ab0ff"), planet(2, (-28, 160, 46), "moon"))),
-    "kuiper":  ((-1, -0.25, 0.35), lambda: (sky("#080a14", "#141828"), planet(16, (8, 120, -16), "ice"), planet(5, (-18, 140, 30), "ice", rot=(1, 2, 0)), sun((-40, 600, 160), 2, "#fff8e8", 60), rocks(36, 9, ((-50, 50), (60, 200), (-50, 80)), 3, "#c8bcb0"))),
-    "blackhole": ((0, -1, 0.2), lambda: (sky("#140818", "#2a0c20", 0.8), blackhole((0, 170, -6), 22))),
-    "colony":  ((0.9, -0.3, 0.55), lambda: (sky("#0a1a1a", "#102a30"), sun((40, 500, 160), 16, "#ff8a50", 25), planet(36, (8, 170, -15), "colony", atmo="#8af0d8"), planet(4, (-30, 200, 56), "moon"))),
+    "earth":   lambda: (sky("#0a1a3a", "#1a2a5a"), planet(60, (-10, 140, -72), "earth", atmo="#6ab0ff"), planet(4, (22, 160, 40), "moon"), key((-1, -0.6, 0.6))),
+    "moon":    lambda: (sky("#0a1020", "#1a2030"), planet(34, (14, 110, -30), "moon"), planet(7, (-24, 190, 48), "earth", atmo="#6ab0ff"), key((-1, -0.4, 0.4), 7)),
+    "mars":    lambda: (sky("#2a0e0a", "#401a10"), planet(46, (-16, 130, 20), "mars", atmo="#ffa070"), planet(2.5, (26, 120, -40), "moon"), key((1, -0.5, 0.3), 6)),
+    "belt":    lambda: (sky("#1a1008", "#2a1a10"), sun((-60, 400, 70), 6, "#fff4d8", 40), rocks(70, 3, ((-60, 60), (60, 220), (-90, 90)), 5, "#7a6a5a"), key((-1, -0.3, 0.4), 6)),
+    "jupiter": lambda: (sky("#1a1008", "#3a2010"), planet(70, (18, 170, -10), "jupiter", rot=(0.15, 0, 0), atmo="#ffd8a8"), planet(3, (-28, 120, 46), "moon"), key((-1, -0.4, 0.3), 6)),
+    "saturn":  lambda: (sky("#1a140a", "#2a2010"), planet(38, (0, 170, 6), "saturn", rot=(math.radians(16), math.radians(-14), 0), atmo="#ffe4b0"), ring(46, 84, (0, 170, 6), (math.radians(16), math.radians(-14), 0)), key((-1, -0.5, 0.5), 6)),
+    "neptune": lambda: (sky("#06102a", "#0a1a40"), planet(44, (-14, 150, 30), "neptune", atmo="#7ab0ff"), key((1, -0.4, 0.3), 5)),
+    "kuiper":  lambda: (sky("#080a14", "#141828"), planet(14, (10, 110, 26), "ice"), planet(6, (-16, 130, -30), "ice", rot=(1, 2, 0)), sun((-40, 600, 100), 2, "#fff8e8", 60), rocks(40, 9, ((-60, 60), (50, 200), (-90, 90)), 3, "#c8bcb0"), key((-1, -0.2, 0.3), 4)),
+    "blackhole": lambda: (sky("#140818", "#2a0c20", 0.8), blackhole((0, 160, 10), 26), key((0, -1, 0.2), 2)),
+    "colony":  lambda: (sky("#0a1a1a", "#102a30"), sun((40, 500, 140), 16, "#ff8a50", 25), planet(58, (-12, 140, -48), "colony", atmo="#8af0d8"), planet(5, (26, 170, 30), "moon"), key((0.8, -0.6, 0.6), 5, (1, 0.8, 0.65))),
 }
-KEYE = {"blackhole": 2, "kuiper": 4, "colony": 5}
-KEYC = {"colony": (1, 0.8, 0.65)}
-
-
-def dash_lip():
-    """The bridge's dashboard edge across the foot of the window: a dark lip with a cyan strip and three amber lamps."""
-    box(11, 3, 1.2, 0, 13.5, -3.75, M("dash", "#3a4452", 0.7, 0.3), bevel=0.18)
-    box(11, 0.06, 0.05, 0, 12.02, -3.2, CYA(), bevel=0)
-    for i, x in enumerate((-3.2, -2.7, 2.9)):
-        box(0.26, 0.26, 0.05, x, 12.7, -3.13, AMB() if i < 2 else RED(), bevel=0)
 
 
 def blackhole(loc, r):
@@ -265,33 +299,18 @@ def blackhole(loc, r):
         bpy.context.active_object.data.materials.append(dm)
 
 
-LIP = os.environ.get("NOLIP") is None
-for k, (kd, fn) in STOPS.items():
+for k, fn in STOPS.items():
     if ONLY and k not in ONLY:
         continue
     reset()
-    SUN_DIR[:] = list(kd)
     fn()
-    key(kd, KEYE.get(k, 5.5), KEYC.get(k, (1, 0.96, 0.9)))
-    rl = bpy.data.lights.new("rim", "SUN"); rl.energy, rl.color = 0.8, (0.55, 0.7, 1.0)      # cool rim from behind
-    ro = bpy.data.objects.new("rim", rl); bpy.context.scene.collection.objects.link(ro)
-    ro.rotation_euler = (Vector((kd[0], -1.4, -0.1))).to_track_quat("-Z", "Y").to_euler()
-    if LIP:
-        dash_lip()
     cam = camera(24)
     cam.data.sensor_fit = "VERTICAL"
     cam.data.sensor_height = 36
     cam.rotation_euler = (math.pi / 2, 0, 0)
-    sc = bpy.context.scene
-    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = int(os.environ.get("SAMPLES", 48)); sc.cycles.use_denoising = True
-    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
-    sc.render.film_transparent = False
-    rw, rh = (W, H) if LIP else (W // 2, H // 2)
-    sc.render.resolution_x, sc.render.resolution_y = rw, rh
-    sc.render.image_settings.file_format = "WEBP"
-    sc.render.image_settings.color_mode = "RGB"
-    sc.render.image_settings.quality = 82
-    sc.render.filepath = os.path.join(OUT, ("route-%s.webp" if LIP else "route-%s-c.webp") % k)
-    if os.environ.get("DBG"): exec(open(os.environ["DBG"]).read()); continue
+    eevee((W, H), samples=48, transparent=False)
+    bpy.context.scene.render.image_settings.color_mode = "RGB"
+    bpy.context.scene.render.image_settings.quality = 82
+    bpy.context.scene.render.filepath = os.path.join(OUT, "route-%s.webp" % k)
     bpy.ops.render.render(write_still=True)
     print("ROUTE", k)
