@@ -1,0 +1,248 @@
+// Rift Breaker: the launch and return sequences, rendered live with three.js r187 (lazy-loaded like field3d.js).
+// The textured Meshy ark and platform (models/ark/ark-meshy.glb, models/platform/platform-meshy.glb, meshopt) sit in
+// front of the current route backdrop (art/route/route-<k>.webp, drawn by the page as CSS layers behind a clear canvas).
+// launch (3 s): ark full size at a 3/4 hero angle, warm key + cool rim; the hangar door lights, the platform slides out,
+//               the engines flare, a flash, and the camera pushes toward the field.
+// return (3 s): the platform docks under a light sweep, the engines spool, warp streaks, the next planet fades in.
+// The page owns skipping, reduced motion and the poster fallback; this module only draws and reports.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const DUR = 3.0;
+let R = null;          // one renderer for the session, created on the first sequence
+const cache = {};      // url -> Promise<gltf scene>
+
+const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+const outC = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.25, 'rgba(255,240,215,.75)'); gr.addColorStop(.6, 'rgba(255,190,120,.18)'); gr.addColorStop(1, 'rgba(255,160,90,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function flameTexture() {   // vertical gradient for the engine cones: white-hot at the nozzle, orange, then nothing
+  const c = document.createElement('canvas'); c.width = 16; c.height = 128; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 128);
+  gr.addColorStop(0, 'rgba(255,250,235,1)'); gr.addColorStop(.18, 'rgba(255,214,150,.9)'); gr.addColorStop(.5, 'rgba(255,130,60,.45)'); gr.addColorStop(1, 'rgba(255,90,40,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 16, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function init() {
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  if (!renderer.getContext()) throw new Error('no webgl');
+  renderer.setClearColor(0x000000, 0);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  const pm = new THREE.PMREMGenerator(renderer);
+  const env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return { canvas, renderer, env, loader, glow: glowTexture(), flame: flameTexture() };
+}
+
+function load(url) {
+  if (!cache[url]) cache[url] = R.loader.loadAsync(url).then(g => g.scene).catch(e => { delete cache[url]; throw e });
+  return cache[url];
+}
+
+// Fit a model: centre it, turn its long axis to +x, scale its length to `len`. Returns the wrapper group.
+function fit(src, len, flip) {
+  const root = src.clone(true);
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root), sz = new THREE.Vector3(), c = new THREE.Vector3();
+  box.getSize(sz); box.getCenter(c); root.position.sub(c);
+  const inner = new THREE.Group(); inner.add(root);
+  if (sz.z > sz.x && sz.z >= sz.y) inner.rotation.y = Math.PI / 2;      // long axis along z -> x
+  else if (sz.y > sz.x && sz.y > sz.z) inner.rotation.z = Math.PI / 2;  // long axis along y -> x
+  if (flip) inner.rotation.y += Math.PI;                                 // the Meshy ark has its nose at -x: turn it to +x
+  const s = len / Math.max(sz.x, sz.y, sz.z); inner.scale.setScalar(s);
+  root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) if (m && 'envMapIntensity' in m) m.envMapIntensity = .7 } });
+  const g = new THREE.Group(); g.add(inner); return g;
+}
+
+export function preload() {
+  try { if (!R) R = init() } catch (e) { return Promise.reject(e) }
+  return Promise.all([load('models/ark/ark-meshy.glb'), load('models/platform/platform-meshy.glb')]);
+}
+
+// opts: { kind:'launch'|'return', host: element to put the canvas in, onPhase(name), ark: {flip}, test }
+// returns { done: Promise, stop() }
+export function play(opts) {
+  if (!R) R = init();
+  const { renderer, canvas } = R;
+  const host = opts.host; host.prepend(canvas); canvas.className = 'cine3d';
+  const kind = opts.kind === 'return' ? 'return' : 'launch';
+  let stopped = false, raf = 0, resolveDone;
+  const done = new Promise(r => { resolveDone = r });
+  const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/platform/platform-meshy.glb')]);
+
+  const scene = new THREE.Scene(); scene.environment = R.env; scene.environmentIntensity = .22;
+  const camera = new THREE.PerspectiveCamera(34, 1, .05, 200);
+  // light rig: warm key from the front left and above, cool rim from behind right, a dim blue fill from below
+  scene.add(new THREE.HemisphereLight(0x9fb8ff, 0x140c08, .3));
+  const key = new THREE.DirectionalLight(0xffcf9a, 1.7); key.position.set(-4, 5, 6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x7cc8ff, 2.6); rim.position.set(5, 2, -6); scene.add(rim);
+  const rim2 = new THREE.DirectionalLight(0x4fd6c8, 1.2); rim2.position.set(-6, -1, -5); scene.add(rim2);
+
+  const ARK_LEN = 6;
+  const world = new THREE.Group(); scene.add(world);
+  const fx = new THREE.Group(); scene.add(fx);
+  // hangar door light: a warm slab on the ark's flank that opens (scales up) and a glow sprite on it
+  const doorMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), doorMat);
+  const doorGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffc890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const doorLight = new THREE.PointLight(0xffc890, 0, 6, 1.6);
+  // engines: additive cones (flame) + a core sprite each, behind the ark's tail
+  const engines = [];
+  const flameMat = new THREE.MeshBasicMaterial({ map: R.flame, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  for (let i = 0; i < 2; i++) {
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, 1.6, 24, 1, true), flameMat);
+    cone.geometry.translate(0, .8, 0); cone.geometry.rotateZ(Math.PI / 2);   // wide at the nozzle (origin), tip along -x
+    // the gradient runs along the flame: v=0 at the nozzle, 1 at the tip
+    { const P = cone.geometry.attributes.position, uv = cone.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, Math.min(1, -P.getX(j) / 1.6)) }
+    const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffe2b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const g = new THREE.Group(); g.add(cone, core); engines.push({ g, cone, core }); fx.add(g);
+  }
+  const engLight = new THREE.PointLight(0xff9a4a, 0, 8, 1.4); fx.add(engLight);
+  // flash: a big sprite in front of the camera
+  const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xfff4e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+  flash.renderOrder = 10; scene.add(flash);
+  // light sweep (return): a thin bright bar that crosses the hangar mouth
+  const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  // warp streaks (return): line segments flying past the camera
+  const NS = 140, sp = new Float32Array(NS * 6), sv = [];
+  // v5r5: each streak its own length, warm-tinted (a few cool), bright at the head and gone at the tail; streaks near the centre of view stay faint
+  const scol = new Float32Array(NS * 6);
+  for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 5, k = .35 + Math.random() * 1.3, warm = Math.random() < .75;
+    const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), c = warm ? [1, .78, .52] : [.75, .88, 1], b = e * e * (.55 + Math.random() * .45);
+    sv.push({ a, r, k, z: -Math.random() * 40, s: 18 + Math.random() * 26 }); scol.set([c[0] * b, c[1] * b, c[2] * b, 0, 0, 0], i * 6) }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
+  // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
+  const streakMat = new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false });
+  const streaks = new THREE.LineSegments(sg, streakMat); streaks.frustumCulled = false; camera.add(streaks); scene.add(camera);
+
+  let ark = null, plat = null, tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
+  function stage(arkSrc, platSrc) {
+    ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
+    // a 3/4 hero angle: nose to the right and slightly toward the camera
+    ark.rotation.set(.06, -.68, 0);
+    ark.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(ark), sz = new THREE.Vector3(); box.getSize(sz);
+    // engine nozzles at the tail (-x end of the long axis, in the ark's own frame)
+    const tl = new THREE.Vector3(-ARK_LEN / 2 - .02, 0, 0);
+    tail.copy(tl).applyMatrix4(ark.matrixWorld);
+    engines.forEach((e, i) => { ark.add(e.g); e.g.position.set(-ARK_LEN / 2 + .02, i ? -.2 : .2, i ? -.1 : .1) });
+    engLight.position.copy(tail);
+    // hangar: on the near flank, a little forward of the middle
+    const hp = new THREE.Vector3(2.1, -.18, .34);
+    door.position.copy(hp); door.scale.set(.001, .32, 1); ark.add(door);
+    doorGlow.position.copy(hp).add(new THREE.Vector3(0, 0, .05)); doorGlow.scale.setScalar(.01); ark.add(doorGlow);
+    doorLight.position.copy(hp).add(new THREE.Vector3(0, 0, .5)); ark.add(doorLight);
+    sweep.position.copy(hp).add(new THREE.Vector3(0, 0, .03)); sweep.scale.y = .5; ark.add(sweep);
+    hang.copy(hp).applyMatrix4(ark.matrixWorld);
+    plat = fit(platSrc, 1.1); world.add(plat);
+    platIn.copy(hang).add(new THREE.Vector3(0, 0, -.25));
+    platOut.copy(hang).add(new THREE.Vector3(-.4, -.75, 1.5));
+    plat.rotation.set(.12, -.35, 0);
+    plat.position.copy(kind === 'launch' ? platIn : platOut); plat.scale.setScalar(kind === 'launch' ? .3 : 1);
+  }
+
+  // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
+  function frame(t) {
+    const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
+    const dpr = Math.min(1.5, devicePixelRatio || 1);   // a 3 s sequence: 1.5x is sharp enough and keeps phones smooth
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px' }
+    camera.aspect = w / h;
+    world.rotation.z = camera.aspect < .8 ? .62 : camera.aspect < 1.1 ? .25 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
+    world.updateMatrixWorld(true);
+    // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
+    const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
+    let dist = Math.max(ARK_LEN * .53 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
+    const ang = .3;   // camera slightly above
+    let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
+    if (kind === 'launch') {
+      push = ease(seg(t, 1.9, 3.0));
+      target.lerpVectors(new THREE.Vector3(0, 0, 0), world.localToWorld(platOut.clone()), push * .9);
+      dist *= 1 - .62 * push; fov = 34 + 10 * push;
+    } else {
+      const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
+      const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
+    }
+    camera.fov = fov;
+    const drift = kind === 'launch' ? (1 - t / DUR) * .12 : .06 * Math.sin(t);
+    camera.position.set(target.x + Math.sin(drift) * dist * .2, target.y + Math.sin(ang) * dist, target.z + Math.cos(ang) * dist);
+    if (kind === 'launch' && t > 1.6 && t < 2.6) { const k = (1 - Math.abs(t - 2.1) / .5) * .02; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+  }
+
+  function update(t) {
+    if (!ark) return;
+    const L = kind === 'launch';
+    // hangar door
+    const dOpen = L ? outC(seg(t, .25, 1.0)) * (1 - seg(t, 2.4, 3.0) * .7) : outC(seg(t, .6, 1.2)) * (1 - seg(t, 1.9, 2.4));
+    door.scale.x = .001 + .42 * dOpen; doorMat.opacity = .9 * dOpen;
+    doorGlow.material.opacity = .85 * dOpen; doorGlow.scale.setScalar(.2 + 1.1 * dOpen); doorLight.intensity = 6 * dOpen;
+    // platform
+    if (L) { const u = outC(seg(t, .8, 2.2)); plat.position.lerpVectors(platIn, platOut, u); plat.scale.setScalar(.3 + .7 * u); plat.rotation.z = .08 * Math.sin(t * 2) }
+    else { const u = ease(seg(t, 0, 1.35)); plat.position.lerpVectors(platOut, platIn, u); plat.scale.setScalar(1 - .7 * u); plat.visible = u < .995 }
+    // light sweep across the hangar mouth (return)
+    if (!L) { const u = seg(t, 1.2, 1.75); sweep.material.opacity = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; sweep.position.x = 2.1 - .25 + .5 * u }
+    // engines: flare (launch) or spool (return)
+    const e = L ? outC(seg(t, 1.5, 2.1)) : ease(seg(t, 1.5, 2.3));
+    const flick = 1 + .08 * Math.sin(t * 61) + .05 * Math.sin(t * 37);
+    for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
+    flameMat.opacity = .95 * e; engLight.intensity = 14 * e;
+    // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
+    ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
+    ark.rotation.z = .02 * Math.sin(t * .9);
+    // flash
+    const fl = L ? Math.max(0, 1 - Math.abs(t - 2.25) / .28) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
+    flash.material.opacity = fl * .7; flash.scale.setScalar(1.5 + 3.5 * fl);
+    flash.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2));
+    // warp streaks (return)
+    const w = L ? 0 : seg(t, 1.9, 3.0);
+    streakMat.opacity = w > 0 ? Math.min(1, w * 2.2) : 0;
+    if (w > 0) for (let i = 0; i < NS; i++) {
+      const s = sv[i]; s.z += s.s * (.25 + 2.2 * w) / 60; if (s.z > -1) s.z -= 40;
+      const x = Math.cos(s.a) * s.r, y = Math.sin(s.a) * s.r, len = (.3 + 6 * w * w) * s.k;
+      sp.set([x, y, s.z, x, y, s.z - len], i * 6);
+    }
+    sg.attributes.position.needsUpdate = true;
+    if (opts.onPhase) opts.onPhase(t);
+  }
+
+  let t0 = 0;
+  const tick = now => {
+    if (stopped) return;
+    if (!t0) t0 = now;
+    const t = opts.at != null ? opts.at : (now - t0) / 1000;
+    frame(Math.min(t, DUR)); update(Math.min(t, DUR));
+    renderer.render(scene, camera);
+    if (opts.at == null && t >= DUR) { finish(false); return }
+    raf = requestAnimationFrame(tick);
+  };
+  function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }
+  function cleanup() {
+    scene.traverse(o => { if (o.geometry && o !== ark && !(ark && isIn(o, ark)) && !(plat && isIn(o, plat))) o.geometry.dispose() });
+    flameMat.dispose(); doorMat.dispose(); streakMat.dispose();
+    renderer.setAnimationLoop(null); renderer.clear();
+    if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
+  }
+  function isIn(o, root) { while (o) { if (o === root) return true; o = o.parent } return false }
+
+  ready.then(([a, p]) => {
+    if (stopped) return;
+    try { stage(a, p) } catch (e) { finish(true); return }
+    // compile first so the first frame does not hitch, then run
+    const go = () => { if (!stopped) raf = requestAnimationFrame(tick) };
+    (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => { }) : Promise.resolve()).then(() => { if (opts.onReady) opts.onReady(); go() });
+  }, () => finish(true));
+
+  return { done, stop: () => finish(false), seek: t => { opts.at = t } };
+}

@@ -3,7 +3,7 @@ const CSS=`@font-face{font-family:"Grenze Gotisch";font-weight:600 800;src:url(/
 const FM={g:'grenze-gotisch/files/grenze-gotisch-latin-800-normal.woff2',s4:'sora/files/sora-latin-400-normal.woff2',s5:'sora/files/sora-latin-500-normal.woff2',s6:'sora/files/sora-latin-600-normal.woff2'};
 // t36: the store build (v4). No crypto words on any screen; the core speeds up per hit and resets after a lost core; creeping rows end
 // the level at the red line; a black hole bends the core and swallows drops; energy spend, refund, regen, offline regen and the gate;
-// chest opening; building a module on a timer; player level-ups; tabs locked by player level; the shell fits an iPhone 13.
+// chest opening; building a module on a timer; player level-ups; tabs appear as they open (v5, no locked icons); the shell fits an iPhone 13.
 async function prep(p,errs){p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('console:'+m.text())});
 await p.route(/three@0\.187\.0\//,r=>{const u=r.request().url();const f=L+u.split('three@0.187.0/')[1];r.fulfill({body:fs.readFileSync(f),contentType:'application/javascript'})});
 await p.route(/fonts\.googleapis/,r=>r.fulfill({contentType:'text/css',body:CSS}));
@@ -18,15 +18,15 @@ const ctx=await b.newContext(Object.assign({},devices['iPhone 13']));const p=awa
 await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
 await p.goto('http://127.0.0.1:8766/?flat#test');await p.waitForTimeout(900);
 // migration: sol drops became blueprints, xp came from old stars
-chk('sol migrated',await p.evaluate(()=>__rb.rb.sol===0&&__rb.rb.eth===10));chk('xp from stars',await p.evaluate(()=>__rb.rb.xp>0&&__rb.plvl()>=3),await p.evaluate(()=>[__rb.rb.xp,__rb.plvl()]));
+chk('sol migrated (v5r3: blueprints fold into stargold)',await p.evaluate(()=>__rb.rb.sol===0&&__rb.rb.eth===0));chk('xp from stars',await p.evaluate(()=>__rb.rb.xp>0&&__rb.plvl()>=3),await p.evaluate(()=>[__rb.rb.xp,__rb.plvl()]));
 // 1. no crypto words on any screen
 const seen=[];const scan=async name=>{const t=await p.evaluate(()=>document.body.innerText);const m=t.match(CRYPTO);if(m)seen.push(name+': '+m[0]+' in "'+t.slice(Math.max(0,m.index-40),m.index+40).replace(/\n/g,' ')+'"')};
 await scan('home');
 for(const [tab,sub] of [['#upB','ships'],['#upB','core'],['#upB','skiff'],['#upB','paint'],['#lvlB',null],['#relB','rocks'],['#relB','space'],['#relB','relics'],['#baseB',null]]){await p.click(tab);await p.waitForTimeout(250);if(sub){await p.click(tab==='#upB'?'[data-ft='+sub+']':'[data-cx='+sub+']');await p.waitForTimeout(150)}await scan(tab+' '+(sub||''))}
 for(const m of ['hangar','storage','uplink','missions','foundry','raids','defence']){await p.evaluate(m=>__rb.base.sel(m),m);await p.waitForTimeout(100);await scan('base '+m)}
 await p.click('#homeB');await p.waitForTimeout(200);
-for(const id of ['#profB','#curB','#enB','#setB','#duoB']){await p.click(id);await p.waitForTimeout(250);await scan(id);await p.keyboard.press('Escape');await p.waitForTimeout(150)}
-chk('wallet hidden in store build',await p.evaluate(()=>document.getElementById('walB').hidden&&document.getElementById('pWal').hidden));
+for(const id of ['#profB','#curB','#enB','#setB','#duoB']){if(!(await p.isVisible(id)))await p.evaluate(()=>__rb.goTab('levels'));await p.waitForTimeout(200);await p.click(id);await p.waitForTimeout(250);await scan(id);await p.keyboard.press('Escape');await p.waitForTimeout(150)}
+chk('wallet hidden in store build',await p.evaluate(()=>['walB','pWal'].every(i=>{const e=document.getElementById(i);return !e||e.hidden})&&!document.querySelector('script[src*=web3]')));
 // a won and a lost level card
 await p.evaluate(()=>{__rb.newGame('solo',23);for(const k of __rb.G.bricks)if(k.hp!==Infinity)k.hp=0;__rb.step(1/60)});await p.waitForTimeout(1800);await scan('win card');
 await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23);const G=__rb.G;G.lives=1;G.balls.length=0;__rb.step(1/60)});await p.waitForTimeout(900);await scan('fail card');
@@ -62,11 +62,13 @@ await p.reload();await p.waitForTimeout(800);chk('offline regen',await p.evaluat
 chk('energy pill',await p.evaluate(()=>/^10\/20$/.test(document.getElementById('enN').textContent)));
 // 6. chest: the badge, the reveal, the loot lands
 await p.evaluate(()=>{const r=__rb.rb;r.chests={common:0,rare:1,epic:0};__rb.toMenu()});await p.waitForTimeout(200);
-chk('chest badge',await p.evaluate(()=>!document.getElementById('chestN').hidden&&document.getElementById('chestN').textContent==='1'));
-const c0=await p.evaluate(()=>[__rb.rb.bit,__rb.rb.eth]);await p.click('#chestB');await p.waitForTimeout(250);chk('chest layer',await p.evaluate(()=>!document.getElementById('chest').hidden));
+chk('chest badge',await p.evaluate(()=>!document.getElementById('chestN').hidden&&document.getElementById('chestN').textContent===String(__rb.LIVE.rewardsBadge())&&__rb.LIVE.rewardsBadge()>=1));
+// v5: Rewards opens the rewards hub; its Open button opens the chest
+const c0=await p.evaluate(()=>[__rb.rb.bit,__rb.rb.eth]);await p.click('#chestB');await p.waitForTimeout(250);await p.click('#loRew [data-open]');await p.waitForTimeout(250);chk('chest layer',await p.evaluate(()=>!document.getElementById('chest').hidden));
 await p.click('#chGo');await p.waitForTimeout(1400);const c1=await p.evaluate(()=>({n:document.querySelectorAll('#chGot li').length,bit:__rb.rb.bit,eth:__rb.rb.eth,left:__rb.rb.chests.rare,open:document.getElementById('chest').classList.contains('open')}));
-chk('chest opened',c1.n>=3&&c1.bit>=c0[0]+200&&c1.eth>=c0[1]+2&&c1.left===0&&c1.open,c1);await p.screenshot({path:'/tmp/rb/r36_chest_t.png'});
-await p.click('#chX');await p.waitForTimeout(200);chk('chest closes to menu',await p.evaluate(()=>!document.getElementById('menu').hidden&&document.getElementById('chestN').hidden));
+chk('chest opened',c1.n>=3&&c1.bit>=c0[0]+200&&c1.eth===0&&c1.left===0&&c1.open,c1);await p.screenshot({path:'/tmp/rb/r36_chest_t.png'});
+await p.click('#chX');await p.waitForTimeout(200);chk('chest closes to the hub',await p.evaluate(()=>!document.getElementById('loRew').hidden&&!document.querySelector('#loRew [data-open]')));
+await p.click('#loRew [data-loclose]');await p.waitForTimeout(200);chk('hub closes to menu',await p.evaluate(()=>!document.getElementById('menu').hidden));
 // 7. build a module: costs paid, a timer, the drone finishes it
 const bd=await p.evaluate(()=>{const r=__rb.rb;r.xp=5000;r.bit=2000;r.eth=20;Object.assign(r.mat,{stone:150,metal:150,ice:150,plat:5,oliv:5});__rb.openBase('foundry');const cr0=r.bit;const okk=__rb.base.upgrade('foundry');const bld=r.base.bld&&Object.assign({},r.base.bld);
   const busy=__rb.base.upgrade('defence');__rb.base.finish();return {okk,bld,paid:cr0-r.bit,lv:r.base.mod.foundry,busy,free:!r.base.bld}});
@@ -76,8 +78,9 @@ const lu=await p.evaluate(()=>{const r=__rb.rb;r.xp=0;r.en.n=3;r.chests={common:
 chk('level up',lu.lv===2&&lu.en>=23&&lu.ch===1,lu);
 // 9. tabs locked by player level on a fresh save; the shell fits the phone
 const p2=await ctx.newPage();await prep(p2,errs);await p2.goto('http://127.0.0.1:8766/?flat#test');await p2.evaluate(()=>{localStorage.removeItem('riftdash2')});await p2.reload();await p2.waitForTimeout(700);
-const lk=await p2.evaluate(()=>({forge:document.getElementById('upB').classList.contains('lock'),base:document.getElementById('baseB').classList.contains('lock'),map:document.getElementById('lvlB').classList.contains('lock'),cost:document.getElementById('playS').textContent}));
-chk('tabs locked',lk.forge&&lk.base&&!lk.map,lk);chk('first level free',/Free/.test(lk.cost),lk);
+// v5: no locked icons; a feature's tab is simply not there until it opens (and the bar hides while Play is the only tab)
+const lk=await p2.evaluate(()=>({forge:document.getElementById('upB').hidden,base:document.getElementById('baseB').hidden,locks:document.querySelectorAll('#tabbar .lock,#menu .lkd').length,cost:document.getElementById('playS').textContent}));
+chk('tabs not there yet',lk.forge&&lk.base&&!lk.locks,lk);chk('first level free',/Free/.test(lk.cost),lk);
 const fit=await p2.evaluate(()=>{const o=[];for(const e of document.querySelectorAll('#menu button,#tabbar button')){const r=e.getBoundingClientRect();if(r.width&&(r.right>innerWidth+1||r.left<-1||r.height<44&&r.width<44))o.push(e.id||e.className)}return o});
 chk('shell fits iPhone 13',!fit.length,fit);
 chk('no page errors',!errs.length,errs);

@@ -33,7 +33,7 @@ await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.toMenu()})
 await p.evaluate(()=>{const m=__rb.base.msAll()[1];m.p=m.n;__rb.toMenu()});await settle(p);
 chk('menu chip',await p.evaluate(()=>!document.getElementById('msnN').hidden&&+document.getElementById('msnN').textContent>=1));
 await p.screenshot({path:O+'r32_menu_chip_'+tag+'.png'});
-await p.click('#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
+if(!(await p.isVisible('#msnB')))await p.evaluate(()=>__rb.goTab('levels'));await p.waitForTimeout(200);await p.click('#msnB');await settle(p,500);chk('chip opens board',await p.evaluate(()=>!document.getElementById('base').hidden&&document.querySelector('#baseP h3').textContent==='Mission board'));
 await p.screenshot({path:O+'r32_missions_'+tag+'.png'});await p.evaluate(()=>document.getElementById('baseP').scrollIntoView());await p.screenshot({path:O+'r32_missions_panel_'+tag+'.png'});
 const before=await p.evaluate(()=>JSON.stringify([__rb.rb.bit,__rb.rb.eth,__rb.rb.mat]));
 await p.click("[data-claim=\"1\"]");await settle(p,400);
@@ -42,15 +42,15 @@ chk('mission_claimed event',ev.includes('mission_claimed'),ev.slice(-5));
 chk('no second claim after a clock change',await p.evaluate(()=>{const M=__rb.rb.base.ms;M.d='2000-01-01';M.wk='';const L=__rb.base.msAll();return L[1].got===1&&__rb.base.claim(1)===false}));
 // ---- raid dock
 await p.click('[data-mod="raids"]');await settle(p);await p.screenshot({path:O+'r32_raid_unbuilt_'+tag+'.png'});
-await p.click('[data-up="raids"]');await p.evaluate(()=>__rb.base.finish());await settle(p,400);chk('dock built',await p.evaluate(()=>__rb.rb.base.mod.raids===1&&__rb.rb.base.raid.fuel===1));
+await p.click('[data-up="raids"]');await p.evaluate(()=>__rb.base.finish());await settle(p,400);chk('dock built',await p.evaluate(()=>__rb.rb.base.mod.raids===1&&__rb.rb.base.raid.fuel===0));
 await p.evaluate(()=>{Object.assign(__rb.rb.mat,{stone:150,metal:150,ice:150,plat:9,oliv:9,diam:9,dust:9});__rb.rb.bit+=3000;__rb.rb.eth+=30;__rb.base.upgrade('raids');__rb.base.finish();__rb.base.upgrade('raids');__rb.base.finish();__rb.base.sel('raids')});await settle(p);
 await p.click('[data-raid="1"]');await p.click('[data-tier="3"]');await settle(p,300);
 await p.screenshot({path:O+'r32_raids_'+tag+'.png'});
-// foundry makes fuel from ice
-const ice0=await p.evaluate(()=>__rb.rb.mat.ice);await p.click('[data-mod="foundry"]');await p.click('[data-fuel]');await settle(p);
-chk('fuel made',await p.evaluate(i=>__rb.rb.base.raid.fuel===2&&__rb.rb.mat.ice===i-12,ice0));
+// v5r3: no fuel cells; a raid costs 6 energy
+await p.click('[data-mod="foundry"]');await settle(p);chk('no fuel row',!(await p.$('[data-fuel]')));
+const en0=await p.evaluate(()=>{__rb.rb.en.n=Math.max(__rb.rb.en.n,12);return __rb.rb.en.n});
 await p.click('[data-mod="raids"]');await settle(p);await p.click('[data-rgo]');await settle(p,500);
-const rs=await p.evaluate(()=>({mode:__rb.G&&__rb.G.mode,fuel:__rb.rb.base.raid.fuel,mods:__rb.G.L.mods,hud:document.getElementById('hLvl').textContent}));chk('raid started',rs.mode==='raid'&&rs.fuel===1,rs);chk('raid_started event',ev.includes('raid_started'));
+const rs=await p.evaluate(()=>({mode:__rb.G&&__rb.G.mode,en:__rb.rb.en.n,mods:__rb.G.L.mods,hud:document.getElementById('hLvl').textContent}));chk('raid started',rs.mode==='raid'&&rs.en===en0-6,rs);chk('raid_started event',ev.includes('raid_started'));
 await settle(p,400);await p.screenshot({path:O+'r32_raidplay_'+tag+'.png'});
 for(let part=0;part<3;part++){const r=await finish(p);await settle(p,500);chk('raid part '+(part+1),r&&r.won,r);if(part<2){await p.click('[data-a=rnext]');await settle(p,400);chk('part '+(part+2)+' runs',await p.evaluate(n=>__rb.G.mode==='raid'&&__rb.RAID.part===n,part+1))}}
 const rend=await p.evaluate(()=>({card:document.getElementById('msgP').innerText.slice(0,200),best:Object.values(__rb.rb.base.raid.best)}));log(tag,'raid end',JSON.stringify(rend));
@@ -89,7 +89,7 @@ chk('twin respawn',tw.mir>0,tw);
 await settle(p,600);await p.screenshot({path:O+'r32_andromeda_'+tag+'.png'});
 const aw=await finish(p);chk('andromeda level won',aw&&aw.won,aw);await settle(p,900);await p.evaluate(()=>document.getElementById('msg').hidden=true);
 // star map shows the chapters, menu shows the chapter
-await p.evaluate(()=>__rb.toMenu());await settle(p,500);chk('menu chapter',await p.evaluate(()=>/chapter/.test(document.getElementById('mSub').textContent)),await p.evaluate(()=>document.getElementById('mSub').textContent));
+await p.evaluate(()=>__rb.toMenu());await settle(p,500);chk('menu chapter (sub line hidden unless boss/gate/depth)',await p.evaluate(()=>{const s=document.getElementById('mSub');return s.hidden===!s.textContent}),await p.evaluate(()=>document.getElementById('mSub').textContent));
 await p.screenshot({path:O+'r32_menu_gal_'+tag+'.png'});
 await p.click('#lvlB');await settle(p,500);chk('star map galaxy tab',await p.evaluate(()=>!!document.querySelector('[data-g]')&&document.querySelectorAll('#wTabs .pl').length===8));await p.screenshot({path:O+'r32_map_'+tag+'.png'});
 // boss of each chapter runs

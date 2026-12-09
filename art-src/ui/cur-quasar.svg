@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="q1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e8ff"/><stop offset=".3" stop-color="#c79bff"/><stop offset=".7" stop-color="#7a4cf0"/><stop offset="1" stop-color="#3a1a8a"/></linearGradient>
+    <linearGradient id="jet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ff7ec" stop-opacity="0"/><stop offset=".5" stop-color="#e8fffb"/><stop offset="1" stop-color="#9ff7ec" stop-opacity="0"/></linearGradient>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#bff8f0"/><stop offset=".7" stop-color="#4fd6c8" stop-opacity=".6"/><stop offset="1" stop-color="#4fd6c8" stop-opacity="0"/></radialGradient>
+  </defs>
+  <!-- a quasar: a blazing core with two jets, frozen into a crystal shard -->
+  <rect x="119" y="2" width="18" height="252" rx="9" fill="url(#jet)"/><rect x="125" y="2" width="6" height="252" rx="3" fill="url(#jet)"/>
+  <path d="M128 28 L178 92 L166 186 L128 230 L90 186 L78 92 Z" fill="#2a0f6a"/>
+  <path d="M128 22 L174 88 L162 180 L128 222 L94 180 L82 88 Z" fill="url(#q1)"/>
+  <path d="M128 22 L174 88 L128 104 Z" fill="#fbf4ff" opacity=".8"/>
+  <path d="M128 22 L82 88 L128 104 Z" fill="#dcc2ff" opacity=".75"/>
+  <path d="M82 88 L128 104 L94 180 Z" fill="#9a6cff" opacity=".7"/>
+  <path d="M174 88 L162 180 L128 104 Z" fill="#5a2fd0" opacity=".85"/>
+  <path d="M94 180 L128 104 L162 180 L128 222 Z" fill="#4a22b8" opacity=".8"/>
+  <path d="M128 22 L174 88 L162 180 L128 222 L94 180 L82 88 Z" fill="none" stroke="#1c0850" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="122" r="40" fill="url(#core)"/>
+  <ellipse cx="128" cy="122" rx="30" ry="7" fill="none" stroke="#e8fffb" stroke-width="3" opacity=".85" transform="rotate(-18 128 122)"/>
+  <circle cx="128" cy="122" r="9" fill="#fff"/>
+</svg>
