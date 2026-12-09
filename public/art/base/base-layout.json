@@ -1,0 +1,273 @@
+{
+ "platform": {
+  "file": "base-platform.webp",
+  "size": [
+   1080,
+   1620
+  ]
+ },
+ "pixels_per_unit": 80.59701492537313,
+ "pads": {
+  "hangar": [
+   540.0,
+   669.5
+  ],
+  "storage": [
+   428.9,
+   469.3
+  ],
+  "uplink": [
+   899.0,
+   731.5
+  ],
+  "foundry": [
+   168.1,
+   614.7
+  ],
+  "defence": [
+   638.3,
+   876.9
+  ],
+  "missions": [
+   796.5,
+   526.5
+  ],
+  "raids": [
+   270.7,
+   819.7
+  ]
+ },
+ "sprites": {
+  "hangar-1": {
+   "file": "hangar-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "hangar-2": {
+   "file": "hangar-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "hangar-3": {
+   "file": "hangar-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "storage-1": {
+   "file": "storage-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "storage-2": {
+   "file": "storage-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "storage-3": {
+   "file": "storage-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "uplink-1": {
+   "file": "uplink-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "uplink-2": {
+   "file": "uplink-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "uplink-3": {
+   "file": "uplink-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "foundry-1": {
+   "file": "foundry-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "foundry-2": {
+   "file": "foundry-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "foundry-3": {
+   "file": "foundry-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "defence-1": {
+   "file": "defence-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "defence-2": {
+   "file": "defence-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "defence-3": {
+   "file": "defence-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "missions-1": {
+   "file": "missions-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "missions-2": {
+   "file": "missions-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "missions-3": {
+   "file": "missions-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "raids-1": {
+   "file": "raids-1.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "raids-2": {
+   "file": "raids-2.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  },
+  "raids-3": {
+   "file": "raids-3.webp",
+   "size": [
+    512,
+    512
+   ],
+   "anchor": [
+    256.0,
+    316.2
+   ]
+  }
+ }
+}
