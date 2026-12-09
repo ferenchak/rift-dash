@@ -3,7 +3,7 @@ const CSS=`@font-face{font-family:"Grenze Gotisch";font-weight:600 800;src:url(/
 const FM={g:'grenze-gotisch/files/grenze-gotisch-latin-800-normal.woff2',s4:'sora/files/sora-latin-400-normal.woff2',s5:'sora/files/sora-latin-500-normal.woff2',s6:'sora/files/sora-latin-600-normal.woff2'};
 // t36: the store build (v4). No crypto words on any screen; the core speeds up per hit and resets after a lost core; creeping rows end
 // the level at the red line; a black hole bends the core and swallows drops; energy spend, refund, regen, offline regen and the gate;
-// chest opening; building a module on a timer; player level-ups; tabs locked by player level; the shell fits an iPhone 13.
+// chest opening; building a module on a timer; player level-ups; tabs appear as they open (v5, no locked icons); the shell fits an iPhone 13.
 async function prep(p,errs){p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('console:'+m.text())});
 await p.route(/three@0\.187\.0\//,r=>{const u=r.request().url();const f=L+u.split('three@0.187.0/')[1];r.fulfill({body:fs.readFileSync(f),contentType:'application/javascript'})});
 await p.route(/fonts\.googleapis/,r=>r.fulfill({contentType:'text/css',body:CSS}));
@@ -76,8 +76,9 @@ const lu=await p.evaluate(()=>{const r=__rb.rb;r.xp=0;r.en.n=3;r.chests={common:
 chk('level up',lu.lv===2&&lu.en>=23&&lu.ch===1,lu);
 // 9. tabs locked by player level on a fresh save; the shell fits the phone
 const p2=await ctx.newPage();await prep(p2,errs);await p2.goto('http://127.0.0.1:8766/?flat#test');await p2.evaluate(()=>{localStorage.removeItem('riftdash2')});await p2.reload();await p2.waitForTimeout(700);
-const lk=await p2.evaluate(()=>({forge:document.getElementById('upB').classList.contains('lock'),base:document.getElementById('baseB').classList.contains('lock'),map:document.getElementById('lvlB').classList.contains('lock'),cost:document.getElementById('playS').textContent}));
-chk('tabs locked',lk.forge&&lk.base&&!lk.map,lk);chk('first level free',/Free/.test(lk.cost),lk);
+// v5: no locked icons; a feature's tab is simply not there until it opens (and the bar hides while Play is the only tab)
+const lk=await p2.evaluate(()=>({forge:document.getElementById('upB').hidden,base:document.getElementById('baseB').hidden,locks:document.querySelectorAll('#tabbar .lock,#menu .lkd').length,cost:document.getElementById('playS').textContent}));
+chk('tabs not there yet',lk.forge&&lk.base&&!lk.locks,lk);chk('first level free',/Free/.test(lk.cost),lk);
 const fit=await p2.evaluate(()=>{const o=[];for(const e of document.querySelectorAll('#menu button,#tabbar button')){const r=e.getBoundingClientRect();if(r.width&&(r.right>innerWidth+1||r.left<-1||r.height<44&&r.width<44))o.push(e.id||e.className)}return o});
 chk('shell fits iPhone 13',!fit.length,fit);
 chk('no page errors',!errs.length,errs);
