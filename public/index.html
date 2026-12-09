@@ -136,6 +136,15 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .toast small{display:block;font:500 14px var(--ui);color:var(--bone);margin-top:6px}
 @keyframes tst{0%{transform:translateY(10px);opacity:0}15%{transform:none;opacity:1}80%{opacity:1}100%{opacity:0}}
 .stars{font-size:30px;letter-spacing:6px;color:var(--line2)}.stars b{color:var(--gold)}
+.stars.v3{display:flex;justify-content:center;align-items:flex-end;gap:8px;letter-spacing:0;margin:6px 0 4px}
+.stars.v3 .s3{display:block;filter:drop-shadow(0 3px 0 #070b18) drop-shadow(0 6px 10px #0008)}.stars.v3 .s3.mid{transform:translateY(-8px)}
+.stars.v3 i{display:block;width:44px;height:44px;position:relative;background:#070b18;clip-path:polygon(50% 0,62% 34%,98% 36%,69% 58%,80% 94%,50% 73%,20% 94%,31% 58%,2% 36%,38% 34%)}.stars.v3 .mid i{width:56px;height:56px}
+.stars.v3 i::after{content:'';position:absolute;inset:4px;clip-path:inherit;background:#2b3b72}
+.stars.v3 i.on::after{background:conic-gradient(from 210deg at 50% 56%,#fff6d0,#ffd060 18%,#c47a10 38%,#ffcf5a 55%,#a86208 72%,#ffe7a0 88%,#fff6d0)}
+.stars.v3 i.on::before{content:'';position:absolute;z-index:1;left:30%;top:22%;width:22%;height:16%;border-radius:50%;background:#fffbe8;opacity:.85;filter:blur(1px)}
+.stars.v3 i.on{animation:spop .5s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(.35s + var(--i) * .3s)}
+@keyframes spop{0%{transform:scale(0) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.stars.v3 i.on{animation:none}}.rfx .stars.v3 i.on{animation:none}
 .loot{display:flex;gap:14px;justify-content:center;margin:4px 0 16px;font:600 16px var(--ui)}
 .loot span{display:inline-flex;gap:6px;align-items:center}
 /* dialogue: a bottom sheet with the speaker's portrait */
@@ -1364,17 +1373,19 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1,vv=vaultV(),apple=!(rb.voy&&rb.voy.fl&&rb.voy.fl.apple===0);
   // the victory card: one lit ship, the result, rewards that are not zero, one big Fly on; play again and menu as icons, share in the corner
   const ff=fit&&fit.first?fit:null;G.fit=ff;const prim=next?'<button class="btn big'+(ff?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&last?(hasLong()&&!rb.gate?'<button class="btn go big" data-a="gate">Fly to the relay gate</button>':'<button class="btn go big" data-a="deeper0">Fly the deep route</button>'):'';
-  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':'Field cleared',L.boss?'epic':stars>=3?'rare':'common')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
-    '<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+winHaul()+
-    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline'+(vv<100?' dn':'')+'">'+vaultLine(vv)+'</p>':'')+(ff?fitHTML(ff):'')+gateLine,
+  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':G.mode==='solo'?(L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li)+' cleared'):'Field cleared',L.boss?'epic':stars>=3?'rare':'common')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
+    winStars(stars)+winHaul()+
+    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'&&vv<100?'<p class="vline dn">'+vaultLine(vv)+'</p>':'')+(ff?fitHTML(ff):'')+gateLine,
     prim+winIcons(L.boss&&save.wallet&&!STORE),next&&!L.boss&&!ff))),RM?50:350);
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
 function winCard(t,tier){return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/chests/chest-'+(tier||'common')+'.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
+// v5r4: three bevelled gold stars pop in one by one (the middle one larger), then the stargold counts up
+function winStars(n){return '<div class="stars v3" role="img" aria-label="'+n+' of 3 stars">'+[0,1,2].map(i=>'<span class="s3'+(i===1?' mid':'')+'" style="--i:'+i+'"><i class="'+(i<n?'on':'')+'"></i></span>').join('')+'</div>'}
 function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'}
 // count-up: every .cnt in the message runs from 0 to its value over about a second; reduced motion shows the value at once
-function countUp(root){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+250+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
+function countUp(root){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+(root.querySelector('.stars.v3')?1100:250)+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
 const ICO={again:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   card:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
