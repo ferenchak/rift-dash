@@ -219,9 +219,11 @@ for clip in CLIPS:
         # Ark jump: engines flare, the ship slides forward and stretches like it is leaving at speed
         for m in bpy.data.materials:
             if m.name.startswith("nozzle") and m.users:
-                b = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-                for f, v in ((60, 8.0), (72, 60.0), (96, 120.0)):
-                    b.default_value = v; b.keyframe_insert("default_value", frame=f)
+                nd = m.node_tree.nodes
+                b = nd["Principled BSDF"].inputs["Emission Strength"] if "Principled BSDF" in nd else nd["S"].inputs[1]
+                base = b.default_value
+                for f, v in ((60, 1.0), (72, 2.5), (80, 4.0), (96, 4.0)):      # the plumes swell as the Ark jumps
+                    b.default_value = base * v; b.keyframe_insert("default_value", frame=f)
         ark.keyframe_insert("location", frame=70)
         ark.location = (0, 60, 0); ark.keyframe_insert("location", frame=80)
         ark.location = (0, 2600, 0); ark.keyframe_insert("location", frame=88)

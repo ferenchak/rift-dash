@@ -14,12 +14,54 @@ from kit import *   # noqa
 VAULT = lambda: M("vault", "#7affd8", 0.0, 0.2, "#4affc8", 4)
 CRG = [lambda: M("crate-w", "#dfe4ea", 0.1, 0.5), lambda: M("crate-o", "#ff8a30", 0.1, 0.5), lambda: M("crate-t", "#2a9a9a", 0.2, 0.45)]
 BAY = (0.0, 38.2, -9.6)     # hangar mouth: centre of the opening, the platform leaves along +y
+ORNG = lambda: M("trim", "#ff8a3a", 0.3, 0.35, coat=0.5)          # the fleet's warm trim
+JETD = lambda: M("nozzle", "#7ff8ee", 0.0, 0.3, "#4fd6c8", 6)       # teal engine discs (the clips key "nozzle*")
 
 
-def build():
+def plume_mat(name="nozzle-plume", col="#4fd6c8", strength=3.0):
+    """Additive exhaust: emission added over what is behind, bright at the nozzle, fading to the tip and at the edges.
+    Its strength is the input of the node named "S", so clips can key it."""
+    if name in bpy.data.materials:
+        return bpy.data.materials[name]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    try: m.surface_render_method = "BLENDED"
+    except AttributeError: pass
+    N, L = m.node_tree.nodes, m.node_tree.links
+    N.remove(N["Principled BSDF"])
+    tc = N.new("ShaderNodeTexCoord")
+    sp = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Generated"], sp.inputs[0])
+    inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L.new(sp.outputs["Z"], inv.inputs[1])
+    pw = N.new("ShaderNodeMath"); pw.operation = "POWER"; L.new(inv.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 1.8
+    lw = N.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5
+    ed = N.new("ShaderNodeMath"); ed.operation = "SUBTRACT"; ed.inputs[0].default_value = 1; L.new(lw.outputs["Facing"], ed.inputs[1])
+    ep = N.new("ShaderNodeMath"); ep.operation = "POWER"; L.new(ed.outputs[0], ep.inputs[0]); ep.inputs[1].default_value = 1.5
+    mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(pw.outputs[0], mu.inputs[0]); L.new(ep.outputs[0], mu.inputs[1])
+    S = N.new("ShaderNodeMath"); S.name = "S"; S.operation = "MULTIPLY"; L.new(mu.outputs[0], S.inputs[0]); S.inputs[1].default_value = strength
+    em = N.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*lin(col), 1); L.new(S.outputs[0], em.inputs["Strength"])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    ad = N.new("ShaderNodeAddShader"); L.new(tr.outputs[0], ad.inputs[0]); L.new(em.outputs[0], ad.inputs[1])
+    lp = N.new("ShaderNodeLightPath")
+    mx = N.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Shadow Ray"], mx.inputs[0])
+    L.new(ad.outputs[0], mx.inputs[1]); L.new(tr.outputs[0], mx.inputs[2])
+    L.new(mx.outputs[0], N["Material Output"].inputs[0])
+    return m
+
+
+def plume(x, y, z, r, length, m):
+    """A cone trailing -y from a nozzle exit at y."""
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=r, radius2=0, depth=length, location=(x, y - length / 2, z), rotation=(math.pi / 2, 0, 0))
+    o = bpy.context.active_object
+    o.data.materials.append(m)
+    o.data.shade_smooth()
+    PART.append(o)
+
+
+def build(plumes=True):
     # ---- command section: a long wedge nose with the bridge window band
     prism([(-22, 18), (22, 18), (14, 44), (0, 52), (-14, 44)], -8, 6, GRA(), bevel=1.5)
     prism([(-20, 20), (20, 20), (12.5, 42), (0, 49), (-12.5, 42)], 5, 10, CER(), bevel=1.2)
+    prism([(-21, 19.5), (21, 19.5), (13.2, 42.6), (0, 50), (-13.2, 42.6)], 4.4, 5.6, ORNG(), bevel=0.3)   # orange band round the deck
     prism([(-13, 24), (13, 24), (10, 41), (-10, 41)], 9.5, 17, CER(), bevel=1.0)           # bridge tower
     prism([(-10.5, 39), (10.5, 39), (8, 43.5), (-8, 43.5)], 11, 15.5, GLS(), bevel=0.4)   # bridge glass
     for i in range(7):                                                                    # bridge windows
@@ -43,7 +85,9 @@ def build():
     # ---- spine and ribs
     box(10, 150, 10, 0, -55, 0, GRA(), bevel=0.8)
     for k in range(14):
-        cyl(7.5, 1.6, 0, 12 - k * 10.5, 0, MET(), axis="Y", v=8, smooth=False)
+        cyl(7.5, 1.6, 0, 12 - k * 10.5, 0, ORNG() if k % 3 == 0 else MET(), axis="Y", v=8, smooth=False)
+    box(1.4, 150, 0.4, 0, -55, 5.15, ORNG(), bevel=0.15)                                # orange stripe down the spine
+    box(0.5, 150, 0.3, 0, -55, -5.1, CYA(), bevel=0.1)
     # ---- cargo: three stacks of containers around the spine, and the colony vault
     for blk in range(3):
         y0 = 8 - blk * 22
@@ -55,7 +99,7 @@ def build():
                     rot=(0, -ang + math.pi / 2, 0))
     cyl(9, 18, 0, -74, 0, CER(), axis="Y", v=48, bevel=0.5)                              # vault housing
     for y in (-67, -74, -81):
-        cyl(9.6, 1.2, 0, y, 0, GRA(), axis="Y", v=48)
+        cyl(9.6, 1.2, 0, y, 0, ORNG() if y == -74 else GRA(), axis="Y", v=48)
     for i in range(8):                                                                    # vault windows: the glowing seed bank
         ang = i * math.pi / 4
         box(2.2, 12, 2.2, math.cos(ang) * 9.0, -74, math.sin(ang) * 9.0, VAULT(), bevel=0.3, rot=(0, -ang, 0))
@@ -84,8 +128,12 @@ def build():
         a = math.radians(ang)
         x, z = math.cos(a) * 11, math.sin(a) * 11
         cyl(6.8, 14, x, -166, z, CER(), axis="Y", v=32, bevel=0.4)
+        cyl(7.1, 1.8, x, -160.5, z, ORNG(), axis="Y", v=32)
         cyl(7.0, 7, x, -175.5, z, MET(), axis="Y", v=32, r2=8.4, bevel=0.2)
-        cyl(7.2, 0.5, x, -179.2, z, NOZ(), axis="Y", v=32)
+        cyl(7.4, 0.5, x, -179.2, z, JETD(), axis="Y", v=32)
+        if plumes:
+            plume(x, -179.4, z, 7.4, 46, plume_mat())
+            plume(x, -179.5, z, 3.8, 26, plume_mat("nozzle-core", "#c8fff8", 5.0))
     # ---- antenna dish on top of the bridge
     bpy.ops.mesh.primitive_uv_sphere_add(radius=5, location=(0, 22, 19), segments=32, ring_count=16)
     d = bpy.context.active_object
@@ -101,7 +149,7 @@ if __name__ == "__main__" and "--" in sys.argv:
     os.makedirs(GLB_OUT, exist_ok=True)
     os.makedirs(ART_OUT, exist_ok=True)
     reset()
-    ark = build()
+    ark = build(plumes=False)
     for x in bpy.context.view_layer.objects:
         x.select_set(x is ark)
     bpy.ops.export_scene.gltf(filepath=os.path.join(GLB_OUT, "ark.glb"), export_format="GLB", use_selection=True)
