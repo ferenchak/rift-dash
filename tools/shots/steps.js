@@ -1,0 +1,23 @@
+const W=ms=>new Promise(r=>setTimeout(r,ms));
+const skipIntro=async p=>{await p.evaluate(()=>{const G=__rb.G;if(G&&G.intro)G.intro.t=G.intro.d});};
+const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();__rb.playClip(k,()=>{})},k);await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
+ await p.evaluate(t=>{const C=__rb.CLIP;if(C){clearTimeout(C.to);if(C.c)C.c.seek(t)}},t);await W(t>1.8?3200:1500)};
+module.exports={
+ play12:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(2500);await skipIntro(p);await W(1500)},
+ home:async p=>{await p.evaluate(()=>__rb.toMenu());await W(900)},
+ launch:async p=>{await cine(p,'launch',1.7)},
+ launch_a:async p=>{await cine(p,'launch',.6)},
+ launch_c:async p=>{await cine(p,'launch',2.65)},
+ play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
+ victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.G.score=12840;__rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
+ ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
+ ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
+ ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75)},
+ story:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1)});await W(1500)},
+ choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
+ tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
+ shop:async p=>{await p.evaluate(()=>{__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
+ upgrades:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.goTab('forge')});await W(900)},
+ leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
+};
+module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};

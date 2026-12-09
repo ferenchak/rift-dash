@@ -2387,7 +2387,7 @@ const toGo=au=>Math.max(0,4.24-au/LYAU),lyTxt=v=>v.toFixed(2)+' light years to g
 function fromEarth(au){if(au<.1)return (Math.round(au*149.6e3)*1e3).toLocaleString('en')+' km from Earth';if(au<3000)return (au<10?au.toFixed(1):Math.round(au).toLocaleString('en'))+' AU from Earth';return (au/LYAU).toFixed(2)+' light years from Earth'}
 const cap1=t=>t[0].toUpperCase()+t.slice(1);
 function routeCard(mode,li){if(mode==='galaxy'){const L=GLEVELS[li],R=GROUTE[L.w-GW0];return {w:L.w,title:L.boss?cap1(WORLDS[L.w].boss):'Level '+(L.i+1),line:L.boss?'Blocks the way out of '+R.nm:'of '+R.nm,main:R.ly.toLocaleString('en')+' light years from Earth'}}
-  const L=LEVELS[li],S=STOPS[stopOf(li)],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,stop:stopOf(li),title:L.boss?cap1(WORLDS[L.w].boss):'Level '+stopN(li),line:L.boss?'Blocks the way '+S.at:S.at,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0003,a0),a1]}}
+  const L=LEVELS[li],S=STOPS[stopOf(li)],a0=li>0?routeAU(li-1):0,a1=routeAU(li);return {w:L.w,stop:stopOf(li),title:L.boss?cap1(WORLDS[L.w].boss):placeName(li)+' '+stopN(li),line:'Stop '+(stopOf(li)+1)+' of '+STOPS.length,ly:[toGo(a0),toGo(a1)],au:[Math.max(.0003,a0),a1]}}
 // between levels: the drive folds for a moment (streaks over the stage's own sky), the counter runs, the next cluster is named. A tap skips.
 let DRV=null;
 function drive(c,then){if(NOINTRO){then&&then();return}DRV=Object.assign({},c,{t0:performance.now()/1000,then,dur:RM?1.3:1.7,sp:1});SKYW=c.w;$('tSr').textContent=c.title+' '+c.line+'. '+(c.ly?lyTxt(c.ly[1]):c.main);if(!RM)sfx(150,1.1,'sawtooth',.022,520);track('drive',{w:c.w})}
