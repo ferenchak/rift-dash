@@ -650,7 +650,7 @@ window.RiftLive = function (X) {
 .lo-dir.no{filter:saturate(.35) brightness(.8)}
 .lo-dir.rec{box-shadow:0 4px 0 var(--ink),0 0 0 2px #ffd27a,0 0 22px #ffb24a66}
 .lo-dir.rec .lo-upb{box-shadow:0 4px 0 var(--ink),0 0 14px #ffb24a99,inset 0 2px 0 #ffffff8c}
-#forge .tabs.seg{padding:4px 6px}#forge .tabs.seg .btn{padding:0 10px}
+#forge .tabs.seg{padding:4px 6px;gap:2px}#forge .tabs.seg .btn{padding:0 10px}@media (max-width:400px){#forge .tabs.seg .btn{padding:0 8px;font-size:12px;flex:1 1 auto}}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');
