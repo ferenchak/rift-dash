@@ -1,8 +1,8 @@
 // Rift Breaker: the base (story v3, docs/story-v3-meteors.md sections 7-11).
 // A station that grows between flights: hangar (ships and cores), storage (materials that grow slowly),
-// Earth uplink (shipments for credits and blueprints), foundry (alloys), defence ring (meteor showers),
-// mission board (daily and weekly crew requests) and raid dock (timed raids on fuel). Everything here is in-game supplies only: nothing can be
-// bought, sold or cashed out.
+// Earth uplink (shipments for stargold and blueprints), foundry (alloys), defence ring (meteor showers),
+// mission board (daily and weekly crew requests) and raid dock (timed raids on fuel). Station supplies are earned in play and can’t be
+// sold or cashed out.
 // index.html calls window.RiftBase(api) inside its closure; this file owns the data, the save fields and the base screen.
 window.RiftBase = function (X) {
   'use strict';
@@ -44,7 +44,7 @@ window.RiftBase = function (X) {
     plvl: { first: { foundry: 4, defence: 5, raids: 6 }, up: [0, 0, 4, 7] },
     // mission board: 3 daily missions (4 from level 2), 1 weekly; level 3 gives rerolls. Every reward is finite per day/week.
     missions: { daily: [0, 3, 4, 4], rerolls: [0, 0, 0, 2],
-      reward: { cr: [50, 80], mat: [18, 30], bpCr: 25, rare: .08, en: 5 },   // a daily pays credits, or common material, or 1 blueprint + 25 credits; 8% add 1 rare; each also gives 5 energy
+      reward: { cr: [50, 80], mat: [18, 30], bpCr: 25, rare: .08, en: 5 },   // a daily pays stargold, or common material, or 1 blueprint + 25 stargold; 8% add 1 rare; each also gives 5 energy
       weekly: { cr: 200, bp: 2, mat: 40, rare: 1, en: 10 } },
     // raid dock: 3 raids a week, 3 linked levels each, one attempt costs 1 fuel cell (12 ice at the foundry)
     fuel: { in: { ice: 12 }, cap: [0, 3, 4, 6], start: 1 },
@@ -100,7 +100,7 @@ window.RiftBase = function (X) {
   const MODS = [
     { k: 'hangar', n: 'Hangar', x: .5, y: .82, crew: 'nyx', line: 'Nyx keeps the ships warm. Pick one, then pick its core.' },
     { k: 'storage', n: 'Storage', x: .19, y: .6, crew: 'gully', line: 'Gully runs the bins. Stone, metal and ice grow a little each hour in the hydroponics and refinery.' },
-    { k: 'uplink', n: 'Earth uplink', x: .5, y: .17, crew: 'quill', line: 'Quill aims the dish home. Earth pays for cargo in credits and sends blueprints back.' },
+    { k: 'uplink', n: 'Earth uplink', x: .5, y: .17, crew: 'quill', line: 'Quill aims the dish home. Earth pays for cargo in stargold and sends blueprints back.' },
     { k: 'foundry', n: 'Foundry', x: .81, y: .6, crew: 'bo', line: 'Bo melts metal with rare finds into alloys for tier 3 refits, new ships, cores and armour.' },
     { k: 'missions', n: 'Mission board', x: .19, y: .27, crew: 'quill', line: 'Quill pins the crew’s requests here. New ones every day, a bigger one every week.' },
     { k: 'raids', n: 'Raid dock', x: .81, y: .27, crew: 'nyx', line: 'Nyx flies you into one dense field on a clock: three levels back to back, a big haul or nothing.' },
@@ -138,7 +138,7 @@ window.RiftBase = function (X) {
   const lv = k => rb.base.mod[k] | 0;
   const cap = k => (MAT[k].rare ? ECON.rareCap : ECON.cap)[lv('storage')];
   const ship = () => SHIP[rb.base.ship] || SHIPS[0], core = () => CORE[rb.base.core] || CORES[0];
-  const nm = (k, v) => MAT[k] ? MAT[k].n.toLowerCase() : ALLOY[k] ? ALLOY[k].n.toLowerCase() : k === 'cr' ? (v === 1 ? 'credit' : 'credits') : k === 'bp' ? (v === 1 ? 'blueprint' : 'blueprints') : k === 'en' ? 'energy' : k;
+  const nm = (k, v) => MAT[k] ? MAT[k].n.toLowerCase() : ALLOY[k] ? ALLOY[k].n.toLowerCase() : k === 'cr' ? 'stargold' : k === 'bp' ? (v === 1 ? 'blueprint' : 'blueprints') : k === 'en' ? 'energy' : k;
   const costTxt = c => Object.entries(c).map(([k, v]) => v + ' ' + nm(k, v)).join(', ');
   const stock = k => k === 'cr' ? rb.bit : k === 'bp' ? rb.eth : MAT[k] ? rb.mat[k] : rb.base.alloy[k] | 0;
   const short = c => { for (const [k, v] of Object.entries(c || {})) if (stock(k) < v) return v - stock(k) + ' more ' + nm(k, v - stock(k)); return '' };
@@ -446,7 +446,7 @@ window.RiftBase = function (X) {
     renderPanel(); draw();
   }
   const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
-  const costChips = c => '<span class="costs">' + Object.entries(c).map(([k, v]) => { const ok = stock(k) >= v, ic = MAT[k] ? resIco(k, 20) : k === 'cr' ? '<img class="resi" src="art/ui/cur-credits.webp" alt="" width="20" height="20">' : k === 'bp' ? '<img class="resi" src="art/ui/cur-blueprint.webp" alt="" width="20" height="20">' : matDot(ALLOY[k] ? ALLOY[k].c : '#fff');
+  const costChips = c => '<span class="costs">' + Object.entries(c).map(([k, v]) => { const ok = stock(k) >= v, ic = MAT[k] ? resIco(k, 20) : k === 'cr' ? '<img class="resi" src="art/ui/cur-stargold.webp" alt="" width="20" height="20">' : k === 'bp' ? '<img class="resi" src="art/ui/cur-blueprint.webp" alt="" width="20" height="20">' : matDot(ALLOY[k] ? ALLOY[k].c : '#fff');
     return '<span class="cc' + (ok ? '' : ' no') + '" aria-label="' + v + ' ' + nm(k, v) + (ok ? '' : ', you have ' + stock(k)) + '">' + ic + (ok ? v : stock(k) + '/' + v) + '</span>' }).join('') + '</span>';
   function upRow(mk, prim) {
     const L = lv(mk), c = ECON.module[mk][L + 1], B = rb.base.bld;
@@ -498,18 +498,18 @@ window.RiftBase = function (X) {
       if (grewNote) h += '<p class="bnote">While you were away the hydroponics and refinery added ' + Object.entries(grewNote).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.</p>';
       h += '<p class="bnote">Growth counts up to 24 hours away. Full bins stop growing.</p>';
       const al = ALLOYS.filter(a => b.alloy[a.k]); if (al.length) h += '<h4 class="bsec">Alloys</h4><ul class="mats">' + al.map(a => '<li>' + matDot(a.c, 1) + '<span><b>' + a.n + '</b><small>' + a.use + '</small></span><em>' + b.alloy[a.k] + '</em></li>').join('') + '</ul>';
-      h += upRow('storage') + '<p class="bnote">Credits, blueprints and materials are station supplies. They can’t be bought, sold or cashed out.</p>';
+      h += upRow('storage') + '<p class="bnote">Stargold, blueprints and materials are station supplies. They can’t be sold or cashed out.</p>';
     } else if (m.k === 'uplink') {
       const o = b.out;
       if (o) {
         const u = Math.max(0, Math.min(1, (now() - o.at) / Math.max(1, o.end - o.at))), done = now() >= o.end;
-        h += '<div class="ship"><p><b>' + (done ? 'The shipment reached Earth' : 'Shipment on its way') + '</b></p><p>' + Object.entries(o.p).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '. Earth pays ' + o.cr + ' credits and ' + o.bp + ' ' + nm('bp', o.bp) + '.</p>' +
+        h += '<div class="ship"><p><b>' + (done ? 'The shipment reached Earth' : 'Shipment on its way') + '</b></p><p>' + Object.entries(o.p).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '. Earth pays ' + o.cr + ' stargold and ' + o.bp + ' ' + nm('bp', o.bp) + '.</p>' +
           '<div class="prog" role="progressbar" aria-label="Shipment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(u * 100) + '"><i style="width:' + u * 100 + '%"></i></div><p class="bnote">' + (done ? 'Ready to unload.' : 'Lands in ' + mins(o.end - now()) + '.') + '</p></div>';
         if (done) h += '<button class="btn go full" data-unload>Unload ' + o.cr + ' credits</button>';
       } else {
         if (!ECON.cargo.some(c => c.k === UI.cargo && lv('uplink') >= c.lv)) UI.cargo = 'crate';
         h += '<div class="copt" role="radiogroup" aria-label="Cargo size">' + ECON.cargo.map(c => { const P = cargoPack(c), gate = lv('uplink') < c.lv;
-          return '<button class="ccard" role="radio" data-cargo="' + c.k + '" aria-checked="' + (UI.cargo === c.k) + '"' + (gate ? ' disabled' : '') + '><b>' + c.n + '</b><small>' + (gate ? 'Uplink level ' + c.lv : c.units + ' units, ' + mins(c.min * 6e4 * ECON.uplinkSpeed[lv('uplink')])) + '</small><small>' + (gate ? '' : P ? P.cr + ' credits, ' + c.bp + ' ' + nm('bp', c.bp) : 'Needs ' + c.units + ' common units') + '</small></button>' }).join('') + '</div>';
+          return '<button class="ccard" role="radio" data-cargo="' + c.k + '" aria-checked="' + (UI.cargo === c.k) + '"' + (gate ? ' disabled' : '') + '><b>' + c.n + '</b><small>' + (gate ? 'Uplink level ' + c.lv : c.units + ' units, ' + mins(c.min * 6e4 * ECON.uplinkSpeed[lv('uplink')])) + '</small><small>' + (gate ? '' : P ? P.cr + ' stargold, ' + c.bp + ' ' + nm('bp', c.bp) : 'Needs ' + c.units + ' common units') + '</small></button>' }).join('') + '</div>';
         const C = ECON.cargo.find(c => c.k === UI.cargo), P = cargoPack(C);
         h += '<p class="bnote">' + (P ? 'Packs ' + Object.entries(P.p).filter(([, n]) => n).map(([k, n]) => n + ' ' + nm(k)).join(', ') + ' from your fullest bins.' : 'Not enough stone, metal and ice for this cargo yet. Fly a level to salvage more.') + '</p>';
         h += '<button class="btn go full" data-send' + (P ? '' : ' disabled') + '>Send to Earth</button>';
@@ -529,7 +529,7 @@ window.RiftBase = function (X) {
       if (!lv('defence')) h += (gl > 0 ? '' : '<p class="bnote">Without the ring, a shower takes ' + Math.round(ECON.shower.loss * 100) + '% of your stone, metal and ice. You can still fly out and break it.</p>') + upRow('defence', !(s && s.st === 'warn'));
       else h += '<div class="armour" aria-label="Armour ' + b.arm + ' of ' + armMax() + '">' + Array.from({ length: 6 }, (_, i) => '<i class="' + (i < b.arm ? 'on' : i < armMax() ? '' : 'off') + '"></i>').join('') + '</div><p class="bnote">Armour ' + b.arm + ' of ' + armMax() + '. A shower would take ' + Math.round(lossShare() * 100) + '% of your stone, metal and ice.</p>' +
         (b.arm < armMax() ? '<div class="row bfit"><button class="btn" data-arm="comp"' + (b.alloy.comp ? '' : ' disabled') + '>Fit composite, +1 (' + b.alloy.comp + ')</button><button class="btn" data-arm="dplate"' + (b.alloy.dplate ? '' : ' disabled') + '>Fit diamond plate, +2 (' + b.alloy.dplate + ')</button></div>' : '');
-      if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands for ' + ECON.shower.win.cr + ' credits. ' + (lossShare() > 0 ? 'Or brace and let the armour take it: you would lose ' + Math.round(lossShare() * 100) + '%.' : 'Or let it pass: nothing will be lost.') + '</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>' + (lossShare() > 0 ? 'Brace with armour' : 'Let it pass') + '</button>';
+      if (s && s.st === 'warn') h += '<div class="ship warn"><p><b>Meteor shower in ' + mins(s.at - now()) + '</b></p><p>Fly out and break it before it lands for ' + ECON.shower.win.cr + ' stargold. ' + (lossShare() > 0 ? 'Or brace and let the armour take it: you would lose ' + Math.round(lossShare() * 100) + '%.' : 'Or let it pass: nothing will be lost.') + '</p></div><button class="btn go full" data-shower>Defend the station</button><button class="btn full" data-brace>' + (lossShare() > 0 ? 'Brace with armour' : 'Let it pass') + '</button>';
       else h += '<p class="bnote">' + (s && s.st === 'won' ? 'You broke today’s shower.' : s && s.st === 'hit' ? 'Today’s shower has passed.' : '') + ' The next warning comes tomorrow.</p>';
       if (lv('defence')) h += upRow('defence');
     } else if (m.k === 'missions') {
@@ -630,7 +630,7 @@ window.RiftBase = function (X) {
     else if (D.core) { ok = pickCore(D.core); focus = '[data-launch]' }
     else if (D.cargo) { UI.cargo = D.cargo; ok = true; focus = '[data-cargo="' + D.cargo + '"]' }
     else if (D.send !== undefined) { ok = send(UI.cargo); if (ok) { pulse('uplink'); X.toast('Shipment sent', '#4fd6c8', 'Earth answers when it lands.') } }
-    else if (D.unload !== undefined) { const o = unload(); ok = !!o; if (o) { pulse('uplink'); X.toast('+' + o.cr + ' credits', '#e3b95c', '+' + o.bp + ' ' + nm('bp', o.bp) + ' from Earth') } }
+    else if (D.unload !== undefined) { const o = unload(); ok = !!o; if (o) { pulse('uplink'); X.toast('+' + o.cr + ' stargold', '#e3b95c', '+' + o.bp + ' ' + nm('bp', o.bp) + ' from Earth') } }
     else if (D.make) { ok = make(D.make); if (ok) { pulse('foundry'); X.toast(ALLOY[D.make].n, ALLOY[D.make].c); focus = '[data-make="' + D.make + '"]' } }
     else if (D.arm) { ok = fitArmour(D.arm); focus = '[data-arm="' + D.arm + '"]' }
     else if (D.brace !== undefined) { brace(false); ok = true }
