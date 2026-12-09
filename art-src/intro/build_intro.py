@@ -271,7 +271,7 @@ bpy.ops.import_scene.gltf(filepath=SKIFF)
 for o in set(bpy.data.objects) - before:
     if o.type == "MESH":
         o.parent = ship
-        o.rotation_euler = (0, 0, math.radians(-90))   # long axis along +Y, thrusters at the back
+        o.rotation_euler = (0, 0, math.radians(90))   # the skiff nose is +X: turn it to +Y, engines at the back
         o.location = (0, 0, 0)
 core_m, core_e = emit_mat("core", (1.0, 0.42, 0.1), 4)
 core = ico("core", (0, 0.1, 0.3), 0.12, core_m, 3)
@@ -283,7 +283,7 @@ cl.location = (0, 0.1, 0.6)
 cl.data.energy, cl.data.color = 25, (1.0, 0.55, 0.2)
 eng_m, eng_e = emit_mat("engine", (0.25, 0.6, 1.0), 0)
 flames = []
-for x in (-0.33, 0.33):
+for x in (-0.42, 0.42):
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.085, radius2=0.0, depth=0.8, location=(x, -1.35, 0.02),
                                     rotation=(math.radians(90), 0, 0))
     fl = bpy.context.active_object
