@@ -34,7 +34,7 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.click('#btGo');await p.waitForTimeout(300);
   chk(tag+' cinematic shown',await p.evaluate(()=>!document.getElementById('cine').hidden&&!!__rb.CN));
   chk(tag+' picks '+(tag==='phone'?'portrait':'landscape'),await p.evaluate(t=>document.getElementById('cnVid').src.includes(t==='phone'?'720x1280':'1280x720'),tag));
-  await p.waitForTimeout(2200);const cap=await p.evaluate(()=>document.getElementById('cnCap').textContent);chk(tag+' English caption',/Proxima b/.test(cap)&&!/Сигнал/.test(cap),cap);
+  await p.waitForTimeout(2200);const cap=await p.evaluate(()=>document.getElementById('cnCap').textContent);chk(tag+' English caption',/Four thousand kinds|Proxima/.test(cap)&&!/Сигнал/.test(cap),cap);
   chk(tag+' video plays',await p.evaluate(()=>document.getElementById('cine').classList.contains('vid')));
   chk(tag+' launch cue under the video',await p.evaluate(()=>__aud.src.some(s=>s.k==='launch'&&!s.loop)));
   await p.screenshot({path:O+'r35_cine_'+tag+'.png'});
@@ -48,7 +48,7 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   chk(tag+' budget unskipped under 30 s',tBoot+14000+1500+3100+4*1500<30000,tBoot+14000+1500+3100+6000);
   await p.waitForTimeout(1600);chk(tag+' voyage plays on the stream',await p.evaluate(()=>{const s=__aud.src.filter(s=>s.k==='voyage');return s.length>0&&s.every(x=>x.loop&&x.loopEnd===x.dur)}));
   // auto-launch: the served core leaves by itself after 1.5 s, with a ring meanwhile
-  await p.evaluate(()=>__rb.newGame('solo',4));await p.waitForTimeout(700);chk(tag+' core waits with a ring',await p.evaluate(()=>__rb.G.balls.some(b=>b.stuck)&&__rb.G.al>0.2));
+  await p.evaluate(()=>{__rb.newGame('solo',4);const G=__rb.G;if(G.intro){G.intro.t=99;__rb.step(.016)}});await until(p,()=>__rb.G.al>0.2,6000);chk(tag+' core waits with a ring',await p.evaluate(()=>__rb.G.balls.some(b=>b.stuck)&&__rb.G.al>0.2));
   await until(p,()=>__rb.G.t>1.65,15000);chk(tag+' auto-launch after 1.5 s',await p.evaluate(()=>__rb.G.balls.every(b=>!b.stuck)&&__rb.G.t<1.8),await p.evaluate(()=>__rb.G.t));
   chk(tag+' faster core after level 3',await p.evaluate(()=>{const a=__rb.G.speed;__rb.newGame('solo',1);const e=__rb.G.speed;__rb.newGame('solo',4);return a>e*1.1}));
   await p.evaluate(()=>{const G=__rb.G;if(G.intro){G.intro.t=99;__rb.step(.016)}});

@@ -109,14 +109,16 @@ export function create(env) {
   };
   // per-instance look: aPBR = metalness, roughness, flash glow, ice rim; aFX = veins, spots, pulse, seed; aVein = vein / spot colour
   // a soft edge light for the dark stages (Long Dark, Centauri, galaxies): fresnel on the silhouette, so rocks read against a black sky
-  const RIMU = { uRimC: { value: new THREE.Color(1, 1, 1) }, uRimK: { value: 0 } };
+  // v5r3: a stylised look until the new rock art lands (rock material kit, see setRockKit): toon bands on the light, a flatter
+  // surface tinted towards each type's colour, an ink outline like the ships, and cracks that glow as a rock takes damage.
+  const RIMU = { uRimC: { value: new THREE.Color(1, 1, 1) }, uRimK: { value: 0 }, uToon: { value: 1 }, uTint: { value: .45 }, uOl: { value: .13 } };
   const rockShader = s => {
-    s.uniforms.uRimC = RIMU.uRimC; s.uniforms.uRimK = RIMU.uRimK;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein; attribute vec3 aRim;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position; vRim = aRim;');
+    s.uniforms.uRimC = RIMU.uRimC; s.uniforms.uRimK = RIMU.uRimK; s.uniforms.uToon = RIMU.uToon; s.uniforms.uTint = RIMU.uTint;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec4 aFX; attribute vec3 aVein; attribute vec3 aRim; attribute float aDmg;\nvarying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim; varying float vDmg;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vFX = aFX; vVein = aVein; vObj = position; vRim = aRim; vDmg = aDmg;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim;
-uniform vec3 uRimC; uniform float uRimK;
+varying vec4 vPBR; varying vec4 vFX; varying vec3 vVein; varying vec3 vObj; varying vec3 vRim; varying float vDmg;
+uniform vec3 uRimC; uniform float uRimK; uniform float uToon; uniform float uTint;
 float rh(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(rh(i), rh(i + vec3(1,0,0)), f.x), mix(rh(i + vec3(0,1,0)), rh(i + vec3(1,1,0)), f.x), f.y),
@@ -124,9 +126,20 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       .replace('#include <color_fragment>', `#include <color_fragment>
  vec3 rq = vObj * 2.2 + vFX.w * 5.0;
  float grain = rn(rq * 3.1) * 0.6 + rn(rq * 7.3) * 0.4;
- diffuseColor.rgb *= 0.72 + 0.5 * grain;
+ diffuseColor.rgb *= mix(0.72 + 0.5 * grain, 0.9 + 0.18 * grain, uToon);
+ diffuseColor.rgb = mix(diffuseColor.rgb, vRim * 0.8 + diffuseColor.rgb * 0.35, uTint * 0.5);
  float spot = smoothstep(0.74, 0.8, rn(rq * 2.6 + 11.0));
- diffuseColor.rgb = mix(diffuseColor.rgb, vVein, spot * vFX.y * 0.75);`)
+ diffuseColor.rgb = mix(diffuseColor.rgb, vVein, spot * vFX.y * 0.75);
+ float crk = (1.0 - smoothstep(0.0, 0.05, abs(rn(rq * 1.5 + 5.0) - 0.5))) * smoothstep(0.02, 0.2, vDmg)
+           + (1.0 - smoothstep(0.0, 0.045, abs(rn(rq * 2.3 + 17.0) - 0.5))) * smoothstep(0.4, 0.6, vDmg);
+ crk = min(crk, 1.0);
+ diffuseColor.rgb *= 1.0 - crk * 0.8;`)
+      .replace('#include <opaque_fragment>', `float tl = dot(outgoingLight, vec3(0.299, 0.587, 0.114));
+ float tb = tl < 0.08 ? 0.05 : tl < 0.3 ? 0.22 : tl < 0.62 ? 0.52 : 0.9;
+ outgoingLight = mix(outgoingLight, outgoingLight / max(tl, 1e-3) * tb, uToon * 0.85);
+ outgoingLight = max(mix(vec3(dot(outgoingLight, vec3(0.3333))), outgoingLight, 1.0 + 0.45 * uToon), 0.0);
+ outgoingLight += vec3(1.0, 0.78, 0.45) * crk * 0.9;
+ #include <opaque_fragment>`)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vPBR.x;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(vPBR.y, 0.12, spot * vFX.y);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -136,28 +149,34 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
    + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK
    + vRim * smoothstep(0.15, 0.7, 1.0 - abs(normal.z)) * 2.4;   // v5r2: every rock outlined in its type colour`);
   };
+  const outlineMat = new THREE.MeshBasicMaterial({ color: 0x070b18, side: THREE.BackSide });
+  outlineMat.onBeforeCompile = s => { s.uniforms.uOl = RIMU.uOl; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOl;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOl;') };
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .85, metalness: 0, flatShading: true, envMapIntensity: .9 });
   rockMat.onBeforeCompile = rockShader;
   const rockMatS = rockMat.clone(); rockMatS.flatShading = false; rockMatS.vertexColors = true; rockMatS.onBeforeCompile = rockShader;   // model rocks: smooth normals
   const depthInstC = new THREE.MeshDepthMaterial(), depthInst = new THREE.MeshDepthMaterial();
-  function rockMesh(geo, cap, mat) {
+  function rockMesh(geo, cap, mat, ink) {
     const a = (n, k) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n); at.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at); return at };
     const im = new THREE.InstancedMesh(geo, mat || rockMat, cap);
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = true; im.frustumCulled = false; im.count = 0;
     im.setColorAt(0, new THREE.Color()); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.customDepthMaterial = depthInstC;
-    im.userData = { pbr: a(4, 'aPBR'), fx: a(4, 'aFX'), vein: a(3, 'aVein'), rim: a(3, 'aRim') }; scene.add(im); return im;
+    im.userData = { pbr: a(4, 'aPBR'), fx: a(4, 'aFX'), vein: a(3, 'aVein'), rim: a(3, 'aRim'), dmg: a(1, 'aDmg') }; scene.add(im);
+    // ink outline: the same instances again, pushed out along the normals and drawn back faces only, in the UI's ink colour
+    if (!ink) return im;
+    const ol = new THREE.InstancedMesh(geo, outlineMat, cap); ol.instanceMatrix = im.instanceMatrix; ol.frustumCulled = false; ol.count = 0; ol.renderOrder = -1; scene.add(ol); im.userData.ol = ol;
+    return im;
   }
-  const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP);
+  const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP, null, 1);
   // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
   const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
-  function putRock(im, i, k, m, glow, pulse) {
-    const d = im.userData, r = k.rk || ROCK0, p = r.p;
+  function putRock(im, i, k, m, glow, pulse, dmg) {
+    const d = im.userData, r = k.rk || ROCK0, p = r.p; d.dmg.setX(i, dmg || 0);
     im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : C(r.c));
     d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], k.lock ? .9 : p[3], pulse, ((k.seed || 0) % 97) / 9.7);
     const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
     const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
   }
-  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = true }
+  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = d.dmg.needsUpdate = true; if (d.ol) { d.ol.count = im.count; d.ol.visible = im.visible !== false && RIMU.uOl.value > 0 } }
 
   // drift lanes: a faint track under each moving row, so the row reads as one lane
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
@@ -351,7 +370,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
         { const P2 = geo.attributes.position, N = geo.attributes.normal, v = new THREE.Vector3(), n = new THREE.Vector3();
           for (let i = 0; i < N.count; i++) { v.set(P2.getX(i) / 2.25, P2.getY(i), P2.getZ(i)).normalize(); n.fromBufferAttribute(N, i).lerp(v, .5).normalize(); N.setXYZ(i, n.x, n.y, n.z) } }
         gl.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) { for (const v of Object.values(mt)) if (v && v.isTexture) v.dispose(); mt.dispose() } } });
-        const name = 'glb:' + id, im = rockMesh(geo, CAP, rockMatS); rocks[name] = im; SHAPES.push(name);
+        const name = 'glb:' + id, im = rockMesh(geo, CAP, rockMatS, 1); rocks[name] = im; SHAPES.push(name);
         return renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { modelShape[id] = name; dirty = true });
       }).catch(() => { }));
     }
@@ -496,7 +515,7 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       e3.set((seed % 13) * .48 + time * spd, 0, ((seed % 5) - 2) * .06 + (RM ? 0 : Math.sin(time * .5 + seed) * .05));
       q.setFromEuler(e3); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
       const fl = k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0, pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
-      putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse);
+      putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse, dmg);
     }
     for (const s of SHAPES) flushRock(rocks[s]);
     rowN = 0;
@@ -656,5 +675,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     if (broken) throw new Error('shader compile failed');
   }
   function hide() { if (visible) { dirty = true; canvas.style.visibility = 'hidden'; visible = false; S.n = 0; shards.count = 0; D.n = 0; dustGeo.setDrawRange(0, 0); for (const s of skiffs) { s.px = null; s.w = 0 } } }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, get rect() { return rect } };
+  // rock material kit hook (art/rocks/kit.json, optional): when the stylised rock art lands it can tune or turn off the in-code look
+  // { toon: 0..1, tint: 0..1, outline: 0..0.2, models: { <rock id>: 'models/rocks/<id>.glb' } }. Missing keys keep the defaults.
+  function setRockKit(kit) {
+    if (!kit) return; if (kit.toon != null) RIMU.uToon.value = +kit.toon; if (kit.tint != null) RIMU.uTint.value = +kit.tint;
+    if (kit.outline != null) RIMU.uOl.value = +kit.outline;
+    if (kit.models) useModels(kit.models); dirty = true;
+  }
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, setRockKit, get rect() { return rect } };
 }

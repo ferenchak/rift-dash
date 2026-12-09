@@ -19,8 +19,8 @@ const ctx=await b.newContext(Object.assign({},devices['iPhone 13']));const p=awa
 await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.clear();localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
 await p.goto('http://127.0.0.1:8766/?flat#test');await p.waitForTimeout(900);
 // 1. migration
-const m=await p.evaluate(()=>{const r=__rb.rb;return {q:r.q,dir:r.lo.dir,parts:r.lo.parts,up:r.up,bit:r.bit}});
-chk('welcome shards',m.q===50,m.q);chk('stargold kept',m.bit===900,m.bit);
+const m=await p.evaluate(()=>{const r=__rb.rb;return {q:r.q,dir:r.lo.dir,parts:r.lo.parts,up:r.up,bit:r.bit,eth:r.eth}});
+chk('welcome shards',m.q===50,m.q);chk('stargold kept, blueprints folded in (v5r3: 25 each)',m.bit===900+6*25&&m.eth===0,m.bit);
 chk('core upgrades became directions',m.dir.core===15&&m.dir.pups===12&&m.dir.salv===16&&m.dir.hull===0,m.dir);
 chk('rb.up kept or better',m.up.power>=3&&m.up.lives>=1&&m.up.dur>=2&&m.up.ring>=1&&m.up.luck>=2&&m.up.width===1,m.up);
 chk('welcome parts',Object.values(m.parts).every(v=>v===10),m.parts);
@@ -91,7 +91,7 @@ chk('survival refills an empty field',sv.mode==='surv'&&sv.refill>0,sv);chk('sur
 await p.waitForTimeout(600);chk('survival result',await p.evaluate(()=>/You held/.test(document.getElementById('msgP').innerText)));
 chk('offline: run queued for the board',await p.evaluate(()=>__rb.rb.lo.lbq.some(x=>x.b==='surv')));
 await p.click('#msgP [data-a="lo-surv"]');await p.waitForTimeout(900);
-chk('ranks page offline shows the local best',await p.evaluate(()=>!document.getElementById('loSurv').hidden&&/out of reach/.test(document.getElementById('loSurvB').innerText)&&/Your best/.test(document.getElementById('loSurvB').innerText)));
+chk('ranks page offline: AI rivals, podium and your rank card, no error box',await p.evaluate(()=>{const B=document.getElementById('loSurvB');return !document.getElementById('loSurv').hidden&&/Offline/.test(B.innerText)&&/\(AI\)/.test(B.innerText)&&!!B.querySelector('.lo-pod')&&!!B.querySelector('.lo-mecard')&&/Your best/.test(B.innerText)&&!B.querySelector('.lo-off')}));
 chk('no errors (static)',!errs.length,errs.slice(0,3));
 // 10. the leaderboard API (server.mjs serves the game and /api/lb)
 const DIR='/tmp/t41lb_'+Date.now();const srv=spawn('node',['server.mjs'],{cwd:ROOT,env:Object.assign({},process.env,{PORT:'8797',DATA_DIR:DIR}),stdio:'ignore'});await new Promise(r=>setTimeout(r,900));

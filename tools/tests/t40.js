@@ -39,7 +39,7 @@ const stars={};for(let i=0;i<23;i++)stars[i]=3;
 ({p,ctx,errs}=await page(b,{rb:{lvl:23,stars,bit:300,eth:4,seen:{boot:1,boot2:1,launch:1,cargo:1},cal:{coins:['bit','pup'],style:'careful',goal:'story'}},mute:true}));
 const o=await p.evaluate(()=>({n:document.querySelectorAll('.new,.nw').length,shown:[...document.querySelectorAll('#menu .sb,#tabbar .tab')].filter(e=>!e.hidden).map(e=>e.id)}));
 chk('old save: no reveals',o.n===0,o);chk('old save: features there',['lvlB','upB','relB','dayB','duoB','homeB'].every(i=>o.shown.includes(i)),o.shown);
-chk('vault gauge',await vis(p,'vaultG')&&/100%/.test(await p.textContent('#vaultN')));
+chk('vault gauge',await vis(p,'vaultG')&&/4,000 kinds cold/.test(await p.textContent('#vaultN')));
 await ctx.close();
 // 4. Start: the launch from the bay, skippable; the field intro; the Field cleared card; a choice on the way
 const S2={rb:{lvl:2,stars:{0:3,1:3},seen:{boot:1,boot2:1,launch:1,w0_in:1,w0_mid:1,cargo:1},cal:{coins:['bit','pup'],style:'careful',goal:'story'},unl:{levels:1}},mute:true};
@@ -53,7 +53,7 @@ await p.screenshot({path:O+'t40_intro.png'});
 await p.touchscreen.tap(195,(await p.evaluate(()=>innerHeight))-30);await p.waitForTimeout(80);chk('tap skips the intro, no launch',await p.evaluate(()=>!__rb.G.intro&&__rb.G.balls.some(b=>b.stuck)));
 await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('#msgP h2'),null,{timeout:5000}).catch(()=>{});
 const card=await p.evaluate(()=>({img:!!document.querySelector('#msgP .vcard img'),h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
-chk('field cleared card',card.h==='Field cleared'&&/Next: Earth orbit\./.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
+chk('field cleared card',card.h==='Field cleared'&&!/Next:/.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
 await p.screenshot({path:O+'t40_clear.png'});
 await p.evaluate(()=>{__rb.rb.bit=100;__rb.rb.eth=3});await p.click('#msgP [data-a=next]');await p.waitForTimeout(300);
 const ev=await p.evaluate(()=>({on:!document.getElementById('voy').hidden,t:document.getElementById('voyT').textContent,n:document.querySelectorAll('#voyO .vopt').length,fx:[...document.querySelectorAll('#voyO .vfx')].map(e=>e.textContent),img:document.getElementById('voyI').getAttribute('src')}));

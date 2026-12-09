@@ -18,14 +18,14 @@ const ctx=await b.newContext(Object.assign({},devices['iPhone 13']));const p=awa
 await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
 await p.goto('http://127.0.0.1:8766/?flat#test');await p.waitForTimeout(900);
 // migration: sol drops became blueprints, xp came from old stars
-chk('sol migrated',await p.evaluate(()=>__rb.rb.sol===0&&__rb.rb.eth===10));chk('xp from stars',await p.evaluate(()=>__rb.rb.xp>0&&__rb.plvl()>=3),await p.evaluate(()=>[__rb.rb.xp,__rb.plvl()]));
+chk('sol migrated (v5r3: blueprints fold into stargold)',await p.evaluate(()=>__rb.rb.sol===0&&__rb.rb.eth===0));chk('xp from stars',await p.evaluate(()=>__rb.rb.xp>0&&__rb.plvl()>=3),await p.evaluate(()=>[__rb.rb.xp,__rb.plvl()]));
 // 1. no crypto words on any screen
 const seen=[];const scan=async name=>{const t=await p.evaluate(()=>document.body.innerText);const m=t.match(CRYPTO);if(m)seen.push(name+': '+m[0]+' in "'+t.slice(Math.max(0,m.index-40),m.index+40).replace(/\n/g,' ')+'"')};
 await scan('home');
 for(const [tab,sub] of [['#upB','ships'],['#upB','core'],['#upB','skiff'],['#upB','paint'],['#lvlB',null],['#relB','rocks'],['#relB','space'],['#relB','relics'],['#baseB',null]]){await p.click(tab);await p.waitForTimeout(250);if(sub){await p.click(tab==='#upB'?'[data-ft='+sub+']':'[data-cx='+sub+']');await p.waitForTimeout(150)}await scan(tab+' '+(sub||''))}
 for(const m of ['hangar','storage','uplink','missions','foundry','raids','defence']){await p.evaluate(m=>__rb.base.sel(m),m);await p.waitForTimeout(100);await scan('base '+m)}
 await p.click('#homeB');await p.waitForTimeout(200);
-for(const id of ['#profB','#curB','#enB','#setB','#duoB']){await p.click(id);await p.waitForTimeout(250);await scan(id);await p.keyboard.press('Escape');await p.waitForTimeout(150)}
+for(const id of ['#profB','#curB','#enB','#setB','#duoB']){if(!(await p.isVisible(id))&&await p.isVisible('#moreB'))await p.click('#moreB');await p.click(id);await p.waitForTimeout(250);await scan(id);await p.keyboard.press('Escape');await p.waitForTimeout(150)}
 chk('wallet hidden in store build',await p.evaluate(()=>['walB','pWal'].every(i=>{const e=document.getElementById(i);return !e||e.hidden})&&!document.querySelector('script[src*=web3]')));
 // a won and a lost level card
 await p.evaluate(()=>{__rb.newGame('solo',23);for(const k of __rb.G.bricks)if(k.hp!==Infinity)k.hp=0;__rb.step(1/60)});await p.waitForTimeout(1800);await scan('win card');
@@ -66,7 +66,7 @@ chk('chest badge',await p.evaluate(()=>!document.getElementById('chestN').hidden
 // v5: Rewards opens the rewards hub; its Open button opens the chest
 const c0=await p.evaluate(()=>[__rb.rb.bit,__rb.rb.eth]);await p.click('#chestB');await p.waitForTimeout(250);await p.click('#loRew [data-open]');await p.waitForTimeout(250);chk('chest layer',await p.evaluate(()=>!document.getElementById('chest').hidden));
 await p.click('#chGo');await p.waitForTimeout(1400);const c1=await p.evaluate(()=>({n:document.querySelectorAll('#chGot li').length,bit:__rb.rb.bit,eth:__rb.rb.eth,left:__rb.rb.chests.rare,open:document.getElementById('chest').classList.contains('open')}));
-chk('chest opened',c1.n>=3&&c1.bit>=c0[0]+200&&c1.eth>=c0[1]+2&&c1.left===0&&c1.open,c1);await p.screenshot({path:'/tmp/rb/r36_chest_t.png'});
+chk('chest opened',c1.n>=3&&c1.bit>=c0[0]+200&&c1.eth===0&&c1.left===0&&c1.open,c1);await p.screenshot({path:'/tmp/rb/r36_chest_t.png'});
 await p.click('#chX');await p.waitForTimeout(200);chk('chest closes to the hub',await p.evaluate(()=>!document.getElementById('loRew').hidden&&!document.querySelector('#loRew [data-open]')));
 await p.click('#loRew [data-loclose]');await p.waitForTimeout(200);chk('hub closes to menu',await p.evaluate(()=>!document.getElementById('menu').hidden));
 // 7. build a module: costs paid, a timer, the drone finishes it

@@ -22,7 +22,7 @@ COLOUR  deep space navy #0b1326, panels #1a2547/#22305c with bevel #34488c, ink 
         heat #ff7a2f→#ffb24a = act and Start, tide #4fd6c8 = progress and "in use", gold #ffc84a = stars and level, red #ff3b5c = badges and danger
 TYPE    Sora 700/800 for everything you read or press; One family, Sora, for everything; display sizes use 800. Sentence case.
 SHAPE   chunky: 2-3px ink outline and a 4px bottom lip that the button sinks into when pressed; big icons, 44px minimum targets
-LAYOUT  top bar (Spark and level, energy, credits and blueprints), the chapter as a big 3D object with Start under it,
+LAYOUT  top bar (Spark and level, energy, stargold and Nova), the chapter as a big 3D object with Start under it,
         round side buttons with red badges, a five-tab bar with Play in the middle
 MOTION  one main moment per screen: rocks shatter in play, the chest opening outside it. Reduced motion keeps it calm.
 */
@@ -601,6 +601,64 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* score counter: a label over a big tabular number */
 #hScore{flex-direction:column;justify-content:center;gap:0;height:auto;min-height:44px;min-width:72px;padding:4px 14px;border-radius:14px;background:#070b18d9;border:2px solid var(--ink);box-shadow:inset 0 0 0 1.5px #ffffff1f}
 #hScore small{font:700 10.5px/1 var(--ui);color:var(--muted)}#hScore b{font:800 20px/1.1 var(--ui);color:#fff;font-variant-numeric:tabular-nums}
+/* ===== v5r3 fix round ===== */
+/* story: the dialogue panel wears the cockpit console's frame (navy glass, teal edge, a gold line on top, ink shadow) */
+#talk .tbox{background:linear-gradient(180deg,#16204a,#0f1730 70%);border:2px solid #4fd6c8!important;border-radius:18px;box-shadow:0 0 0 2px var(--ink),0 12px 30px #000b;position:relative}
+#talk .tbox::before{content:'';position:absolute;left:22px;right:22px;top:-2px;height:2px;background:#ffd27a;border-radius:2px}
+#talk .tbox #tWho{background:#0b2a2e;border:1.5px solid #4fd6c8aa;color:#bff5ee}
+#talk .tbox.hush{border-color:#c8b4ff!important}#talk .tbox.hush::before{background:#c8b4ff}
+#talk .face.big{border:2px solid #4fd6c8;box-shadow:0 0 0 2px var(--ink),0 8px 20px #000a}
+#talk .face.big.off{border-color:#4fd6c855}
+
+/* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
+.vart{overflow:hidden}
+.vart img{transform:scale(1.32);transform-origin:50% 55%;animation:vtumble 14s ease-in-out infinite alternate}
+.voy.ev-probe .vart img{transform:scale(1.4);animation-duration:11s}
+@keyframes vtumble{from{transform:scale(var(--vs,1.32)) rotate(-5deg) translateY(2%)}to{transform:scale(var(--vs,1.32)) rotate(6deg) translateY(-2%)}}
+.voy.ev-probe .vart img{--vs:1.4}
+@media (prefers-reduced-motion:reduce){.vart img{animation:none}}.rfx .vart img{animation:none}
+.vwho img{width:52px;height:52px;margin-top:0;border-radius:14px;box-shadow:0 3px 0 var(--ink)}
+.vbody{padding-top:14px}
+.voy #voyP{font-size:14.5px;line-height:1.4;margin-bottom:12px;text-wrap:balance}
+
+/* play: a new rock kind gets one small popup, icon and name, no explanation over the field */
+.rtoast.pop{gap:8px;padding:4px 14px 4px 4px;min-height:0;border-radius:26px;border:2px solid #ffd27a;box-shadow:0 0 0 2px var(--ink),0 6px 16px #000a;pointer-events:none}
+.rtoast.pop img{width:38px;height:38px;margin:0;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226)}
+.rtoast.pop b{font:700 14px/1 var(--ui);white-space:nowrap}
+
+/* home: two buttons a side, high under the route rail, so the planet stays clear; the rest in a small More tray */
+#menu .side{top:calc(var(--sidetop,0px) + clamp(150px,19vh,176px));gap:10px}
+.sb{width:60px}.sb .ib{width:50px;height:50px;border-radius:16px}.sb .ib img{width:46px;height:46px}
+.sb .sl{font-size:11.5px}
+.sb.more .ib{background:radial-gradient(circle at 50% 35%,#34406a,#1a2342 70%)}.sb.more svg{width:26px;height:26px;fill:#e4e8f6}
+.sb.more.on .ib{box-shadow:0 0 0 3px #ffd27a,var(--lip)}
+.bdg.dot{width:12px;min-width:12px;height:12px;padding:0;top:-2px;right:4px;font-size:0}
+.morep{position:absolute;right:8px;z-index:3;display:flex;gap:6px;padding:10px 10px 8px;border-radius:18px;background:#0b1226f2;border:2px solid var(--ink);box-shadow:0 0 0 1px #ffd27a55,0 12px 28px #000a}
+.morep[hidden]{display:none}
+.morep .sb{width:64px}
+@media (min-width:900px){.sb{width:84px}.sb .ib{width:64px;height:64px}.sb .ib img{width:58px;height:58px}}
+/* home: the seed vault as a ring gauge round a small vault door, and the count of kinds kept cold */
+.vault{height:32px;gap:6px;padding:0 12px 0 3px}
+.vault .vring{width:28px;height:28px;flex:none;transform:rotate(-90deg)}
+.vault .vtr{fill:#0b1326;stroke:#1f2b4f;stroke-width:3.5}.vault .vfg{fill:none;stroke:#6fdc9a;stroke-width:3.5;stroke-linecap:round;transition:stroke-dasharray .6s}
+.vault .vdoor{fill:#9fb4d8;stroke:#070b18;stroke-width:1.2}.vault .vwheel{fill:none;stroke:#26324f;stroke-width:1.6}.vault .vspoke{stroke:#26324f;stroke-width:1.4;stroke-linecap:round}
+.vault #vaultN{font:700 13px var(--ui);color:#e4f8ec;white-space:nowrap}
+.vault.low .vfg{stroke:#ffb24a}.vault.crit .vfg{stroke:var(--red)}
+.vfx .vic{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid #6fdc9a;box-sizing:border-box}
+.vfx .nt{color:#ffd8a8}
+
+/* victory: the haul is the moment. Chest rises in the glow, gold ribbon, counters count up */
+.vcard.win.haul img{left:17%;top:10%;width:66%;animation:vcship .7s var(--ease) .1s both,vchop .5s var(--ease) .85s both}
+.vcard.win .rib{color:#3a2200;text-shadow:0 1px 0 #fff3c4;background:linear-gradient(180deg,#ffe28a,#f0b43a 60%,#d8901e);box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #fff8d8}
+.vhaul{display:flex;justify-content:center;gap:22px;margin:2px 0 8px}
+.vh{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:6px;justify-items:start}
+.vh img{grid-row:span 2;width:40px;height:40px;filter:drop-shadow(0 3px 4px #0008)}
+.vh b{font:800 28px/1 var(--ui);color:#ffe28a;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ink)}
+.vh small{font:700 12px/1.2 var(--ui);color:var(--muted)}
+.vh:not(:has(img)){grid-template-columns:auto}.vh:not(:has(img)) b{color:#fff}
+.vline.dn{color:#ffc2b0}
+@keyframes vchop{50%{transform:translateY(-6px) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.vcard.win.haul img{animation:none}}.rfx .vcard.win.haul img{animation:none}
 </style>
 </head>
 <body>
@@ -625,28 +683,30 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <header class="tb">
       <button class="ava" id="profB" aria-label="Profile"><span class="fr"><img src="art/spark.webp" alt=""></span><b id="pLv">1</b><span class="xpw"><span class="nm">Spark</span><i class="xp"><i id="pXp"></i></i></span></button>
       <button class="cp en" id="enB" aria-label="Energy"><img src="art/base/icon-energy.webp" alt=""><span id="enN">20/20</span><small id="enT"></small><i class="plus" aria-hidden="true">+</i></button>
-      <button class="cp" id="curB" aria-label="Stargold and Nova"><span class="cv"><img src="art/icons/cur-stardust.webp" alt=""><span id="mBit">0</span></span><span class="cv"><img src="art/icons/cur-nova.webp" alt=""><span id="mQ">0</span></span></button>
+      <button class="cp" id="curB" aria-label="Stargold and Nova"><span class="cv" title="Stargold. For upgrades and ships."><img src="art/icons/cur-stardust.webp" alt=""><span id="mBit">0</span></span><span class="cv"><img src="art/icons/cur-nova.webp" alt=""><span id="mQ">0</span></span></button>
       <button class="cp ic" id="setB" aria-label="Settings"><img src="art/ui/ui-settings.webp" alt=""></button>
     </header>
     <div class="home">
       <div class="side l">
-        <button class="sb" id="msnB"><span class="ib"><img src="art/ui/ui-missions.webp" alt=""></span><span class="sl">Missions</span><b class="bdg" id="msnN" hidden></b></button>
+        <button class="sb" id="msnB"><span class="ib"><img src="art/icons/task-weekly.webp" alt=""></span><span class="sl">Missions</span><b class="bdg" id="msnN" hidden></b></button>
         <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-shower.svg" alt=""></span><span class="sl">Shower</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Raids</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
-        <button class="sb" id="chestB"><span class="ib"><img src="art/chests/chest-rare-meshy.webp" alt=""></span><span class="sl">Rewards</span><b class="bdg" id="chestN" hidden></b></button>
-        <button class="sb" id="duoB"><span class="ib"><img src="art/ui/ui-duo.webp" alt=""></span><span class="sl">Duo</span></button>
+        <button class="sb" id="chestB"><span class="ib"><img src="art/icons/task-daily.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
+        <button class="sb" id="duoB"><span class="ib"><img src="art/icons/rank-trophy.webp" alt=""></span><span class="sl">Duo</span></button>
+        <button class="sb more" id="moreB" hidden aria-expanded="false" aria-controls="moreP"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="18" cy="12" r="2.4"/></svg></span><span class="sl">More</span><b class="bdg dot" id="moreN" hidden></b></button>
       </div>
+      <div class="morep" id="moreP" role="group" aria-label="More" hidden></div>
       <section class="chap" id="stage" aria-labelledby="mWhere">
-        <div class="cht"><span class="shield" id="mNum" aria-hidden="true">1</span><h1 id="mWhere">The Stream</h1></div>
+        <div class="cht"><span class="shield" id="mNum" aria-hidden="true">1</span><h1 id="mWhere">Earth orbit</h1></div>
         <p class="chs" id="mSub">Cluster 1 of 10</p>
         <div class="obj" id="mObj"><img id="mObjI" alt="" src=""></div>
         <div class="cstars" id="mStars" aria-label=""><i></i><i></i><i></i></div>
         <ol class="rail" id="rail"></ol>
       </section>
       <div class="startw">
-        <p class="vault" id="vaultG" role="img" aria-label="Seed vault 100%"><svg class="vic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-4.2 0-7-3-7-7.2C5 8.6 9 4.4 12 3c3 1.4 7 5.6 7 10.8 0 4.2-2.8 7.2-7 7.2Z" fill="#6fdc9a" stroke="#070b18" stroke-width="1.6"/><path d="M12 19.5V9.5m0 4.2c-1.6-1-2.6-2.4-2.9-4.2M12 12c1.5-.8 2.4-2 2.7-3.6" fill="none" stroke="#0b3a24" stroke-width="1.6" stroke-linecap="round"/></svg><span class="vlb" aria-hidden="true">Seed vault</span><span class="vbar" aria-hidden="true"><i id="vaultB"></i></span><b id="vaultN">100%</b></p>
+        <p class="vault" id="vaultG" role="img" aria-label="Seed vault: 4,000 kinds cold"><svg class="vring" viewBox="0 0 36 36" aria-hidden="true"><circle class="vtr" cx="18" cy="18" r="15"/><circle class="vfg" id="vaultR" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100 100"/><rect x="11" y="11" width="14" height="14" rx="3" class="vdoor"/><circle cx="18" cy="18" r="3.4" class="vwheel"/><path d="M18 13.6v1.6M18 20.8v1.6M13.6 18h1.6M20.8 18h1.6" class="vspoke"/></svg><b id="vaultN">4,000 kinds cold</b></p>
         <button class="btn go play" id="playB"><span id="playT">Start</span><small id="playS"><img src="art/base/icon-energy.webp" alt="">4</small></button>
         <p class="pnext" id="pNext"></p>
       </div>
@@ -759,7 +819,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
   <div class="layer chestl" id="chest" hidden role="dialog" aria-modal="true" aria-labelledby="chH"><div class="chin">
     <h2 class="st" id="chH">Supply chest</h2>
     <p class="chq" id="chQ"></p>
-    <button class="chbox" id="chBox" aria-label="Open the chest"><span class="rays" aria-hidden="true"></span><img id="chImg" src="art/chests/chest-common-meshy.webp" alt=""></button>
+    <button class="chbox" id="chBox" aria-label="Open the chest"><span class="rays" aria-hidden="true"></span><img id="chImg" src="art/chests/chest-common.webp" alt=""></button>
     <ul class="chgot" id="chGot" aria-live="polite"></ul>
     <div class="row"><button class="btn go" id="chGo">Open</button><button class="btn" id="chX">Later</button></div>
   </div></div>
@@ -788,6 +848,9 @@ if(!rb.part||typeof rb.part!=='object')rb.part={hull:Math.min(3,Math.ceil(((rb.u
 for(const c of ['bit','eth','sol'])rb[c]=Math.max(0,+rb[c]||0);
 // currency v2: sol drops become blueprints (3 each); stargold (old credits) and blueprints are one pool with the base (base.js moves its own in)
 if(rb.sol>0){rb.eth+=rb.sol*3;rb.sol=0}const SOLBP=3;
+// currency v3 (v5r3): fewer currencies. Blueprints fold into stargold at BPX each, here and in persist(), so any old grant still lands as stargold;
+// fuel cells became energy (base.js), refit kits left the chests. What stays: energy, stargold, Nova, and upgrade parts.
+const BPX=25,RELIGHT=50;function foldCur(){if(rb.eth>0||rb.sol>0){rb.bit+=Math.round(((+rb.eth||0)+(+rb.sol||0)*SOLBP)*BPX);rb.eth=0;rb.sol=0}}foldCur();
 // haptics: short pulses on the main moments; off by default under reduced motion, a switch in settings
 const CANBUZZ=typeof navigator!=='undefined'&&'vibrate' in navigator;let buzzT=0;
 const hapOn=()=>CANBUZZ&&(rb.hap!=null?!!rb.hap:!RMQ);
@@ -795,7 +858,7 @@ function buzz(p,min){if(!hapOn()||document.hidden||navigator.userActivation&&!na
 // steering: finger distance to skiff distance on the strip
 const autoOn=()=>rb.auto!==0;
 const STEER=[{n:'Gentle',m:.75},{n:'Normal',m:1},{n:'Quick',m:1.35}];const steerM=()=>(STEER[rb.steer==null?1:rb.steer]||STEER[1]).m;
-const persist=()=>{try{const cur=JSON.parse(localStorage.getItem('riftdash2')||'{}');for(const k of ['rb','mute','wallet','signed'])cur[k]=save[k];localStorage.setItem('riftdash2',JSON.stringify(cur))}catch(e){}};
+const persist=()=>{foldCur();try{const cur=JSON.parse(localStorage.getItem('riftdash2')||'{}');for(const k of ['rb','mute','wallet','signed'])cur[k]=save[k];localStorage.setItem('riftdash2',JSON.stringify(cur))}catch(e){}};
 // ================= analytics =================
 const PH={key:'phc_ufMjRBCSCYhCBgTJC78VQA8aPCjQ3cZib74c7BHnY8Md',host:'https://eu.i.posthog.com'};
 let did='';try{did=localStorage.getItem('riftdash_id')||'';if(!did){did='rd_'+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('riftdash_id',did)}}catch(e){did='rd_anon'}
@@ -827,7 +890,7 @@ const WORLDS=[
   {n:'The Belt',sn:'Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'Mars, then the main asteroid belt beyond it. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
   {n:'The Ice Line',sn:'Ice Line',st:'ice',arr:'Past the frost line. Jupiter and Saturn, with moons made of ice and rings made of it too.',d:'Jupiter and Saturn, beyond the frost line: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
   {n:'The Long Dark',sn:'Long Dark',st:'dark',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'Neptune, the Kuiper belt and the dark past it. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
-  {n:'Alpha Centauri',sn:'Centauri',st:'centauri',arr:'A rogue black hole, unmapped, drifting through the way in. Past it, two golden suns, a small red one, and a planet that has been calling us by name.',d:'A rogue black hole, unmapped, drifting through, then the approach to Proxima b. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
+  {n:'Alpha Centauri',sn:'Centauri',st:'centauri',arr:'A black hole across the way in: a dead star’s remnant, too dark to map from Earth. Past it, a gold sun and an orange one.',d:'The dead star’s remnant, then the way in to Proxima and Landfall. Proxima flares hide the field. Your core is the light.',bg:['#24160e','#070405'],crack:'#ffd08a',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'the gate warden',hero:'nyx',cry:[['#ffe8c8','#c8a070','#5a3418'],['#efe0d0','#a89070','#3a2a1e'],['#c87a5a','#7a3a2a','#2a100c']],lk:['#ffd8a0',2,'#ff7a4a',1.2]}];
 // Forty rocks, ten per layer (docs/story-v3-meteors.md, section 3). Each one reuses a brick code, so the rules stay the same:
 // 1-3 breakable, x iron (can't break), v ore (pays out), p power-up, c volatile (bursts), k beacon (opens the iron).
 // Alpha Centauri reuses the Long Dark set, lit by its suns. Fields: id, name, code, class, shape, colour, vein colour, power.
@@ -836,7 +899,7 @@ const RCLS={dust:[0,.95,0,.15,0,0],stone:[0,.85,0,.55,0,0],crust:[.15,.55,0,.25,
 const RCODE={1:'A soft rock',2:'A firm rock',3:'A hard rock',x:'An iron rock',c:'A volatile rock',v:'An ore rock',p:'A rock with a power-up',k:'A beacon'};
 const RPOW={1:'Breaks easily',2:'Takes a few hits',3:'The toughest stone here',x:'Can’t be broken. Go around it',c:'Bursts and breaks its neighbours',v:'Ore inside. Catch what falls',p:'A power-up inside',k:'Break every beacon to open the iron'};
 const ROCKS=[
- [['m-pebble','Stream pebble','1','dust','pebble','#b8a890','#ffd08a','Comet dust. Breaks easily'],['m-chondrite','Grey chondrite','2','stone','round','#9a958c','#efe8dc'],['m-fusion','Scorched stone','3','crust','jagged','#5a4c42','#1a1512','Black fusion crust. The toughest stone here'],
+ [['m-pebble','Perseid pebble','1','dust','pebble','#b8a890','#ffd08a','Comet dust. Breaks easily'],['m-chondrite','Grey chondrite','2','stone','round','#9a958c','#efe8dc'],['m-fusion','Scorched stone','3','crust','jagged','#5a4c42','#1a1512','Black fusion crust. The toughest stone here'],
   ['m-debris','Dead satellite','x','debris','debris','#b0b4bc','#e3b95c'],['m-iron-small','Iron pebble','x','iron','slab','#7a8088','#c9cfd8','Can’t be broken. It rings when hit'],['m-ice-pebble','Frost pebble','c','volatile','round','#cfe8f4','#ff5d73'],
   ['m-carbon','Coal-black stone','v','ore','round','#2e2a28','#ffc14a'],['m-glass','Tektite','p','glass','prism','#2a3a30','#bfffd8','Impact glass. A power-up inside'],['m-key-stream','Beacon rock','k','key','jagged','#5a6a70','#4fd6c8'],['m-dust','Dust clump','1','dust','rubble','#a89880','#ffd08a','A rubble pile. Breaks into dust']],
  [['m-s-type','Stony fragment','2','stone','jagged','#a88a68','#f0e0c0'],['m-l-chondrite','Pale chondrite','2','stone','round','#c8c0b0','#ffffff'],['m-basalt','Vesta basalt','3','basalt','slab','#4e4644','#a09088','Lava rock from Vesta. The toughest stone here'],
@@ -857,7 +920,7 @@ WORLDS.push(
   {n:'Milky Way core',sn:'Core',st:'sgra',arr:'Sagittarius A*. Four million suns of mass in one dark point. Even light bends here.',d:'The heart of our galaxy, 26,000 light years from Earth. Old stars, and a black hole whose pull bends your core.',bg:['#1c1208','#040302'],crack:'#ffb45a',pl:['#fff0c8','#e08a3a','#2a1004'],boss:'the horizon knot',hero:'quill',cry:[['#f4dcb8','#a8805a','#3a2414'],['#e8c8a0','#8a5a3a','#2a140a'],['#c8a888','#6a4a34','#1a0e08']],lk:['#ffe0b0',1.8,'#ff9a4a',1.2],rule:{k:'well',n:'Gravity well',d:'The black hole bends your core when it flies close',c:'#ffb45a'}},
   {n:'Large Magellanic Cloud',sn:'Magellan',st:'lmc',arr:'A small galaxy beside our own, 160,000 light years out. The Tarantula glows pink.',d:'A dwarf galaxy next to the Milky Way. Gas from the Tarantula nebula, where stars are born, drags on your core.',bg:['#200a1c','#060208'],crack:'#ff7ac0',pl:['#ffd8f0','#d0508e','#2a0618'],boss:'the Tarantula heart',hero:'bo',cry:[['#ffe4f4','#d898bc','#5a2a48'],['#f8d0e8','#b0688e','#3a1428'],['#d8a8c8','#7a3a62','#240a1a']],lk:['#ffd8ec',1.6,'#ff6ab0',1.3],rule:{k:'gas',n:'Nebula gas',d:'Your core slows down inside the pink zones',c:'#ff7ac0'}},
   {n:'Andromeda',sn:'Andromeda',st:'andromeda',arr:'Two and a half million light years. A trillion stars, turning towards us.',d:'M31, the nearest big spiral galaxy. Its twin-star fields bring back every rock you break, once, on the mirror side.',bg:['#0c0c22','#030308'],crack:'#a89cff',pl:['#e8e4ff','#6a5ad0','#0e0a2a'],boss:'the twin warden',hero:'nyx',cry:[['#eeeaff','#a8a0e0','#3a3270'],['#dcd8f8','#7a70c0','#1e1848'],['#b8b0e8','#4a4290','#100c2a']],lk:['#e4e0ff',1.5,'#8a7aff',1.5],rule:{k:'twin',n:'Twin field',d:'A broken rock comes back once from the mirror side of the field',c:'#a89cff'}},
-  {n:'The relay gate',sn:'Gate',st:'gate',arr:'The ring at Proxima b, open at last. Past it, the rest of the galaxy.',d:'',bg:['#1c120c','#050304'],crack:'#4fd6c8',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'',hero:'nyx',cry:WORLDS[4].cry,lk:WORLDS[4].lk});
+  {n:'The relay gate',sn:'Gate',st:'gate',arr:'The ring round Proxima’s outer moon, open at last. It folds the distance.',d:'',bg:['#1c120c','#050304'],crack:'#4fd6c8',pl:['#ffd8b0','#b8643e','#3a1408'],boss:'',hero:'nyx',cry:WORLDS[4].cry,lk:WORLDS[4].lk});
 const GATEW=8,GW0=5;
 // galaxy rocks: four new kinds per chapter for the plain and ore codes; iron, volatile, power-up and beacon rocks come from the Long Dark set.
 // Models may arrive as models/meteors/play/<id>.glb and icons as art/meteors/<id>.webp; until then they are procedural.
@@ -924,16 +987,16 @@ const UPS=[
   {k:'dur',v:l=>(9+l*2)+' s power-ups',n:'Longer power-ups',e:l=>'Power-ups last '+(9+l*2)+' s',c:[80,180,320,520,800]},
   {k:'luck',v:l=>(100+l*20)+'% ore',n:'Ore luck',e:l=>'Ore rocks drop '+(100+l*20)+'% ore',c:[150,350,600]},
   {k:'lives',v:l=>(3+l)+' cores',n:'Spare cores',e:l=>(3+l)+' cores per level',c:[250,700]},
-  {k:'ring',v:l=>l?l+' fewer catch'+(l>1?'es':'')+' per ring':'full rings',n:'Tuned rings',e:l=>(l?'Power-up rings fill with '+l+' fewer catch'+(l>1?'es':''):'Power-up rings need the full count')+' (moonlets stay at 2)',c:[15,40],cur:'eth'}];
-const CUR={bit:'stargold',eth:'blueprints',sol:'blueprints',q:'Nova'}; // v5: stargold (was credits), blueprints, Nova; the save keys stay bit/eth (sol drops became 3 blueprints each), Nova are rb.q
+  {k:'ring',v:l=>l?l+' fewer catch'+(l>1?'es':'')+' per ring':'full rings',n:'Tuned rings',e:l=>(l?'Power-up rings fill with '+l+' fewer catch'+(l>1?'es':''):'Power-up rings need the full count')+' (moonlets stay at 2)',c:[375,1000]}];
+const CUR={bit:'stargold',eth:'stargold',sol:'stargold',q:'Nova'}; // v5: stargold (was credits), blueprints, Nova; the save keys stay bit/eth (sol drops became 3 blueprints each), Nova are rb.q
 function need(k){return Math.max(2,TOK[k].need-lvlOf('ring'))}
 const SKINS=[
   {id:'forge',n:'Long Shot',top:'#ffb24a',body:['#6c7684','#2c3442'],price:null},
-  {id:'tide',n:'Tide skiff',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{eth:8}},
-  {id:'gold',n:'Gold skiff',top:'#fff1c0',body:['#e3b95c','#6a4a10'],price:{eth:20}},
-  {id:'bone',n:'Moonbone skiff',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{eth:35}},
-  {id:'sol',n:'Sunforge skiff',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{eth:9}},
-  {id:'void',n:'Void skiff',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{eth:24}},
+  {id:'tide',n:'Tide skiff',top:'#4fd6c8',body:['#3a6a74','#1b2a33'],price:{bit:200}},
+  {id:'gold',n:'Gold skiff',top:'#fff1c0',body:['#e3b95c','#6a4a10'],price:{bit:500}},
+  {id:'bone',n:'Moonbone skiff',top:'#ffffff',body:['#ece4d4','#6f6a62'],price:{bit:875}},
+  {id:'sol',n:'Sunforge skiff',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{bit:225}},
+  {id:'void',n:'Void skiff',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{bit:600}},
   {id:'reach',n:'Centauri skiff',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
   {id:'nebula',n:'Nebula skiff',top:'#ff9ad8',body:['#8a4a9a','#2a1238'],price:null,shop:1},
   {id:'quasar',n:'Pulsar skiff',top:'#9ff7ec',body:['#7a4cf0','#1c0850'],price:{q:250}},
@@ -977,7 +1040,7 @@ function rotCheck(){const on=TOUCH&&innerWidth>innerHeight&&innerHeight<500;cons
 // ================= 3D field: three.js loads on the first game; any failure falls back to the 2D drawing =================
 const AUTOL=location.hash!=='#test'||/[?&]auto\b/.test(location.search);let R3=null,R3L=0,R3S=0;const R3HQ=/[?&]hq\b/.test(location.search);const NOPART={};let R3O=null;
 function load3D(){if(R3L||/[?&]flat\b/.test(location.search))return;R3L=1;
-  import('./field3d.js').then(m=>{try{const c=$('gl');R3=m.create({FW,FH,canvas:c});R3.resize(FX,FY,SC);
+  import('./field3d.js').then(m=>{try{const c=$('gl');R3=m.create({FW,FH,canvas:c});R3.resize(FX,FY,SC);/* rock material kit hook: art/rocks/kit.json, when the new rock art lands (field3d setRockKit) */fetch('art/rocks/kit.json').then(r=>r.ok?r.json():null).then(k=>{if(k&&R3&&R3.setRockKit)R3.setRockKit(k)}).catch(()=>{});
     c.addEventListener('webglcontextlost',e=>{e.preventDefault();R3S=1});c.addEventListener('webglcontextrestored',()=>{R3S=0});if(location.hash==='#test')window.__r3=R3}catch(e){R3=null;console.warn('3D field off:',e&&e.message)}}).catch(e=>console.warn('3D field off:',e&&e.message))}
 addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,120));layout();
 // ================= game state =================
@@ -998,7 +1061,7 @@ function drawFly(dt){if(!SALV.length)return;const c=cxF;for(let i=SALV.length-1;
     if(u>=1){SALV.splice(i,1);matArrive(f.g,f.k,f.n)}}c.globalAlpha=1}
 // ships and cores from the base (base.js); duel always flies the plain skiff
 const SHIP0={k:'skiff',w:1,thr:1},CORE0={k:'plasma'};
-// ================= daily shower: one seeded layout a day, 3 tries, first clear pays 30 stargold and 3 blueprints =================
+// ================= daily shower: one seeded layout a day, 3 tries, first clear pays 30 stargold and a streak bonus =================
 function today(){return new Date().toLocaleDateString('sv')}
 function seeded(str){let h=2166136261;for(const c of str)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^=h>>>16)>>>0)/4294967296}}
 function dailyL(){return genL('rb'+today(),3)}
@@ -1023,7 +1086,7 @@ function survRow(n,shift){const L=G.L,cols=11,bw=FW/cols,bh=18,gap=bh+4,r=Math.r
   wantModels(G)}
 function showerL(){const w=Math.min(3,Math.floor(Math.min(rb.lvl,39)/10)),L=genL('shower'+today(),3,w);L.pat=L.pat.slice(0,4).map(x=>x.replace(/x/g,'1'));L.shower=1;L.move=null;return L}
 function dayState(){const d=today();if(!rb.day||rb.day.d!==d)rb.day={d,tries:0,done:false,best:null,log:[]};return rb.day}
-function dayText(){const s=dayState();return 'Rift Breaker daily shower '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne core. Five worlds. Four light years.\n'+location.origin}
+function dayText(){const s=dayState();return 'Rift Breaker daily shower '+s.d+'\n'+s.log.join('')+(s.done?' cleared in '+s.best+' s':'')+'\nOne core. One vault. Four light years.\n'+location.origin}
 async function shareDaily(){const t=dayText();try{if(navigator.share){await navigator.share({text:t});return}await navigator.clipboard.writeText(t);toast('Copied','#4fd6c8')}catch(e){}}
 function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'||mode==='coop';layout();setTimeout(()=>musicFor(G?WORLDS.indexOf(G.W):0),0);const L=mode==='solo'?LEVELS[li]:mode==='galaxy'?GLEVELS[li]:mode==='raid'?raidL(li):mode==='daily'?dailyL():mode==='depth'?depthL(li):mode==='shower'?showerL():mode==='surv'?survL():{w:mode==='duel'?0:3,i:0,boss:false,pat:mode==='duel'?['.x.x.x.x.x.','11111111111','2v2p2c2p2v2','11111111111','.x.x.x.x.x.']:PAT[9],hard:0};
   G={mode,li,L,links:[],flashT:0,W:WORLDS[L.w],bricks:[],balls:[],drops:[],parts:[],bolts:[],t:0,score:0,combo:0,lives:3+lvlOf('lives'),lost:0,loot:{bit:0,eth:0,sol:0},
@@ -1045,8 +1108,9 @@ function rockNews(g){if(G!==g||!G)return;rb.rocks=rb.rocks||{};const seen=new Se
 function rockNext(){const el=$('rockT');clearTimeout(RQT);RQT=0;if(RQ.length&&G&&!G.over&&$('toasts').querySelector('.toast.hi')){el.hidden=true;RQT=setTimeout(rockNext,500);return}   // never on top of a big banner (creeping rows, a gravity body)
   const r=RQ.shift();if(!r||!G||G.over){el.hidden=true;RQ.length=0;return}const c=r.cc,v=r.rk.v;
   // compact: the name and one short line; the full fact opens on a tap and stays a little longer (it is also in Collection)
-  el.innerHTML='<img '+icoAttr(r.id)+' alt="" width="40" height="40"><span><b>'+r.n+'</b><small>'+(r.pw||'New rock')+'</small></span>'+(r.fact?'<i class="rfi" aria-hidden="true">i</i>':'');
-  el.dataset.fact=r.fact||'';el.classList.remove('full');el.setAttribute('aria-label',r.n+'. '+(r.pw||'')+(r.fact?'. Tap for a fact':''));
+  // v5r3: icon and name only, once per kind; what it does and its fact live in Collection, not over the field
+  el.innerHTML='<img '+icoAttr(r.id)+' alt="" width="40" height="40"><b>'+r.n+'</b>';
+  el.dataset.fact='';el.classList.remove('full');el.classList.add('pop');el.setAttribute('aria-label','New rock: '+r.n);
   el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');RQT=setTimeout(rockNext,2700)}
 $('rockT').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const el=$('rockT'),f=el.dataset.fact;if(!f||el.classList.contains('full'))return;
   el.classList.add('full');el.classList.remove('in');el.querySelector('small').textContent=f;clearTimeout(RQT);RQT=setTimeout(rockNext,6000)});
@@ -1066,7 +1130,7 @@ cv.addEventListener('pointerdown',e=>{initAudio();if(!G||G.paused||TK||!$('msg')
 // rock names: hover with a mouse, or hold a finger still on a rock for half a second
 let RLT=0,RLP=null;
 function rockAt(cxp,cyp){if(!G||G.over)return null;const x=(cxp-FX)/SC,y=(cyp-FY)/SC;return G.bricks.find(k=>k.hp>0&&k.kind&&x>=k.x&&x<=k.x+k.w&&y>=k.y&&y<=k.y+k.h)||null}
-function rockLabel(k,cxp,cyp){const el=$('rockL');if(!k){el.hidden=true;el.dataset.id='';return}const r=k.kind;if(el.dataset.id!==r.id){el.dataset.id=r.id;el.innerHTML='<b>'+r.n+'</b>'+(r.fact?'<small>'+r.fact+'</small>':'')}
+function rockLabel(k,cxp,cyp){const el=$('rockL');if(!k){el.hidden=true;el.dataset.id='';return}const r=k.kind;if(el.dataset.id!==r.id){el.dataset.id=r.id;el.innerHTML='<b>'+r.n+'</b>'}
   el.hidden=false;const w=el.offsetWidth,h=el.offsetHeight;el.style.left=Math.max(6,Math.min(innerWidth-w-6,cxp-w/2))+'px';el.style.top=Math.max(6,cyp-h-18)+'px'}
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')rockLabel(rockAt(e.clientX,e.clientY),e.clientX,e.clientY);else if(RLP&&Math.hypot(e.clientX-RLP[0],e.clientY-RLP[1])>10){clearTimeout(RLT);RLP=null}});
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;clearTimeout(RLT);RLP=[e.clientX,e.clientY];RLT=setTimeout(()=>{const k=rockAt(RLP[0],RLP[1]);if(k){rockLabel(k,RLP[0],RLP[1]);setTimeout(()=>rockLabel(null),2600)}},500)});
@@ -1173,8 +1237,8 @@ function streakReward(k){const n=G.combo/8,b=Math.min(20,4*n);G.loot.bit+=b;G.st
   const S=SCORE[G.L.w]||SCORE[0];[0,4,7].forEach((d,i)=>setTimeout(()=>sfx(S.root*2*Math.min(4,1+n*.5)*Math.pow(2,d/12),.18,'triangle',.05),i*60));burst(k.x+k.w/2,k.y+k.h/2,'#e3b95c',RM?4:16);track('streak',{n:G.combo})}
 // every 20 s or so something happens: a streaker crosses the open space under the rocks (hit it for a bonus), or a short ore shower falls
 function evStep(dt){if(G.mode==='duel'||G.mode==='daily'||G.mode==='shower'||DUO)return;const S=G.stk;
-  if(S){S.x+=S.vx*dt;S.y+=S.vy*dt;S.t+=dt;if(S.x<-40||S.x>FW+40){G.stk=null;track('event',{k:'streaker',hit:0})}else for(const b of G.balls){if(b.stuck)continue;if(Math.hypot(b.x-S.x,b.y-S.y)<S.r+b.r+4){G.stk=null;const n=G.L.w>=3?16:12;G.loot.bit+=n;if(G.L.w>=1)G.loot.eth+=1;
-      toast('Streaker caught','#ffb24a','+'+n+' stargold'+(G.L.w>=1?' and 1 blueprint':''),0);burst(S.x,S.y,'#ffb24a',RM?4:26,'#fff4d6');ring(S.x,S.y,'#ffb24a');sfx(1320,.25,'triangle',.07,1980);buzz([12,30,20]);track('event',{k:'streaker',hit:1});break}}}
+  if(S){S.x+=S.vx*dt;S.y+=S.vy*dt;S.t+=dt;if(S.x<-40||S.x>FW+40){G.stk=null;track('event',{k:'streaker',hit:0})}else for(const b of G.balls){if(b.stuck)continue;if(Math.hypot(b.x-S.x,b.y-S.y)<S.r+b.r+4){G.stk=null;const n=G.L.w>=3?16:12;G.loot.bit+=n;if(G.L.w>=1)G.loot.bit+=BPX;
+      toast('Streaker caught','#ffb24a','+'+(n+(G.L.w>=1?BPX:0))+' stargold',0);burst(S.x,S.y,'#ffb24a',RM?4:26,'#fff4d6');ring(S.x,S.y,'#ffb24a');sfx(1320,.25,'triangle',.07,1980);buzz([12,30,20]);track('event',{k:'streaker',hit:1});break}}}
   if(!G.launched)return;G.evT-=dt;if(G.evT>0)return;G.evT=18+Math.random()*10;G.evN++;
   const dry=G.L.mods&&G.L.mods.includes('dry'),shower=!dry&&!(G.mode==='solo'&&G.li<2)&&G.evN%2===0;
   if(shower){toast('Ore shower','#4fd6c8');sfx(880,.3,'sine',.05,1320);for(let i=0;i<7;i++){const r=Math.random();G.drops.push({x:30+Math.random()*(FW-60),y:-10-i*26,k:r<.45?'bit':r<.65?'usd':r<.8?'eth':r<.92?'pup':G.L.w>=1?'rug':'bit',vy:120+Math.random()*30})}track('event',{k:'shower'});return}
@@ -1215,7 +1279,7 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   if(k.k==='p'||(k.k!=='B'&&Math.random()<.04)){const P=['wide','multi','fire','laser','slow','shield','magnet'];G.drops.push({x:cx_,y:cy_,k:P[Math.floor(Math.random()*P.length)]})}
   if(k.k==='c'){sfx(90,.35,'sawtooth',.08,40);for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&Math.abs(o.x+o.w/2-cx_)<o.w*1.6&&Math.abs(o.y+o.h/2-cy_)<o.h*2.4)(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},60))(G)}
   if(k.k==='k'&&!G.bricks.some(o=>o.k==='k'&&o.hp>0)){for(const o of G.bricks)if(o.lock){if(o.k==='B'){o.lock=0;continue}o.lock=false;o.hp=o.max=2;o.k='l';o.flash=.3;if(o.rk)o.rk=Object.assign({},o.rk,{c:'#8a94a2',v:'#e3b95c',p:[.6,.5,0,.4,0,0]})}toast('The iron opens','#e3b95c');sfx(660,.3,'triangle',.07,1320)}
-  if(k.k==='B'){if(G.mode==='solo')grant(['heart','lens','cog','seal','bell'][G.L.w]);if(G.mode==='solo'&&!(rb.stars[G.li]>0)){G.loot.sol+=1;G.loot.eth+=3}toast(WORLDS[G.L.w].boss[0].toUpperCase()+WORLDS[G.L.w].boss.slice(1)+' breaks','#ffb24a')}}
+  if(k.k==='B'){if(G.mode==='solo')grant(['heart','lens','cog','seal','bell'][G.L.w]);if(G.mode==='solo'&&!(rb.stars[G.li]>0)){G.loot.bit+=(SOLBP+3)*BPX}toast(WORLDS[G.L.w].boss[0].toUpperCase()+WORLDS[G.L.w].boss.slice(1)+' breaks','#ffb24a')}}
 function collect(d,p){const f=G.fx,du=9+lvlOf('dur')*2,M=G.mode==='duel'?(p.meter=p.meter||{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0}):G.meter;p.got=(p.got||0)+1;
   if(d.k==='rug'){bark('rug');if(G.mode==='duel')p.shrink=6;else f.shrink=6;{let mx=null;for(const t in M)if(M[t]>0&&(!mx||M[t]>M[mx]))mx=t;if(mx)M[mx]=Math.max(0,M[mx]-2)}G.rugs=(G.rugs||0)+1;sfx(200,.4,'sawtooth',.06,70);toast('Slag','#c8b4ff');if(!RM)G.shake=.2;return}
   if(TOK[d.k]){if(BASE&&G.mode!=='duel')BASE.note('catch');if(G.loot[d.k]!=null&&d.k!=='sol')G.loot[d.k]++;M[d.k]++;rb.seenCoin=rb.seenCoin||{};if(!rb.seenCoin[d.k]){rb.seenCoin[d.k]=1;toast(TOK[d.k].n,TOK[d.k].c,'Catch '+need(d.k)+' to fire it. Watch its ring up top.',1)}{const fq={bit:1250,eth:1500,sol:1800,pup:1100,usd:1350,cat:1200}[d.k];sfx(fq,.07,'sine',.04,fq*1.5)}burst(d.x,d.y,TOK[d.k].c,6);
@@ -1264,30 +1328,33 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1,vv=vaultV(),apple=!(rb.voy&&rb.voy.fl&&rb.voy.fl.apple===0);
   // the victory card: one lit ship, the result, rewards that are not zero, one big Fly on; play again and menu as icons, share in the corner
   const ff=fit&&fit.first?fit:null;G.fit=ff;const prim=next?'<button class="btn big'+(ff?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&last?(hasLong()&&!rb.gate?'<button class="btn go big" data-a="gate">Fly to the relay gate</button>':'<button class="btn go big" data-a="deeper0">Fly the deep route</button>'):'';
-  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':'Field cleared')+(G.mode==='solo'?'<p class="course">'+(last?VOY.colony+' has its seeds, '+vv+'% whole. '+(apple?'Ama gets her apple trees.':'Ama will have to wait for apples.'):courseLine(li))+'</p>':'')+
-    '<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+
-    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'&&!last?'<p class="vline">'+(vv>=100?'Vault intact':'Vault '+vv+'%')+(vd&&vv<100?' <span class="'+(vd>0?'up':'dn')+'">'+(vd>0?'+':'−')+Math.abs(vd)+'</span>':'')+'</p>':'')+
-    (G.score>0?'<p class="vscore">Score '+G.score.toLocaleString('en')+'</p>':'')+(first&&bonusBit>0?'<p class="vline">First clear bonus: '+bonusBit+' stargold</p>':'')+lootHTML()+(ff?fitHTML(ff):'')+gateLine,
+  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':'Field cleared',L.boss?'epic':stars>=3?'rare':'common')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
+    '<div class="stars" aria-label="'+stars+' of 3 stars">'+'<b>★</b>'.repeat(stars)+'★'.repeat(3-stars)+'</div>'+winHaul()+
+    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline'+(vv<100?' dn':'')+'">'+vaultLine(vv)+'</p>':'')+(ff?fitHTML(ff):'')+gateLine,
     prim+winIcons(L.boss&&save.wallet&&!STORE),next&&!L.boss&&!ff))),RM?50:350);
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+(L.i+1),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
-function winCard(t){return '<div class="vcard win"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/story/victory-ship.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
+// v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
+function winCard(t,tier){return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/chests/chest-'+(tier||'common')+'.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
+function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'+lootHTML().replace(/^<div class="loot"[^]*?<\/div>/,'')}
+// count-up: every .cnt in the message runs from 0 to its value over about a second; reduced motion shows the value at once
+function countUp(root){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+250+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
 const ICO={again:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   card:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
-function winIcons(receipt){return '<div class="icrow"><button class="btn ic" data-a="again" aria-label="Play again">'+ICO.again+'</button><button class="btn ic" data-a="menu" aria-label="Menu">'+ICO.menu+'</button></div>'+(receipt?'<button class="btn tide" data-a="receipt">Sign a receipt</button>':'')+'<button class="btn ic share" data-a="card" aria-label="Share card">'+ICO.card+'</button>'}
+function winIcons(receipt){return '<div class="icrow"><button class="btn ic" data-a="again" aria-label="Play again">'+ICO.again+'</button><button class="btn ic" data-a="menu" aria-label="Menu">'+ICO.menu+'</button></div>'+(receipt?'<button class="btn tide" data-a="receipt">Claim</button>':'')+'<button class="btn ic share" data-a="card" aria-label="Share card">'+ICO.card+'</button>'}
 function fail(){G.over=true;G.enBackN=enRefund();if(G.mode==='surv'){bank();if(LIVE)LIVE.survEnd(G);return}if(G.mode==='raid'){failRaid();return}if(G.mode==='shower'){failShower();return}if(G.mode==='daily'){failDaily();return}if(G.mode==='depth'){failDepth();return}bank();track('level_fail',{mode:G.mode,level:G.li+1});if(G.rugs&&!rb.seen.slag_lesson){talk('slag_lesson',fail2);return}fail2()}
 function winShower(){const W=BASE.showerWon();bank();track('shower_clear',{time:Math.round(G.t)});sfx(784,.2,'triangle',.08);G.card={title:'Meteor shower broken',stars:null,line:'The station is safe.',score:G.score};
   msg('<h2 class="st">Shower broken</h2><p>Nothing reached the station.'+(W?' Rook sends '+W.cr+' stargold, '+W.mat.stone+' stone and '+W.mat.metal+' metal.':'')+'</p>'+lootHTML(),'<button class="btn go" data-a="base">Back to the station</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
 function failShower(){bank();BASE.brace(false);const l=Object.entries((rb.base.shw||{}).lost||{});track('shower_fail',{});
   msg('<h2 class="st">The shower got through</h2><p>'+(l.length?'Storage lost '+l.map(([k,n])=>n+' '+BASE.nm(k)).join(', ')+'. More armour on the defence ring means less loss.':'The armour held. Nothing was lost.')+'</p>'+lootHTML(),'<button class="btn go" data-a="base">Back to the station</button><button class="btn" data-a="menu">Menu</button>')}
-function winDepth(){const n=G.li,first=n>(rb.depth||0),b=Math.round((40+4*Math.min(n,25))*(first?1:.25));G.loot.bit+=b;if(n%5===0)G.loot.eth+=first?2:1;rb.depth=Math.max(rb.depth||0,n);xpGain(first?20:8,'depth');
+function winDepth(){const n=G.li,first=n>(rb.depth||0),b=Math.round((40+4*Math.min(n,25))*(first?1:.25));G.loot.bit+=b;if(n%5===0)G.loot.bit+=(first?2:1)*BPX;rb.depth=Math.max(rb.depth||0,n);xpGain(first?20:8,'depth');
   rb.dLives=Math.min(6,G.lives+(G.L.boss?1:0));if(n>=10)grant('depth10');if(n>=25)grant('depth25');bank();track('depth_clear',{depth:n,mods:G.L.mods.join(',')});
   G.card={title:'Deep route, depth '+n,stars:null,line:'Cleared'+(G.L.mods.length?' with '+G.L.mods.map(m=>MODS[m].n.toLowerCase()).join(' and '):'')+'.',score:G.score};sfx(784,.2,'triangle',.08);
-  msg('<h2 class="st">Depth '+n+' cleared</h2><p>Bonus: '+b+' stargold'+(n%5===0?' and '+(first?2:1)+' blueprints':'')+'. Cores carried down: '+rb.dLives+'.</p>'+lootHTML(),'<button class="btn go" data-a="deeper">Go deeper</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
+  msg('<h2 class="st">Depth '+n+' cleared</h2><p>Bonus: '+(b+(n%5===0?(first?2:1)*BPX:0))+' stargold. Cores carried down: '+rb.dLives+'.</p>'+lootHTML(),'<button class="btn go" data-a="deeper">Go deeper</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
 function failDepth(){bank();rb.dLives=0;track('depth_fail',{depth:G.li});persist();msg('<h2 class="st">The deep held</h2><p>Depth '+G.li+'. Your best is depth '+(rb.depth||0)+'. You start again with fresh cores.</p>'+lootHTML(),'<button class="btn go" data-a="depthagain">Try depth '+G.li+' again</button><button class="btn" data-a="menu">Menu</button>')}
 function playDepth(n){if(!enGate('depth',n))return;G=null;DUO=false;layout();SKYW=depthL(n).w;const L=depthL(n);const q=[n===1&&'depth_in',L.mods.length&&!rb.seen['mod_'+L.mods.join('_')]&&null].filter(x=>x&&!rb.seen[x]);const go=()=>{const k=q.shift();if(k)talk(k,go);else{newGame('depth',n);if(L.mods.length)toast(L.mods.map((m,i)=>i?MODS[m].n.toLowerCase():MODS[m].n).join(' and '),'#c8b4ff',L.mods.map(m=>MODS[m].d).join('. ')+'.',1)}};show(null);go()}
-function winDaily(){const s=G.day||dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);let sl='';if(first){const yd=new Date(s.d+'T12:00');yd.setDate(yd.getDate()-1);const y=yd.toLocaleDateString('sv');rb.streak=rb.streak&&rb.streak.last===y?{n:rb.streak.n+1,last:s.d}:{n:1,last:s.d};const n=rb.streak.n;if(n>=7)grant('lamp7');if(n>=30)grant('lamp30');const bonus=30+10*Math.min(6,n-1),sb=1+(n%7===0?2:0);G.loot.bit+=bonus;G.loot.sol+=sb;sl=' Day '+n+' in a row. Bonus: '+bonus+' stargold and '+sb*SOLBP+' blueprints.'}bank();G.card={title:'Daily shower, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
+function winDaily(){const s=G.day||dayState(),first=!s.done;s.log.push('\u{1F7E7}');s.done=true;s.best=Math.round(G.t);let sl='';if(first){const yd=new Date(s.d+'T12:00');yd.setDate(yd.getDate()-1);const y=yd.toLocaleDateString('sv');rb.streak=rb.streak&&rb.streak.last===y?{n:rb.streak.n+1,last:s.d}:{n:1,last:s.d};const n=rb.streak.n;if(n>=7)grant('lamp7');if(n>=30)grant('lamp30');const bonus=30+10*Math.min(6,n-1),sb=1+(n%7===0?2:0);G.loot.bit+=bonus+sb*SOLBP*BPX;sl=' Day '+n+' in a row. Bonus: '+(bonus+sb*SOLBP*BPX)+' stargold.'}bank();G.card={title:'Daily shower, '+s.d,stars:null,line:'Cleared in '+s.best+' s, try '+s.tries+' of 3',score:G.score};renderDay();track('daily_clear',{tries:s.tries,time:s.best});
   sfx(784,.2,'triangle',.08);msg('<h2 class="st">Shower cleared</h2><p>Daily shower cleared in '+s.best+' s on try '+s.tries+'.'+sl+'</p>'+lootHTML(),'<button class="btn go" data-a="shareday">Share result</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
 function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();renderDay();const left=3-s.tries;
   msg('<h2 class="st">The shower held</h2><p>'+(left?left+' tr'+(left>1?'ies':'y')+' left today.':'No tries left. A new shower falls tomorrow.')+'</p>'+lootHTML(),(left?'<button class="btn go" data-a="daytry">Try again</button>':'<button class="btn go" data-a="shareday">Share result</button>')+'<button class="btn" data-a="menu">Menu</button>')}
@@ -1312,7 +1379,7 @@ function doFit(b){const f=G&&G.fit;if(!f||b.disabled)return;let ok=false,line=''
   const t0=performance.now(),D=RM?0:650,an=()=>{const u=D?Math.min(1,(performance.now()-t0)/D):1;fitDraw(f,1,u);if(u<1&&$('fitC'))requestAnimationFrame(an)};an();
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.classList.add('go');n.focus()}}
 function fitText2(f){return f.t==='part'?PART[f.k].n+', tier '+tierOf(f.k):f.t==='up'?f.u.n+', level '+lvlOf(f.u.k):f.it.n}
-function resultMsg(html,btns,auto){msg(html,btns);const f=G&&G.fit;if(f&&$('fitC')){fitDraw(f,0,1);if(f.first){$('fitC').querySelector('button').focus();return}}
+function resultMsg(html,btns,auto){msg(html,btns);countUp($('msgP'));const f=G&&G.fit;if(f&&$('fitC')){fitDraw(f,0,1);if(f.first){$('fitC').querySelector('button').focus();return}}
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.focus();if(auto&&autoOn())autoNext(n)}}
 let AUTO=null;function autoStop(){if(!AUTO)return;cancelAnimationFrame(AUTO.r);AUTO.b.classList.remove('auto');AUTO.b.style.removeProperty('--p');AUTO=null}
 function autoNext(b){autoStop();const t0=performance.now(),D=5000;b.classList.add('auto');AUTO={b};$('tSr').textContent='The next cluster starts in 5 seconds. Press any key to stay.';
@@ -1322,15 +1389,16 @@ const TIPS=['Hit the core with the skiff\u2019s edge to send it sideways.','Ore 
 function nextBuy(){let b=null;for(const u of UPS){if(u.k==='width')continue;const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
 function buyLine(){if(G.mode!=='solo')return '';if(LIVE){const n=LIVE.nextBuy();if(!n)return '';return '<p class="buy">'+(n.gap<=0?'Ready to upgrade: '+n.d.n+'. <button class="btn tide sm" data-a="forge">Open the workshop</button>':n.d.n+' in '+n.gap+' more stargold.')+'</p>'}const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'Ready to build: '+b.u.n+'. <button class="btn tide sm" data-a="forge">Open the workshop</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
 function fail2(){
-  const can=G.mode==='solo'&&!G.relit&&rb.eth>=2;
-  msg('<h2 class="st">'+(G.failWhy==='creep'?'The rows reached your line':'Out of cores')+'</h2><p>You keep all the ore you caught'+(G.enBackN?' and get '+G.enBackN+' energy back':'')+'. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Reboot core for 2 blueprints</button>':'')+'<button class="btn go" data-a="again">'+againTxt()+'</button><button class="btn" data-a="menu">Menu</button>')}
+  const can=G.mode==='solo'&&!G.relit&&rb.bit>=RELIGHT;
+  msg('<h2 class="st">'+(G.failWhy==='creep'?'The rows reached your line':'Out of cores')+'</h2><p>You keep all the ore you caught'+(G.enBackN?' and get '+G.enBackN+' energy back':'')+'. '+TIPS[G.L.boss?2:(rb.fails=(rb.fails||0)+1)%2]+'</p>'+lootHTML()+buyLine(),(can?'<button class="btn tide" data-a="relight">Reboot core for '+RELIGHT+' stargold</button>':'')+'<button class="btn go" data-a="again">'+againTxt()+'</button><button class="btn" data-a="menu">Menu</button>')}
 function endDuel(){G.over=true;const w=G.pts[0]>G.pts[1]?'Bottom player wins':'Top player wins';rb.duo++;const dd=today();rb.duoDay=rb.duoDay&&rb.duoDay.d===dd?rb.duoDay:{d:dd,n:0};let bon='Practice, no bonus today.';if(rb.duoDay.n<3){rb.duoDay.n++;G.loot.bit+=10;bon='Winner bonus: 10 stargold.'}bank();track('duel_end',{score:G.pts.join(':'),rally:G.rally||0,secs:Math.round(G.t)});
   G.card={title:'Duel, '+G.pts[0]+' : '+G.pts[1],stars:null,line:w+'. Longest rally '+(G.rally||0),score:0,duel:1};
   msg('<h2 class="st">'+w+'</h2><p class="st" style="font-size:44px;margin:0">'+G.pts[0]+' : '+G.pts[1]+'</p><p>Longest rally '+(G.rally||0)+'. Catches: bottom '+(G.pads[0].got||0)+', top '+(G.pads[1].got||0)+'. '+bon+'</p>','<button class="btn go" data-a="again">Rematch</button><button class="btn" data-a="card">Share card</button><button class="btn" data-a="menu">Menu</button>')}
-const curIco=k=>'<img class="curi" src="'+(k==='bit'?'art/icons/cur-stardust.webp':k==='q'?'art/icons/cur-nova.webp':'art/ui/cur-blueprint.webp')+'" alt="" width="26" height="26">';
-function lootHTML(){const l=G.loot,m=Object.entries(G.matBanked||G.mat||{}).filter(([,n])=>n>0);return (l.bit>0||l.eth>0?'<div class="loot">':'<div class="loot" hidden>')+['bit','eth'].filter(k=>l[k]>0).map(k=>'<span>'+curIco(k)+'+'+l[k]+' '+curN(k,l[k])+'</span>').join('')+'</div>'+
+const curIco=k=>'<img class="curi" src="'+(k==='q'?'art/icons/cur-nova.webp':'art/icons/cur-stardust.webp')+'" alt="" width="26" height="26">';
+function foldLoot(){const l=G.loot;if(l&&(l.eth>0||l.sol>0)){l.bit+=Math.round((l.eth+(l.sol||0)*SOLBP)*BPX);l.eth=0;l.sol=0}}
+function lootHTML(){foldLoot();const l=G.loot,m=Object.entries(G.matBanked||G.mat||{}).filter(([,n])=>n>0);return (l.bit>0||l.eth>0?'<div class="loot">':'<div class="loot" hidden>')+['bit'].filter(k=>l[k]>0).map(k=>'<span>'+curIco(k)+'+<b class="cnt" data-n="'+l[k]+'">'+l[k]+'</b> '+curN(k,l[k])+'</span>').join('')+'</div>'+
   (m.length&&BASE?'<div class="loot mats2" aria-label="Salvage">'+m.map(([k,n])=>'<span><i class="mdot" style="--mc:'+BASE.MAT[k].c+'" aria-hidden="true"></i>+'+n+' '+BASE.nm(k)+'</span>').join('')+'</div>':'')}
-function bank(){if(LIVE&&!G.salv&&!DUO){G.salv=1;G.loot.bit=Math.round(G.loot.bit*LIVE.mul('salv'))}rb.bit+=G.loot.bit;rb.eth+=G.loot.eth+G.loot.sol*SOLBP;G.loot.eth+=G.loot.sol*SOLBP;G.loot.sol=0;rb.best=Math.max(rb.best,G.score);if(BASE)BASE.bank(G);persist()}
+function bank(){if(LIVE&&!G.salv&&!DUO){G.salv=1;G.loot.bit=Math.round(G.loot.bit*LIVE.mul('salv'))}foldLoot();rb.bit+=G.loot.bit;rb.best=Math.max(rb.best,G.score);if(BASE)BASE.bank(G);persist()}
 // ================= galaxy rules on the field: gravity well (Milky Way core), nebula gas (LMC), twin field (Andromeda) =================
 function setupRule(L){G.well=G.gas=G.mirQ=G.bodies=null;G.spd=0;if(L.body)setupBody(L);if(L.creep&&!DUO)setTimeout(()=>G&&G.L===L&&toast('Creeping rows','#ff3b5c','The rows step down every few seconds. Clear them before they reach the red line.',1),RM?100:900);if(!L.rule)return;const r=seeded('rule'+L.gi),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h),G.boss?G.boss.y+G.boss.h:0);
   if(L.rule==='well')G.well={x:FW/2+(r()-.5)*90,y:Math.min(FH-200,low+80),R:115};
@@ -1391,7 +1459,7 @@ let CLIP=null;
 function playClip(k,then){if(!SEQ||RM||/[?&]noclip\b/.test(location.search)){then(true);return}
   const el=$('clipL'),v=$('clipV');CLIP={then,k,t0:performance.now()};v.poster='clips/'+k+'-poster.webp';v.innerHTML='<source src="clips/'+k+'.webm" type="video/webm"><source src="clips/'+k+'.mp4" type="video/mp4">';
   v.muted=true;v.defaultMuted=true;v.playsInline=true;v.onended=()=>endClip();const srcs=v.querySelectorAll('source');srcs[srcs.length-1].onerror=()=>endClip(true);
-  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.hidden=false;document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Ark':'Back to the Ark. Jumping on.';v.load();
+  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.hidden=false;document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';v.load();
   const p=v.play();if(p&&p.catch)p.catch(()=>endClip(true));CLIP.to=setTimeout(()=>endClip(v.currentTime<.2),6500);$('clipS').focus({preventScroll:true});track('clip',{k})}
 function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);const v=$('clipV');try{v.pause()}catch(e){}v.onended=null;v.innerHTML='';v.removeAttribute('poster');v.load();$('clipL').hidden=true;document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
 $('clipL').addEventListener('click',e=>{e.stopPropagation();endClip()});addEventListener('keydown',e=>{if(CLIP&&/Escape|Enter|Space/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endClip()}},true);
@@ -1425,27 +1493,27 @@ function quitRaid(){if(!RAID)return;const R=RAID;if(G&&!G.over){R.t+=G.t;R.lost+
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Long Shot, vault sealed. Four thousand seeds for Landfall. Every core you lose shakes the hold.'],['hush','Welcome back, Spark.'],['spark','Back? I’ve never left Earth. Who is that?'],['forge','The signal from Proxima b. Ignore it for now. Break us a passage.']],
- w0_mid:[['forge','Glowing rocks carry ore. Catch it. The vault runs on it.'],['spark','You went quiet when it said my name.'],['forge','Keep breaking.']],
+ w0_in:[['forge','Long Shot, vault sealed. Four thousand seeds. Lose cores and the hold shakes. Lose the vault and Landfall starves.'],['hush','Welcome back, Spark.'],['spark','Back? I’ve never left Earth. Who is that?'],['forge','A signal from Proxima. Ignore it. Break us a passage.']],
+ w0_mid:[['forge','Glowing rocks carry stargold. Catch it.'],['spark','You went quiet when it said my name.'],['forge','Keep breaking.']],
  w0_boss:[['spark','Something big ahead. Black crust, venting gas.'],['forge','A fragment of comet Swift–Tuttle, mother of the Perseids. Don’t let the grey ice touch you.']],
- w0_out:[['spark','Past the Moon. Earth is a blue marble behind me.'],['gully','Psst. Pilot. Want a bigger skiff? Catch the cracked rock. Trust me.'],['forge','That’s Gully. He sells slag: ore with nothing inside. Let it fall.'],['forge','Next is Mars, and the main belt past it. A cartographer will meet you there.'],['spark','Control, the signal used my call sign. Mine.'],['forge','...Fly.']],
- w1_in:[['quill','The belt is mostly empty. The rest is in your way.'],['spark','Map me a lane, and look for anything that came this way before.'],['quill','Before? Nothing human goes past Mars without my say. Footnote: usually.'],['spark','Usually.']],
- w1_mid:[['quill','Binary rocks. Two bodies, one orbit. Hit one and the other feels it.'],['quill','A spectral prism works the same way. Fill its ring: one make-up, every rock, gone.']],
+ w0_out:[['spark','Tray 212 just shifted. Sorry, apples.'],['gully','Psst. Pilot. Want a bigger skiff? Catch the cracked rock. Trust me.'],['forge','That’s Gully. He sells slag. Let it fall.'],['forge','Next: Mars, then the belt. A cartographer meets you there.'],['spark','Control, the signal used my call sign. Mine.'],['forge','...Fly.']],
+ w1_in:[['quill','The belt is mostly empty. The rest is in your way.'],['spark','Map me a lane, and look for anything that came this way before.'],['quill','Nothing human passes Mars without my say. Footnote: usually.'],['spark','Usually.']],
+ w1_mid:[['quill','Binary rocks. Two bodies, one orbit. Hit one and the other feels it.'],['quill','A prism works the same way. Fill its ring and every rock of one make-up goes.']],
  w1_boss:[['quill','A metal world. Nickel and iron, like Psyche. Shots ring off it.'],['quill','It sheds plates to shield itself. Don’t hit the same spot twice.']],
  w1_out:[['quill','Found something. A survey marker, older than my maps.'],['spark','Whose?'],['quill','Yours. Signed with the Long Shot’s key.'],['spark','That can’t be. This is my first flight.'],['forge','The marker is corrupted, Quill.'],['quill','Markers don’t corrupt. I’ll follow the pilot, not the record.']],
- w2_in:[['bo','Hello. I heat the hull so the ice does not crack it.'],['bo','Past the frost line everything is ice. Jupiter’s moons, Saturn’s rings. It drifts in slow lanes.'],['spark','Bo, read the stamp on every old probe we pass.'],['bo','I will read every stamp. Reading is new for me. I like it.']],
+ w2_in:[['bo','Hello. I heat the hull so the ice does not crack it.'],['bo','Past the frost line everything is ice. It drifts in slow lanes.'],['spark','Bo, read the stamp on every old probe we pass.'],['bo','I will read every stamp. Reading is new for me. I like it.']],
  w2_mid:[['bo','Iron under ice does not break. Go around. Walls are patient.'],['bo','Frost grows back on a rock if you wait. Do not wait.'],['bo','Your key and Earth control’s key read almost the same. Is that normal?'],['spark','...Keep reading, Bo.']],
  w2_boss:[['bo','Two frozen lobes, stuck together. A contact binary, like Arrokoth.'],['bo','It has drifted here for four billion years. Today it moves.']],
- w2_out:[['bo','The probe in the ice has a plate. I will read it.'],['bo','“Long Shot. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','You are the second Spark. The first flew a light sail, too small to ever come back.',{dim:1}],['forge','It went quiet in the dark. We built you from its last backup.'],['forge','Go on. Rook waits past Neptune.']],
+ w2_out:[['bo','The probe in the ice has a plate. I will read it.'],['bo','“Long Shot. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','You are the second Spark. The first flew a light sail. It could never come back.',{dim:1}],['forge','It went quiet in the dark. We built you from its last backup.'],['forge','Go on. Rook waits past Neptune.']],
  w3_in:[['rook','Light from Earth takes hours now. Help takes years.'],['rook','Neptune, then the Kuiper belt. Past it, only the dark between the stars.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
  w3_mid:[['gully','Psst. Lucky comet, fresh from the Kuiper belt. Glows brighter every hour. Don’t ask why.'],['rook','If it glows like that, it’s slag. Rule one. Also common sense.'],['hush','Everything that glows ends up out here.']],
- w3_boss:[['rook','A comet from another star, waking up. It fires ice.'],['rook','Its crust seals when hurt. Break the beacons it drops, then hit it.']],
- w3_out:[['rook','It broke. Behind it: Alpha Centauri. Two suns, and a small red one.'],['forge','Message from Earth, sent six hours ago.',{dim:1}],['forge','“The first Spark reached Proxima b. The signal is its voice.”'],['spark','Then it has been waiting there for me.'],['rook','Rule two: when something waits for you, arrive ready.']],
- w4_in:[['nyx','I flew ahead. A rogue black hole, unmapped, drifting through. It sits across the way in, no wider than a city. Burn hard past it.'],['nyx','After that, Proxima. It flares a lot, and the flares blind the sensors.'],['nyx','Something is built round Proxima b. A ring. It hums on the signal.']],
- w4_mid:[['nyx','Listen to the signal. It has your voice, Spark. Older.'],['spark','The first me. It built the ring from rock it mined on the way.'],['nyx','A relay. It was waiting for someone to bring the key.'],['gully','I sold its rocks for years. Never asked where they came from.'],['nyx','Then ask now, Gully. And stop selling slag.']],
+ w3_boss:[['rook','A comet from another star, waking up. It fires ice.'],['rook','Rule two: its crust seals when hurt. Break the beacons it drops first.']],
+ w3_out:[['rook','It broke. Behind it, Alpha Centauri: a gold sun and an orange one.'],['forge','Message from Earth, sent six hours ago.',{dim:1}],['forge','“The first Spark reached Proxima. The signal is its voice.”'],['spark','Then it has been waiting there for me.'],['rook','Rule three: when something waits for you, arrive ready.']],
+ w4_in:[['nyx','Flew ahead. Beat you by a day. Black hole, unmapped, across the way in.'],['nyx','A dead star’s remnant, too dark to map from Earth. Burn hard past it.'],['nyx','Then Proxima. Its flares blind the sensors. Keep up.'],['nyx','Something is built round Proxima’s outer moon. A ring. Landfall never saw it.']],
+ w4_mid:[['nyx','Listen to the signal. It has your voice, Spark. Older.'],['spark','The first me. It built the ring from rock it mined on the way.'],['nyx','A relay. Waiting for someone with the key.'],['gully','I sold its rocks for years. Never asked where they came from.'],['nyx','Then ask now, Gully. And stop selling slag.']],
  w4_boss:[['hush','Stay in the dark. The ring stays shut until you are ready.'],['spark','I’m ready. I flew the whole way.'],['nyx','Break the warden and the ring opens. For both of you.']],
- depth_in:[['forge','Proxima b is reached. But the ring keeps humming, and it points further out.'],['nyx','Past here, the rocks are older than the Sun.'],['spark','Then let’s see how deep the dark goes.']],
- gate_open:[['nyx','The ring is awake. It hums on the long-range ship’s key.'],['hush','Welcome back, Spark. I kept the light on.',{dim:1}],['spark','You’re me. Forty years older.'],['hush','I built it from the rocks I mined. It only opens for a ship that can come back.'],['spark','Where does it go?'],['hush','To the middle of everything. Then further.'],['gully','I closed the stall. Honest ore weighs more. Who knew.'],['quill','Footnote: nobody has a map of where we’re going. I’ll draw one.'],['forge','Earth control. We will hear from you in four years. Go.']],
+ depth_in:[['forge','Landfall has its seeds. The ring keeps humming, and it points further out.'],['nyx','Past here, the rocks are older than the Sun.'],['spark','Then let’s see how deep the dark goes.']],
+ gate_open:[['nyx','The ring is awake. It hums on the Long Shot’s key.'],['hush','Welcome back, Spark. I kept the light on.',{dim:1}],['spark','You’re me. Forty years older.'],['hush','I built it from the rocks I mined. It opens only for a ship that can come back.'],['spark','Where does it go?'],['hush','To the middle of everything. Then further.'],['nyx','The ring folds the distance. We don’t cross it.'],['gully','I closed the stall. Honest ore weighs more. Who knew.'],['quill','Footnote: nobody has a map of where we’re going. I’ll draw one.'],['forge','We will hear from you in four years. Go.']],
  g5_in:[['nyx','Landfall needs a second harvest: seeds the ring found in the core.'],['quill','The Milky Way core. Twenty-six thousand light years from home.'],['quill','That dark point is Sagittarius A*. Four million suns, folded into nothing.'],['spark','My core will bend towards it.'],['quill','Use the bend. Footnote: don’t fall in.']],
  g5_boss:[['quill','A knot of rock, orbiting the hole. It drags the well along with it.'],['spark','Then I hit it while the well looks away.']],
  g5_out:[['quill','The knot broke. My map of the core has a centre now.'],['nyx','Next jump: the Large Magellanic Cloud. A small galaxy, close by.'],['spark','Close by. A hundred and sixty thousand light years.']],
@@ -1458,17 +1526,17 @@ const STORY={
  rubble:[['quill','This one is a rubble pile. Hit it and it splits in two.'],['quill','Hit a half and it splits again. I’ll keep drawing.']],
  linked:[['rook','Linked beacons. Three of them talk to each other.'],['rook','Break two of the three close together, and the whole row goes.']],
  slag_lesson:[['gully','Bigger skiff, I said. I never said for how long.'],['forge','Slag shrinks the skiff and drains your fullest ring. Let it fall.']],
- relight:[['forge','Two blueprints, burned to reboot your core.'],['spark','Restored from backup. It seems I’m good at that.']]};
+ relight:[['forge','Fifty stargold, burned to reboot your core.'],['spark','Restored from backup. It seems I’m good at that.']]};
 const WHO={forge:'Earth control',spark:'Spark',quill:'Quill, cartographer',bo:'Bo, engineer',rook:'Rook, security',nyx:'Nyx, scout',gully:'Gully, trader',hush:'The signal'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1,forge:1,gully:1,hush:1};
 rb.seen=rb.seen||{};
 // save v5r2: story ids lost their old names (rug_lesson, halving, consensus); seen marks move with them
 {const MV={['rug_'+'lesson']:'slag_lesson',['halv'+'ing']:'rubble',['consen'+'sus']:'linked'};for(const k of Object.keys(rb.seen)){let n=k;for(const [a,b] of Object.entries(MV))n=n.split(a).join(b);if(n!==k){rb.seen[n]=rb.seen[k];delete rb.seen[k]}}}
 let TK=null;
-function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.eth+=SOLBP;persist();
+function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.bit+=SOLBP*BPX;persist();
   const st=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,F=k=>'<div class="face" style="background-image:url(art/'+k+'.webp)"></div>';
-  const pages=['<h2>Proxima b, reached.</h2>','<p>'+F('spark')+'Spark, pilot of the Long Shot.</p><p>'+F('quill')+'Quill, who drew the lanes.</p><p>'+F('bo')+'Bo, who kept the hull warm.</p>','<p>'+F('rook')+'Rook, who held the edge.</p><p>'+F('nyx')+'Nyx, who flew ahead.</p><p>'+F('hush')+'The first Spark, who waited.</p>',
-    '<p>'+(rb.voy&&rb.voy.fl&&rb.voy.fl.apple===0?'Ama will have to wait for apples.':'Ama gets her apple trees.')+'</p><p>Earth control, four years behind us.</p>','<p>Relics found: '+rn+' of '+RELICS.length+'.<small>Stars: '+st+' of 150.</small></p><p>For reaching Proxima b: the Centauri skiff, the First light relic and 3 blueprints.</p>','<p>Four light years.<br>Every kilometre of it real.</p><p>The ring still hums.<br>Keep the core warm.</p>'];
+  const pages=['<h2>Landfall planted, '+kindsTxt(vaultV())+' kinds.</h2>','<p>'+F('spark')+'Spark, pilot of the Long Shot.</p><p>'+F('quill')+'Quill, who drew the lanes.</p><p>'+F('bo')+'Bo, who kept the hull warm.</p>','<p>'+F('rook')+'Rook, who held the edge.</p><p>'+F('nyx')+'Nyx, who flew ahead.</p><p>'+F('hush')+'The first Spark, who waited.</p>',
+    '<p>'+endLines().join('</p><p>')+'</p><p>Earth control, four years behind us.</p>','<p>Relics found: '+rn+' of '+RELICS.length+'.<small>Stars: '+st+' of 150.</small></p><p>For reaching Landfall: the Centauri skiff, the First light relic and '+SOLBP*BPX+' stargold.</p>','<p>One core. One vault.<br>Four light years.</p><p>The ring still hums.<br>Keep the core warm.</p>'];
   const R=$('roll');show(null);$('credits').hidden=false;$('crSkip').focus();let done=false;const end=()=>{if(done)return;done=true;$('credits').hidden=true;R.getAnimations().forEach(a=>a.cancel());then&&then()};
   $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
@@ -1522,7 +1590,7 @@ function play(li){if(!enGate('solo',li))return;G=null;DUO=false;layout();SKYW=LE
 // One backdrop per five levels (art/route/route-<k>.webp, 1080x2340, cover-fit). Level numbers did not change, so old saves keep their place.
 const STOPS=[{k:'earth',nm:'Earth orbit',at:'in Earth orbit',a:.0003,b:.0026},{k:'moon',nm:'the Moon',at:'near the Moon',a:.0026,b:.0027},{k:'mars',nm:'Mars',at:'near Mars',a:.6,b:1.5},{k:'belt',nm:'the main belt',at:'in the main belt',a:2.2,b:3.3},
   {k:'jupiter',nm:'Jupiter',at:'at Jupiter',a:4.2,b:5.2},{k:'saturn',nm:'Saturn',at:'in Saturn’s rings',a:8.5,b:9.5},{k:'neptune',nm:'Neptune',at:'past Neptune',a:29,b:31},{k:'kuiper',nm:'the Kuiper belt',at:'in the Kuiper belt',a:35,b:50},
-  {k:'blackhole',nm:'the black hole',at:'by the black hole',a:2000,b:150000},{k:'colony',nm:'Proxima b',at:'over Proxima b',a:240000,b:267900}];
+  {k:'blackhole',nm:'the dead star',at:'by the dead star',a:2000,b:150000},{k:'colony',nm:'Landfall',at:'over Landfall',a:240000,b:267900}];
 const stopOf=li=>Math.max(0,Math.min(STOPS.length-1,Math.floor(li/5)));
 const placeName=li=>{const t=STOPS[stopOf(li)].nm;return t[0].toUpperCase()+t.slice(1)};
 // two cuts per stop: the bridge view with the dashboard lip (home), and a clean half-size one behind the field (play, dimmed)
@@ -1539,7 +1607,17 @@ function brLayout(){const fw=FW*SC,fh=FH*SC,W=BRJ.win,s=Math.max((fw+14)/W.w,(fh
 brLayout();
 const brOn=()=>!!(G&&!DUO&&BRI.ok&&BR);
 function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLinearGradient(0,0,VW,0),a=BR.x/VW,b=(BR.x+BR.w)/VW;g.addColorStop(0,'rgba(2,4,9,.92)');g.addColorStop(Math.max(0,a-.02),'rgba(2,4,9,.78)');g.addColorStop(Math.min(1,b+.02),'rgba(2,4,9,.78)');g.addColorStop(1,'rgba(2,4,9,.92)');c.fillStyle=g;c.fillRect(0,0,VW,VH);c.fillStyle='#4fd6c833';c.fillRect(BR.x-2,0,2,VH);c.fillRect(BR.x+BR.w,0,2,VH)}
-  c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}c.restore()}
+  c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}brConsole(c);c.restore()}
+// v5r3: the console under the window is redrawn as one compact panel with a coloured frame (the baked radar and bars read as generic):
+// a small radar on the left, the field's progress along the top edge, room for the steering strip in the middle and pause on the right
+function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6*s),x0=BR.x,w=BR.w,h=VH-top;if(h<24)return;
+  const g=c.createLinearGradient(0,top,0,VH);g.addColorStop(0,'#1a2342');g.addColorStop(1,'#0a0f1e');c.fillStyle=g;c.fillRect(x0,top,w,h);
+  const L0=Math.max(x0,0),R0=Math.min(x0+w,VW),px=L0+10,pw=R0-L0-20,pt=top+10,ph=Math.min(h-16-INS.b,92);if(ph<20)return;c.fillStyle='#0f1730';c.strokeStyle='#4fd6c8';c.lineWidth=2;c.beginPath();c.roundRect(px,pt,pw,ph,14);c.fill();c.stroke();
+  c.strokeStyle='#ffd27a';c.beginPath();c.moveTo(px+18,pt);c.lineTo(px+pw-18,pt);c.stroke();
+  const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
+  const r=Math.min(16,ph/2-8),rx=px+12+r,ry=pt+ph/2;c.fillStyle='#0b2a2e';c.beginPath();c.arc(rx,ry,r,0,7);c.fill();c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.arc(rx,ry,r,0,7);c.stroke();c.beginPath();c.arc(rx,ry,r*.5,0,7);c.stroke();
+  const a=RM?-.8:performance.now()/700;c.fillStyle='#4fd6c855';c.beginPath();c.moveTo(rx,ry);c.arc(rx,ry,r,a,a+.7);c.closePath();c.fill();
+  if(G&&G.lives>0){c.fillStyle='#ff9a3c';for(let i=0;i<Math.min(6,G.lives);i++){c.beginPath();c.arc(rx+r+12+i*9,ry,3,0,7);c.fill()}}}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
@@ -1597,18 +1675,20 @@ function drawIntroHull(){const I=G&&G.intro;if(!I)return;const u=Math.min(1,I.t/
   c.beginPath();c.moveTo(bx-hw,top+160);c.lineTo(bx-hw*.92,top+18);c.quadraticCurveTo(bx-hw*.85,top,bx-hw*.7,top);c.lineTo(bx+hw*.7,top);c.quadraticCurveTo(bx+hw*.85,top,bx+hw*.92,top+18);c.lineTo(bx+hw,top+160);c.closePath();c.fill();c.stroke();
   const dw=hw*.55*op;c.fillStyle='#ffb24a';c.globalAlpha*=.85;c.fillRect(bx-dw,top+6,dw*2,5);c.globalCompositeOperation='lighter';const lg=c.createRadialGradient(bx,top+8,2,bx,top+8,hw*.7);lg.addColorStop(0,'rgba(255,178,74,.55)');lg.addColorStop(1,'rgba(255,122,47,0)');c.fillStyle=lg;c.fillRect(bx-hw,top-hw*.7,hw*2,hw*.9);c.restore()}
 // ---- the seed vault: cores lost shake the hold a little; clean clears settle it; never below the floor from cores alone
+// seeds as a count: the vault holds 4,000 kinds; a percentage of the vault is that share of the kinds
+const KINDS=4000,kindsOf=v=>Math.round(KINDS*Math.max(0,Math.min(100,v))/100),kindsTxt=v=>kindsOf(v).toLocaleString('en'),vaultLine=v=>v>=100?'Vault cold. '+kindsTxt(100)+' kinds safe.':'Vault '+v+'%. '+(KINDS-kindsOf(v)).toLocaleString('en')+' kinds lost.';
 function vaultV(){if(!(rb.vault>=0))rb.vault=VOY.vault.start;return Math.round(rb.vault)}
 function vaultAdd(n){const v=vaultV();rb.vault=Math.max(0,Math.min(100,v+n));persist();return rb.vault-v}
 function vaultHit(){if(!G||!['solo','galaxy'].includes(G.mode)||G.easy)return;const v=vaultV(),f=rb.lvl<(VOY.vault.lateFrom||99)?VOY.vault.floor:(VOY.vault.floorLate||VOY.vault.floor);if(v<=f)return;const d=vaultAdd(-Math.min(VOY.vault.lose,v-f));G.vaultD=(G.vaultD||0)+d;
-  if(!G.vaultT){G.vaultT=1;toast('Seed vault '+rb.vault+'%','#ffb0bc',rb.seen.vaultTip?null:'Lost cores shake the hold. A clean clear settles it.');rb.seen.vaultTip=1}}
+  if(!G.vaultT){G.vaultT=1;toast(vaultLine(vaultV()),'#ffb0bc',rb.seen.vaultTip?null:'Lost cores shake the hold. A clean clear settles it.');rb.seen.vaultTip=1}}
 function vaultClear(){if(!G||!['solo','galaxy'].includes(G.mode))return 0;if(G.lost===0&&!G.easy){const d=vaultAdd(VOY.vault.clean);G.vaultD=(G.vaultD||0)+d}return G.vaultD||0}
-function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;$('vaultN').textContent=v+'%';$('vaultB').style.width=v+'%';g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in)}
+function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;$('vaultN').textContent=kindsTxt(v)+' kinds cold';$('vaultR').setAttribute('stroke-dasharray',v+' 100');g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+kindsTxt(v)+' kinds of seed cold, '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in)}
 // ---- progressive unlocks: a feature's button does not exist until it opens, then it arrives with one reveal
 const FEAT=[
   {id:'levels',el:'lvlB',on:()=>rb.lvl>=1},
   {id:'forge',el:'upB',on:()=>plvl()>=2&&rb.lvl>=2},
   {id:'day',el:'dayB',on:()=>rb.lvl>=2},
-  {id:'chest',el:'chestB',on:()=>chestN()>0||!!rb.chestSeen},
+  {id:'chest',el:'chestB',on:()=>chestN()>0||!!rb.chestSeen||!!(LIVE&&LIVE.OPEN&&LIVE.OPEN.tasks())},
   {id:'codex',el:'relB',on:()=>rb.lvl>=3},
   {id:'duo',el:'duoB',on:()=>rb.lvl>=5},
   {id:'base',el:'baseB',on:()=>!!(BASE&&BASE.unlocked())},
@@ -1619,7 +1699,7 @@ const tabCount=()=>[...document.querySelectorAll('#tabbar .tab')].filter(b=>!b.h
 function renderUnlocks(){let fresh=!rb.unl;rb.unl=rb.unl||{};let shown=0;
   for(const f of FEAT){const el=$(f.el),on=f.on();if(on&&!rb.unl[f.id]){if(fresh){rb.unl[f.id]=1}else if(!shown){rb.unl[f.id]=2;shown=1;revealFeat(el,f)}}   // one reveal per visit: the next waits for the next time home
     if(rb.unl[f.id]&&!on&&f.id!=='chest')delete rb.unl[f.id];el.hidden=!rb.unl[f.id];const nw=el.querySelector('.nw');if(rb.unl[f.id]===2&&!nw)el.insertAdjacentHTML('beforeend','<i class="nw" aria-hidden="true">New</i>');else if(rb.unl[f.id]!==2&&nw)nw.remove()}
-  if(chestN()>0)rb.chestSeen=1;persist();const n=tabCount();$('tabbar').style.setProperty('--tn',n);document.body.classList.toggle('tab1',n<2);if(!$('menu').hidden)setTab('menu')}
+  if(chestN()>0)rb.chestSeen=1;persist();const n=tabCount();$('tabbar').style.setProperty('--tn',n);document.body.classList.toggle('tab1',n<2);sideLayout();if(!$('menu').hidden)setTab('menu')}
 function revealFeat(el,f){el.hidden=false;el.classList.remove('new');void el.offsetWidth;el.classList.add('new');setTimeout(()=>el.classList.remove('new'),1300);
   const nm=(el.querySelector('span:not(.ib)')||el).textContent.trim();$('tSr').textContent=nm+' is open now.';if(!RM)setTimeout(()=>{sfx(660,.12,'triangle',.05);setTimeout(()=>sfx(990,.2,'triangle',.045),110)},250);track('feature_unlocked',{f:f.id})}
 function featSeen(id){if(rb.unl&&rb.unl[id]===2){rb.unl[id]=1;persist();const f=FEAT.find(x=>x.id===id),nw=f&&$(f.el).querySelector('.nw');if(nw)nw.remove()}}
@@ -1627,20 +1707,24 @@ function featSeen(id){if(rb.unl&&rb.unl[id]===2){rb.unl[id]=1;persist();const f=
 rb.voy=rb.voy&&typeof rb.voy==='object'?rb.voy:{ch:{},at:{}};rb.voy.ch=rb.voy.ch||{};rb.voy.at=rb.voy.at||{};
 const voyDue=li=>SEQ&&li>0&&li<LEVELS.length&&(li%3===0||LEVELS[li].i===0)&&!(li in rb.voy.at);
 function voyPick(li){const w=LEVELS[li].w,ok=e=>!(e.id in rb.voy.ch)&&(!e.w||e.w.includes(w))&&(!e.need||rb.voy.ch[e.need.split(':')[0]]===+e.need.split(':')[1]);
-  return VOY.events.find(e=>e.need&&ok(e))||VOY.events.find(e=>!e.need&&e.w&&ok(e))||VOY.events.find(ok)||null}
-function fxChips(fx,tag){const o=[];if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" style="width:14px;height:14px;display:inline-block;border-radius:4px;background:#6fdc9a"></i>Vault '+(fx.vault>0?'+':'−')+Math.abs(fx.vault)+'%</span>');
+  return VOY.events.find(e=>e.key&&ok(e))||VOY.events.find(e=>e.need&&ok(e))||VOY.events.find(e=>!e.need&&e.w&&ok(e))||VOY.events.find(ok)||null}
+function fxChips(fx,tag,note){const o=[];if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' stargold</span>');
-  if(fx.eth)o.push('<span class="'+(fx.eth>0?'up':'dn')+'"><img src="art/ui/cur-blueprint.webp" alt="">'+(fx.eth>0?'+':'−')+Math.abs(fx.eth)+' blueprint'+(Math.abs(fx.eth)>1?'s':'')+'</span>');
-  if(fx.boon)o.push('<span class="bn">'+VOY.boons[fx.boon]+', next cluster</span>');if(!o.length)o.push('<span class="zero">'+(tag||'No cost')+'</span>');return o.join('')}
-function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough stargold';if(fx.eth<0&&rb.eth+fx.eth<0)return 'Not enough blueprints';return ''}
+  
+  if(fx.boon)o.push('<span class="bn">'+VOY.boons[fx.boon]+'</span>');if(note)o.push('<span class="nt">'+note+'</span>');if(!o.length)o.push('<span class="zero">'+(tag||'No cost')+'</span>');return o.join('')}
+// an option that needs a story flag: shut only when the flag says otherwise (a flag never set leaves it open)
+const optOk=o=>{if(!o.need)return true;const [f,v]=o.need.split(':'),c=((rb.voy&&rb.voy.fl)||{})[f];return c===undefined||String(c)===v};
+// how the voyage ends, from the choices on the way: apples, the first crops, Kit's tray
+function endLines(){const f=(rb.voy&&rb.voy.fl)||{},o=[];o.push(f.apple===0?'Ama will have to wait for apples.':'Ama gets her apple trees.');if(f.greens===1)o.push('Landfall ate greens by spring. The wheat waited.');else if(f.greens===0)o.push('One hungry year. Then bread for a century.');if(f.kit==='apples')o.push('Kit carried tray 212 down the ramp.');else if(f.kit==='wheat')o.push('Kit carried the wheat. The first loaf was hers.');return o}
+function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough stargold';return ''}
 let VOYE=null;
 function voyEvent(li,then){const e=voyPick(li);rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
-  $('voyI').src='art/events/'+e.art+'.webp';$('voyW').innerHTML='<img src="art/'+(e.who==='forge'?'forge':e.who)+'.webp" alt="">'+WHO[e.who];$('voyT').textContent=e.t;$('voyP').textContent=e.p;
-  $('voyO').innerHTML=e.o.map((o,i)=>{const no=voyCan(o.fx,li);return '<button class="btn vopt" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag))+'</span></button>'}).join('');
+  $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;$('voyW').innerHTML='<img src="art/'+(e.who==='forge'?'forge':e.who)+'.webp" alt="">'+WHO[e.who];$('voyT').textContent=e.t;$('voyP').textContent=e.p;
+  $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):o.need==='apple:1'?'The apples thawed':'Not open';return '<button class="btn vopt" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note))+'</span></button>'}).join('');
   $('voy').hidden=false;$('hud').hidden=true;track('voyage_event',{id:e.id,level:li+1});const b=$('voyO').querySelector('button:not([disabled])');if(b)b.focus()}
 function voyChoose(i){const V=VOYE;if(!V)return;const o=V.e.o[i],fx=o.fx;rb.voy.ch[V.e.id]=i;
-  if(fx.bit)rb.bit=Math.max(0,rb.bit+fx.bit);if(fx.eth)rb.eth=Math.max(0,rb.eth+fx.eth);if(fx.vault)vaultAdd(fx.vault);if(fx.en){if(fx.en>0)enAdd(fx.en,'voyage');else{const s=enState();s.n=Math.max(0,s.n+fx.en);persist()}}if(fx.boon)rb.voy.boon=fx.boon;if(fx.flag)rb.voy.fl=Object.assign(rb.voy.fl||{},fx.flag);
+  if(fx.bit)rb.bit=Math.max(0,rb.bit+fx.bit);if(fx.vault)vaultAdd(fx.vault);if(fx.en){if(fx.en>0)enAdd(fx.en,'voyage');else{const s=enState();s.n=Math.max(0,s.n+fx.en);persist()}}if(fx.boon)rb.voy.boon=fx.boon;if(fx.flag)rb.voy.fl=Object.assign(rb.voy.fl||{},fx.flag);
   persist();renderTop();track('voyage_choice',{id:V.e.id,choice:i});buzz(15);
   $('voyO').innerHTML='<p class="vout">'+o.out+'</p><button class="btn go full" id="voyGo">Fly on</button>';$('voyGo').focus()}
 $('voyO').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.id==='voyGo'){const V=VOYE;VOYE=null;$('voy').hidden=true;V&&V.then();return}if(b.dataset.vo!=null)voyChoose(+b.dataset.vo)});
@@ -1659,7 +1743,7 @@ $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='fit'){doFit(b);return}if(a==='shareday'){shareDaily();return}if(a==='card'){shareCard();return}if(a==='receipt'){receipt();return}
   autoStop();$('msg').hidden=true;
   if(a.slice(0,3)==='lo-'){const r=a.slice(3);if(G&&G.over&&r!=='survgo'&&r!=='name')toMenu();if(LIVE)LIVE.act(r);return}
-  if(a==='relight'){rb.eth-=2;G.loot={bit:0,eth:0,sol:0};const firstRelight=!rb.seen.relight;persist();G.over=false;G.relit=1;G.lives=1;serve(G.pads[0]);$('hud').hidden=false;track('relight');renderMenu();if(firstRelight)talk('relight');return}
+  if(a==='relight'){rb.bit-=RELIGHT;G.loot={bit:0,eth:0,sol:0};const firstRelight=!rb.seen.relight;persist();G.over=false;G.relit=1;G.lives=1;serve(G.pads[0]);$('hud').hidden=false;track('relight');renderMenu();if(firstRelight)talk('relight');return}
   if(a==='forge'){toMenu();if(LIVE)fTab='up';renderForge();show('forge');return}
   if(a==='base'){toMenu();if(BASE)BASE.open('defence');return}if(a==='basehome'){toMenu();if(BASE)BASE.open();return}
   if(a==='rbase'){toMenu();if(BASE)BASE.open('raids');return}if(a==='rnext'){playRaid();return}if(a==='rquit'){quitRaid();toMenu();if(BASE)BASE.open('raids');return}
@@ -1692,15 +1776,15 @@ function shareCard(){const c=document.createElement('canvas');c.width=1080;c.hei
   g.font='600 64px Sora,sans-serif';g.fillStyle=W.crack;g.fillText(k.title,80,330);
   g.shadowColor='#000a';g.shadowBlur=18;if(k.stars==null){g.font='700 60px Sora,sans-serif';g.fillStyle='#e3b95c';let ln='',yy=700;for(const w of (k.line||'').split(' ')){if(g.measureText(ln+w).width>900){g.fillText(ln,80,yy);ln='';yy+=74}ln+=w+' '}g.fillText(ln,80,yy)}else{g.font='800 120px Sora,sans-serif';g.fillStyle='#e3b95c';g.fillText('\u2605'.repeat(k.stars),80,760);g.fillStyle='#ffffff22';g.fillText('\u2605'.repeat(3-k.stars),80+120*k.stars,760)}
   if(!k.duel){g.font='600 56px Sora,sans-serif';g.fillStyle='#ece4d4';g.fillText('Score '+k.score.toLocaleString('en'),80,880)}
-  if(!k.duel){let x=100;for(const t of ['bit','eth']){g.font='600 48px Sora,sans-serif';g.fillStyle='#ece4d4';const tx='+'+G.loot[t]+' '+curN(t,G.loot[t]);g.fillText(tx,x,998);x+=g.measureText(tx).width+60}}
-  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One core. Five worlds. Four light years.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';{const rn=Object.keys(rb.relics||{}).length;if(rn&&!k.duel){g.fillStyle='#e3b95c';g.font='600 38px Sora,sans-serif';g.fillText('Relics '+rn+' of '+RELICS.length,80,1130);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif'}}g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
+  if(!k.duel){let x=100;for(const t of ['bit']){g.font='600 48px Sora,sans-serif';g.fillStyle='#ece4d4';const tx='+'+G.loot[t]+' '+curN(t,G.loot[t]);g.fillText(tx,x,998);x+=g.measureText(tx).width+60}}
+  g.font='500 44px Sora,sans-serif';g.fillStyle='#ece4d4cc';g.fillText('One core. One vault. Four light years.',80,1210);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif';{const rn=Object.keys(rb.relics||{}).length;if(rn&&!k.duel){g.fillStyle='#e3b95c';g.font='600 38px Sora,sans-serif';g.fillText('Relics '+rn+' of '+RELICS.length,80,1130);g.fillStyle='#9aa1ad';g.font='500 34px Sora,sans-serif'}}g.fillText(k.duel?'Beat us: '+location.host+'/?duel':location.host,80,1270);
   track('share_card',{title:k.title});
   c.toBlob(async b=>{const f=new File([b],'rift-breaker.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:'Rift Breaker: '+k.title});return}}catch(e){return}
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='rift-breaker.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)},'image/png')}
 // ================= player level, energy and supply chests (Archero-like, fair, nothing to buy) =================
 // Energy: 20 max, +1 every 12 minutes of real time (also while closed), a campaign level costs 4 and a loss gives 2 back.
 // The first three clusters are free. Daily missions, the weekly and level-ups refill it (a refill can go past 20).
-// The daily shower uses its own three tries, raids use fuel cells, duo is free.
+// The daily shower uses its own three tries, raids cost energy (v5r3: fuel cells folded in), duo is free.
 const EN={max:20,cost:4,refund:2,regenMs:12*60e3,free:3};
 const enNow=()=>Date.now()+(rb.enSkew||0);
 function enState(){const t=enNow();let e=rb.en;if(!e||typeof e!=='object'||!(e.n>=0))e=rb.en={n:EN.max,t};
@@ -1719,7 +1803,7 @@ const ENF=()=>location.hash!=='#test'||!!rb.enForce;
 function enGate(mode,li){if(!ENF()||enOk(mode,li))return true;G=null;DUO=false;renderMenu();show('menu');enOut();return false}
 const againTxt=()=>{const c=G?enCost(G.mode,G.li):0;return c&&ENF()?'Try again, '+c+' energy':'Try again'};
 function enOut(){const n=enNext();track('energy_empty',{});
-  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily missions and level-ups refill it. The daily shower, raids, survival and duo don’t use energy.</p>',
+  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily missions and level-ups refill it. The daily shower, survival and duo don’t use energy.</p>',
     (rb.lvl>=2&&dayState().tries<3&&!dayState().done?'<button class="btn go" data-a="daytry">Play the daily shower</button>':'')+(BASE&&BASE.unlocked()?'<button class="btn'+(rb.lvl>=2&&dayState().tries<3&&!dayState().done?'':' go')+'" data-a="basehome">Open the base</button>':'')+(LIVE?LIVE.enBuyBtn():'')+'<button class="btn" data-a="menu">Back</button>')}
 // player level from XP: level L to L+1 needs 60 + 40(L-1)
 const xpNeed=L=>60+40*(L-1);
@@ -1733,23 +1817,23 @@ function xpGain(n,why){if(!(n>0))return;const a=plvl();rb.xp=(rb.xp|0)+Math.roun
   if(LIVE)LIVE.xp(n,why);
   for(let L=a+1;L<=b;L++){if(LIVE)LIVE.levelUp(L);enAdd(EN.max,'level');chestAdd('common','level',1);track('level_up',{level:L});const u=UNLOCKS[L];setTimeout(()=>toast('Level '+L,'#ffc84a','Energy refilled'+(u?'. '+u:'')+'. A supply chest'+(LIVE?' and Nova are':' is')+' waiting.',1),900)}
   renderTop()}
-// chests: common, rare, epic. From level-ups, every 10 stars, bosses and missions. Stargold, blueprints, materials, upgrade parts and refit kits.
+// chests: common, rare, epic. From level-ups, every 10 stars, bosses and missions. Stargold, upgrade parts and Nova (v5r3: blueprints, materials and refit kits folded into stargold).
 const CHEST={common:{n:'Supply chest',img:'common'},rare:{n:'Rare chest',img:'rare'},epic:{n:'Epic chest',img:'epic'}},CHK=['epic','rare','common'];
 const chests=()=>rb.chests||(rb.chests={common:0,rare:0,epic:0});
 const chestN=()=>CHK.reduce((a,k)=>a+(chests()[k]|0),0);
 function chestAdd(k,why,quiet){chests()[k]=(chests()[k]|0)+1;persist();track('chest_earned',{kind:k,why});if(!quiet)setTimeout(()=>toast(CHEST[k].n,k==='epic'?'#c8a0ff':k==='rare'?'#7fb8ff':'#ffc84a','It waits under Rewards on the main screen.',1),1300);renderTop()}
 function chestRoll(k){const r=Math.random,R=(a,b)=>a+Math.floor(r()*(b-a+1)),com=['stone','metal','ice'],rare=['plat','oliv'].concat(rb.lvl>=30?['diam','dust']:[]),pick=a=>a[Math.floor(r()*a.length)],out={cr:0,bp:0,mat:{},free:0};
-  if(k==='common'){out.cr=R(80,140);out.mat[pick(com)]=R(15,30);if(r()<.3)out.bp=1}
-  else if(k==='rare'){out.cr=R(200,300);out.bp=R(2,3);out.mat[pick(com)]=30;out.mat[pick(rare)]=R(1,2)}
-  else{out.cr=500;out.bp=5;const a=pick(rare);out.mat[a]=2;const b=pick(rare.filter(x=>x!==a));out.mat[b]=(out.mat[b]||0)+2;out.mat[pick(com)]=40;out.free=1}
+  if(k==='common'){out.cr=R(140,220)}
+  else if(k==='rare'){out.cr=R(360,480)}
+  else{out.cr=980}
   if(LIVE)LIVE.chestExtra(k,out);return out}
-function chestApply(o){if(LIVE)LIVE.chestApply(o);rb.bit+=o.cr;rb.eth+=o.bp;rb.free=(rb.free|0)+o.free;let lost={};if(BASE&&BASE.gift)lost=BASE.gift(o.mat);else{rb.mat=rb.mat||{};for(const k in o.mat)rb.mat[k]=(rb.mat[k]|0)+o.mat[k]}persist();return lost}
+function chestApply(o){if(LIVE)LIVE.chestApply(o);rb.bit+=o.cr;let lost={};if(BASE&&BASE.gift)lost=BASE.gift(o.mat);else{rb.mat=rb.mat||{};for(const k in o.mat)rb.mat[k]=(rb.mat[k]|0)+o.mat[k]}persist();return lost}
 let CH=null,CHB=null;
 function openChests(){CHB=$('loRew')&&!$('loRew').hidden?'rew':$('loShop')&&!$('loShop').hidden?'shop':CHB;const k=CHK.slice().reverse().find(x=>chests()[x]>0);if(!k){msg('<h2 class="st">No chests yet</h2><p>Chests come from bosses, every 10 stars, level-ups and missions.</p>','<button class="btn go" data-a="menu">Back</button>');return}
-  CH={k,st:0};const el=$('chest');el.className='layer chestl '+k;$('chH').textContent=CHEST[k].n;$('chImg').src='art/chests/chest-'+CHEST[k].img+'-meshy.webp';$('chGot').innerHTML='';
+  CH={k,st:0};const el=$('chest');el.className='layer chestl '+k;$('chH').textContent=CHEST[k].n;$('chImg').src='art/chests/chest-'+CHEST[k].img+'.webp';$('chGot').innerHTML='';
   const n=chests()[k];$('chQ').textContent=n>1?n+' of this kind waiting':'Tap the chest to open it';$('chGo').textContent='Open';$('chGo').hidden=false;$('chX').textContent='Later';show('chest');$('chGo').focus()}
 function chestOpen(){if(!CH||CH.st)return;const k=CH.k;if(!(chests()[k]>0))return;CH.st=1;chests()[k]--;const o=chestRoll(k),lost=chestApply(o);track('chest_opened',{kind:k});if(LIVE)LIVE.note('chest');
-  const el=$('chest'),items=[['art/icons/cur-stardust.webp',o.cr+' stargold']].concat(o.bp?[['art/ui/cur-blueprint.webp',o.bp+' blueprint'+(o.bp>1?'s':'')]]:[]).concat(Object.entries(o.mat).map(([m,n])=>['art/cosmic/res-'+m+'.webp',n+' '+(BASE?BASE.nm(m,n):m)])).concat(LIVE?LIVE.chestItems(o):[]).concat(o.free?[['art/ui/ui-workshop.webp','1 refit kit']]:[]);
+  const el=$('chest'),items=[['art/icons/cur-stardust.webp',o.cr+' stargold']].concat(Object.entries(o.mat).map(([m,n])=>['art/cosmic/res-'+m+'.webp',n+' '+(BASE?BASE.nm(m,n):m)])).concat(LIVE?LIVE.chestItems(o):[]);
   $('chGo').hidden=true;$('chX').textContent='Done';const show2=()=>{el.classList.add('open');$('chGot').innerHTML=items.map((it,i)=>'<li style="--i:'+i+'"><img src="'+it[0]+'" alt=""><span>'+it[1]+'</span></li>').join('');
     const l=Object.entries(lost||{});if(l.length)$('chGot').insertAdjacentHTML('beforeend','<li class="lost" style="--i:'+items.length+'">Storage was full: '+l.map(([m,n])=>n+' '+BASE.nm(m)).join(', ')+' did not fit</li>');
     const left=chests()[k];$('chQ').textContent=left?left+' more waiting':CHK.some(x=>chests()[x]>0)?'Another kind is waiting':'All opened';
@@ -1764,8 +1848,8 @@ const bodyOf=id=>COSMIC&&(COSMIC.bodies||[]).find(b=>b.id===id);
 const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 function renderTop(){const P=plvlOf(rb.xp|0),e=enState();$('pLv').textContent=P.L;$('pXp').style.width=Math.round(P.x/P.need*100)+'%';$('profB').setAttribute('aria-label','Profile. Player level '+P.L+', '+P.x+' of '+P.need+' XP');
   $('enN').textContent=e.n+'/'+EN.max;const nx=enNext();$('enT').textContent=nx?clockTxt(nx):'';$('enB').setAttribute('aria-label','Energy '+e.n+' of '+EN.max+(nx?', next point in '+clockTxt(nx):', full'));
-  $('mBit').textContent=rb.bit>=1e4?(rb.bit/1e3).toFixed(rb.bit>=1e5?0:1)+'K':rb.bit;$('mQ').textContent=rb.q>=1e4?(rb.q/1e3).toFixed(rb.q>=1e5?0:1)+'K':(rb.q|0);$('curB').setAttribute('aria-label',rb.bit+' stargold, '+(rb.q|0)+' Nova, '+rb.eth+' blueprints');
-  const cn=chestN(),cb=$('chestN');cb.hidden=!cn;cb.textContent=cn;$('chestB').setAttribute('aria-label','Rewards'+(cn?', '+cn+' chest'+(cn>1?'s':'')+' to open':''));if(LIVE)LIVE.sideRender()}
+  $('mBit').textContent=rb.bit>=1e4?(rb.bit/1e3).toFixed(rb.bit>=1e5?0:1)+'K':rb.bit;$('mQ').textContent=rb.q>=1e4?(rb.q/1e3).toFixed(rb.q>=1e5?0:1)+'K':(rb.q|0);$('curB').setAttribute('aria-label',rb.bit+' stargold, '+(rb.q|0)+' Nova');
+  const cn=chestN(),cb=$('chestN');cb.hidden=!cn;cb.textContent=cn;$('chestB').setAttribute('aria-label','Tasks'+(cn?', '+cn+' chest'+(cn>1?'s':'')+' to open':''));if(LIVE)LIVE.sideRender();sideLayout()}
 setInterval(()=>{if(!$('menu').hidden||!$('ens').hidden){renderTop();if(!$('ens').hidden)renderEn()}},1000);
 // the chapter object: the world's floating island (art/chapters), dimmed while the next chapter is still to come
 const tabLocked=t=>plvl()<(TABLV[t]||1)&&!(t==='base'&&BASE&&BASE.unlocked());
@@ -1775,7 +1859,7 @@ function renderMenu(lit){renderDay();renderTop();
   const done=rb.lvl>=LEVELS.length,gal=done&&rb.gate,gn=Math.min(rb.gal||0,GLEVELS.length-1),gdone=gal&&(rb.gal||0)>=GLEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=gal?GLEVELS[gn]:LEVELS[n],w=L.w,W=WORLDS[w],prog=gal?(rb.gal||0):rb.lvl,base0=gal?(w-GW0)*10:w*10,stars=gal?(rb.gstars||{}):rb.stars,glit=gal?null:lit;SKYW=w;
   const toGate=done&&!rb.gate&&hasLong(),deep=(done&&!gal&&!toGate)||gdone;
   $('mWhere').textContent=deep?'The deep route':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':L.i+1;
-  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'Proxima b, the ring':L.boss?'Boss: '+W.boss:'';$('mSub').hidden=!$('mSub').textContent;
+  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima’s outer moon':L.boss?'Boss: '+W.boss:'';$('mSub').hidden=!$('mSub').textContent;
   let ws=0;$('rail').innerHTML=Array.from({length:10},(_,i)=>{const li=base0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+(i===9?' boss':'')+(li===glit?' lit':'')+'"><i></i></li>'}).join('');
   $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':W.n+': level '+(L.i+1)+' of 10 next, '+ws+' of 30 stars here');
   [...$('mStars').children].forEach((s,i)=>s.classList.toggle('on',ws>=(i+1)*10));$('mStars').setAttribute('aria-label',ws+' of 30 stars in '+W.n);$('mStars').title=ws+' of 30 stars';
@@ -1786,7 +1870,7 @@ function renderMenu(lit){renderDay();renderTop();
   $('pNext').textContent=ok?'':'Next energy in '+clockTxt(enNext());
   // side buttons
   const bu=BASE&&BASE.unlocked(),mr=bu?BASE.ready():0,ms=$('msnN');ms.hidden=!mr;ms.className='bdg';ms.textContent=mr;$('msnB').setAttribute('aria-label','Missions'+(mr?', '+mr+' ready to claim':''));
-  const rl=bu&&BASE.lv('raids')>0,rn=$('raidN');rn.hidden=true;$('raidS').textContent=rl?(rb.base.raid.fuel+' fuel'):'';$('raidB').setAttribute('aria-label','Raids'+(rl?', '+rb.base.raid.fuel+' fuel cells':''));
+  const rl=bu&&BASE.lv('raids')>0,rn=$('raidN');rn.hidden=true;$('raidS').textContent='';$('raidB').setAttribute('aria-label','Raids');
   chipM();
   // tabs
   for(const b of document.querySelectorAll('#tabbar .tab'))b.setAttribute('aria-label',b.querySelector('span').textContent);
@@ -1803,9 +1887,24 @@ $('msnB').onclick=()=>{featSeen('msn');if(BASE&&BASE.unlocked()){initAudio();BAS
 $('raidB').onclick=()=>{featSeen('raid');if(BASE&&BASE.unlocked()&&BASE.lv('raids')>0){initAudio();BASE.open('raids')}else if(BASE&&BASE.unlocked()){initAudio();BASE.open('raids')}else toast('Raids','#ffc84a','Build the raid dock at your base. The base opens at player level '+TABLV.base+'.',1)};
 $('chestB').onclick=()=>{featSeen('chest');initAudio();if(LIVE&&LIVE.OPEN.tasks())LIVE.rewards();else openChests()};
 $('duoB').onclick=()=>{featSeen('duo');show('duo')};
+// v5r3 home: at most two buttons a side, so the planet stays clear at 390 px. The three most used stay out; the rest go under More,
+// a small tray that opens beside it. Order of use: Tasks, Shop, Shower, then Missions, Survival, Raids, Duo.
+const SIDEPRI=['chestB','loShopS','dayB','msnB','loSurvS','raidB','duoB'];
+function sideLayout(){const L=document.querySelector('.side.l'),R=document.querySelector('.side.r'),mb=$('moreB'),mp=$('moreP');if(!L||!R||!mb)return;
+  const av=SIDEPRI.map(id=>$(id)).filter(b=>b&&!b.hidden),main=av.length>4?av.slice(0,3):av,over=av.length>4?av.slice(3):[];
+  main.forEach((b,i)=>{const h=i%2?R:L;if(b.parentNode!==h||h.children[i>>1]!==b)h.insertBefore(b,h.children[i>>1]||null)});
+  mb.hidden=!over.length;if(over.length&&mb.parentNode!==R)R.appendChild(mb);if(over.length)R.appendChild(mb);
+  for(const b of over)if(b.parentNode!==mp)mp.appendChild(b);
+  const hot=over.some(b=>{const d=b.querySelector('.bdg');return (d&&!d.hidden)||b.querySelector('.nw')});$('moreN').hidden=!hot;
+  mb.setAttribute('aria-label','More'+(hot?', something waiting':''));if(!over.length)moreOpen(false)}
+function moreOpen(on){const mp=$('moreP'),mb=$('moreB');if(!mp)return;mp.hidden=!on;mb.setAttribute('aria-expanded',String(!!on));mb.classList.toggle('on',!!on);if(on){const r=mb.getBoundingClientRect(),h=mp.offsetParent.getBoundingClientRect();mp.style.top=Math.round(r.bottom-h.top+8)+'px';const f=mp.querySelector('button');f&&f.focus()}}
+$('moreB').onclick=e=>{e.stopPropagation();moreOpen($('moreP').hidden)};
+$('moreP').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>moreOpen(false),0)});
+addEventListener('pointerdown',e=>{if(!$('moreP').hidden&&!e.target.closest('#moreP,#moreB'))moreOpen(false)},true);
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('moreP').hidden){moreOpen(false);$('moreB').focus()}});
 $('enB').onclick=()=>{renderEn();show('ens')};
 function renderEn(){const e=enState(),nx=enNext();$('enBig').textContent=e.n+'/'+EN.max;$('enP').textContent=e.n>=EN.max?'Full. A point comes back every 12 minutes, also while the game is closed.':'Next point in '+clockTxt(nx)+', full in '+clockTxt(enFull())+'. A point comes back every 12 minutes, also while the game is closed.';
-  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three clusters are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The daily shower, raids, survival and duo don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
+  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three clusters are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The daily shower, survival and duo don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
 $('enX').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&LIVE){LIVE.act(b.dataset.a.slice(3));renderEn()}});
 // tabs: Workshop, Map, Play, Base, Collection; the tab bar stays under every tab page
 const TABS=['menu','forge','levels','base','codex'];
@@ -1819,8 +1918,7 @@ $('profB').onclick=()=>{const cal=rb.cal||CAL0,tot=Object.values(rb.stars).reduc
   tok2($('pKv'));if(W3)W3.profile();show('prof')};
 function tok2(el){el.querySelectorAll('[data-tok2]').forEach(e=>{if(e.firstChild)return;const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='100%';e.appendChild(c);drawTok(c.getContext('2d'),e.dataset.tok2,20,20,17)})}
 $('curB').onclick=()=>{const row=(img,n,t,src)=>'<div><img src="'+img+'" alt=""><b>'+n+' '+t+'</b><small>'+src+'</small></div>';
-  $('cuL').innerHTML=row('art/icons/cur-stardust.webp',rb.bit.toLocaleString('en'),'stargold','Gold is forged when neutron stars collide. From every cleared level, streaks, ore, chests, tasks and cargo sent to Earth. For upgrades, refits, ships and modules.')+row('art/icons/cur-nova.webp',(rb.q|0).toLocaleString('en'),curN('q',rb.q|0),'Rare. Every '+(LIVE?LIVE.ECON.rocksPerQ:150)+' rocks you break hide one; tasks, reward tracks, bosses and survival ranks pay more. For ultra upgrades, chests, energy and ships.')+row('art/ui/cur-blueprint.webp',rb.eth,curN('eth',rb.eth),'From bosses, chests, missions and Earth shipments. For better parts, paint and modules.')+
-    (BASE?BASE.MATS.map(m=>row('art/cosmic/res-'+m.k+'.webp',rb.mat[m.k]|0,m.n.toLowerCase(),(COSMIC&&(COSMIC.resources||[]).find(r=>r.id===m.k)||{fact:{en:''}}).fact.en)).join(''):'')+'<p class="bnote">Everything here can be earned in play. Nova and offers can also be bought in the app. Nothing can be sold or cashed out.</p>'+(LIVE&&LIVE.OPEN.shop()?'<button class="btn go full" data-shop>Open the shop</button>':'');show('curs')};$('curs').addEventListener('click',e=>{if(e.target.closest('[data-shop]')&&LIVE){LIVE.renderShop();LIVE.open('loShop',$('curB'))}});
+  $('cuL').innerHTML=row('art/icons/cur-stardust.webp',rb.bit.toLocaleString('en'),'stargold','Stargold. For upgrades and ships.')+row('art/icons/cur-nova.webp',(rb.q|0).toLocaleString('en'),curN('q',rb.q|0),'Rare. Every '+(LIVE?LIVE.ECON.rocksPerQ:150)+' rocks you break hide one; tasks, reward tracks, bosses and survival ranks pay more. For ultra upgrades, chests, energy and ships.')+(LIVE?row('art/icons/up-hull.webp',LIVE.partsTotal(),'upgrade parts','From chests and tasks. Each Workshop branch uses its own.'):'')+'<p class="bnote">Station materials stay at the base. Everything here can be earned in play. Nova and offers can also be bought in the app. Nothing can be sold or cashed out.</p>'+(LIVE&&LIVE.OPEN.shop()?'<button class="btn go full" data-shop>Open the shop</button>':'');show('curs')};$('curs').addEventListener('click',e=>{if(e.target.closest('[data-shop]')&&LIVE){LIVE.renderShop();LIVE.open('loShop',$('curB'))}});
 $('setB').onclick=()=>{renderMenu();show('sets')};
 $('hapB').onclick=()=>{rb.hap=hapOn()?0:1;persist();renderMenu();if(rb.hap)buzz(20)};
 $('watchB').onclick=()=>{initAudio();show(null);playCine(()=>{renderMenu();show('sets');$('watchB').focus()},'settings',true)};
@@ -1836,7 +1934,7 @@ let wTab=0;
 const RELICS=[{id:'heart',n:'Comet shard',h:'Break the Swift\u2013Tuttle fragment',w:0},{id:'lens',n:'Iron plate',h:'Break the metal world',w:1},{id:'cog',n:'Binary neck',h:'Break the contact binary',w:2},{id:'seal',n:'Rogue ice',h:'Break the rogue nucleus',w:3},{id:'bell',n:'Warden core',h:'Break the gate warden',w:4},
  {id:'lamp7',n:'Seven-day lamp',h:'Clear the daily shower 7 days in a row',w:0},{id:'lamp30',n:'Thirty-day lamp',h:'Clear the daily shower 30 days in a row',w:3},
  {id:'coil',n:'Magnetar coil',h:'Fire the Magnetar combo',w:2},{id:'kite',n:'Prism kite',h:'Fire the Prism moons combo',w:1},{id:'cushion',n:'Aurora veil',h:'Fire the Aurora combo',w:4},
- {id:'star',n:'First light',h:'Reach Proxima b',w:4},{id:'depth10',n:'Depth ten',h:'Clear depth 10 of the deep route',w:3},{id:'depth25',n:'Depth twenty-five',h:'Clear depth 25 of the deep route',w:2},{id:'final',n:'First link',h:'Break a row of linked beacons',w:3},{id:'halv',n:'Rubble shard',h:'Split 100 rubble piles',w:1}];
+ {id:'star',n:'First light',h:'Reach Landfall',w:4},{id:'depth10',n:'Depth ten',h:'Clear depth 10 of the deep route',w:3},{id:'depth25',n:'Depth twenty-five',h:'Clear depth 25 of the deep route',w:2},{id:'final',n:'First link',h:'Break a row of linked beacons',w:3},{id:'halv',n:'Rubble shard',h:'Split 100 rubble piles',w:1}];
 function grant(id){rb.relics=rb.relics||{};if(rb.relics[id])return;const R=RELICS.find(r=>r.id===id);if(!R)return;rb.relics[id]=1;persist();track('relic_found',{id});
   setTimeout(()=>toast('Relic found','#e3b95c',R.n+'. It is on your shelf in the Star map.',1),600)}
 function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0,0,96,96);g.save();g.translate(48,48);
@@ -1846,7 +1944,7 @@ function relicArt(c,R,on){const g=c.getContext('2d'),W=WORLDS[R.w];g.clearRect(0
 function renderRelics(){rb.relics=rb.relics||{};const n=Object.keys(rb.relics).length;for(const e of [$('relH'),$('relH').nextElementSibling,$('relGrid')])e.hidden=!n;$('relN').textContent=n+' of '+RELICS.length;
   $('relGrid').innerHTML=RELICS.map(R=>{const on=!!rb.relics[R.id];return '<div class="relic'+(on?' on':'')+'" aria-label="'+(on?R.n:'Not found yet: '+R.h)+'" title="'+(on?R.n:R.h)+'"><canvas width="96" height="96" data-r="'+R.id+'"></canvas>'+(on?R.n:'<span style="opacity:.7">'+R.h+'</span>')+'</div>'}).join('');
   $('relGrid').querySelectorAll('canvas').forEach(c=>{const R=RELICS.find(r=>r.id===c.dataset.r);relicArt(c,R,!!rb.relics[R.id])})}
-const RECAP=['Through the Perseid stream. A signal from Proxima b called Spark by name.','In the belt, Quill found a survey marker signed with Spark\u2019s key.','A probe plate in the ice: the first Spark launched forty years ago.','Earth confirmed it: the signal is the first Spark, waiting at Proxima b.','The ring at Proxima b is open, and both Sparks hold the key.'];
+const RECAP=['Through the Perseid stream. A signal from Proxima called Spark by name.','In the belt, Quill found a survey marker signed with Spark\u2019s key.','A probe plate in the ice: the first Spark launched forty years ago.','Earth confirmed it: the signal is the first Spark, waiting at Proxima.','The ring round Proxima’s outer moon is open, and both Sparks hold the key.'];
 function renderRecap(){const seen=RECAP.map((_,i)=>rb.seen['w'+i+'_out']);$('recap').hidden=!seen.some(Boolean);$('recapL').innerHTML=RECAP.map((t,i)=>seen[i]?'<li>'+t+'<button class="btn" data-replay="w'+i+'_out">Replay</button></li>':'').join('')}
 $('recapL').addEventListener('click',e=>{const b=e.target.closest('[data-replay]');if(!b)return;SKYW=+b.dataset.replay[1];show(null);talk(b.dataset.replay,()=>{renderLevels();show('levels')},true)});
 // ================= Map tab: worlds, levels and the deep route =================
@@ -1894,7 +1992,7 @@ function renderForge(){if(!BASE)return;if(LIVE)LIVE.renderUp($('ft_up'));{const 
     return '<div class="prow"><div><b>'+u.n+'</b><p>Now '+u.v(l)+(max?'':', next '+u.v(l+1))+'</p>'+(can?'<p>'+c+' '+curN(cu,c)+'</p>':'')+'<div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
       (max?'<span class="need">Maxed</span>':can?'<button class="btn '+(u.k===recU?'go':'tide')+'" data-u="'+u.k+'">Build</button>':'<span class="need">Needs '+(c-rb[cu])+' more '+curN(cu,c-rb[cu])+'</span>')+'</div>'}).join('');
   $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
-    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.shop?'In the starter pack':s.wallet?'Unlocked by sign-in':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
+    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.shop?'In the starter pack':s.wallet?'Unlocked by signing in':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
   $('skinList').querySelectorAll('[data-skin]').forEach(c=>{const g=c.getContext('2d');drawPad(g,SKINS.find(s=>s.id===c.dataset.skin),80,18,110,1)})}
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.dir&&LIVE){LIVE.upClick(e);return}
   if(b.dataset.ft){fTab=b.dataset.ft;renderForge();b.focus();return}
@@ -2119,11 +2217,11 @@ function drawArrive(now){const W=WORLDS[ARR.w],e=now-ARR.t0,dur=RM?2.4:3.1;if(e>
   ckDraw();const t0=RM?.9:1.25,a1=Math.max(0,Math.min(1,(e-t0)/.4)),a2=Math.max(0,Math.min(1,(e-t0-.35)/.4)),fo=Math.min(1,(dur-e)/.4);cx.save();cx.textAlign='center';cx.shadowColor='#000';cx.shadowBlur=18;
   const y0=VH*.42;cx.globalAlpha=a1*fo;cx.fillStyle='#ece4d4';cx.font='800 '+Math.min(60,VW*.13)+'px Sora,sans-serif';cx.fillText((ARR.w<5?placeName(ARR.w*10):(ARR.w<5?placeName(ARR.w*10):W.n)),VW/2,y0);
   cx.globalAlpha=a2*fo;cx.fillStyle='#d8d0c2';cx.font='500 17px Sora,sans-serif';{let ln='',yy=y0+40;for(const w of W.arr.split(' ')){if(cx.measureText(ln+w).width>Math.min(VW-48,460)){cx.fillText(ln.trim(),VW/2,yy);ln='';yy+=26}ln+=w+' '}cx.fillText(ln.trim(),VW/2,yy);if(ARR.w<5||(ARR.w>=GW0&&ARR.w<GATEW)){cx.globalAlpha=a2*fo;cx.fillStyle='#4fd6c8';cx.font='800 '+Math.min(28,VW*.07)+'px Sora,sans-serif';cx.fillText(ARR.w<5?lyTxt(toGo(routeAU(ARR.w*10))):GROUTE[ARR.w-GW0].ly.toLocaleString('en')+' light years from Earth',VW/2,yy+44)}}
-  cx.globalAlpha=a2*fo*.7;cx.fillStyle=W.crack;cx.font='600 13px Sora,sans-serif';cx.fillText(ARR.w===GATEW?'Proxima b':ARR.w>=GW0?'Chapter '+(ARR.w-GW0+1)+' of 3':'Stage '+(ARR.w+1)+' of 5',VW/2,y0-Math.min(60,VW*.13)-6);cx.restore()}
+  cx.globalAlpha=a2*fo*.7;cx.fillStyle=W.crack;cx.font='600 13px Sora,sans-serif';cx.fillText(ARR.w===GATEW?'Proxima’s outer moon':ARR.w>=GW0?'Chapter '+(ARR.w-GW0+1)+' of 3':'Stage '+(ARR.w+1)+' of 5',VW/2,y0-Math.min(60,VW*.13)-6);cx.restore()}
 addEventListener('pointerdown',e=>{if(LCH){e.stopPropagation();e.preventDefault();endLaunch()}},true);addEventListener('click',e=>{if(ARR){e.stopPropagation();endArrive()}else if(DRV){e.stopPropagation();endDrive()}},true);addEventListener('keydown',e=>{if(LCH&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endLaunch();return}if(ARR&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();endArrive()}else if(DRV&&/Enter|Space|Escape/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endDrive()}},true);
 // ================= the route: the fold drive skips empty space and stops only where rock is too dense to fold =================
 // Every level is the next dense cluster on the real way out. Distances in AU from Earth; Proxima b sits at 4.24 light years.
-const LYAU=63241,ROUTE=[{nm:'Earth orbit',a:.0003,b:.0026},{nm:'Mars and the belt',a:.6,b:3.3},{nm:'Jupiter and Saturn',a:4.2,b:9.5},{nm:'Neptune and the Kuiper belt',a:29,b:50},{nm:'the black hole and Proxima b',a:2000,b:267900}],
+const LYAU=63241,ROUTE=[{nm:'Earth orbit',a:.0003,b:.0026},{nm:'Mars and the belt',a:.6,b:3.3},{nm:'Jupiter and Saturn',a:4.2,b:9.5},{nm:'Neptune and the Kuiper belt',a:29,b:50},{nm:'the dead star and Landfall',a:2000,b:267900}],
   GROUTE=[{nm:'the Milky Way core',ly:26000},{nm:'the Large Magellanic Cloud',ly:160000},{nm:'Andromeda',ly:2.5e6}];
 function routeAU(li){li=Math.max(0,Math.min(LEVELS.length-1,li));const S=STOPS[stopOf(li)],i=li%5;return S.a*Math.pow(S.b/S.a,i/4)}
 const toGo=au=>Math.max(0,4.24-au/LYAU),lyTxt=v=>v.toFixed(2)+' light years to go';
@@ -2249,13 +2347,13 @@ let last=0;function frame0(ts){const dt=Math.min(.033,(ts-(last||ts))/1000);last
 const PK=['hull','thr','cra','shd'],PART={hull:{n:'Hull'},thr:{n:'Thrusters'},cra:{n:'Catch cradle'},shd:{n:'Shield'}};
 const CLINE={bit:'Triple-damage core',eth:'One make-up gone',sol:'Burns straight through',pup:'Five echo cores',usd:'Wider skiff and shields',cat:'A dropped core returns'};
 const STY={careful:{n:'Careful',d:'Steady hands, safe catches. Free part: Shield.',p:'shd'},fast:{n:'Fast',d:'Quick turns, sharp angles. Free part: Thrusters.',p:'thr'},chaos:{n:'Chaos',d:'Many cores, wild bounces. Free part: Catch cradle.',p:'cra'}};
-const GOAL={story:{n:'Story',d:'Fly the route to Proxima b, stage by stage'},scores:{n:'High scores',d:'A new daily shower every day'},collect:{n:'Collecting',d:'Fill the relic shelf'}};
+const GOAL={story:{n:'Story',d:'Fly the seeds to Landfall, stage by stage'},scores:{n:'High scores',d:'A new daily shower every day'},collect:{n:'Collecting',d:'Fill the relic shelf'}};
 const AFF={bit:'hull',eth:'cra',pup:'cra',sol:'thr',usd:'shd',cat:'shd'};
 const CAL0={coins:['bit','usd'],style:'careful',goal:'story'};
 function calPlan(c){const v=STY[c.style].p,a1=AFF[c.coins[0]],a2=AFF[c.coins[1]],nx=a1!==v?a1:a2!==v?a2:'hull';
   const ck=[...c.coins].sort().join('+'),C=COMBO[ck],lo=c.coins.reduce((a,b)=>TOK[b].need<TOK[a].need?b:a);
   return {v,nx,path:PART[v].n+' first, '+PART[nx].n+' next',chase:C?C.n+': fire '+TOK[c.coins[0]].n+' and '+TOK[c.coins[1]].n+' close together':TOK[lo].n+', its ring fills with '+TOK[lo].need+' catches',
-    mode:{story:'Story, the Stream',scores:'Daily shower, starting today',collect:'Relic hunt'}[c.goal]}}
+    mode:{story:'Story, from Earth orbit',scores:'Daily shower, starting today',collect:'Relic hunt'}[c.goal]}}
 let CAL=null;
 function openCalib(then,re){CAL={st:0,coins:[],style:null,goal:null,then,re};$('menu').inert=true;$('calib').hidden=false;calStep()}
 function calClose(){$('calib').hidden=true;$('menu').inert=false;const t=CAL.then;CAL=null;t&&t()}
@@ -2267,7 +2365,7 @@ function calStep(){const C=CAL,B=$('cBody');$('cBack').style.visibility=C.st>0?'
   else if(C.st===2)B.innerHTML=head('Last one. Four light years is a long way. What keeps you flying?','What brings you back?','')+'<div class="copts one" role="group" aria-label="Goal">'+Object.keys(GOAL).map(k=>'<button class="ccard" data-g="'+k+'" aria-pressed="'+(C.goal===k)+'"><b>'+GOAL[k].n+'</b><small>'+GOAL[k].d+'</small></button>').join('')+'</div>';
   else{const P=calPlan(C.c);B.innerHTML=head('Calibration holds. Here is how I would fly you.','Your plan','')+'<div class="recs"><div class="recsk"><figure><canvas id="rkA" width="300" height="168" aria-hidden="true"></canvas><figcaption>Today</figcaption></figure><figure><canvas id="rkB" width="300" height="168" aria-hidden="true"></canvas><figcaption>'+PART[P.v].n+' fitted, free</figcaption></figure></div>'+
       '<dl class="plan"><div><dt>Path</dt><dd>'+P.path+'</dd></div><div><dt>Chase</dt><dd>'+P.chase+'</dd></div><div><dt>Mode</dt><dd>'+P.mode+'</dd></div></dl>'+
-      '<blockquote class="legend"><p>A signal is calling from Proxima b, 4.24 light years out.</p><p>The Stream, the Belt, the Ice Line, the Long Dark: break a way through each.</p><p>At the end waits something that knows your name.</p></blockquote>'+
+      '<blockquote class="legend"><p>Landfall is starving. You carry its seeds.</p><p>Four light years of rock between you.</p><p>And something out there knows your name.</p></blockquote>'+
       '<button class="btn go" id="cGo">'+(C.re?'Save and return':'Launch')+'</button></div>';
     const sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0],T0={hull:0,thr:0,cra:0,shd:0};
     for(const [id,on] of [['rkA',0],['rkB',1]]){const c=$(id),g=c.getContext('2d');g.clearRect(0,0,300,168);g.save();g.translate(150,78);g.scale(2.2,2.2);
@@ -2303,7 +2401,7 @@ function drawSkiff(c,s,x,y,T,o){o=o||{};const HW=[70,77,85,95],w=o.w||HW[Math.mi
 
 // ================= skiff refits =================
 const HULLW=[70,77,85,95],THRK=[420,470,520,580],THRD=[1.25,1.35,1.45,1.55],CRAB=[0,6,12,12],CRAP=[0,0,60,90];
-const PCOST=[null,{bit:80},{bit:300,eth:4},{bit:700,eth:11}],PGATE=[0,2,10,30],PGATEN=['','Opens after level 2','Opens after the Stream','Opens after the Ice Line'];
+const PCOST=[null,{bit:80},{bit:400},{bit:975}],PGATE=[0,2,10,30],PGATEN=['','Opens after level 2','Opens after Earth orbit','Opens after the Ice Line'];
 const tierOf=k=>rb.part[k]|0;
 // during a surge every fitted part runs one tier higher; tier 3 parts get +20% instead
 const effT=k=>{const t=tierOf(k);return G&&G.surge>0&&t>0?Math.min(3,t+1):t},boost=k=>G&&G.surge>0&&tierOf(k)>=3?1.2:1;
@@ -2319,7 +2417,7 @@ function calVoucher(){const v=rb.cal&&rb.cal.voucher,u=rb.vUsed;if(v&&u&&u!==v&&
 function partState(k){const t=tierOf(k);if(t>=3)return{s:'max',t};const n=t+1;if(rb.lvl<PGATE[n])return{s:'gate',t,n,why:PGATEN[n]};if(vPending()&&k===rb.cal.voucher&&n===1)return{s:'voucher',t,n};if(rb.free>0)return{s:'free',t,n};
   if(n===3&&BASE){const a=BASE.alloyFor(k);if(!BASE.hasAlloy(a))return{s:'short',t,n,why:'Needs 1 '+BASE.nm(a)+' from the foundry'}}
   const c=PCOST[n];for(const cu in c)if(rb[cu]<c[cu])return{s:'short',t,n,why:'Needs '+(c[cu]-rb[cu])+' more '+curN(cu,c[cu]-rb[cu])};return{s:'ok',t,n}}
-const curN=(k,v)=>v===1?{bit:'stargold',eth:'blueprint',sol:'blueprint',q:'Nova'}[k]:CUR[k],costTxt=n=>Object.entries(PCOST[n]).map(([k,v])=>v+' '+curN(k,v)).join(', ')+(n===3&&BASE?' and 1 foundry alloy':'');
+const curN=(k,v)=>CUR[k],costTxt=n=>Object.entries(PCOST[n]).map(([k,v])=>v+' '+curN(k,v)).join(', ')+(n===3&&BASE?' and 1 foundry alloy':'');
 function readyParts(){return PK.filter(k=>['ok','free','voucher'].includes(partState(k).s))}
 function refitLine(){if(G.mode!=='solo')return '';const k=readyParts()[0];if(!k)return '';return '<p class="buy">Refit ready: '+PART[k].n+' tier '+partState(k).n+'. <button class="btn tide sm" data-a="bay">Open the refit bay</button></p>'}
 function surge(){if(!G)return;G.surged=1;G.surge=6;const fit=PK.filter(k=>tierOf(k)>0);if(!fit.length){G.surge=0;return}const top=fit.sort((a,b)=>tierOf(b)-tierOf(a))[0],t=tierOf(top);
@@ -2328,8 +2426,8 @@ let BAY={sel:null,anim:null,ghost:null};
 function openBay(mode){BAY={sel:null,anim:null,ghost:null};$('bayH').textContent=mode==='voucher'&&vPending()?'Your first refit is ready':'Refit bay';$('bayNum').textContent='';$('bayMore').hidden=true;
   $('bayGo').textContent=launchText().replace(/^Fly/,'Launch');renderBay();show('bay');bayDraw();
   if(mode==='voucher'&&vPending())setTimeout(()=>{if(!$('bay').hidden&&vPending())buyPart(rb.cal.voucher)},RM?60:500)}
-function renderBay(){$('bayBal').innerHTML=['bit','eth'].map(k=>'<span>'+curIco(k)+rb[k]+' '+curN(k,rb[k])+'</span>').join('')+(rb.free?'<span>'+rb.free+' free refit'+(rb.free>1?'s':'')+'</span>':'');
-  $('bayBal').setAttribute('aria-label',rb.bit+' credits, '+rb.eth+' blueprints');
+function renderBay(){$('bayBal').innerHTML=['bit'].map(k=>'<span>'+curIco(k)+rb[k]+' '+curN(k,rb[k])+'</span>').join('')+(rb.free?'<span>'+rb.free+' free refit'+(rb.free>1?'s':'')+'</span>':'');
+  $('bayBal').setAttribute('aria-label',rb.bit+' stargold');
   const rec=readyParts()[0];
   $('bayList').innerHTML=PK.map(k=>{const S=partState(k),t=S.t;let act;
     if(S.s==='max')act='<span class="need">Tier 3, fully fitted</span>';else if(S.s==='gate'||S.s==='short')act='<span class="need">'+S.why+'</span>';
@@ -2372,9 +2470,9 @@ addEventListener('resize',()=>bayDraw());
 const STORE=!(window.RIFT_WEB3||/[?&]web3\b/.test(location.search));let W3=null;
 if(!STORE){const sc=document.createElement('script');sc.src='web3.js';sc.onload=()=>{if(window.RiftWeb3)W3=window.RiftWeb3({save,rb,persist,toast,track,show,$,G:()=>G,SKINS})};document.head.appendChild(sc)}
 function receipt(){if(W3)W3.receipt()}
-try{BASE=window.RiftBase?window.RiftBase({rb,persist,track,toast,sfx,today,show,renderMenu,preview,rocks:()=>ALLROCKS,RM:()=>RM,planet:()=>WORLDS[SKYW].pl,
+try{BASE=window.RiftBase?window.RiftBase({rb,persist,track,toast,sfx,today,show,renderMenu,preview,BPX,enHave:()=>enState().n,enUse:n=>{const e=enState(),full=e.n>=EN.max;e.n=Math.max(0,e.n-n);if(full)e.t=enNow();persist();track('energy_spent',{n,left:e.n,why:'raid'});renderTop()},rocks:()=>ALLROCKS,RM:()=>RM,planet:()=>WORLDS[SKYW].pl,
   launchText,launch:mainGo,storyDone:()=>rb.lvl>=LEVELS.length,stageName:w=>WORLDS[w]?WORLDS[w].n:'',raid:(d,t)=>startRaidRun(d,t),chip:()=>chipM(),shower:()=>{initAudio();newGame('shower',0)},plvl,xp:(n,w)=>xpGain(n,w),chest:(k,w)=>chestAdd(k,w),energy:n=>enAdd(n,'mission')}):null}catch(e){BASE=null;console.warn('Base off:',e&&e.message)}
-try{LIVE=window.RiftLive?window.RiftLive({rb,persist,track,toast,sfx,today,show,msg,renderMenu,renderTop,plvl,initAudio,layers:LAYERS,RM:()=>RM,G:()=>G,get BASE(){return BASE},
+try{LIVE=window.RiftLive?window.RiftLive({rb,persist,track,toast,sfx,today,show,msg,sideLayout:()=>sideLayout(),renderMenu,renderTop,plvl,initAudio,layers:LAYERS,RM:()=>RM,G:()=>G,get BASE(){return BASE},
   tabLocked,goTab,forgeTab:t=>{fTab=t;renderForge()},newGame,openChests,chestAdd,enAdd,chestName:k=>CHEST[k].n,skinName:id=>(SKINS.find(s=>s.id===id)||{n:id}).n,
   drawPaint:(c,id)=>drawPad(c.getContext('2d'),SKINS.find(s=>s.id===id)||SKINS[0],80,18,110,1)}):null}catch(e){LIVE=null;console.warn('Live ops off:',e&&e.message)}
 // rocks broken and catches feed the tasks too
@@ -2385,7 +2483,7 @@ renderMenu();setTab('menu');requestAnimationFrame(frame);if(/[?&]duel\b/.test(lo
 const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)||/[?&]new\b/.test(location.search))&&(location.hash!=='#test'||/[?&](boot|new)\b/.test(location.search))){const B=$('boot');B.hidden=false;$('menu').inert=true;if(!rb.seen.launch&&!NOINTRO&&!RM)try{cineVideo()}catch(e){}cineData();
   let FAST=0;B.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;FAST=1});
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{i=FAST?t.length:i+2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(iv);setTimeout(done,FAST?120:380)}},40)};
-  type($('bt1'),'Backup restored.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept. Calibrate before the next belt.':'Long Shot, Earth orbit. Course: Proxima b, 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
+  type($('bt1'),'Backup restored. Fly a quick test.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept.':'The Long Shot, Earth orbit. Course: Landfall, 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();const cal=()=>openCalib(BACK?()=>{$('menu').inert=false;renderMenu();show('menu')}:()=>play(0));if(rb.seen.launch)cal();else playCine(cal,BACK?'back':'new')}}
 if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH}},newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()}};
 })();
