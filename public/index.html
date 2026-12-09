@@ -551,9 +551,9 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .clip .cskip{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px));min-height:44px;padding:0 20px;font-size:15px;background:#070b18b3;color:#fff}
 @media (min-aspect-ratio:1/1){.clip video{object-fit:contain}}
 /* v5 victory card: the platform over a sunburst; the title sits on the ribbon (art/story/endcard.json) */
-.vcard{position:relative;width:min(300px,76vw,34vh);aspect-ratio:1;margin:-18px auto -6px}
+.vcard{position:relative;container-type:inline-size;width:min(300px,76vw,34vh);aspect-ratio:1;margin:-18px auto -6px}
 .vcard img{position:absolute;inset:0;width:100%;height:100%;display:block}
-.vcard .rib{position:absolute;left:16%;top:70.3%;width:68%;height:12.1%;margin:0;display:flex;align-items:center;justify-content:center;font:800 clamp(16px,5.2vw,22px)/1 var(--ui);color:#fff;letter-spacing:0;text-shadow:0 2px 0 #5a0a14;white-space:nowrap}
+.vcard .rib{position:absolute;left:16%;top:70.3%;width:68%;height:12.1%;margin:0;display:flex;align-items:center;justify-content:center;font:800 7.2cqw/1 var(--ui);color:#fff;letter-spacing:0;text-shadow:0 2px 0 #5a0a14;white-space:nowrap}
 .vcard{animation:vcin .55s var(--ease) both}.vcard img{animation:vcsun 1.2s ease-out both}
 @keyframes vcin{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.05);opacity:1}100%{transform:none}}
 @keyframes vcsun{0%{filter:brightness(1.8)}100%{filter:none}}
@@ -561,6 +561,7 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .rfx .vcard,.rfx .vcard img{animation:none}
 /* play: the level name sits on a dark plate over the bridge's ceiling lights */
 #hud .lvl{flex:0 1 auto;margin:0 auto;padding:2px 16px 4px;border-radius:16px;background:#070b18d9;box-shadow:inset 0 0 0 1.5px #ffffff1f;max-width:calc(100% - 120px)}
+@media (max-height:720px){#msgP .vcard{width:min(230px,31vh);margin-top:-14px}#msgP .stars{font-size:26px;line-height:1.1;margin:2px 0}#msgP p{margin-top:4px;margin-bottom:4px}#msgP .course{font-size:14px}#msgP .row .btn{min-height:44px}}
 /* the calm Ark frame behind choice cards */
 .voy::before{content:'';position:absolute;inset:0;background:url(art/story/ark-decide.webp) center 18%/auto 92% no-repeat;opacity:.55;pointer-events:none}
 .voy .panel{position:relative}
@@ -791,7 +792,7 @@ function sfx(f,d=.08,type='triangle',v=.05,slide){if(!ac||save.mute)return;const
 // Story v3, "Through the belts": the skiff Long Shot flies from Earth to Alpha Centauri, breaking a way through every
 // layer of rock on the route. Five stages of ten levels; the tenth is a single giant body. See docs/story-v3-meteors.md.
 const WORLDS=[
-  {n:'Earth Orbit',sn:'Earth',st:'stream',arr:'Earth below, the Moon ahead. Comet dust burns where it meets the air.',d:'Earth orbit out to the Moon. The Perseid stream, dust shed by comet Swift–Tuttle, crosses lanes full of dead satellites.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
+  {n:'Earth orbit',sn:'Earth',st:'stream',arr:'Earth below, the Moon ahead. Comet dust burns where it meets the air.',d:'Earth orbit out to the Moon. The Perseid stream, dust shed by comet Swift–Tuttle, crosses lanes full of dead satellites.',bg:['#10203a','#05080f'],crack:'#8fd0ff',pl:['#d8f0ff','#3d7cc9','#0a1c38'],boss:'the Swift–Tuttle fragment',hero:'spark',cry:[['#efe6d6','#b8a890','#4a4236'],['#dcd8d0','#9a958c','#3a3731'],['#8a7a6a','#4a3f38','#1a1512']],lk:['#fff4e8',1.9,'#7fc8ff',1.3]},
   {n:'The Belt',sn:'Belt',st:'belt',arr:'Past Mars. A million rocks wider than a kilometre, and all of them together weigh less than our Moon.',d:'Mars, then the main asteroid belt beyond it. Binary rocks share an orbit and break together.',bg:['#2a1a14','#0a0605'],crack:'#f0a868',pl:['#ffd0a8','#c8643a','#3a140a'],boss:'the metal world',hero:'quill',cry:[['#f0dcc0','#a88a68','#4a3420'],['#f4eee4','#c8c0b0','#4a463f'],['#9a8a80','#4e4644','#221a18']],lk:['#ffe0b8',1.7,'#ff9a6a',.9]},
   {n:'The Ice Line',sn:'Ice Line',st:'ice',arr:'Past the frost line. Jupiter and Saturn, with moons made of ice and rings made of it too.',d:'Jupiter and Saturn, beyond the frost line: water ice, methane ice and red tholin crust, drifting in slow lanes.',bg:['#0e2236','#04080e'],crack:'#9fe0ff',pl:['#d6f2ff','#3f7ad6','#0a1a44'],boss:'the contact binary',hero:'bo',cry:[['#ffffff','#cfeaf8','#3a6a8a'],['#ffffff','#e4e0f4','#5a527a'],['#f0b8a0','#a85a44','#4a1a12']],lk:['#eef4ff',1.4,'#6fb4ff',1.6]},
   {n:'The Long Dark',sn:'Long Dark',st:'dark',arr:'Past Neptune, thirty times farther out than Earth. The Sun is just the brightest star.',d:'Neptune, the Kuiper belt and the dark past it. Iron walls, and old probe beacons that open them.',bg:['#0a0d16','#020305'],crack:'#c8b4ff',pl:['#d8d4e8','#4a4660','#0c0b14'],boss:'the rogue nucleus',hero:'rook',cry:[['#c8c8d4','#4a4a52','#1e1e28'],['#eef4fc','#8a92a0','#2a3242'],['#8a8490','#3a363e','#141018']],lk:['#d8d8f0',1.25,'#9a86d6',1.5]},
@@ -905,7 +906,7 @@ const SKINS=[
   {id:'reach',n:'Centauri skiff',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
   {id:'ledger',n:'Ledger skiff',top:'#e3b95c',body:['#2a3a44','#12161d'],price:null,wallet:1},
   {id:'nebula',n:'Nebula skiff',top:'#ff9ad8',body:['#8a4a9a','#2a1238'],price:null,shop:1},
-  {id:'quasar',n:'Quasar skiff',top:'#9ff7ec',body:['#7a4cf0','#1c0850'],price:{q:250}},
+  {id:'quasar',n:'Pulsar skiff',top:'#9ff7ec',body:['#7a4cf0','#1c0850'],price:{q:250}},
   {id:'aurora',n:'Aurora skiff',top:'#bfffd8',body:['#2fae8a','#0e2a3a'],price:{q:300}},
   {id:'eclipse',n:'Eclipse skiff',top:'#ffd08a',body:['#1b1b24','#05050a'],price:{q:400}}];
 const lvlOf=k=>rb.up[k]||0;
@@ -1587,7 +1588,7 @@ function fxChips(fx){const o=[];if(fx.vault)o.push('<span class="'+(fx.vault>0?'
   if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' credits</span>');
   if(fx.eth)o.push('<span class="'+(fx.eth>0?'up':'dn')+'"><img src="art/ui/cur-blueprint.webp" alt="">'+(fx.eth>0?'+':'−')+Math.abs(fx.eth)+' blueprint'+(Math.abs(fx.eth)>1?'s':'')+'</span>');
   if(fx.boon)o.push('<span class="bn">'+VOY.boons[fx.boon]+', next cluster</span>');if(!o.length)o.push('<span class="zero">No cost</span>');return o.join('')}
-function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough credits';if(fx.eth<0&&rb.eth+fx.eth<0)return 'Not enough blueprints';return ''}
+function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough stargold';if(fx.eth<0&&rb.eth+fx.eth<0)return 'Not enough blueprints';return ''}
 let VOYE=null;
 function voyEvent(li,then){const e=voyPick(li);rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
   $('voyI').src='art/events/'+e.art+'.webp';$('voyW').innerHTML='<img src="art/'+(e.who==='forge'?'forge':e.who)+'.webp" alt="">'+WHO[e.who];$('voyT').textContent=e.t;$('voyP').textContent=e.p;

@@ -397,7 +397,7 @@ window.RiftBase = function (X) {
     const st = starter(); tick();
     if (sel && MOD[sel]) UI.sel = sel; else if (rb.base.out && now() >= rb.base.out.end) UI.sel = 'uplink'; else if (rb.base.shw && rb.base.shw.st === 'warn' && lv('defence')) UI.sel = 'defence'; else if (ready()) UI.sel = 'missions';
     X.show('base'); render(); X.track('base_opened', { first: !!st });
-    if (st) X.toast('Your station', '#e3b95c', 'Earth sent a starter crate: ' + st.cr + ' credits and supplies.', 1);
+    if (st) X.toast('Your station', '#e3b95c', 'Earth sent a starter crate: ' + st.cr + ' stargold and supplies.', 1);
     clearInterval(UI.iv); UI.iv = setInterval(() => { if ($('base').hidden) { clearInterval(UI.iv); return } if (rb.base.bld && finishBuild()) { render(); X.renderMenu(); return } if (rb.base.out || rb.base.bld) { renderBal(); if (UI.sel === 'uplink' || (rb.base.bld && rb.base.bld.k === UI.sel)) renderPanel(); if (ISO) isoTimers(); else draw() } }, 1000);
     requestAnimationFrame(() => { const f = $('baseHot').querySelector('[aria-pressed=true]'); if (f) f.focus({ preventScroll: true }) });
     return true;
@@ -505,7 +505,7 @@ window.RiftBase = function (X) {
         const u = Math.max(0, Math.min(1, (now() - o.at) / Math.max(1, o.end - o.at))), done = now() >= o.end;
         h += '<div class="ship"><p><b>' + (done ? 'The shipment reached Earth' : 'Shipment on its way') + '</b></p><p>' + Object.entries(o.p).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '. Earth pays ' + o.cr + ' stargold and ' + o.bp + ' ' + nm('bp', o.bp) + '.</p>' +
           '<div class="prog" role="progressbar" aria-label="Shipment" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(u * 100) + '"><i style="width:' + u * 100 + '%"></i></div><p class="bnote">' + (done ? 'Ready to unload.' : 'Lands in ' + mins(o.end - now()) + '.') + '</p></div>';
-        if (done) h += '<button class="btn go full" data-unload>Unload ' + o.cr + ' credits</button>';
+        if (done) h += '<button class="btn go full" data-unload>Unload ' + o.cr + ' stargold</button>';
       } else {
         if (!ECON.cargo.some(c => c.k === UI.cargo && lv('uplink') >= c.lv)) UI.cargo = 'crate';
         h += '<div class="copt" role="radiogroup" aria-label="Cargo size">' + ECON.cargo.map(c => { const P = cargoPack(c), gate = lv('uplink') < c.lv;
