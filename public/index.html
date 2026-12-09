@@ -709,6 +709,31 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk .tbox.done #tTxt::after{opacity:1}
 #talk .tbox .tnav{margin-top:8px}
 
+/* v5r5 victory: the chest is the moment. It drops in 1.5x larger with one bounce, and opens on a tap (or by itself after a beat):
+   the lid lifts off, light spills out, then the haul counts up. Stars stamp in one by one, 24px apart, clear of the numbers.
+   Auto-continue is a small countdown ring inside the button, no bar */
+.vcard.win.haul{width:min(300px,76vw,34vh);animation:none}
+.vcard.win.haul .vchest{position:absolute;left:-24%;top:-36%;width:148%;aspect-ratio:1;padding:0;border:0;background:none;cursor:pointer;border-radius:24px;animation:vcdrop .75s cubic-bezier(.3,1.4,.5,1) .05s both}
+.vcard.win.haul .vchest:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.vcard.win.haul .vchest img{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;animation:none;filter:drop-shadow(0 12px 18px #000a)}
+.vchest .cb{clip-path:inset(43% 0 0 0)}.vchest .cl{clip-path:inset(0 0 57% 0);transform-origin:50% 43%;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .45s ease-out}
+.vchest .cbeam{position:absolute;left:22%;right:22%;top:10%;height:40%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 100%,#fff8d8,#ffd27aaa 40%,#ffd27a00 72%);opacity:0;transform:scaleY(.2);transform-origin:50% 100%;transition:opacity .35s ease-out .1s,transform .5s var(--ease) .1s;pointer-events:none}
+.vcard.open .vchest .cl{transform:translateY(-26%) rotate(-14deg);opacity:0}
+.vcard.open .vchest .cbeam{opacity:1;transform:none}
+.vcard.win.haul .vtap{position:absolute;left:0;right:0;top:63%;margin:0;font:700 12.5px var(--ui);color:#ffe9b0;text-shadow:0 1px 0 var(--ink);transition:opacity .2s}
+.vcard.open .vtap{opacity:0}
+.vcard.win.haul .rib{top:78%}
+#msgP .vcard.haul:not(.open)~.vhaul{visibility:hidden}
+@keyframes vcdrop{0%{transform:translateY(-42%) scale(.7);opacity:0}45%{opacity:1}62%{transform:translateY(3%) scale(1.06,.92)}80%{transform:translateY(-2%) scale(.98,1.03)}100%{transform:none}}
+.stars.v3{gap:24px;margin:10px 0 14px}.stars.v3 .s3.mid{transform:translateY(-6px)}
+.stars.v3 i.on{animation:sstamp .38s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(.75s + var(--i) * .32s)}
+@keyframes sstamp{0%{transform:scale(2.1) rotate(-12deg);opacity:0}70%{transform:scale(.92);opacity:1}100%{transform:none;opacity:1}}
+.btn.auto::after,#msgP .btn.auto::after{content:'';position:absolute;left:auto;right:14px;top:50%;bottom:auto;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:conic-gradient(#3a2200 calc(var(--p,0) * 360deg),#3a220030 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){.vcard.win.haul .vchest,.stars.v3 i.on{animation:none}.vchest .cl,.vchest .cbeam{transition:none}}
+.rfx .vcard.win.haul .vchest,.rfx .stars.v3 i.on{animation:none}
+@media (max-height:720px){.vcard.win.haul{width:min(250px,30vh)}#msgP .stars.v3{margin:8px 0 16px}}
+#msgP .stars.v3{margin-top:10px;margin-bottom:16px}
+
 /* v5r5 choice: the speaker as a framed portrait on the art's edge with the same gold nameplate as the story box; an option that only gives gets a warm accent */
 .voy .vbody{position:relative;z-index:2;overflow:visible}.voy .panel{overflow-y:auto;overflow-x:hidden}.voy .vwho{gap:0;align-items:flex-end;margin:0 0 2px}
 .voy .vwho img{width:84px;height:84px;margin-top:-52px;border-radius:18px;border:3px solid #ffd27a;box-shadow:0 0 0 3px var(--ink),0 10px 18px #000a;object-fit:cover;object-position:50% 8%;background:#0d1530;position:relative;z-index:1}
@@ -1414,12 +1439,14 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
-function winCard(t,tier){return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><img src="art/chests/chest-'+(tier||'common')+'.webp" alt=""><h2 class="st rib">'+t+'</h2></div>'}
+function winCard(t,tier){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><img class="cb" src="'+s+'" alt=""><i class="cbeam" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button><p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
+// the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
+function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1)}
 // v5r4: three bevelled gold stars pop in one by one (the middle one larger), then the stargold counts up
 function winStars(n){return '<div class="stars v3" role="img" aria-label="'+n+' of 3 stars">'+[0,1,2].map(i=>'<span class="s3'+(i===1?' mid':'')+'" style="--i:'+i+'"><i class="'+(i<n?'on':'')+'"></i></span>').join('')+'</div>'}
 function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'}
 // count-up: every .cnt in the message runs from 0 to its value over about a second; reduced motion shows the value at once
-function countUp(root){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+(root.querySelector('.stars.v3')?1100:250)+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
+function countUp(root,now){if(RM)return;root.querySelectorAll('.cnt[data-n]').forEach((el,i)=>{const n=+el.dataset.n,pre=el.textContent.trim()[0]==='+'?'+':'',t0=performance.now()+(now?350:root.querySelector('.stars.v3')?1100:250)+i*180,d=900;el.textContent=pre+'0';const f=now=>{const u=Math.max(0,Math.min(1,(now-t0)/d)),e=1-Math.pow(1-u,3);el.textContent=pre+Math.round(n*e).toLocaleString('en');if(u<1)requestAnimationFrame(f);else el.classList.add('done')};requestAnimationFrame(f)})}
 const ICO={again:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   menu:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   card:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'};
@@ -1460,12 +1487,12 @@ function doFit(b){const f=G&&G.fit;if(!f||b.disabled)return;let ok=false,line=''
   const t0=performance.now(),D=RM?0:650,an=()=>{const u=D?Math.min(1,(performance.now()-t0)/D):1;fitDraw(f,1,u);if(u<1&&$('fitC'))requestAnimationFrame(an)};an();
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.classList.add('go');n.focus()}}
 function fitText2(f){return f.t==='part'?PART[f.k].n+', tier '+tierOf(f.k):f.t==='up'?f.u.n+', level '+lvlOf(f.u.k):f.it.n}
-function resultMsg(html,btns,auto){msg(html,btns);countUp($('msgP'));const f=G&&G.fit;if(f&&$('fitC')){fitDraw(f,0,1);if(f.first){$('fitC').querySelector('button').focus();return}}
+function resultMsg(html,btns,auto){msg(html,btns);if($('msgP').querySelector('.vcard.haul')){clearTimeout(vOpen.t);vOpen.t=setTimeout(vOpen,RM?0:2600)}else countUp($('msgP'));const f=G&&G.fit;if(f&&$('fitC')){fitDraw(f,0,1);if(f.first){$('fitC').querySelector('button').focus();return}}
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.focus();if(auto&&autoOn())autoNext(n)}}
 let AUTO=null;function autoStop(){if(!AUTO)return;cancelAnimationFrame(AUTO.r);AUTO.b.classList.remove('auto');AUTO.b.style.removeProperty('--p');AUTO=null}
 function autoNext(b){autoStop();const t0=performance.now(),D=5000;b.classList.add('auto');AUTO={b};$('tSr').textContent='The next level starts in 5 seconds. Press any key to stay.';
   const tick=()=>{if(!AUTO||AUTO.b!==b)return;if($('msg').hidden||!b.isConnected){autoStop();return}const u=(performance.now()-t0)/D;b.style.setProperty('--p',Math.min(1,u).toFixed(3));if(u>=1){autoStop();b.click();return}AUTO.r=requestAnimationFrame(tick)};AUTO.r=requestAnimationFrame(tick)}
-addEventListener('pointerdown',e=>{if(AUTO&&!AUTO.b.contains(e.target))autoStop()},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoStop()});addEventListener('keydown',e=>{if(AUTO&&!(document.activeElement===AUTO.b&&/Enter|Space/.test(e.code)))autoStop()},true);
+addEventListener('pointerdown',e=>{if(AUTO&&!AUTO.b.contains(e.target)&&!(e.target.closest&&e.target.closest('.vchest')))autoStop()},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoStop()});addEventListener('keydown',e=>{if(AUTO&&!(document.activeElement===AUTO.b&&/Enter|Space/.test(e.code)))autoStop()},true);
 const TIPS=['Hit the core with the skiff\u2019s edge to send it sideways.','Ore fills the rings at the top. A full ring runs the order inside.','Grey ice shards jam your skiff. Slide out from under them.'];
 function nextBuy(){let b=null;for(const u of UPS){if(u.k==='width')continue;const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
 function buyLine(){if(G.mode!=='solo')return '';if(LIVE){const n=LIVE.nextBuy();if(!n)return '';return '<p class="buy">'+(n.gap<=0?'Ready to upgrade: '+n.d.n+'. <button class="btn tide sm" data-a="forge">Open the workshop</button>':n.d.n+' in '+n.gap+' more stargold.')+'</p>'}const b=nextBuy();if(!b)return '';return '<p class="buy">'+(b.gap<=0?'Ready to build: '+b.u.n+'. <button class="btn tide sm" data-a="forge">Open the workshop</button>':b.u.n+' in '+b.gap+' more '+CUR[b.cu]+'.')+'</p>'}
@@ -1839,7 +1866,7 @@ function msg(html,btns){$('hSurge').hidden=true;$('msgP').innerHTML=html+'<div c
   const b=$('msgP').querySelector('button');if(b)b.focus()}
 $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
   if(a==='sound'){$('sndB').click();b.textContent=save.mute?'Sound on':'Sound off';return}
-  if(a==='fit'){doFit(b);return}if(a==='shareday'){shareDaily();return}if(a==='card'){shareCard();return}if(a==='receipt'){receipt();return}
+  if(a==='vopen'){vOpen();return}if(a==='fit'){doFit(b);return}if(a==='shareday'){shareDaily();return}if(a==='card'){shareCard();return}if(a==='receipt'){receipt();return}
   autoStop();$('msg').hidden=true;
   if(a.slice(0,3)==='lo-'){const r=a.slice(3);if(G&&G.over&&r!=='survgo'&&r!=='name')toMenu();if(LIVE)LIVE.act(r);return}
   if(a==='relight'){rb.bit-=RELIGHT;G.loot={bit:0,eth:0,sol:0};const firstRelight=!rb.seen.relight;persist();G.over=false;G.relit=1;G.lives=1;serve(G.pads[0]);$('hud').hidden=false;track('relight');renderMenu();if(firstRelight)talk('relight');return}
