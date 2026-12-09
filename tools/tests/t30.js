@@ -20,9 +20,9 @@ for(const [w,h,tag] of [[390,844,'m'],[1280,800,'d']]){
 const p=await page(b,w,h,errs,0);await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
 p.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text())});
 await p.goto('http://127.0.0.1:8766/#test');await settle(p,800);
-// locked before the belt, unlocked by the test hook
-chk('locked tab',await p.evaluate(()=>document.getElementById('baseB').classList.contains('lock')&&!__rb.BASE.unlocked()));
-await clk(p,'#baseB',{force:true});await settle(p);chk('stays closed',await p.evaluate(()=>document.getElementById('base').hidden));
+// not there before the belt (v5: a feature's button appears when it opens), unlocked by the test hook
+chk('no base tab before it opens (v5: no locked icons)',await p.evaluate(()=>document.getElementById('baseB').hidden&&!__rb.BASE.unlocked()));
+await p.evaluate(()=>__rb.goTab('base'));await settle(p);chk('stays closed',await p.evaluate(()=>document.getElementById('base').hidden));
 await p.evaluate(()=>{__rb.base.unlock();__rb.rb.xp=3000});await p.evaluate(()=>__rb.openBase());await settle(p,600);
 chk('base opens',await p.evaluate(()=>!document.getElementById('base').hidden&&__rb.rb.base.starter===1));
 await p.evaluate(()=>{const r=__rb.rb;Object.assign(r.mat,{stone:140,metal:120,ice:90,plat:3,oliv:4,diam:2,dust:1});r.bit+=400;r.eth+=8;__rb.base.sel('hangar')});await settle(p);

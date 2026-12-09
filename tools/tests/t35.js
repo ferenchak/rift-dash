@@ -51,6 +51,7 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.evaluate(()=>__rb.newGame('solo',4));await p.waitForTimeout(700);chk(tag+' core waits with a ring',await p.evaluate(()=>__rb.G.balls.some(b=>b.stuck)&&__rb.G.al>0.2));
   await until(p,()=>__rb.G.t>1.65,15000);chk(tag+' auto-launch after 1.5 s',await p.evaluate(()=>__rb.G.balls.every(b=>!b.stuck)&&__rb.G.t<1.8),await p.evaluate(()=>__rb.G.t));
   chk(tag+' faster core after level 3',await p.evaluate(()=>{const a=__rb.G.speed;__rb.newGame('solo',1);const e=__rb.G.speed;__rb.newGame('solo',4);return a>e*1.1}));
+  await p.evaluate(()=>{const G=__rb.G;if(G.intro){G.intro.t=99;__rb.step(.016)}});
   await p.evaluate(()=>{const G=__rb.G;G.t=50});await p.evaluate(()=>__rb.step(.016));chk(tag+' ramp during a level',await p.evaluate(()=>__rb.G.ramp>1.05&&__rb.G.ramp<=1.08),await p.evaluate(()=>__rb.G.ramp));
   // combo: 8 hits in one rally pay a streak reward; the pill shows a multiplier and a bar
   await p.evaluate(()=>{const G=__rb.G;G.loot.bit=0;G.combo=6;const ks=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c');__rb.hit(ks[0],9);__rb.hit(ks[1],9)});await p.waitForTimeout(200);

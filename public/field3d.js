@@ -268,9 +268,10 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   // ---------- coins: one InstancedMesh per coin type, filled when its GLB arrives ----------
   const coins = {}, coinReady = {}, bodyObj = {}, bodyReady = {};
   const shipsG = {}, shipReq = {};
+  let platURL = '';
   function shipGLB(k) {
     if (shipsG[k]) return shipsG[k]; if (shipReq[k]) return null;
-    shipReq[k] = loader.loadAsync(base + 'ships/' + k + '.glb').then(gl => {
+    shipReq[k] = loader.loadAsync(k === 'platform' ? platURL : base + 'ships/' + k + '.glb').then(gl => {
       const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       m.position.sub(c); m.traverse(o => { if (o.isMesh) o.castShadow = true });
       const inner = new THREE.Group(); inner.add(m); inner.rotation.set(Math.PI / 2, 0, 0);
@@ -530,7 +531,9 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       if (Math.round(w) !== s.w) {
         s.w = Math.round(w); fitSkiff(s, w);
       }
-      const shp = i === 0 ? (o.ship || 'skiff') : 'skiff';
+      if (o.plat) platURL = o.plat;
+      // the default skiff becomes the new platform model (index.html PLATFORM.glb) as soon as that file exists
+      const shp = i === 0 ? (o.ship && o.ship !== 'skiff' ? o.ship : o.plat ? 'platform' : 'skiff') : 'skiff';
       if (s.shp !== shp) {
         s.shp = shp; const B = SHIPLOOK[shp] || SHIPLOOK.skiff; s.hull.scale.set(1, B.by, B.bz);
         for (const pd of s.pods) pd.scale.setScalar(B.pod); s.wings.forEach((wg, j) => { wg.rotation.y = (j ? 1 : -1) * B.droop });
