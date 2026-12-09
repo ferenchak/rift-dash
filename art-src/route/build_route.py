@@ -102,19 +102,15 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
     elif kind == "mars":
         nz.inputs["Scale"].default_value = 1.6 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.3, "#4a2214"), (0.5, "#b0542a"), (0.7, "#e8a070")])
-    elif kind == "jupiter":
-        c = bands([(0.0, "#8a5a3a"), (0.3, "#e8d0a8"), (0.5, "#c08050"), (0.7, "#f0e0c0"), (1.0, "#a06a40")], 1.6, 6)
-    elif kind == "saturn":
-        c = bands([(0.0, "#c8a870"), (0.5, "#ecdcb0"), (1.0, "#b89860")], 1.3, 0.8)
-    elif kind == "neptune":
-        c = bands([(0.0, "#1a3a9a"), (0.5, "#3a6ae0"), (1.0, "#6a9af0")], 1.0, 2.0)
+    elif kind in ("jupiter", "saturn", "neptune"):
+        c = gas(N, L, tc, r, kind)
     elif kind == "ice":
         nz.inputs["Scale"].default_value = 2.0 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.35, "#8a5a50"), (0.5, "#e0d6d0"), (0.65, "#f8f4f0")])
     elif kind == "colony":
         nz.inputs["Scale"].default_value = 1.0 / r * 3
         c = ramp(N, L, nz.outputs["Fac"], [(0.0, "#0a3a4a"), (0.5, "#1a7a8a"), (0.53, "#3a9a5a"), (0.62, "#9ab84a"), (0.72, "#d8c890")])
-    L.new(c.outputs[0], b.inputs["Base Color"])
+    L.new(c.outputs[2] if c.bl_idname == "ShaderNodeMix" else c.outputs[0], b.inputs["Base Color"])
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, location=loc, segments=128, ring_count=64)
     o = bpy.context.active_object
     o.rotation_euler = rot
@@ -125,10 +121,14 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
         try: cm.surface_render_method = "BLENDED"
         except AttributeError: pass
         cb = CN["Principled BSDF"]; cb.inputs["Base Color"].default_value = (1, 1, 1, 1); cb.inputs["Roughness"].default_value = 1
-        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 2.4 / r * 3, 10
-        ct = CN.new("ShaderNodeTexCoord"); CL.new(ct.outputs["Object"], cn.inputs["Vector"])
-        ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0]); ca.inputs[1].default_value, ca.inputs[2].default_value = 0.52, 0.68
-        CL.new(ca.outputs[0], cb.inputs["Alpha"])
+        cn = CN.new("ShaderNodeTexNoise"); cn.inputs["Scale"].default_value, cn.inputs["Detail"].default_value = 1.6 / r * 3, 4
+        cn.inputs["Roughness"].default_value, cn.inputs["Distortion"].default_value = 0.45, 0.6
+        ct = CN.new("ShaderNodeTexCoord")
+        st = CN.new("ShaderNodeVectorMath"); st.operation = "MULTIPLY"; st.inputs[1].default_value = (1.0, 1.0, 2.6)   # streaks along latitudes
+        CL.new(ct.outputs["Object"], st.inputs[0]); CL.new(st.outputs[0], cn.inputs["Vector"])
+        ca = CN.new("ShaderNodeMapRange"); CL.new(cn.outputs["Fac"], ca.inputs[0]); ca.inputs[1].default_value, ca.inputs[2].default_value = 0.47, 0.72
+        cs = CN.new("ShaderNodeMath"); cs.operation = "MULTIPLY"; cs.inputs[1].default_value = 0.92; CL.new(ca.outputs[0], cs.inputs[0])
+        CL.new(cs.outputs[0], cb.inputs["Alpha"])
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.01, location=loc, segments=128, ring_count=64)
         cl = bpy.context.active_object; cl.rotation_euler = rot; cl.data.materials.append(cm); cl.data.shade_smooth()
     if atmo:
@@ -139,12 +139,67 @@ def planet(r, loc, kind, rot=(0.3, 0.2, 0.5), atmo=None):
         lw = AN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.1
         pw = AN.new("ShaderNodeMath"); pw.operation = "POWER"; AL.new(lw.outputs["Facing"], pw.inputs[0]); pw.inputs[1].default_value = 4
         em, tr, ms = AN.new("ShaderNodeEmission"), AN.new("ShaderNodeBsdfTransparent"), AN.new("ShaderNodeMixShader")
-        em.inputs[0].default_value = (*lin(atmo), 1); em.inputs[1].default_value = 4
+        em.inputs[0].default_value = (*lin(atmo), 1); em.inputs[1].default_value = 2.2
         AL.new(pw.outputs[0], ms.inputs[0]); AL.new(tr.outputs[0], ms.inputs[1]); AL.new(em.outputs[0], ms.inputs[2])
         AL.new(ms.outputs[0], AN["Material Output"].inputs[0])
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.035, location=loc, segments=128, ring_count=64)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r * 1.02, location=loc, segments=128, ring_count=64)
         at = bpy.context.active_object; at.data.materials.append(am); at.data.shade_smooth()
+        halo(r, loc, atmo)
     return o
+
+
+def halo(r, loc, col, k=1.14, strength=1.1):
+    """A soft glow just outside the limb: an emissive shell bright where it grazes the planet's edge."""
+    hm = bpy.data.materials.new("halo"); HN, HL = nodes(hm)
+    try: hm.surface_render_method = "BLENDED"
+    except AttributeError: pass
+    HN.remove(HN["Principled BSDF"])
+    lw = HN.new("ShaderNodeLayerWeight"); lw.inputs[0].default_value = 0.5   # facing is linear in the view angle at blend 0.5
+    flimb = 1 - math.sqrt(1 - 1 / (k * k))              # facing (0 = towards the camera) where the shell meets the limb
+    mr = HN.new("ShaderNodeMapRange"); HL.new(lw.outputs["Facing"], mr.inputs[0])
+    mr.inputs[1].default_value, mr.inputs[2].default_value = flimb, 1.0
+    mr.inputs[3].default_value, mr.inputs[4].default_value = 1.0, 0.0
+    gt = HN.new("ShaderNodeMath"); gt.operation = "GREATER_THAN"; HL.new(lw.outputs["Facing"], gt.inputs[0]); gt.inputs[1].default_value = flimb
+    pw = HN.new("ShaderNodeMath"); pw.operation = "POWER"; HL.new(mr.outputs[0], pw.inputs[0]); pw.inputs[1].default_value = 3.0
+    pg = HN.new("ShaderNodeMath"); pg.operation = "MULTIPLY"; HL.new(pw.outputs[0], pg.inputs[0]); HL.new(gt.outputs[0], pg.inputs[1])
+    em, tr, ms = HN.new("ShaderNodeEmission"), HN.new("ShaderNodeBsdfTransparent"), HN.new("ShaderNodeMixShader")
+    em.inputs[0].default_value = (*lin(col), 1); em.inputs[1].default_value = strength
+    mul = HN.new("ShaderNodeMath"); mul.operation = "MULTIPLY"; mul.inputs[1].default_value = 0.85; HL.new(pg.outputs[0], mul.inputs[0])
+    HL.new(mul.outputs[0], ms.inputs[0]); HL.new(tr.outputs[0], ms.inputs[1]); HL.new(em.outputs[0], ms.inputs[2])
+    HL.new(ms.outputs[0], HN["Material Output"].inputs[0])
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * k, location=loc, segments=96, ring_count=48)
+    h = bpy.context.active_object; h.data.materials.append(hm); h.data.shade_smooth()
+
+
+def gas(N, L, tc, r, kind):
+    """Gas giant colour: soft latitude belts (object z), stirred by low noise, with a storm oval on Jupiter and Neptune."""
+    sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Object"], sep.inputs[0])
+    tn = N.new("ShaderNodeTexNoise"); L.new(tc.outputs["Object"], tn.inputs["Vector"])
+    tn.inputs["Scale"].default_value, tn.inputs["Detail"].default_value, tn.inputs["Distortion"].default_value = 3.5 / r, 6, 1.5
+    tw = N.new("ShaderNodeMath"); tw.operation = "MULTIPLY_ADD"; L.new(tn.outputs["Fac"], tw.inputs[0])
+    tw.inputs[1].default_value, tw.inputs[2].default_value = r * 0.1, -r * 0.05
+    z = N.new("ShaderNodeMath"); z.operation = "ADD"; L.new(sep.outputs["Z"], z.inputs[0]); L.new(tw.outputs[0], z.inputs[1])
+    zn = N.new("ShaderNodeMapRange"); L.new(z.outputs[0], zn.inputs[0]); zn.inputs[1].default_value, zn.inputs[2].default_value = -r, r
+    pal = {"jupiter": [(0.0, "#8a6040"), (0.12, "#d8c0a0"), (0.22, "#9a5a30"), (0.3, "#f4e6cc"), (0.4, "#b06e40"), (0.47, "#f8ecd8"),
+                       (0.55, "#a2602f"), (0.64, "#f0dcbc"), (0.74, "#94583a"), (0.86, "#dccab0"), (1.0, "#7a6048")],
+           "saturn": [(0.0, "#b89a6a"), (0.25, "#e4cf9c"), (0.4, "#d0b480"), (0.5, "#f0e2bc"), (0.6, "#d8bc88"), (0.78, "#e8d6a8"), (1.0, "#a88a5a")],
+           "neptune": [(0.0, "#1a3a8a"), (0.3, "#2f5ed0"), (0.45, "#4a7ae8"), (0.55, "#3a68dc"), (0.7, "#5a8af0"), (1.0, "#22449a")]}[kind]
+    c = ramp(N, L, zn.outputs[0], pal)
+    c.color_ramp.interpolation = "B_SPLINE"
+    if kind in ("jupiter", "neptune"):
+        # the storm: an oval in object space, facing the camera side (-y), in the southern belts
+        cen = (-r * 0.45, -r * 0.84, -r * 0.22) if kind == "jupiter" else (-r * 0.3, -r * 0.85, -r * 0.42)
+        sub = N.new("ShaderNodeVectorMath"); sub.operation = "SUBTRACT"; L.new(tc.outputs["Object"], sub.inputs[0]); sub.inputs[1].default_value = cen
+        sc = N.new("ShaderNodeVectorMath"); sc.operation = "MULTIPLY"; L.new(sub.outputs[0], sc.inputs[0]); sc.inputs[1].default_value = (1 / (r * 0.24), 1 / (r * 0.24), 1 / (r * 0.12))
+        ln = N.new("ShaderNodeVectorMath"); ln.operation = "LENGTH"; L.new(sc.outputs[0], ln.inputs[0])
+        sp = ramp(N, L, ln.outputs["Value"], [(0.0, "#c8502a" if kind == "jupiter" else "#0a1a50"), (0.55, "#e07a48" if kind == "jupiter" else "#12286a"),
+                                              (0.8, "#f2d8b8" if kind == "jupiter" else "#8ab0ff"), (1.0, "#ffffff")])
+        mk = N.new("ShaderNodeMapRange"); L.new(ln.outputs["Value"], mk.inputs[0]); mk.inputs[1].default_value, mk.inputs[2].default_value = 0.85, 1.0
+        inv = N.new("ShaderNodeMath"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L.new(mk.outputs[0], inv.inputs[1])
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"
+        L.new(inv.outputs[0], mx.inputs[0]); L.new(c.outputs[0], mx.inputs[6]); L.new(sp.outputs[0], mx.inputs[7])
+        return mx
+    return c
 
 
 def ring(r0, r1, loc, rot, col="#d8c8a0"):
@@ -206,8 +261,8 @@ STOPS = {
     "moon":    lambda: (sky("#0a1020", "#1a2030"), planet(34, (14, 110, -30), "moon"), planet(7, (-24, 190, 48), "earth", atmo="#6ab0ff"), key((-1, -0.4, 0.4), 7)),
     "mars":    lambda: (sky("#2a0e0a", "#401a10"), planet(46, (-16, 130, 20), "mars", atmo="#ffa070"), planet(2.5, (26, 120, -40), "moon"), key((1, -0.5, 0.3), 6)),
     "belt":    lambda: (sky("#1a1008", "#2a1a10"), sun((-60, 400, 70), 6, "#fff4d8", 40), rocks(70, 3, ((-60, 60), (60, 220), (-90, 90)), 5, "#7a6a5a"), key((-1, -0.3, 0.4), 6)),
-    "jupiter": lambda: (sky("#1a1008", "#3a2010"), planet(70, (18, 170, -10), "jupiter", rot=(0.15, 0, 0)), planet(3, (-28, 120, 46), "moon"), key((-1, -0.4, 0.3), 6)),
-    "saturn":  lambda: (sky("#1a140a", "#2a2010"), planet(38, (0, 170, 6), "saturn", rot=(math.radians(16), math.radians(-14), 0)), ring(46, 84, (0, 170, 6), (math.radians(16), math.radians(-14), 0)), key((-1, -0.5, 0.5), 6)),
+    "jupiter": lambda: (sky("#1a1008", "#3a2010"), planet(70, (18, 170, -10), "jupiter", rot=(0.15, 0, 0), atmo="#ffd8a8"), planet(3, (-28, 120, 46), "moon"), key((-1, -0.4, 0.3), 6)),
+    "saturn":  lambda: (sky("#1a140a", "#2a2010"), planet(38, (0, 170, 6), "saturn", rot=(math.radians(16), math.radians(-14), 0), atmo="#ffe4b0"), ring(46, 84, (0, 170, 6), (math.radians(16), math.radians(-14), 0)), key((-1, -0.5, 0.5), 6)),
     "neptune": lambda: (sky("#06102a", "#0a1a40"), planet(44, (-14, 150, 30), "neptune", atmo="#7ab0ff"), key((1, -0.4, 0.3), 5)),
     "kuiper":  lambda: (sky("#080a14", "#141828"), planet(14, (10, 110, 26), "ice"), planet(6, (-16, 130, -30), "ice", rot=(1, 2, 0)), sun((-40, 600, 100), 2, "#fff8e8", 60), rocks(40, 9, ((-60, 60), (50, 200), (-90, 90)), 3, "#c8bcb0"), key((-1, -0.2, 0.3), 4)),
     "blackhole": lambda: (sky("#140818", "#2a0c20", 0.8), blackhole((0, 160, 10), 26), key((0, -1, 0.2), 2)),
