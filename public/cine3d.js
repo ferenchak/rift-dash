@@ -117,6 +117,24 @@ export function play(opts) {
   sepFlare.renderOrder = 9; scene.add(sepFlare);
   const sepBurn = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   sepBurn.renderOrder = 9; scene.add(sepBurn);
+  // v5r13: docking clamps: two arms reach from the hangar mouth and grip the skiff while it waits, their lamps turn
+  // from amber to green, the jaws spring open at the flash and the arms pull back into the bay
+  const clampMat = new THREE.MeshStandardMaterial({ color: 0x48505e, metalness: .85, roughness: .38 });
+  const clamps = [];
+  for (let i = 0; i < 2; i++) {
+    const g = new THREE.Group(), arm = new THREE.Mesh(new THREE.BoxGeometry(1, .07, .1), clampMat);
+    arm.geometry.translate(.5, 0, 0);   // pivot at the hangar end, length along +x
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(.09, .2, .14), clampMat);
+    const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffa640, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    g.add(arm, jaw, lamp); g.visible = false; clamps.push({ g, arm, jaw, lamp }); world.add(g);
+  }
+  // v5r13: the skiff's own thruster: a flame cone like the ark's, lit at the release and held as it leaves
+  const pfMat = flameMat.clone();
+  const pFlame = new THREE.Mesh(new THREE.ConeGeometry(.13, 1.1, 20, 1, true), pfMat);
+  pFlame.geometry.translate(0, .55, 0); pFlame.geometry.rotateZ(Math.PI / 2);
+  { const P = pFlame.geometry.attributes.position, uv = pFlame.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / 1.1))) }
+  pFlame.renderOrder = 9; pFlame.visible = false; world.add(pFlame);
+  let pBack = null, pQ = null;
   // v5r8: the platform's engine trail: glows laid back along its own path (computed from the timeline, so seeking works)
   const trail = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: i < 2 ? 0xdff8ff : 0x7fdcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.renderOrder = 8; scene.add(s); trail.push(s) }
   const tv = new THREE.Vector3();
@@ -220,6 +238,23 @@ export function play(opts) {
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
     else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
+    if (L && plat) {
+      const dir = platOut.clone().sub(hang), full = dir.length(); dir.normalize();
+      const perp = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 0, 1)).normalize();
+      const reach = outC(seg(t, 1.8, 2.12)) * (1 - ease(seg(t, 2.66, 3.0))), open = outC(seg(t, 2.52, 2.66)), held = t >= 2.08 && t < 2.55;
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+      clamps.forEach((c, i) => { const sg = i ? -1 : 1, off = .3 + .28 * open; c.g.visible = reach > .02;
+        c.g.position.copy(hang).addScaledVector(perp, sg * off); c.g.quaternion.copy(q);
+        c.arm.scale.x = Math.max(.01, full * reach * .9); c.jaw.position.set(full * reach * .9, -sg * (.06 - .05 * open), 0); c.jaw.rotation.z = -sg * .5 * open;
+        c.lamp.position.set(full * reach * .9, sg * .08, .08); c.lamp.material.color.setHex(t < 2.45 ? 0xffa640 : 0x7dff9a);
+        c.lamp.material.opacity = reach * (held ? .75 + .25 * Math.sin(t * 18) : .55); c.lamp.scale.setScalar(.22) });
+      const th = Math.max(.35 * seg(t, 2.3, 2.5), 1 - .25 * seg(t, 2.9, 3.5)) * seg(t, 2.3, 2.62);
+      pFlame.visible = th > .01;
+      if (pFlame.visible && !pBack) { pBack = platGo.clone().negate().normalize(); pQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(-1, 0, 0), pBack) }
+      if (pFlame.visible) { pFlame.position.copy(plat.position).addScaledVector(pBack, .62 * plat.scale.x); pFlame.quaternion.copy(pQ);   // behind the skiff, along its line of flight
+        const fk = 1 + .12 * Math.sin(t * 71) + .06 * Math.sin(t * 43); pFlame.scale.set((.4 + 1.3 * th) * fk, .7 + .5 * th, .7 + .5 * th);
+        pfMat.opacity = .95 * th }
+    } else { for (const c of clamps) c.g.visible = false; pFlame.visible = false }
     if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.6, sepBurn.material.opacity) }
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;

@@ -581,6 +581,10 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .clip.on #clipB1{opacity:1}.clip.run.k-launch #clipB1{transform:scale(1.06);transition:opacity .35s ease,transform 3s cubic-bezier(.5,0,.8,.4)}
 .clip.run.k-return #clipB1{transform:scale(1.1);opacity:.0;transition:opacity .9s ease 1.9s,transform 2.8s ease-in}
 .clip.run.k-return #clipB2{opacity:1;transition:opacity .9s ease 2s}
+/* v5r13: Jupiter's return frame: the far sun upper right (bloom and a short flare streak) and the planet's night side falling off lower left */
+.clip.to-jupiter #clipB2::before,.clip.to-jupiter #clipB2::after{content:'';position:absolute;inset:0;pointer-events:none}
+.clip.to-jupiter #clipB2::before{background:linear-gradient(222deg,#0000 34%,#05030a66 62%,#030208b8 92%)}
+.clip.to-jupiter #clipB2::after{mix-blend-mode:screen;background:radial-gradient(ellipse 46% 1.1% at 84% 33%,#fff0c8b0,#0000),radial-gradient(circle at 84% 33%,#fffdf2 0 1%,#ffe6a8 1.8%,#ffc0668c 5%,#ff9a4a3a 14%,#ff8a3a14 28%,#0000 46%),radial-gradient(ellipse 70% 30% at 92% 50%,#ffcf8a38,#0000 70%)}
 /* v5r6: wide screens get the 16:9 route backdrops (route-<k>-wide.webp), cover-fit, no mask */
 .clip .cstage{position:absolute;inset:0}.clip .cstage canvas{position:absolute;inset:0;display:block}
 .clip .cfl{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .3s ease;pointer-events:none}.clip.run .cfl{opacity:0}
@@ -1190,7 +1194,7 @@ function rockAtlas(stop){if(SPR3D||!stop)return null;if(!RSM){RSM={};fetch('art/
 const stopKOf=(mode,li,L)=>{const st=mode==='solo'&&li<50?STOPS[Math.floor(li/5)]:STOPS[[2,4,6,8,9][Math.abs(L.w|0)%5]];return st?st.k:null};
 // a rule brick keeps its own colour (twins, rubble, frost, linked): the stop's atlas multiplied by the rule tint, cached per stop
 function rockTint(im,stop,tint){const key=stop+tint;if(RSTI[key])return RSTI[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return RSTI[key]=c}
-const RSZ={1:.86,2:1.02,3:1.06};
+const RSZ={1:.92,2:1.12,3:1.14};
 function sprRock(k){const t=tierK(k);if(!t||!G||!G.stopK||k.lock)return false;const at=rockAtlas(G.stopK);if(!at)return false;const M=RSM;
   const sp=SACC[k.k]?k.k:'',var_=sp?0:(k.seed||0)%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
     a=M['v'+var_],fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.1*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
@@ -1773,7 +1777,7 @@ function clipFirstDone(){rb.seen=rb.seen||{};if(rb.seen.clip1==null&&rb.lvl>=5)r
 function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
   const el=$('clipL'),st=clipStops(k);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
   {const sx=VW>VH*1.05?'-wide':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+sx+'.webp)'}
-  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
+  el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+' to-'+st.b+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
   if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
   const poster=()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('poster');c.to=setTimeout(()=>endClip(),1400)};
@@ -2249,7 +2253,7 @@ function renderMenu(lit){renderDay();renderTop();
   const done=rb.lvl>=LEVELS.length,gal=done&&rb.gate,gn=Math.min(rb.gal||0,GLEVELS.length-1),gdone=gal&&(rb.gal||0)>=GLEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=gal?GLEVELS[gn]:LEVELS[n],w=L.w,W=WORLDS[w],prog=gal?(rb.gal||0):rb.lvl,base0=gal?(w-GW0)*10:w*10,stars=gal?(rb.gstars||{}):rb.stars,glit=gal?null:lit;SKYW=w;
   const toGate=done&&!rb.gate&&hasLong(),deep=(done&&!gal&&!toGate)||gdone;
   $('mWhere').textContent=deep?'The depths':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':gal?L.i+1:stopN(n);
-  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima c':gal?(L.boss?'Boss: '+W.boss:''):homeLine(n,L);$('mSub').hidden=!deep&&!toGate&&!gal;   // v5r7: no line under the stop name in the story (home stays text-free)
+  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima c':gal?(L.boss?'Boss: '+W.boss:''):homeLine(n,L);$('mSub').hidden=(!deep&&!toGate&&!gal)||!$('mSub').textContent;   // v5r7: no line under the stop name in the story (home stays text-free)
   // the rail: ten dots per galaxy stage, five per route stop (the same stop and number as the title, the HUD and the victory card)
   const rN=gal?10:5,rb0=gal?base0:stopOf(n)*5;let ws=0;$('rail').innerHTML=Array.from({length:rN},(_,i)=>{const li=rb0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+((gal?i===9:LEVELS[li]&&LEVELS[li].boss)?' boss':'')+(li===glit?' lit':'')+(i===rN-1?' chest':'')+'"><i>'+(i===rN-1?'<img src="art/chests/chest-rare.webp" alt="">':'')+'</i></li>'}).join('');   // v5r8: a chest on the last stop of the leg
   $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':(gal?W.n+': level '+(L.i+1)+' of 10':placeName(n)+': level '+stopN(n)+' of 5')+' next, '+ws+' of '+rN*3+' stars here');
