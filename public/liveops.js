@@ -192,9 +192,9 @@ window.RiftLive = function (X) {
   }
   function grant(g, why) {
     const items = [];
-    if (g.cr) { rb.bit += g.cr; items.push(['art/icons/cur-stardust.webp', fmt(g.cr) + ' stargold']) }
+    if (g.cr) { rb.bit += g.cr; items.push(['art/icons/cur-stargold.webp', fmt(g.cr) + ' stargold']) }
     if (g.q) { rb.q += g.q; items.push(['art/icons/cur-nova.webp', g.q + ' Nova']) }
-    if (g.bp) { rb.bit += g.bp * 25; items.push(['art/icons/cur-stardust.webp', fmt(g.bp * 25) + ' stargold']) }
+    if (g.bp) { rb.bit += g.bp * 25; items.push(['art/icons/cur-stargold.webp', fmt(g.bp * 25) + ' stargold']) }
     if (g.en) { X.enAdd(g.en, why); items.push(['art/base/icon-energy.webp', g.en + ' energy']) }
     if (g.parts) { const P = typeof g.parts === 'number' ? rollParts(g.parts, g.parts >= 20 ? 3 : g.parts >= 8 ? 2 : 1) : g.parts; for (const [k, v] of Object.entries(P)) { rb.lo.parts[k] += v; items.push([DIR[k].img, v + ' ' + PARTN(k), k]) } }
     if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) { for (let i = 0; i < v; i++) X.chestAdd(k, why, 1); items.push(['art/chests/chest-' + k + '.webp', (v > 1 ? v + ' ' : '') + X.chestName(k).replace(/^Supply chest$/, 'Supply chest') + (v > 1 ? 's' : '')]) } }
@@ -207,7 +207,7 @@ window.RiftLive = function (X) {
     const c = [];
     if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) c.push('<span class="lo-rc"><img src="art/chests/chest-' + k + '.webp" alt="">×' + v + '<i class="sr">' + v + ' ' + X.chestName(k) + '</i></span>') }
     if (g.q) c.push('<span class="lo-rc"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '<i class="sr"> Nova</i></span>');
-    if (g.cr) c.push('<span class="lo-rc"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
+    if (g.cr) c.push('<span class="lo-rc"><img src="art/icons/cur-stargold.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
     if (g.parts) c.push('<span class="lo-rc">' + partIco(null, 26) + (typeof g.parts === 'number' ? g.parts : '') + '<i class="sr"> upgrade parts</i></span>');
     if (g.en) c.push('<span class="lo-rc"><img src="art/base/icon-energy.webp" alt="">' + g.en + '<i class="sr"> energy</i></span>');
     if (g.skin) c.push('<span class="lo-rc">' + paintSwatch(g.skin) + 'Paint<i class="sr">: ' + X.skinName(g.skin).replace(/ skiff$/, '') + ' paint for your skiff</i></span>');
@@ -308,7 +308,7 @@ window.RiftLive = function (X) {
       const seg = L >= ECON.dirMax ? [ECON.dirMax, ECON.ultraMax] : [Math.floor(L / 5) * 5, Math.floor(L / 5) * 5 + 5];
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
       const cost = max || have >= c.parts ? '' : '<span class="lo-cost"><span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span></span>';
-      const price = max ? '' : (c.cr ? '<img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
+      const price = max ? '' : (c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + fmt(c.cr) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
@@ -373,7 +373,7 @@ window.RiftLive = function (X) {
     return '<svg class="lo-pico" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[1] + '"/><stop offset="1" stop-color="' + c[2] + '"/></linearGradient></defs><rect x="1" y="1" width="26" height="26" rx="7" fill="url(#' + g + ')" stroke="#070b18" stroke-width="2"/>' +
       '<g fill="' + c[0] + '" stroke="#070b18" stroke-width="1.2" stroke-linejoin="round"><rect x="5" y="13" width="18" height="3.4" rx="1.4"/><rect x="3.6" y="9" width="4.4" height="11" rx="2.2"/><rect x="20" y="9" width="4.4" height="11" rx="2.2"/><path d="M10 9.5h8l-1.6 9h-4.8z"/></g><circle cx="14" cy="13.4" r="1.9" fill="#4fd6c8"/></svg>' }
   const PAINTICO = '<svg class="lo-pico" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ac0"/><stop offset=".5" stop-color="#8a6aff"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient></defs><path d="M6 10h16v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#c9d2e8" stroke="#070b18" stroke-width="1.6"/><ellipse cx="14" cy="10" rx="8" ry="3" fill="url(#lpg)" stroke="#070b18" stroke-width="1.6"/><path d="M19 11c0 3 2 3 2 6" stroke="url(#lpg)" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M9 15h6" stroke="#8a96b8" stroke-width="1.4" stroke-linecap="round"/></svg>';
-  const priceBtn = (attr, c, label) => '<button class="btn lo-price ' + (c.q ? 'lo-violet' : c.cr ? 'go' : 'go') + '" ' + attr + ' aria-label="' + esc(label) + '">' + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : c.cr ? '<img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) : 'Free') + '</button>';
+  const priceBtn = (attr, c, label) => '<button class="btn lo-price ' + (c.q ? 'lo-violet' : c.cr ? 'go' : 'go') + '" ' + attr + ' aria-label="' + esc(label) + '">' + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + fmt(c.cr) : 'Free') + '</button>';
   function renderShop(focusSel) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
     // offers
@@ -401,7 +401,7 @@ window.RiftLive = function (X) {
     $('loShopBal').innerHTML = balHTML();
     if (focusSel) { const f = el.querySelector(focusSel) || $(focusSel.replace(/^#/, '')); if (f) f.scrollIntoView({ block: 'start', behavior: X.RM() ? 'auto' : 'smooth' }) }
   }
-  const balHTML = () => '<span class="lo-bal"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(rb.bit) + '<i class="sr"> stargold</i></span><span class="lo-bal q"><img src="art/icons/cur-nova.webp" alt="">' + fmt(rb.q) + '<i class="sr"> Nova</i></span>';
+  const balHTML = () => '<span class="lo-bal"><img src="art/icons/cur-stargold.webp" alt="">' + fmt(rb.bit) + '<i class="sr"> stargold</i></span><span class="lo-bal q"><img src="art/icons/cur-nova.webp" alt="">' + fmt(rb.q) + '<i class="sr"> Nova</i></span>';
   function oddsSheet() {
     X.msg('<h2 class="st">What chests hold</h2><div class="lo-odds"><table><thead><tr><th scope="col">Chest</th><th scope="col">Always</th><th scope="col">Sometimes</th></tr></thead><tbody>' +
       '<tr><th scope="row">Supply</th><td>140–220 stargold, 2–4 upgrade parts</td><td>–</td></tr>' +
@@ -730,7 +730,7 @@ window.RiftLive = function (X) {
   let rTab = 'd';
   function nodeHTML(k, S, E, i) {
     const n = E.nodes[i], max = E.nodes[E.nodes.length - 1][0], rdy = S.pts >= n[0] && !S.got.includes(i), got = S.got.includes(i), g = n[1], ch = g.chest ? (typeof g.chest === 'string' ? g.chest : Object.keys(g.chest)[0]) : null;
-    const img = ch ? 'art/chests/chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : 'art/icons/cur-stardust.webp';
+    const img = ch ? 'art/chests/chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : 'art/icons/cur-stargold.webp';
     return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
   }
   function txtOf(g) { const p = []; if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) p.push(v + ' ' + X.chestName(k).toLowerCase()) } if (g.q) p.push(g.q + ' Nova'); if (g.cr) p.push(fmt(g.cr) + ' stargold'); if (g.parts) p.push(g.parts + ' upgrade parts'); if (g.en) p.push(g.en + ' energy'); return p.join(', ') }
