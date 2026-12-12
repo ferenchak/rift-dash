@@ -112,6 +112,11 @@ export function play(opts) {
   // flash: a big sprite in front of the camera
   const flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xfff4e0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
   flash.renderOrder = 10; scene.add(flash);
+  // v5r7: separation: a short white-gold flare at the platform the moment it clears the bay, and its own small engine burn
+  const sepFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffe6b8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sepFlare.renderOrder = 9; scene.add(sepFlare);
+  const sepBurn = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  sepBurn.renderOrder = 9; scene.add(sepBurn);
   // light sweep (return): a thin bright bar that crosses the hangar mouth
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   // warp streaks (return): line segments flying past the camera
@@ -166,9 +171,9 @@ export function play(opts) {
     const ang = .3;   // camera slightly above
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {
-      push = ease(seg(t, 1.9, 3.0));
-      target.lerpVectors(new THREE.Vector3(0, 0, 0), world.localToWorld(platOut.clone()), push * .9);
-      dist *= 1 - .62 * push; fov = 34 + 10 * push;
+      push = ease(seg(t, 1.75, 3.0));   // v5r7: the push-in starts at separation and goes further
+      target.lerpVectors(new THREE.Vector3(0, 0, 0), world.localToWorld(platOut.clone()), push * .95);
+      dist *= 1 - .7 * push; fov = 34 + 10 * push;
     } else {
       const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
@@ -201,6 +206,11 @@ export function play(opts) {
     // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
     ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
     ark.rotation.z = .02 * Math.sin(t * .9);
+    // separation flare and the platform's own burn (launch)
+    if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22), bn = seg(t, 1.45, 1.65) * (1 - seg(t, 2.7, 3.0));
+      plat.getWorldPosition(sepFlare.position); sepFlare.material.opacity = sp; sepFlare.scale.setScalar(.6 + 4.5 * sp);
+      plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = .9 * bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.4 + .7 * bn) }
+    else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
     // flash
     const fl = L ? Math.max(0, 1 - Math.abs(t - 2.25) / .28) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
     flash.material.opacity = fl * .7; flash.scale.setScalar(1.5 + 3.5 * fl);

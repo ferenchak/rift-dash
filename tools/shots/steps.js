@@ -30,3 +30,5 @@ module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu(
   G._mq=null;for(const b of G.balls){b.stuck=null;b.x=FW/2;b.y=400;b.vx=0;b.vy=0}G.paused=false});await W(2500)};
 // v5r7: the serve, before launch (the touch hint on the ship)
 module.exports.serve=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(1200)};
+// v5r7: the moment the platform separates (its flare and burn)
+module.exports.launch_s=async p=>{await cine(p,'launch',1.5)};
