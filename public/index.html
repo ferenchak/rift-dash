@@ -831,6 +831,19 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #msgP .vchips{display:flex;justify-content:center;gap:10px;margin:4px 0 10px}.vchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:17px;background:#0b1226;box-shadow:inset 0 0 0 1.5px #9ff0ff55}
 .vchip b{font:800 15px var(--ui);color:#dff8ff;font-variant-numeric:tabular-nums}.vchip .vico,.vchip .moi{width:20px;height:20px;flex:none}.vchip.dn{box-shadow:inset 0 0 0 1.5px #ffc77a77}.vchip.dn b{color:#ffd9a8}
 .vchip .moi{fill:none;stroke:#9ff0ff;stroke-width:1.6;stroke-linecap:round}.vchip.dn .moi{stroke:#ffc77a}.vchip .vico{fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}.vchip.dn .vico{stroke:#ffc77a}
+/* v5r10 home: the vault chip under the pips */
+.vstat{display:inline-flex;align-items:center;gap:5px;margin:6px auto 0;height:26px;padding:0 10px 0 5px;border-radius:13px;background:#070b18d9;box-shadow:inset 0 0 0 1.5px #4fd6c855,0 0 0 2px var(--ink);font:800 13px var(--ui);color:#dff8ff;font-variant-numeric:tabular-nums}
+.vstat .vico{width:18px;height:18px;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}.vstat.low{box-shadow:inset 0 0 0 1.5px #ffc77a88,0 0 0 2px var(--ink);color:#ffd9a8}.vstat.low .vico{stroke:#ffc77a}
+/* v5r10 home: the platform sits in a docking clamp on the hangar lip, with a contact shadow under it (no glowing pad) */
+.startw .cradle{width:108%;height:12px;border-radius:2px 2px 6px 6px;background:linear-gradient(#7d8daa,#3a4766 45%,#1a2238);box-shadow:0 0 0 2px #070b18,inset 0 1.5px 0 #c9d6ee,0 6px 10px #000a;position:relative;clip-path:none}
+.startw .cradle::before,.startw .cradle::after{content:'';position:absolute;bottom:100%;width:6%;height:10px;background:linear-gradient(90deg,#4a5878,#8a9ab8 50%,#3a4766);border:2px solid #070b18;border-bottom:0;border-radius:3px 3px 0 0}
+.startw .cradle::before{left:27%}.startw .cradle::after{right:27%}
+.startw .dockw::before{content:'';position:absolute;left:16%;right:16%;bottom:6px;height:16px;border-radius:50%;background:radial-gradient(closest-side,#000d,#0006 60%,#0000);z-index:0}
+.startw .dock{z-index:1;filter:drop-shadow(0 6px 6px #000c)}
+/* v5r10: short phones (375x667 and the like): the top bar scales down so it sits inside the cockpit's side frame and the
+   energy pill keeps its + clear of the numbers */
+@media (max-height:700px) and (max-width:440px){#menu .tb{gap:4px;padding-left:max(16px,env(safe-area-inset-left));padding-right:16px}#menu .ava{width:44px;min-height:40px}#menu .ava .fr{width:40px;height:40px;border-radius:12px}#menu .ava>b{left:24px;min-width:20px;height:20px;font-size:11px;line-height:16px}#menu .xpw{top:46px}#menu .xp{width:44px;height:8px}
+ #menu .cp{height:34px;font-size:12.5px;padding:0 7px 0 3px;gap:3px}#menu .cp img{width:22px;height:22px}#menu .cp.en{padding-right:30px}#menu .cp .plus{width:21px;height:21px;font-size:15px;line-height:16px}#menu .cp.ic{width:36px;height:36px}#menu .cp.ic img{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -861,7 +874,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <div class="home">
       <div class="side l">
         <button class="sb" id="msnB"><span class="ib"><img src="art/icons/task-weekly.webp" alt=""></span><span class="sl">Station tasks</span><b class="bdg" id="msnN" hidden></b></button>
-        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-meteors.webp" alt=""></span><span class="sl">Showers</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
+        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-meteor.svg" alt=""></span><span class="sl">Meteors</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Raids</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
@@ -875,6 +888,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
         <div class="obj" id="mObj"><img id="mObjI" alt="" src=""></div>
         <div class="cstars" id="mStars" aria-label=""><i></i><i></i><i></i></div>
         <ol class="rail" id="rail"></ol>
+        <p class="vstat" id="vaultC" hidden></p>
       </section>
       <div class="startw">
         <p class="vault" id="vaultG" role="img" aria-label="Seed vault: 4,000 kinds cold"><svg class="vring" viewBox="0 0 36 36" aria-hidden="true"><circle class="vtr" cx="18" cy="18" r="15"/><circle class="vfg" id="vaultR" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100 100"/><rect x="11" y="11" width="14" height="14" rx="3" class="vdoor"/><circle cx="18" cy="18" r="3.4" class="vwheel"/><path d="M18 13.6v1.6M18 20.8v1.6M13.6 18h1.6M20.8 18h1.6" class="vspoke"/></svg><b id="vaultN">4,000 kinds cold</b></p>
@@ -935,7 +949,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <p id="wDesc"></p>
     <details id="recap" class="recap"><summary>Story so far</summary><ol id="recapL"></ol></details>
     <div class="lvls" id="lvGrid"></div>
-    <p class="lvkey"><span><i style="background:#ff3b5c"></i>Creeping rows</span><span><i style="background:#b58cff"></i>Gravity body</span></p>
+    <p class="lvkey"><span><i style="background:#ff3b5c"></i>Rising rows</span><span><i style="background:#b58cff"></i>Gravity body</span></p>
     <button class="btn daily wide" id="depB" hidden><span>Depths</span><small id="depS"></small></button>
   </div></div>
   <div class="layer page" id="codex" hidden><div class="pin" role="region" aria-labelledby="cxH">
@@ -1178,7 +1192,7 @@ function vary(pat,w,i){let r=pat.slice();if(w===1)r=r.reverse().map(x=>x.replace
   if(w>=3&&i%3===2&&i<9){const mi=Math.floor(r.length/2),row=[...r[mi]];for(const c of [2,5,8])if(row[c]&&row[c]!=='.')row[c]='n';r[mi]=row.join('')}
   return r}
 const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i===9,pat:w===3&&i<9?vary(MINT[i%MINT.length],w,i):vary(PAT[(w*3+i*5)%PAT.length],w,i),hard:Math.min(4,w)+Math.floor(i/4),move:w===2?'belt':w===4?'drift':null});
-// creeping rows from stage 2 (levels 3, 6 and 9 of a stage), and one gravity body on two levels of each stage
+// rising rows from stage 2 (levels 3, 6 and 9 of a stage), and one gravity body on two levels of each stage
 const BODY={hole:{id:'blackhole',n:'Black hole',d:'Bends the core towards it and swallows anything falling into it.',col:'#b58cff',R:122,r:15},
   sun:{id:'star-sun',n:'Yellow star',d:'Its heat speeds the core up and its light pushes it away.',col:'#ffc84a',R:100,r:17},
   blue:{id:'star-blue',n:'Blue giant',d:'A hard push and a lot of heat. The core leaves it fast.',col:'#7fb8ff',R:112,r:19},
@@ -1292,7 +1306,7 @@ function genL(seed,hard,wf){const r=seeded(seed),w0=Math.floor(r()*5),w=wf==null
 // galaxy levels: ten per chapter from the seeded generator, each with its chapter's rule; the tenth is a boss
 const GLEVELS=[];for(let c=0;c<3;c++)for(let i=0;i<10;i++){const L=genL('gal'+WORLDS[GW0+c].st+i,Math.min(6,4+Math.floor(i/3)),GW0+c);L.i=i;L.boss=i===9;L.rule=WORLDS[GW0+c].rule.k;L.gi=c*10+i;if(L.boss)L.pat=L.pat.slice(0,4);GLEVELS.push(L)}
 // meteor shower on the base: four rows of today's rocks sink towards the station line; no iron, so every rock can be broken
-// survival: an endless field of creeping rows; a new row drops in with every step down and a meteor wave every 45 s. Score = seconds survived.
+// survival: an endless field of rising rows; a new row drops in with every step down and a meteor wave every 45 s. Score = seconds survived.
 function survL(){const w=Math.min(4,Math.floor(Math.min(rb.lvl,49)/10)),L=genL('surv'+Date.now(),3,w);L.pat=L.pat.slice(0,4).map(x=>x.replace(/[xk]/g,'2'));L.creep=1;L.surv=1;L.move=null;return L}
 function survRow(n,shift){const L=G.L,cols=11,bw=FW/cols,bh=18,gap=bh+4,r=Math.random,tough=Math.min(3,Math.floor(G.t/75));G.bricks=G.bricks.filter(k=>k.hp>0||k===G.boss);
   const live=G.bricks.filter(k=>k.hp>0&&k.k!=='B');if(shift)for(const k of live)k.ty=(k.ty!=null?k.ty:k.y)+n*gap;
@@ -1315,7 +1329,7 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
     G.bricks.push({x:ci*bw+(DUO?2:1),y:y0+ri*(bh+gp),bx:ci*bw+(DUO?2:1),by:y0+ri*(bh+gp),ci,w:bw-(DUO?4:2),h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
   if(L.boss){G.boss={x:FW/2-46,y:y0+rows.length*(bh+gp)+20,w:92,h:40,hp:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),max:(L.w>=GW0?56+(L.w-GW0)*8:28+L.w*10)+(L.depth?L.depth*2:0),k:'B',flash:0,vx:60+Math.min(4,L.w)*15,shot:2};G.bricks.push(G.boss)}
   for(const k of G.bricks)rockOf(k,L.w);wantModels(G);if(L.boss&&WORLDS[L.w+1])setTimeout(()=>preSky(L.w+1),1500);SALV.length=0;setupRule(L);
-  for(const p of G.pads)serve(p);if(!DUO)G.fx.shield=Math.max(0,shdN()+(G.ship.shd||0)+(LIVE&&mode!=='duel'?LIVE.shields():0));G.easy=mode==='solo'&&li<3;G.speed=(280+L.hard*14)*(G.easy?1:1.12)*(G.core.speed||1)*(L.fast?1.2:1);G.ramp=1;G.evT=G.easy?20:13+Math.random()*5;G.evN=0;if(mode==='raid'){G.lives=RAID.lives!=null?RAID.lives:L.lean?2:G.lives}$('hSurge').hidden=true;$('hMat').hidden=true;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='raid'?raidHud():mode==='galaxy'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='shower'?'Meteor shower':mode==='surv'?'Creeping rows':mode==='depth'?(L.boss?'Depth '+li+', boss':'Depth '+li):mode==='daily'?'Meteor shower':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:placeName(li)+' '+stopN(li)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
+  for(const p of G.pads)serve(p);if(!DUO)G.fx.shield=Math.max(0,shdN()+(G.ship.shd||0)+(LIVE&&mode!=='duel'?LIVE.shields():0));G.easy=mode==='solo'&&li<3;G.speed=(280+L.hard*14)*(G.easy?1:1.12)*(G.core.speed||1)*(L.fast?1.2:1);G.ramp=1;G.evT=G.easy?20:13+Math.random()*5;G.evN=0;if(mode==='raid'){G.lives=RAID.lives!=null?RAID.lives:L.lean?2:G.lives}$('hSurge').hidden=true;$('hMat').hidden=true;$('hud').classList.toggle('duo',DUO);$('hLvl').textContent=mode==='raid'?raidHud():mode==='galaxy'?(L.boss?'Boss: '+WORLDS[L.w].boss:WORLDS[L.w].n+' '+(L.i+1)):mode==='shower'?'Meteor shower':mode==='surv'?'Rising rows':mode==='depth'?(L.boss?'Depth '+li+', boss':'Depth '+li):mode==='daily'?'Meteor shower':mode==='solo'?(L.boss?'Boss: '+WORLDS[L.w].boss:placeName(li)+' '+stopN(li)):mode==='duel'?'Duel':'Co-op';hud();show(null);$('hud').hidden=false;
   fieldIntro(G);voyBoon(G);
   if(mode==='daily')G.day=dayState();G.rocksN=0;if(LIVE)LIVE.started(G);if(mode==='depth'){G.lives=Math.min(6,Math.max(G.lives,rb.dLives||0));rb.dLives=0;persist()}track('level_start',{mode,level:mode==='solo'||mode==='galaxy'?li+1:null});if(mode!=='duel'){const g=G;setTimeout(()=>rockNews(g),(g.L.creep||g.L.body)&&!DUO?(RM?2500:3300):RM?150:650)}}
 // first sight of a rock kind: a small card under the bricks with its name and what it does, one at a time
@@ -1632,7 +1646,7 @@ function lootHTML(){foldLoot();const l=G.loot,m=Object.entries(G.matBanked||G.ma
   (m.length&&BASE&&BASE.unlocked()?'<div class="loot mats2" aria-label="Salvage">'+m.map(([k,n])=>'<span><i class="mdot" style="--mc:'+BASE.MAT[k].c+'" aria-hidden="true"></i>+'+n+' '+BASE.nm(k)+'</span>').join('')+'</div>':'')}
 function bank(){if(LIVE&&!G.salv&&!DUO){G.salv=1;G.loot.bit=Math.round(G.loot.bit*LIVE.mul('salv'))}foldLoot();rb.bit+=G.loot.bit;rb.best=Math.max(rb.best,G.score);if(BASE)BASE.bank(G);persist()}
 // ================= galaxy rules on the field: gravity well (Milky Way core), nebula gas (LMC), twin field (Andromeda) =================
-function setupRule(L){G.well=G.gas=G.mirQ=G.bodies=null;G.spd=0;if(L.body)setupBody(L);if(L.creep&&!DUO)setTimeout(()=>G&&G.L===L&&toast('Creeping rows','#ff3b5c','The rows step down every few seconds. Clear them before they reach the red line.',1),RM?100:900);if(!L.rule)return;const r=seeded('rule'+L.gi),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h),G.boss?G.boss.y+G.boss.h:0);
+function setupRule(L){G.well=G.gas=G.mirQ=G.bodies=null;G.spd=0;if(L.body)setupBody(L);if(L.creep&&!DUO)setTimeout(()=>G&&G.L===L&&toast('Rising rows','#ff3b5c','The rows step down every few seconds. Clear them before they reach the red line.',1),RM?100:900);if(!L.rule)return;const r=seeded('rule'+L.gi),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h),G.boss?G.boss.y+G.boss.h:0);
   if(L.rule==='well')G.well={x:FW/2+(r()-.5)*90,y:Math.min(FH-200,low+80),R:115};
   // three pink zones with clear lanes between them, staggered in height so they never form one wall under the field
   if(L.rule==='gas'){G.gas=[];const y0=Math.min(FH-220,low+50),sp=Math.max(30,FH-250-low);for(let i=0;i<3;i++)G.gas.push({x:50+(FW-100)*(i+.38+r()*.24)/3,y:Math.min(FH-180,y0+(i%2?.55+r()*.45:r()*.4)*sp),rx:30+r()*10,ry:24+r()*10,ph:r()*6})}
@@ -1956,7 +1970,9 @@ function vaultAdd(n){const v=vaultV();rb.vault=Math.max(0,Math.min(100,v+n));per
 function vaultHit(){if(!G||!['solo','galaxy'].includes(G.mode)||G.easy)return;const v=vaultV(),f=rb.lvl<(VOY.vault.lateFrom||99)?VOY.vault.floor:(VOY.vault.floorLate||VOY.vault.floor);if(v<=f)return;const d=vaultAdd(-Math.min(VOY.vault.lose,v-f));G.vaultD=(G.vaultD||0)+d;
   if(!G.vaultT){G.vaultT=1;toast(vaultLine(vaultV()),'#ffb0bc',rb.seen.vaultTip?null:'Lost cores shake the hold. A clean clear settles it.');rb.seen.vaultTip=1}}
 function vaultClear(){if(!G||!['solo','galaxy'].includes(G.mode))return 0;if(G.lost===0&&!G.easy){const d=vaultAdd(VOY.vault.clean);G.vaultD=(G.vaultD||0)+d}return G.vaultD||0}
-function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;g.hidden=v>=100;$('vaultN').textContent=kindsTxt(v)+' kinds cold';$('vaultR').setAttribute('stroke-dasharray',v+' 100');g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+kindsTxt(v)+' kinds of seed cold, '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in)}
+function renderVault(){const v=vaultV(),g=$('vaultG');if(!g)return;g.hidden=v>=100;$('vaultN').textContent=kindsTxt(v)+' kinds cold';$('vaultR').setAttribute('stroke-dasharray',v+' 100');g.classList.toggle('low',v<70);g.classList.toggle('crit',v<45);g.setAttribute('aria-label','Seed vault for '+VOY.colony+': '+kindsTxt(v)+' kinds of seed cold, '+v+'%');g.hidden=!(rb.seen.cargo||rb.seen.w0_in);
+  // v5r10: a small vault chip under the level pips: its icon and the share of seed still cold
+  const c=$('vaultC');if(c){c.hidden=g.hidden;c.className='vstat'+(v<70?' low':'');c.innerHTML=VICO+'<b>'+Math.round(v)+'%</b><span class="sr">Seed vault: '+kindsTxt(v)+' kinds of seed cold</span>'}}
 // ---- progressive unlocks: a feature's button does not exist until it opens, then it arrives with one reveal
 const FEAT=[
   {id:'levels',el:'lvlB',on:()=>rb.lvl>=1},
@@ -2099,7 +2115,7 @@ const ENF=()=>location.hash!=='#test'||!!rb.enForce;
 function enGate(mode,li){if(!ENF()||enOk(mode,li))return true;G=null;DUO=false;renderMenu();show('menu');enOut();return false}
 const againTxt=()=>{const c=G?enCost(G.mode,G.li):0;return c&&ENF()?'Try again, '+c+' energy':'Try again'};
 function enOut(){const n=enNext();track('energy_empty',{});
-  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily missions and level-ups refill it. The meteor shower, creeping rows and duo don’t use energy.</p>',
+  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily missions and level-ups refill it. The meteor shower, rising rows and duo don’t use energy.</p>',
     (rb.lvl>=2&&dayState().tries<3&&!dayState().done?'<button class="btn go" data-a="daytry">Play the meteor shower</button>':'')+(BASE&&BASE.unlocked()?'<button class="btn'+(rb.lvl>=2&&dayState().tries<3&&!dayState().done?'':' go')+'" data-a="basehome">Open the base</button>':'')+(LIVE?LIVE.enBuyBtn():'')+'<button class="btn" data-a="menu">Back</button>')}
 // player level from XP: level L to L+1 needs 60 + 40(L-1)
 const xpNeed=L=>60+40*(L-1);
@@ -2198,7 +2214,7 @@ function oneBadge(){let kept=false;for(const id of BADGEPRI){let b=$(id);if(b&&!
 {const mo=new MutationObserver(()=>{clearTimeout(oneBadge.t);oneBadge.t=setTimeout(oneBadge,30)});for(const id of ['menu','tabbar'])mo.observe($(id),{subtree:true,attributes:true,attributeFilter:['hidden']})}
 $('enB').onclick=()=>{renderEn();show('ens')};
 function renderEn(){const e=enState(),nx=enNext();$('enBig').textContent=e.n+'/'+EN.max;$('enP').textContent=e.n>=EN.max?'Full. A point comes back every 12 minutes, also while the game is closed.':'Next point in '+clockTxt(nx)+', full in '+clockTxt(enFull())+'. A point comes back every 12 minutes, also while the game is closed.';
-  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three levels are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The meteor shower, creeping rows and duo don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
+  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three levels are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The meteor shower, rising rows and duo don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
 $('enX').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&LIVE){LIVE.act(b.dataset.a.slice(3));renderEn()}});
 // tabs: Workshop, Map, Play, Base, Collection; the tab bar stays under every tab page
 const TABS=['menu','forge','levels','base','codex'];
