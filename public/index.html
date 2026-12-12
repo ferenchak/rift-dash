@@ -675,7 +675,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vault .vdoor{fill:#9fb4d8;stroke:#070b18;stroke-width:1.2}.vault .vwheel{fill:none;stroke:#26324f;stroke-width:1.6}.vault .vspoke{stroke:#26324f;stroke-width:1.4;stroke-linecap:round}
 .vault #vaultN{font:700 13px var(--ui);color:#e4f8ec;white-space:nowrap}
 .vault.low .vfg{stroke:#ffb24a}.vault.crit .vfg{stroke:var(--red)}
-.vfx .rwd{width:34px;height:30px;padding:0;justify-content:center;border-radius:10px;background:linear-gradient(180deg,#3a2c12,#1c140a);box-shadow:inset 0 0 0 1.5px #e3b95c}.vfx .vic{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid #6fdc9a;box-sizing:border-box}
+.vfx .rwd svg{display:block;flex:none}.vfx .rwd{width:34px;height:30px;padding:0;justify-content:center;border-radius:10px;background:linear-gradient(180deg,#3a2c12,#1c140a);box-shadow:inset 0 0 0 1.5px #e3b95c}.vfx .vic{display:inline-block;width:12px;height:12px;border-radius:50%;border:2.5px solid #6fdc9a;box-sizing:border-box}
 .vfx .nt{color:#ffd8a8}
 
 /* victory: the haul is the moment. Chest rises in the glow, gold ribbon, counters count up */
@@ -1895,7 +1895,7 @@ function voyPick(li){const w=LEVELS[li].w,ok=e=>!(e.id in rb.voy.ch)&&(!e.w||e.w
   return VOY.events.find(e=>e.key&&ok(e))||VOY.events.find(e=>e.need&&ok(e))||VOY.events.find(e=>!e.need&&e.w&&ok(e))||VOY.events.find(ok)||null}
 // v5r7: a reward that comes later shows as its icon (log = a scroll), the words only for screen readers and the tooltip
 const RWICO={log:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v11H8a2 2 0 0 0-2 2V4z" fill="#f3d79a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 17h12a2 2 0 0 1-2 3H8a2 2 0 0 1 0-4" fill="#d9b46a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 8h6M9.5 11h6M9.5 14h4" stroke="#7a5a24" stroke-width="1.4" stroke-linecap="round"/></svg>'};
-function fxChips(fx,tag,note,ico){if(ico&&RWICO[ico]&&!Object.keys(fx).length)return '<span class="rwd" title="'+tag+'">'+RWICO[ico]+'<span class="sr">'+tag+'</span></span>';const o=[];if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>');if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
+function fxChips(fx,tag,note,ico){if(ico&&RWICO[ico]&&!Object.keys(fx).length)return '<span class="rwd" title="'+tag+'">'+RWICO[ico]+'<i class="sr">'+tag+'</i></span>';const o=[];if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>');if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' stargold</span>');
   
