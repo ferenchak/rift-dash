@@ -139,10 +139,10 @@ window.RiftLive = function (X) {
     catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/icons/up-magnet.webp' },
     chest: { t: () => 'Open a chest', n: [1, 1], go: 'rewards', icon: 'art/chests/chest-common.webp' },
     upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/icons/up-engine.webp' },
-    stars3: { t: () => 'Clear a level with 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
-    clean: { t: () => 'Clear a level without losing a core', n: [1, 1], go: 'play', icon: 'art/icons/up-hull.webp' },
-    surv: { t: n => 'Last ' + n + ' s in rising rows', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/icons/rank-survival.webp' },
-    shower: { t: () => 'Play the meteor shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteors.webp' } };
+    stars3: { t: () => 'Get 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
+    clean: { t: () => 'Clear, no core lost', n: [1, 1], go: 'play', icon: 'art/icons/up-hull.webp' },
+    surv: { t: n => 'Last ' + n + ' s in rows', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/ui/ui-rows.svg' },
+    shower: { t: () => 'Fly a meteor shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteor.svg' } };
   function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
   function day() {
     const d = dayNow(), L = rb.lo;
@@ -801,7 +801,8 @@ window.RiftLive = function (X) {
   const BOT = '<svg class="lo-bot" viewBox="0 0 20 20" role="img" aria-label="AI rival"><title>AI rival</title><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
   // v5r7: plain names; one line over the board says the rivals are practice pilots (no robot on every row)
   const who = x => esc(x.name) + (x.me ? ' (you)' : '') + (x.ai ? '<em class="lo-bot" title="Practice bot">bot</em>' : '');
-  function seasonTag() { const d = Math.ceil((new Date(ECON.seasonStart + 'T00:00') - Date.now()) / 864e5); return d > 1 ? 'Season starts in ' + d + ' days' : d === 1 ? 'Season starts tomorrow' : 'Season starts today' }
+  // v5r10: one clock on the weekly board: the time to the weekly reset (Monday 00:00 local), so it never contradicts "This week"
+  function seasonTag() { const n = new Date(), m = new Date(n); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() + ((8 - m.getDay()) % 7 || 7)); const h = Math.max(1, Math.ceil((m - n) / 36e5)); return 'Resets in ' + (h >= 24 ? Math.floor(h / 24) + 'd' : h + 'h') }
   function rivals(board, hi) {
     let h = 2166136261; for (const ch of board + '|' + weekKey()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 };
