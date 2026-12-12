@@ -117,6 +117,9 @@ export function play(opts) {
   sepFlare.renderOrder = 9; scene.add(sepFlare);
   const sepBurn = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   sepBurn.renderOrder = 9; scene.add(sepBurn);
+  // v5r8: the platform's engine trail: glows laid back along its own path (computed from the timeline, so seeking works)
+  const trail = []; for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: i < 2 ? 0xdff8ff : 0x7fdcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.renderOrder = 8; scene.add(s); trail.push(s) }
+  const tv = new THREE.Vector3();
   // light sweep (return): a thin bright bar that crosses the hangar mouth
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   // warp streaks (return): line segments flying past the camera
@@ -150,7 +153,7 @@ export function play(opts) {
     doorLight.position.copy(hp).add(new THREE.Vector3(0, 0, .5)); ark.add(doorLight);
     sweep.position.copy(hp).add(new THREE.Vector3(0, 0, .03)); sweep.scale.y = .5; ark.add(sweep);
     hang.copy(hp).applyMatrix4(ark.matrixWorld);
-    plat = fit(platSrc, 1.1); world.add(plat);
+    plat = fit(platSrc, 1.55); world.add(plat);   // v5r8: larger, so it reads next to the ark
     platIn.copy(hang).add(new THREE.Vector3(0, 0, -.25));
     platOut.copy(hang).add(new THREE.Vector3(-.4, -.75, 1.5));
     plat.rotation.set(.12, -.35, 0);
@@ -176,6 +179,7 @@ export function play(opts) {
       dist *= 1 - .7 * push; fov = 34 + 10 * push;
     } else {
       const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
+      dist *= 1 - .22 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4)));   // v5r8: the camera pushes in as the platform docks
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
     }
     camera.fov = fov;
@@ -210,7 +214,15 @@ export function play(opts) {
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22), bn = seg(t, 1.45, 1.65) * (1 - seg(t, 2.7, 3.0));
       plat.getWorldPosition(sepFlare.position); sepFlare.material.opacity = sp; sepFlare.scale.setScalar(.6 + 4.5 * sp);
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = .9 * bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.4 + .7 * bn) }
+    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
+    if (L && plat) sepBurn.scale.multiplyScalar(1.1);
+    // engine trail: where the platform was a moment ago, fading back along its path
+    for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .07;
+      const u = L ? outC(seg(tj, .8, 2.2)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 2.7, 3.0)) : (1 - seg(t, .9, 1.35));
+      if (!plat || on <= 0 || (!L && !plat.visible)) { s.material.opacity = 0; continue }
+      tv.lerpVectors(L ? platIn : platOut, L ? platOut : platIn, u); world.localToWorld(s.position.copy(tv)); s.position.x += (L ? -1 : 1) * (.55 + i * .3) * plat.scale.x; s.position.y += (L ? -1 : 1) * i * .05;
+      const k = 1 - i / trail.length; s.material.opacity = .85 * on * k; s.scale.setScalar((.18 + .42 * k) * plat.scale.x) }
     // flash
     const fl = L ? Math.max(0, 1 - Math.abs(t - 2.25) / .28) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
     flash.material.opacity = fl * .7; flash.scale.setScalar(1.5 + 3.5 * fl);
