@@ -54,7 +54,7 @@ const rs=await p.evaluate(()=>({mode:__rb.G&&__rb.G.mode,en:__rb.rb.en.n,mods:__
 await settle(p,400);await p.screenshot({path:O+'r32_raidplay_'+tag+'.png'});
 for(let part=0;part<3;part++){const r=await finish(p);await settle(p,500);chk('raid part '+(part+1),r&&r.won,r);if(part<2){await p.click('[data-a=rnext]');await settle(p,400);chk('part '+(part+2)+' runs',await p.evaluate(n=>__rb.G.mode==='raid'&&__rb.RAID.part===n,part+1))}}
 const rend=await p.evaluate(()=>({card:document.getElementById('msgP').innerText.slice(0,200),best:Object.values(__rb.rb.base.raid.best)}));log(tag,'raid end',JSON.stringify(rend));
-chk('raid finished',/Raid cleared/.test(rend.card)&&rend.best.length===1&&ev.includes('raid_finished'),rend);
+chk('raid finished',/Run cleared/.test(rend.card)&&rend.best.length===1&&ev.includes('raid_finished'),rend);
 await p.screenshot({path:O+'r32_raidend_'+tag+'.png'});
 await p.click('[data-a=rbase]');await settle(p,400);chk('board shown',await p.evaluate(()=>!!document.querySelector('.rboard li')));await p.screenshot({path:O+'r32_raidboard_'+tag+'.png'});
 // targets in the base
@@ -83,7 +83,7 @@ await settle(p,1500);await p.screenshot({path:O+'r32_lmc_'+tag+'.png'});
 const lw=await finish(p);chk('lmc level won',lw&&lw.won,lw);await settle(p,900);await p.evaluate(()=>document.getElementById('msg').hidden=true);
 // twin field
 await p.evaluate(()=>{__rb.rb.seen.g7_in=1;__rb.newGame('galaxy',20)});await settle(p,300);
-const tw=await p.evaluate(()=>{const G=__rb.G,k=G.bricks.find(k=>/[123]/.test(k.k)&&k.ci>=0&&k.ci<5),t=G.bricks.find(o=>o.by===k.by&&o.ci===10-k.ci);const b=G.balls[0];b.stuck=null;G.launched=1;
+const tw=await p.evaluate(()=>{const G=__rb.G,C=(G.cols||11)-1,k=G.bricks.find(k=>/[123]/.test(k.k)&&k.ci>=0&&k.ci<C/2&&G.bricks.some(o=>o.by===k.by&&o.ci===C-k.ci)),t=G.bricks.find(o=>o.by===k.by&&o.ci===C-k.ci);const b=G.balls[0];b.stuck=null;G.launched=1;
   for(const x of [k,t]){x.hp=1;b.x=x.x+x.w/2;b.y=x.y+x.h+8;b.vx=0;b.vy=-300;__rb.step(1/60);__rb.step(1/60)}const q=G.mirQ.length;b.x=20;b.y=500;b.vy=300;for(let i=0;i<80;i++){G.pads[0].tx=b.x;__rb.step(1/60)}return {mir:G.bricks.filter(x=>x.mir&&x.hp>0).length,q}});
 chk('twin respawn',tw.mir>0,tw);
 await settle(p,600);await p.screenshot({path:O+'r32_andromeda_'+tag+'.png'});
