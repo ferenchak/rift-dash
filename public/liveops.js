@@ -57,8 +57,8 @@ window.RiftLive = function (X) {
       stat: L => { const p = Math.min(5, Math.floor(L / 5)), l = coreLives(L); return (p >= 5 ? 'Every hit double' : p ? 'Every ' + ['', 'fifth', 'fourth', 'third', 'second'][p] + ' hit double' : 'Normal damage') + ', ' + (3 + l) + ' cores' },
       ms: [[5, '20% double hit'], [10, '25% double hit'], [12, 'A fourth core'], [15, '33% double hit'], [20, '50% double hit'], [24, 'A fifth core'], [25, 'Every hit doubles'], [32, 'Ultra: a sixth core'], [35, 'Ultra: a seventh core']] },
     { k: 'pups', n: 'Power-ups', part: 'lens crystals', img: 'art/icons/up-reactor.webp', col: '#9ff7ec',
-      stat: L => (9 + 2 * pupDur(L)) + ' s power-ups' + (pupRing(L) ? ', rings fill ' + pupRing(L) + ' sooner' : ''),
-      ms: [[5, '+2 s power-ups'], [12, 'Rings fill 1 catch sooner'], [15, '+4 s power-ups'], [24, 'Rings fill 2 sooner'], [25, '+4 s power-ups'], [32, 'Ultra: +2 s power-ups'], [35, 'Ultra: +2 s power-ups']] },
+      stat: L => (9 + 2 * pupDur(L)) + ' s power-ups' + (pupRing(L) ? ', charges fill ' + pupRing(L) + ' sooner' : ''),
+      ms: [[5, '+2 s power-ups'], [12, 'Charges fill 1 catch sooner'], [15, '+4 s power-ups'], [24, 'Charges fill 2 sooner'], [25, '+4 s power-ups'], [32, 'Ultra: +2 s power-ups'], [35, 'Ultra: +2 s power-ups']] },
     { k: 'salv', n: 'Magnet', part: 'magnet coils', img: 'art/icons/up-magnet.webp', col: '#ffd24a',
       stat: L => '+' + salvPct(L) + '% stargold' + (salvLuck(L) ? ', ore ×' + fx1(1 + .2 * salvLuck(L)) : ''),
       ms: [[8, 'Ore ×1.2'], [16, 'Ore ×1.4'], [24, 'Ore ×1.6'], [30, '+30% stargold'], [34, 'Ultra: ore ×1.8']] }];
@@ -275,7 +275,7 @@ window.RiftLive = function (X) {
   const NTH = ['none', '1 in 5', '1 in 4', '1 in 3', '1 in 2', 'all'];
   const VAL = { hull: L => [fx1(100 + hullPct(L)) + '%', 'width'], thr: L => [fx1(100 + thrPct(L)) + '%', 'steering'], salv: L => [(100 + salvPct(L)) + '%', 'stargold'],   // v5r5: absolute values
     pups: L => [(9 + 2 * pupDur(L)) + ' s', 'power-ups'], core: L => [NTH[Math.min(5, Math.floor(L / 5))], 'hits double'] };
-  const LIVES = { core: L => [(3 + coreLives(L)) + '', 'cores'], hull: L => [shieldsAt(L) + '', 'floor shields'], pups: L => [pupRing(L) + '', 'faster rings'], salv: L => ['×' + fx1(1 + .2 * salvLuck(L)), 'ore'] };
+  const LIVES = { core: L => [(3 + coreLives(L)) + '', 'cores'], hull: L => [shieldsAt(L) + '', 'floor shields'], pups: L => [pupRing(L) + '', 'faster charges'], salv: L => ['×' + fx1(1 + .2 * salvLuck(L)), 'ore'] };
   // v5r7: a stat bar instead of small numbers (+0.6% read as nothing): the fill is the level on the way to 30, the next level a lit step;
   // the exact values stay in the label for screen readers
   function statBar(d, L, lab, a, b) { const M = ECON.dirMax, w = Math.min(100, L / M * 100), st = Math.max(4, Math.min(100 - w, 100 / M * 1.6));
