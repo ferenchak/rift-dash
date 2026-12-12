@@ -714,6 +714,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
    Desktop: the top bar scales up and the side buttons sit on the frame walls, off the glass */
 #mSub{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:12px;background:#070b18c4;box-shadow:inset 0 0 0 1px #ffffff1a;opacity:1;color:#e8ecfa}
 #vaultG{display:none!important}#mSub{white-space:nowrap;font-size:12.5px}
+/* v5r7 home: the stop name on its own banner at every size (at 375 the window beam is cropped away); background rocks ~30% dimmer so Launch is the
+   one bright spot; two-word side labels on one line, on a dark plate */
+.home .cht{background:linear-gradient(180deg,#1c2648,#0c1226);border:2px solid var(--ink);box-shadow:inset 0 0 0 1px #ffffff22,0 4px 0 var(--ink),0 8px 18px #0008;border-radius:16px;padding:4px 18px 4px 6px}
+.home .cht h1{text-shadow:0 2px 0 var(--ink)}
+.ckpit .drift img{filter:drop-shadow(0 10px 18px #000a) brightness(.7) saturate(.85)}
+.side .sb .sl,.sb .sl{white-space:normal;max-width:74px;line-height:1.05;padding:3px 6px;border-radius:8px;background:#070b18d9;box-shadow:inset 0 0 0 1px #ffffff1a;text-shadow:none;font-size:11px;margin-top:2px}
 .sb .sl{white-space:normal;line-height:1.05;text-align:center}
 @media (max-height:700px){.play{width:min(212px,58vw);min-height:54px}.play span{font-size:22px}.play small{height:28px;font-size:15px}}
 .ckpit .drift img:nth-child(1){width:64px;left:30%;top:46%}
@@ -814,7 +820,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
       </div>
       <section class="chap" id="stage" aria-labelledby="mWhere">
         <div class="cht"><span class="shield" id="mNum" aria-hidden="true">1</span><h1 id="mWhere">Earth orbit</h1></div>
-        <p class="chs" id="mSub">Vault cold. 4.2 light years to go.</p>
+        <p class="chs" id="mSub" hidden></p>
         <div class="obj" id="mObj"><img id="mObjI" alt="" src=""></div>
         <div class="cstars" id="mStars" aria-label=""><i></i><i></i><i></i></div>
         <ol class="rail" id="rail"></ol>
@@ -2016,7 +2022,8 @@ const LOCK='<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y
 function renderTop(){const P=plvlOf(rb.xp|0),e=enState();$('pLv').textContent=P.L;$('pXp').style.width=Math.round(P.x/P.need*100)+'%';$('profB').setAttribute('aria-label','Profile. Player level '+P.L+', '+P.x+' of '+P.need+' XP');
   $('enN').textContent=e.n+'/'+EN.max;const nx=enNext();$('enT').textContent=nx?clockTxt(nx):'';$('enB').setAttribute('aria-label','Energy '+e.n+' of '+EN.max+(nx?', next point in '+clockTxt(nx):', full'));
   $('mBit').textContent=rb.bit>=1e4?(rb.bit/1e3).toFixed(rb.bit>=1e5?0:1)+'K':rb.bit;$('mQ').textContent=rb.q>=1e4?(rb.q/1e3).toFixed(rb.q>=1e5?0:1)+'K':(rb.q|0);$('curB').setAttribute('aria-label',rb.bit+' stargold, '+(rb.q|0)+' Nova');
-  const cn=chestN(),cb=$('chestN');cb.hidden=!cn;cb.textContent=cn;$('chestB').setAttribute('aria-label','Tasks'+(cn?', '+cn+' chest'+(cn>1?'s':'')+' to open':''));if(LIVE)LIVE.sideRender();sideLayout()}
+  // v5r7: one source for the Tasks badge (LIVE.rewardsBadge: tasks, track nodes, the supply drop and chests); chests alone without live ops
+  if(LIVE)LIVE.sideRender();else{const cn=chestN(),cb=$('chestN');cb.hidden=!cn;cb.textContent=cn;$('chestB').setAttribute('aria-label','Tasks'+(cn?', '+cn+' chest'+(cn>1?'s':'')+' to open':''))}sideLayout()}
 setInterval(()=>{if(!$('menu').hidden||!$('ens').hidden){renderTop();if(!$('ens').hidden)renderEn()}},1000);
 // the chapter object: the world's floating island (art/chapters), dimmed while the next chapter is still to come
 const tabLocked=t=>plvl()<(TABLV[t]||1)&&!(t==='base'&&BASE&&BASE.unlocked());
@@ -2026,7 +2033,7 @@ function renderMenu(lit){renderDay();renderTop();
   const done=rb.lvl>=LEVELS.length,gal=done&&rb.gate,gn=Math.min(rb.gal||0,GLEVELS.length-1),gdone=gal&&(rb.gal||0)>=GLEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=gal?GLEVELS[gn]:LEVELS[n],w=L.w,W=WORLDS[w],prog=gal?(rb.gal||0):rb.lvl,base0=gal?(w-GW0)*10:w*10,stars=gal?(rb.gstars||{}):rb.stars,glit=gal?null:lit;SKYW=w;
   const toGate=done&&!rb.gate&&hasLong(),deep=(done&&!gal&&!toGate)||gdone;
   $('mWhere').textContent=deep?'The depths':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':gal?L.i+1:stopN(n);
-  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima’s outer moon':gal?(L.boss?'Boss: '+W.boss:''):homeLine(n,L);$('mSub').hidden=!$('mSub').textContent;
+  $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima’s outer moon':gal?(L.boss?'Boss: '+W.boss:''):homeLine(n,L);$('mSub').hidden=!deep&&!toGate&&!gal;   // v5r7: no line under the stop name in the story (home stays text-free)
   // the rail: ten dots per galaxy stage, five per route stop (the same stop and number as the title, the HUD and the victory card)
   const rN=gal?10:5,rb0=gal?base0:stopOf(n)*5;let ws=0;$('rail').innerHTML=Array.from({length:rN},(_,i)=>{const li=rb0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+((gal?i===9:LEVELS[li]&&LEVELS[li].boss)?' boss':'')+(li===glit?' lit':'')+'"><i></i></li>'}).join('');
   $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':(gal?W.n+': level '+(L.i+1)+' of 10':placeName(n)+': level '+stopN(n)+' of 5')+' next, '+ws+' of '+rN*3+' stars here');
