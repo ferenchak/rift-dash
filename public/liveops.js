@@ -471,6 +471,9 @@ window.RiftLive = function (X) {
 .lo-task.done{background:linear-gradient(180deg,#1f5a64,#173a4a);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
 .lo-task.got{opacity:.62}.lo-task .lo-ok{font:800 13px var(--ui);color:#9ff7ec;padding:0 8px}
 .lo-task .btn{min-height:44px;padding:0 14px;font-size:14px}
+/* v5r8: the points chip sits on the right of the title row and never wraps; Go is a brighter secondary button */
+.lo-task .lo-tt{display:flex;align-items:flex-start;gap:8px}.lo-task .lo-tt b{flex:1;min-width:0}.lo-task .lo-tt .lo-pts{flex:none;margin:1px 0 0;vertical-align:0;white-space:nowrap}
+.lo-task .btn[data-go]{background:linear-gradient(180deg,#4f7dff,#3457d6);color:#fff;border-color:var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #ffffff55}
 .lo-pts{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:8px;background:#070b18;color:#ffc84a;font:800 11.5px var(--ui);vertical-align:2px}
 .lo-bar{display:block;height:12px;border-radius:7px;background:#070b18;border:2px solid var(--ink);overflow:hidden;position:relative}
 .lo-bar i{display:block;height:100%;background:linear-gradient(180deg,#9ff7ec,#3fc4b6);border-radius:5px;min-width:0}
@@ -675,6 +678,10 @@ window.RiftLive = function (X) {
 .lo-rc .lo-pico{flex:none}
 .lo-offer .lo-rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
 .lo-offer .lo-rc{justify-content:center;height:36px;padding:0 8px 0 4px;border-radius:12px;background:#070b1880;box-shadow:inset 0 0 0 1px #ffffff1f;font-size:13.5px}.lo-offer .lo-rc img{width:26px;height:26px}
+/* v5r8: long item names wrap inside their pill; the weekly chest larger; the starter chest stays inside the card */
+.lo-offer .lo-rc{white-space:normal!important;min-width:0;height:auto;min-height:36px;line-height:1.1;text-align:left;font-size:13px}.lo-offer .lo-rc img{flex:none}
+.lo-offer:not(.star) .lo-oart .c{width:124px;height:124px;left:-16px;top:-14px}
+.lo-offer.star .lo-oart .c{width:150px;height:150px;left:-18px;top:-46px}
 .lo-tchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 7px;border-radius:12px;background:#070b18b3;color:#ffe0b8;font:700 12px var(--ui)}
 .lo-tchip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* workshop: what you can buy now glows, what you can't is greyed; tabs keep off the pill edge */
@@ -716,12 +723,12 @@ window.RiftLive = function (X) {
     const el = $('loRewB'); if (!el) return; const D = day(), dp = drop(), cn = chestsWaiting(), nx = dropNext(), h = [];
     // chests waiting and the free supply drop
     h.push('<section class="lo-drop' + (dp.n ? ' lo-hot' : '') + '"><img src="art/chests/chest-common.webp" alt=""><div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' ready' : 'Next in ' + span(nx)) + '</small></div>' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : '') + '</section>');
-    if (cn) h.push('<section class="lo-drop lo-chrow"><span class="lo-chs">' + ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0).map(k => '<span><img src="art/chests/chest-' + k + '.webp" alt="' + X.chestName(k) + '"></span>').join('') + '<b class="lo-chn" aria-hidden="true">' + cn + '</b></span><div><b>' + cn + ' chest' + (cn > 1 ? 's' : '') + ' to open</b></div><button class="btn" data-open>Open</button></section>');
+    if (cn) h.push('<section class="lo-drop lo-chrow"><span class="lo-chs">' + ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0).map(k => '<span><img src="art/chests/chest-' + k + '.webp" alt="' + X.chestName(k) + '"></span>').join('') + '<b class="lo-chn" aria-hidden="true">' + cn + '</b></span><div><b>' + cn + ' chest' + (cn > 1 ? 's' : '') + '</b></div><button class="btn" data-open>Open</button></section>');
     if (OPEN.tasks()) {
       h.push('<div class="seg" role="tablist" aria-label="Reward tracks">' + [['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([k, n]) => { const [S, E] = trackOf(k), r = E.nodes.filter((x, i) => S.pts >= x[0] && !S.got.includes(i)).length + (k === 'd' ? readyTasks() : 0); return '<button class="btn' + (rTab === k ? ' on' : '') + '" role="tab" aria-selected="' + (rTab === k) + '" data-rt="' + k + '"><img class="lo-si" src="art/icons/task-' + ({ d: 'daily', w: 'weekly', m: 'monthly' }[k]) + '.webp" alt="">' + n + (r ? ' <b class="lo-pts" style="background:var(--red);color:#fff">' + r + '</b>' : '') + '</button>' }).join('') + '</div>');
       h.push(trackHTML(rTab));
       if (rTab === 'd') h.push('<div class="lo-sec">' + D.list.map((t, i) => { const T = TASKS[t.k], done = t.p >= t.n, pct = Math.round(t.p / t.n * 100);
-        return '<article class="lo-task' + (t.got ? ' got' : done ? ' done' : '') + '"><img src="' + T.icon + '" alt=""><div><b>' + taskTxt(t) + '<span class="lo-pts">+' + ECON.daily.pts + '</span></b><span class="lo-bar" role="progressbar" aria-label="' + esc(taskTxt(t)) + '" aria-valuemin="0" aria-valuemax="' + t.n + '" aria-valuenow="' + t.p + '"><i style="width:' + pct + '%"></i></span><small>' + Math.min(t.p, t.n) + ' / ' + t.n + '</small></div>' +
+        return '<article class="lo-task' + (t.got ? ' got' : done ? ' done' : '') + '"><img src="' + T.icon + '" alt=""><div><div class="lo-tt"><b>' + taskTxt(t) + '</b><span class="lo-pts">+' + ECON.daily.pts + '</span></div><span class="lo-bar" role="progressbar" aria-label="' + esc(taskTxt(t)) + '" aria-valuemin="0" aria-valuemax="' + t.n + '" aria-valuenow="' + t.p + '"><i style="width:' + pct + '%"></i></span><small>' + Math.min(t.p, t.n) + ' / ' + t.n + '</small></div>' +
           (t.got ? '<span class="lo-ok">Done</span>' : done ? '<button class="btn go" data-task="' + i + '">Claim</button>' : '<button class="btn" data-go="' + T.go + '">Go</button>') + '</article>' }).join('') + '</div>');
     }
     el.innerHTML = h.join('');
