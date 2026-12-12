@@ -795,6 +795,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .rfx .vcard.win.haul .vchest,.rfx .stars.v3 i.on{animation:none}
 @media (max-height:720px){.vcard.win.haul{width:min(250px,30vh)}#msgP .stars.v3{margin:8px 0 16px}}
 #msgP .stars.v3{margin-top:10px;margin-bottom:16px}
+.stars.v3 i:not(.on){background:#8b9ad0a6}.vchip .vcl{font:600 12px/1 var(--ui);color:#c9d2ea;margin-right:2px;letter-spacing:0}.stars.v3 i:not(.on)::after{inset:3px;background:#141c3a}   /* v5r12: a missed star is a dim outline, so the row stays centred and reads as 2 of 3 */
 
 /* v5r5 choice: the speaker as a framed portrait on the art's edge with the same gold nameplate as the story box; an option that only gives gets a warm accent */
 .voy .vbody{position:relative;z-index:2;overflow:visible}.voy .panel{overflow-y:auto;overflow-x:hidden}.voy .vwho{gap:0;align-items:flex-end;margin:0 0 2px}
@@ -889,7 +890,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Raids</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
-        <button class="sb" id="chestB"><span class="ib"><img src="art/chests/chest-rare.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
+        <button class="sb" id="chestB"><span class="ib"><img src="art/ui/ui-tasks.svg" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
         <button class="sb" id="duoB"><span class="ib"><img src="art/icons/rank-trophy.webp" alt=""></span><span class="sl">Duo</span></button>
         
       </div>
@@ -1595,12 +1596,12 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
 // v5r8: the vault on the victory card: an icon and a meter; a perfect run says so in words, a number only after a loss
 const VICO='<svg class="vico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-2M12 18.2v-2M7.8 12h-2M18.2 12h-2"/></svg>';
-const MOICO='<svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>';
+const MOICO='<svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.2" width="12" height="10.8" rx="2"/><path d="M2 6.6h12M5.2 1.6v3M10.8 1.6v3M5 9.6h2M9 9.6h2M5 12h2"/></svg>';   // v5r12: a calendar (months to spare), not a clock
 // v5r10: the vault and the food margin as two icon chips (a tick for a whole vault, the margin as +N months); the sentences stay for screen readers
 function vaultRow(v){const p=Math.max(0,Math.min(100,v)),m=marginMo(),vt=p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.';
   // v5r11: the margin chip shows the steady state ("12 mo"); a red −N or green +N badge only when it moved since the last card
   if(G&&G.moD==null){const s0=rb.moSeen;G.moD=s0==null?0:m-s0;rb.moSeen=m;persist()}const d=G&&G.moD||0;
-  return '<p class="vchips"><span class="vchip '+(p<100?'dn':'up')+'" title="'+vt+'">'+VICO+'<b aria-hidden="true">'+(p>=100?'✓':'−'+(100-Math.round(p))+'%')+'</b><span class="sr">'+vt+'</span></span><span class="vchip mo'+(m>0?'':' dn')+'" title="Landfall: '+marginTxt()+'">'+MOICO+'<b aria-hidden="true">'+m+' mo</b>'+(d?'<em class="vd '+(d>0?'up':'dn')+'" aria-hidden="true">'+(d>0?'+':'−')+Math.abs(d)+'</em>':'')+'<span class="sr">Landfall: '+marginTxt()+(d?(d>0?', '+d+' more than before':', '+(-d)+' fewer than before'):'')+'</span></span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
+  return '<p class="vchips"><span class="vchip '+(p<100?'dn':'up')+'" title="'+vt+'">'+VICO+'<b aria-hidden="true">'+(p>=100?'✓':'−'+(100-Math.round(p))+'%')+'</b><span class="sr">'+vt+'</span></span><span class="vchip mo'+(m>0?'':' dn')+'" title="Landfall: '+marginTxt()+'">'+MOICO+'<b aria-hidden="true"><small class="vcl">Landfall</small> '+m+' mo</b>'+(d?'<em class="vd '+(d>0?'up':'dn')+'" aria-hidden="true">'+(d>0?'+':'−')+Math.abs(d)+'</em>':'')+'<span class="sr">Landfall: '+marginTxt()+(d?(d>0?', '+d+' more than before':', '+(-d)+' fewer than before'):'')+'</span></span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
 // v5r10: the chest is two whole renders (tools/art/chest_open.cjs), closed and open with the lid hinged back; opening crossfades
 // between them under one pop, so nothing is ever cut through a flat sprite
 function winCard(t,tier,sub){const s='art/chests/vic-'+(tier||'common');return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cc" src="'+s+'.webp" alt=""><img class="co" src="'+s+'-open.webp" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}

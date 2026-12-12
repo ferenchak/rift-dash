@@ -10,7 +10,8 @@ module.exports={
  launch_a:async p=>{await cine(p,'launch',.6)},
  launch_c:async p=>{await cine(p,'launch',2.65)},
  play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
- victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.G.score=12840;__rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
+ victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
+ __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
  ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75)},
