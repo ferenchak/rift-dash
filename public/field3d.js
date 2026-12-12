@@ -349,7 +349,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const ring = new THREE.Mesh(ringGeo, darkMetal); ring.rotation.x = 1.1; spin.add(ring);
     const ring2 = new THREE.Mesh(ringGeo, darkMetal); ring2.rotation.y = 1.2; spin.add(ring2);
     // v5r10: a white-hot halo round the head, so the core reads brighter than its trail
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffe2b0, opacity: .7 })); halo.scale.setScalar(3); halo.renderOrder = 2; g.add(halo);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffe2b0, opacity: .7 })); halo.scale.setScalar(3.2); halo.renderOrder = 2; g.add(halo);
+    // v5r13: a small white-hot heart over the head, so the core is the brightest thing on the field
+    const hot = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true, color: 0xfff6e0, opacity: .95 })); hot.scale.setScalar(1.5); hot.renderOrder = 3; g.add(hot);
     g.visible = false; scene.add(g);
     cores.push({ g, spin, mat, halo, glb: null, baseEm: new THREE.Color(0xff8a3a), q: new THREE.Quaternion() });
   }
@@ -713,6 +715,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       k._dead = 0;
       if (k.flash !== k._pf) { if (k.flash > (k._pf || 0) + 1e-4) { k._ht = time; if (k.hp !== Infinity && k._php != null && k.hp < k._php) { brickCol(k, o.crys); spawnShards(k, k.x + k.w / 2, k.y + k.h / 2, k._c0, k._c1, RM, 0, 1) } } k._pf = k.flash }
       k._php = k.hp;
+      if (k._spr) continue;   // v5r13: drawn as a pre-rendered sprite on the 2D layer (index.html sprRock); the shards above still fly
       const dmg = k.max !== Infinity && k.max > 1 ? 1 - k.hp / k.max : 0;
       // toy set: the first hit on a multi-hit rock swaps in its cracked model (same centre and scale)
       let tt = tierOfK(k); const ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0;
@@ -853,7 +856,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       c.g.visible = true;
       const out = b.y > FH ? (b.y - FH) / 20 : b.y < 0 ? -b.y / 20 : 0;   // leaving the field: shrink to nothing by the cut-off
       if (out >= 1) { c.g.visible = false; continue }
-      const R = b.r * 1.6 * (1 - out), z = b.r + 4;   // v5r10: a bigger head (was 1.3)
+      const R = b.r * 2.4 * (1 - out), z = b.r + 4;   // v5r13: 1.5x the v5r10 head (the hitbox is unchanged)
       c.g.position.set(wx(b.x), wy(b.y, z), z); c.g.scale.setScalar(R);
       const sp = Math.hypot(b.vx || 0, b.vy || 0);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
