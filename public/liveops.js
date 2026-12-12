@@ -161,7 +161,7 @@ window.RiftLive = function (X) {
   function bump(k, inc, max) {
     const D = day(); let hit = null;
     for (const t of D.list) { if (t.k !== k || t.got || t.p >= t.n) continue; t.p = max ? Math.max(t.p, Math.min(t.n, inc)) : Math.min(t.n, t.p + inc); if (t.p >= t.n) hit = t }
-    if (hit) { X.toast('Task done', '#9ff7ec', taskTxt(hit) + '. Claim it under Rewards.'); X.renderMenu && setTimeout(() => sideRender(), 0) }
+    if (hit) { X.toast('Task done', '#9ff7ec', taskTxt(hit) + '. Claim it under Tasks.'); X.renderMenu && setTimeout(() => sideRender(), 0) }
     return hit;
   }
   function addPts(n) { const D = day(); D.pts += n; rb.lo.w.pts += n; rb.lo.m.pts += n }
@@ -347,7 +347,7 @@ window.RiftLive = function (X) {
     if (kind === 'ship') { const b = rb.base; if (!b.ships.includes(k)) b.ships.push(k); X.persist(); items = [['art/ships/ship-' + k + '.webp', shipN(k)]] }
     else items = grant(g, 'shop');
     X.track('shop_buy', { kind, item: k || kind, q: c.q || 0, cr: c.cr || 0 }); X.persist(); X.renderTop();
-    if (kind === 'chest') { renderShop(); X.toast(n, '#ffc84a', 'Bought. Open it now or later under Rewards.', 1); openChestNow(); return }
+    if (kind === 'chest') { renderShop(); X.toast(n, '#ffc84a', 'Bought. Open it now or later under Tasks.', 1); openChestNow(); return }
     reveal(n, items, 1);
   }
   const shipN = k => { const s = X.BASE && X.BASE.SHIPS.find(x => x.k === k); return s ? s.n : k };

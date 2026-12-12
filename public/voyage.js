@@ -7,6 +7,7 @@
 // o (2-3 options: t label, fx effects, tag text when it costs nothing, note a short consequence shown with the costs,
 // need 'flag:value' that keeps the option shut unless a story flag allows it, out the line shown after).
 // key: a story event, picked before echoes and fillers so it is never crowded out.
+// v (optional): per-stage overrides, e.g. { 4: { who, p } } swaps the speaker and prompt at stage 5.
 // fx keys: bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), en energy, boon a help for the next cluster,
 // risk { p, vault } a chance (p) of a vault loss, shown as a chance on the option (later: 1 shows it but a follow-up event rolls it;
 // out can then be [line if spared, line if hit])
@@ -21,6 +22,7 @@ window.RB_VOYAGE = {
   events: [
     { id: 'flare', w: [0, 4], art: 'flare', who: 'forge', t: 'Solar storm',
       p: 'Solar storm. The proton wave hits in twenty minutes.',
+      v: { 4: { who: 'nyx', p: 'Proxima flare. Red dwarfs throw these daily. Proton wave in twenty minutes.' } },
       o: [{ t: 'Turn the hold', fx: { bit: -20 }, out: 'The ore took the hit. The vault never noticed.' },
           { t: 'Ride on the shield', fx: { vault: -8, boon: 'shield' }, out: 'The shield drank the storm and kept a charge. The vault shivered.' }] },
     { id: 'probe', w: [0, 1, 2], art: 'probe', who: 'spark', t: 'A dead probe',
@@ -30,7 +32,7 @@ window.RB_VOYAGE = {
     { id: 'tug', w: [1], art: 'tug', who: 'quill', t: 'Adrift',
       p: 'A mining tug, engines cold. Two crew wave. Air for a week.',
       o: [{ t: 'Tow them to the belt station', fx: { en: -4, flag: { tug: 0 } }, out: 'Mara and Teo are safe at the station. They say they owe us one.' },
-          { t: 'Call the station and fly on', fx: {}, out: 'A rescue is three days out. They should make it. Quill marks the spot.' }] },
+          { t: 'Call the station and fly on', fx: { flag: { tug: 1 } }, out: 'A rescue is three days out. They should make it. Quill marks the spot.' }] },
     { id: 'jupiter', w: [1, 2], art: 'jupiter', who: 'quill', t: 'Jupiter',
       p: 'Jupiter’s pull could throw us to Saturn. Its radiation would test the vault.',
       o: [{ t: 'Slingshot past Jupiter', fx: { en: 5, vault: -5 }, out: 'Jupiter’s pull turned our burn into speed. The vault’s sensors flickered.' },
@@ -49,12 +51,16 @@ window.RB_VOYAGE = {
           { t: 'Mine it for stargold', fx: { bit: 40 }, out: 'Forty stargold of ice in the hold.' }] },
     { id: 'letter', w: [2, 3], art: 'letter', who: 'forge', t: 'A letter from Landfall',
       p: 'Four years old. A girl called Ama asks if we carry apples. She has never seen one.',
-      o: [{ t: 'Promise her apples', fx: { flag: { ama: 1 } }, tag: 'A promise to keep', out: 'Nineteen kinds. Save a spot by the window.' },
+      o: [{ t: 'Promise her apples', fx: { flag: { ama: 1 } }, tag: 'A promise to keep', out: 'We carry nineteen kinds. I promised her a tree by her window.' },
           { t: 'Tell her the truth', fx: { flag: { ama: 0 } }, tag: 'The truth', out: 'Apples, if the cold holds. She says she’ll wait.' }] },
     { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'The dead star',
       p: 'A dead star of five suns’ mass. Our course bends round it either way.',
       o: [{ t: 'Burn wide of it', fx: { en: -5 }, out: 'Wide and slow. The tides never touched the stern.' },
-          { t: 'Skim close for speed', fx: { en: 4, vault: -12 }, out: 'Its tides stretched the hull. Trays cracked in the stern. The bend saved a month.' }] },
+          { t: 'Skim close for speed', fx: { en: 4, vault: -12 }, out: 'Its tides flexed the hull. Trays cracked in the stern. The bend threw us a month faster.' }] },
+    { id: 'feeding', w: [4], art: 'tidal', who: 'rook', t: 'Feeding',
+      p: 'A comet fell into the dead star. Its gas glows as it spirals in. X-ray flash in an hour.',
+      o: [{ t: 'Put the ore hold between us', fx: { bit: -30 }, out: 'The ore took the X-rays. The vault never noticed.' },
+          { t: 'Outrun it', fx: { en: -3, vault: -4 }, out: 'We burned hard. The flash caught the stern trays.' }] },
     { id: 'silence', w: [3], art: 'silence', who: 'rook', t: 'Out of range',
       p: 'Earth’s signal fades here. We fly on our own judgement now.',
       o: [{ t: 'Fly careful', fx: { boon: 'core' }, out: 'Careful it is. A spare core costs nothing until you need it.' },
@@ -72,7 +78,7 @@ window.RB_VOYAGE = {
       o: [{ t: 'Merge them into our vault', fx: { vault: 8, bit: -40, flag: { mayday: 1 } }, out: 'Bo sorted the living from the dead. Three kinds we never had.' },
           { t: 'Leave it', fx: { en: 2 }, out: 'We kept the fuel. It pings behind us for an hour, then stops.' }] },
     { id: 'quarantine', w: [2, 3], art: 'breach', who: 'bo', t: 'Mould',
-      p: 'A seal failed on tray 88. Damp got in. Mould will follow.',
+      p: 'A seal failed on tray 88. It’s warming. Damp gets in, mould follows.',
       o: [{ t: 'Burn tray 88', fx: { vault: -3 }, out: 'Gone. The rest stay clean.' },
           { t: 'Isolate and hope', fx: { risk: { p: .5, vault: -10, later: 1 } }, out: 'Bo boxed tray 88. We’ll know in a week.' }] },
     { id: 'eats', key: 1, w: [3], art: 'letter', who: 'nyx', t: 'Who eats first',
@@ -80,8 +86,8 @@ window.RB_VOYAGE = {
       o: [{ t: 'Wake the fast greens', fx: { flag: { greens: 1 } }, tag: 'Landfall eats sooner', out: 'They’ll eat by spring. The wheat waits.' },
           { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'A hungry year. Then bread for a century.' }] },
     { id: 'price', key: 1, w: [4], art: 'letter', who: 'hush', t: 'The signal’s price',
-      p: 'The first Spark asks for one tray to plant on the outer moon. “Proof we came.”',
-      o: [{ t: 'Give it tray 212', fx: { vault: -1, flag: { price: 1 } }, out: 'Tray 212 goes down to the outer moon.' },
+      p: 'The first Spark asks for one tray. The best one. “Proof we came.”',
+      o: [{ t: 'Give it tray 212', fx: { vault: -3, flag: { price: 1 } }, out: 'Tray 212 goes down to the outer moon.' },
           { t: 'Every tray goes to Landfall', fx: { flag: { price: 0 } }, out: 'Every tray stays in the hold.' }] },
     { id: 'sail', key: 1, w: [4], art: 'tidal', who: 'nyx', t: 'The first sail',
       p: 'The first Spark’s sail. Caught in orbit round the hole. Its core still pings.',
