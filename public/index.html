@@ -2748,7 +2748,7 @@ function receipt(){if(W3)W3.receipt()}
 try{BASE=window.RiftBase?window.RiftBase({rb,persist,track,toast,sfx,today,show,renderMenu,preview,BPX,enHave:()=>enState().n,enUse:n=>{const e=enState(),full=e.n>=EN.max;e.n=Math.max(0,e.n-n);if(full)e.t=enNow();persist();track('energy_spent',{n,left:e.n,why:'raid'});renderTop()},rocks:()=>ALLROCKS,RM:()=>RM,planet:()=>WORLDS[SKYW].pl,
   launchText,launch:mainGo,storyDone:()=>rb.lvl>=LEVELS.length,stageName:w=>WORLDS[w]?WORLDS[w].n:'',raid:(d,t)=>startRaidRun(d,t),chip:()=>chipM(),shower:()=>{initAudio();newGame('shower',0)},plvl,xp:(n,w)=>xpGain(n,w),chest:(k,w)=>chestAdd(k,w),energy:n=>enAdd(n,'mission')}):null}catch(e){BASE=null;console.warn('Base off:',e&&e.message)}
 try{LIVE=window.RiftLive?window.RiftLive({rb,persist,track,toast,sfx,today,show,msg,sideLayout:()=>sideLayout(),renderMenu,renderTop,plvl,initAudio,layers:LAYERS,RM:()=>RM,G:()=>G,get BASE(){return BASE},
-  tabLocked,goTab,forgeTab:t=>{fTab=t;renderForge()},newGame,openChests,chestAdd,enAdd,chestName:k=>CHEST[k].n,skinName:id=>(SKINS.find(s=>s.id===id)||{n:id}).n,
+  tabLocked,goTab,forgeTab:t=>{fTab=t;renderForge()},newGame,openChests,chestAdd,enAdd,chestName:k=>CHEST[k].n,skinName:id=>(SKINS.find(s=>s.id===id)||{n:id}).n,skinCol:id=>{const k=SKINS.find(s=>s.id===id);return k?[k.top,k.body[0],k.body[1]]:null},
   drawPaint:(c,id)=>paintShip(c,SKINS.find(s=>s.id===id)||SKINS[0])}):null}catch(e){LIVE=null;console.warn('Live ops off:',e&&e.message)}
 // rocks broken and catches feed the tasks too
 if(LIVE&&BASE){const bn=BASE.note;BASE.note=(ev,a)=>{bn(ev,a);if(ev==='rock'&&G)G.rocksN=(G.rocksN|0)+1;LIVE.note(ev,a)}}
