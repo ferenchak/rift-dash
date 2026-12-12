@@ -1,6 +1,7 @@
 const W=ms=>new Promise(r=>setTimeout(r,ms));
 const skipIntro=async p=>{await p.evaluate(()=>{const G=__rb.G;if(G&&G.intro)G.intro.t=G.intro.d});};
-const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();__rb.playClip(k,()=>{})},k);await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
+const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();if(k==='launch'&&__rb.rb.seen)__rb.rb.seen.clip1=0;__rb.playClip(k,()=>{})},k);   // v5r9: launch frames show the first launch (from Earth orbit)
+await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
  await p.evaluate(t=>{const C=__rb.CLIP;if(C){clearTimeout(C.to);if(C.c)C.c.seek(t)}},t);await W(t>1.8?3200:1500)};
 module.exports={
  play12:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(2500);await skipIntro(p);await W(1500)},

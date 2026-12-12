@@ -187,6 +187,7 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%);white-space:nowrap}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.clip .cskip{opacity:0;pointer-events:none;animation:cskin .35s ease 1s forwards}@keyframes cskin{to{opacity:1;pointer-events:auto}}   /* v5r9: Skip appears after a second (a tap anywhere still skips) */
 .fnotes{display:grid;gap:10px;margin:4px 0 14px;text-align:left}.fnotes p{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;background:#ffffff0d;font:500 13.5px/1.4 var(--ui);color:#d6cfc0}.fnotes img{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226)}.fnotes b{display:block;font:700 15px/1.3 var(--ui);color:var(--bone);margin-bottom:2px}
 .toast.top{top:0;left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,88vw);padding:6px 14px 6px 6px;border-radius:24px;background:#070b18f2;border:2px solid currentColor;box-shadow:0 0 0 2px var(--ink),0 6px 16px #000a;text-align:left;font:700 15px/1.2 var(--ui);text-shadow:none;animation:tsh 2.6s var(--ease) forwards;z-index:4}
 .toast.top:not(:has(img)){padding-left:14px}.toast.top img{flex:none;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226);object-fit:cover}
@@ -1670,9 +1671,11 @@ function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(m
 // ---- launch and return: live three.js sequences (cine3d.js: the textured ark and platform before the route backdrop), about 3 s.
 // A tap or a key skips; reduced motion gets a short crossfade of the backdrops; if WebGL or the models fail, the poster holds for a moment.
 let CLIP=null;
-function clipStops(k){const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
+function clipStops(k){if(k==='launch'&&!clipFirstDone())return {a:'earth',b:'earth'};const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
+// v5r9: the first launch leaves Earth orbit (the story's opening); saves already past the Moon count as launched
+function clipFirstDone(){rb.seen=rb.seen||{};if(rb.seen.clip1==null&&rb.lvl>=5)rb.seen.clip1=1;return !!rb.seen.clip1}
 function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
-  const el=$('clipL'),st=clipStops(k);CLIP={then,k,t0:performance.now()};const c=CLIP;
+  const el=$('clipL'),st=clipStops(k);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
   {const sx=VW>VH*1.05?'-wide':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+sx+'.webp)'}
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
