@@ -820,7 +820,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #msgP .vline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.vline .vico{width:22px;height:22px;flex:none;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}
 .vline.dn .vico{stroke:#ffc77a}.vline .vmeter{display:block;flex:0 0 100%;max-width:180px;height:6px;border-radius:3px;background:#0b1226;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}.vline .vmeter b{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff0ff)}.vline.dn .vmeter b{background:linear-gradient(90deg,#ff9a4a,#ffc77a)}
 .btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;text-align:center;font:800 11px/20px var(--ui);color:#3a2200}
-.rwd.lab{display:inline-flex;align-items:center;gap:6px;width:auto!important;padding:3px 12px 3px 8px!important}.rwd.lab b{font:700 14px var(--ui);color:#f3d79a;white-space:nowrap}
+.rwd.lab .rwf{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#0d1530;box-shadow:0 0 0 2px #070b18,0 0 0 3.5px #f3d79a;margin-right:2px}.rwd.lab{display:inline-flex;align-items:center;gap:6px;width:auto!important;padding:3px 12px 3px 8px!important}.rwd.lab b{font:700 14px var(--ui);color:#f3d79a;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1201,6 +1201,7 @@ const SKINS=[
   {id:'sol',n:'Sunforge skiff',top:'#ffe7a0',body:['#c86a2a','#3a1a10'],price:{bit:225}},
   {id:'void',n:'Void skiff',top:'#c8b4ff',body:['#3e2f72','#12161d'],price:{bit:600}},
   {id:'reach',n:'Centauri skiff',top:'#ece4d4',body:['#ff7a2f','#12161d'],price:null,story:1},
+  {id:'ledger',n:'Harvest skiff',top:'#e3b95c',body:['#2a3a44','#12161d'],price:null,story:'belt'},   // v5r9: a story unlock (clear the Belt), no sign-in
   {id:'nebula',n:'Nebula skiff',top:'#ff9ad8',body:['#8a4a9a','#2a1238'],price:null,shop:1},
   {id:'quasar',n:'Pulsar skiff',top:'#9ff7ec',body:['#7a4cf0','#1c0850'],price:{q:250}},
   {id:'aurora',n:'Aurora skiff',top:'#bfffd8',body:['#2fae8a','#0e2a3a'],price:{q:300}},
@@ -1527,7 +1528,7 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   bank();sfx(784,.2,'triangle',.08);setTimeout(()=>sfx(1046,.35,'triangle',.07),120);if(!RM){const g=G;for(let i=0;i<4;i++)setTimeout(()=>G===g&&burst(FW*(.2+Math.random()*.6),FH*.4,'#ffb24a',24),i*120)}
   track('level_clear',{mode:G.mode,level:li+1,stars,time:Math.round(G.t)});
   const next=G.mode==='solo'&&li+1<LEVELS.length,fit=G.mode==='solo'?bestUp():null;G.fit=fit;G.offer=G.mode!=='solo'||fit?null:first&&L.boss&&PK.some(k=>partState(k).s!=='max'&&partState(k).s!=='gate')?'bay':null;
-  const out=G.mode==='solo'&&L.boss?'w'+L.w+'_out':null,gateLine=G.mode==='solo'&&li===LEVELS.length-1&&!rb.gate?'<p class="buy">The ring is a relay gate. Build the long-range ship in the base hangar to fly through it.</p>':'';
+  const out=G.mode==='solo'&&L.boss?'w'+L.w+'_out':null,gateLine=G.mode==='solo'&&li===LEVELS.length-1&&!rb.gate?'<p class="buy">The ring is a relay gate. Build the long-range ship in the station hangar to fly through it.</p>':'';
   const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1,vv=vaultV(),apple=!(rb.voy&&rb.voy.fl&&rb.voy.fl.apple===0);
   // the victory card: one lit ship, the result, rewards that are not zero, one big Fly on; play again and menu as icons, share in the corner
   const ff=fit&&fit.first?fit:null;G.fit=ff;const prim=next?'<button class="btn big'+(ff?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&last?(hasLong()&&!rb.gate?'<button class="btn go big" data-a="gate">Fly to the relay gate</button>':'<button class="btn go big" data-a="deeper0">Fly into the depths</button>'):'';
@@ -1579,7 +1580,7 @@ function failDaily(){const s=G.day||dayState();s.log.push('\u2B1B');bank();rende
 function bestUp(){if(vPending())return {t:'part',k:rb.cal.voucher,first:1};const rp=readyParts();if(rp.length)return {t:'part',k:rp.slice().sort((a,b)=>tierOf(a)-tierOf(b))[0]};
   const u=UPS.filter(u=>u.k!=='width'&&lvlOf(u.k)<u.c.length&&rb[u.cur||'bit']>=u.c[lvlOf(u.k)]).sort((a,b)=>a.c[lvlOf(a.k)]-b.c[lvlOf(b.k)])[0];if(u)return {t:'up',u};
   if(BASE&&BASE.canOwn&&BASE.unlocked())for(const [list,t] of [['ships','ship'],['cores','core']]){const it=BASE[list==='ships'?'SHIPS':'CORES'].find(x=>BASE.canOwn(list,x.k));if(it)return {t,it}}return null}
-function fitText(f){if(f.t==='part'){const S=partState(f.k);return {n:PART[f.k].n+', tier '+S.n,d:PDESC[f.k](S.n),c:S.s==='voucher'?'Free, picked by your calibration':S.s==='free'?'Free refit':'Costs '+costTxt(S.n)}}
+function fitText(f){if(f.t==='part'){const S=partState(f.k);return {n:PART[f.k].n+', tier '+S.n,d:PDESC[f.k](S.n),c:S.s==='voucher'?'Free, picked for how you fly':S.s==='free'?'Free refit':'Costs '+costTxt(S.n)}}
   if(f.t==='up'){const l=lvlOf(f.u.k),cu=f.u.cur||'bit';return {n:f.u.n,d:f.u.e(l+1),c:'Costs '+f.u.c[l]+' '+curN(cu,f.u.c[l])}}
   return {n:f.it.n,d:f.it.d.replace(/\.$/,''),c:'Costs '+BASE.costTxt(f.it.cost)}}
 function fitHTML(f){const T=fitText(f);return '<div class="fitc'+(f.first?' first':'')+'" id="fitC"><canvas width="168" height="72" aria-hidden="true"></canvas><b>'+(f.first?'Your first refit: ':'')+T.n+'</b><small>'+T.d+'. '+T.c+'.</small><button class="btn '+(f.first?'go':'tide')+'" data-a="fit">'+(f.first?'Fit it now, free':'Fit now')+'</button></div>'}
@@ -1591,7 +1592,7 @@ function doFit(b){const f=G&&G.fit;if(!f||b.disabled)return;let ok=false,line=''
   if(f.t==='part'){const S=applyPart(f.k,'result');ok=!!S;if(S)line=PDESC[f.k](S.n)}
   else if(f.t==='up'){const u=f.u,l=lvlOf(u.k),c=u.c[l],cu=u.cur||'bit';if(rb[cu]>=c){rb[cu]-=c;rb.up[u.k]=l+1;persist();sfx(660,.12,'triangle',.07,990);track('forge_upgrade',{up:u.k,level:l+1,where:'result'});ok=true;line=u.e(l+1)}}
   else{ok=!!(f.t==='ship'?BASE.pickShip(f.it.k):BASE.pickCore(f.it.k));if(ok){sfx(660,.12,'triangle',.07,990);line=f.it.n+' is now your '+f.t}}
-  const C=$('fitC');if(!ok){b.disabled=true;b.textContent='Not enough ore';return}track('fit_now',{t:f.t,k:f.k||(f.u&&f.u.k)||(f.it&&f.it.k),first:f.first?1:0});renderMenu();
+  const C=$('fitC');if(!ok){b.disabled=true;b.textContent=f.t==='ship'||f.t==='core'?'Not enough materials':'Not enough stargold';return}track('fit_now',{t:f.t,k:f.k||(f.u&&f.u.k)||(f.it&&f.it.k),first:f.first?1:0});renderMenu();
   C.classList.add('done');C.classList.remove('first');C.querySelector('b').textContent='Fitted: '+fitText2(f);C.querySelector('small').textContent=line.replace(/^./,c=>c.toUpperCase())+'.';b.remove();$('tSr').textContent='Fitted: '+fitText2(f)+'. '+line+'.';
   const t0=performance.now(),D=RM?0:650,an=()=>{const u=D?Math.min(1,(performance.now()-t0)/D):1;fitDraw(f,1,u);if(u<1&&$('fitC'))requestAnimationFrame(an)};an();
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.classList.add('go');n.focus()}}
@@ -1765,6 +1766,8 @@ rb.seen=rb.seen||{};
 // save v5r2: story ids lost their old names (rug_lesson, halving, consensus); seen marks move with them
 {const MV={['rug_'+'lesson']:'slag_lesson',['halv'+'ing']:'rubble',['consen'+'sus']:'linked'};for(const k of Object.keys(rb.seen)){let n=k;for(const [a,b] of Object.entries(MV))n=n.split(a).join(b);if(n!==k){rb.seen[n]=rb.seen[k];delete rb.seen[k]}}}
 let TK=null;
+// v5r9: the Harvest skiff comes with the Belt (its boss, level 20); saves already past it get it on the next look
+function storySkins(){if(rb.lvl>=20&&!rb.skins.includes('ledger')){rb.skins.push('ledger');persist();return 1}return 0}
 function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.bit+=SOLBP*BPX;persist();
   const st=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,F=k=>'<div class="face" style="background-image:url(art/'+k+'.webp)"></div>';
   const pages=['<h2>Landfall planted, '+kindsTxt(vaultV())+' kinds.</h2>','<p>'+F('spark')+'Spark, pilot of the Long Shot.</p><p>'+F('quill')+'Quill, who drew the lanes.</p><p>'+F('bo')+'Bo, who kept the hull warm.</p>','<p>'+F('rook')+'Rook, who held the edge.</p><p>'+F('nyx')+'Nyx, who flew ahead.</p><p>'+F('hush')+'The first Spark, who waited.</p>',
@@ -1773,7 +1776,7 @@ function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.s
   $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
   R.style.top='100%';R.innerHTML=pages.join('<div style="height:40px"></div>');const h=R.offsetHeight+innerHeight;const an=R.animate([{transform:'translateY(0)'},{transform:'translateY(-'+h+'px)'}],{duration:36000,easing:'linear',fill:'forwards'});an.onfinish=end}
-function talk(id,then,force){const lines=STORY[id]&&STORY[id].filter(l=>!(l[2]&&l[2].fl)||String(((rb.voy&&rb.voy.fl)||{})[l[2].fl.split(':')[0]])===l[2].fl.split(':')[1]).map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l).map(l=>l[1].includes('{mo}')?[l[0],l[1].replace('{mo}',marginTxt()),l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};$('talk').hidden=false;document.querySelectorAll('#toasts .toast.hi').forEach(d=>d.classList.add('atop'));$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
+function talk(id,then,force){if(id==='w1_out'&&storySkins())setTimeout(()=>toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1),400);const lines=STORY[id]&&STORY[id].filter(l=>!(l[2]&&l[2].fl)||String(((rb.voy&&rb.voy.fl)||{})[l[2].fl.split(':')[0]])===l[2].fl.split(':')[1]).map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l).map(l=>l[1].includes('{mo}')?[l[0],l[1].replace('{mo}',marginTxt()),l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};$('talk').hidden=false;document.querySelectorAll('#toasts .toast.hi').forEach(d=>d.classList.add('atop'));$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
 function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url('+portrait(w)+')':''}
 function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
   if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
@@ -1969,7 +1972,9 @@ function voyPick(li){const w=LEVELS[li].w,ok=e=>!(e.id in rb.voy.ch)&&(!e.w||e.w
   return VOY.events.find(e=>e.key&&ok(e))||VOY.events.find(e=>e.need&&ok(e))||VOY.events.find(e=>!e.need&&e.w&&ok(e))||VOY.events.find(ok)||null}
 // v5r7: a reward that comes later shows as its icon (log = a scroll), the words only for screen readers and the tooltip
 const RWICO={log:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v11H8a2 2 0 0 0-2 2V4z" fill="#f3d79a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 17h12a2 2 0 0 1-2 3H8a2 2 0 0 1 0-4" fill="#d9b46a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 8h6M9.5 11h6M9.5 14h4" stroke="#7a5a24" stroke-width="1.4" stroke-linecap="round"/></svg>'};
-const RWLAB={log:'+1 log for Bo'};   // v5r8: a later reward reads like the others, an icon and a value
+const RWLAB={log:'+1 log for Bo'};
+// v5r9: the log chip carries Bo's face (he is the one who reads it)
+RWICO.log='<img class="rwf" src="art/bo.webp" alt="" width="26" height="26">'+RWICO.log;   // v5r8: a later reward reads like the others, an icon and a value
 function fxChips(fx,tag,note,ico){if(ico&&RWICO[ico]&&!Object.keys(fx).length)return '<span class="rwd lab" title="'+tag+'">'+RWICO[ico]+'<b>'+(RWLAB[ico]||tag)+'</b><i class="sr">, '+tag+'</i></span>';const o=[];if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>');if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.mo)o.push('<span class="dn">'+MOICO+'Landfall waits: −'+Math.abs(fx.mo)+' month</span>');
@@ -2090,7 +2095,7 @@ if(!(rb.xp>=0)){rb.xp=0;for(const [li,st] of Object.entries(rb.stars||{}))if(st>
 const plvl=()=>plvlOf(rb.xp|0).L;
 // what each player level opens (tabs and the base); modules have their own levels in base.js
 const TABLV={menu:1,levels:1,codex:1,forge:2,base:3};
-const UNLOCKS={2:'Workshop open',3:'Base open',4:'Foundry can be built',5:'Defence ring can be built',6:'Raid dock can be built',7:'Level 3 modules'};
+const UNLOCKS={2:'Workshop open',3:'Station open',4:'Foundry can be built',5:'Defence ring can be built',6:'Raid dock can be built',7:'Level 3 modules'};
 function xpGain(n,why){if(!(n>0))return;const a=plvl();rb.xp=(rb.xp|0)+Math.round(n);const b=plvl();persist();track('xp',{n,why,level:b});
   if(LIVE)LIVE.xp(n,why);
   for(let L=a+1;L<=b;L++){if(LIVE)LIVE.levelUp(L);enAdd(EN.max,'level');chestAdd('common','level',1);track('level_up',{level:L});const u=UNLOCKS[L];setTimeout(()=>toast('Level '+L,'#ffc84a','Energy refilled'+(u?'. '+u:'')+'. A supply chest'+(LIVE?' and Nova are':' is')+' waiting.',1),900)}
@@ -2164,7 +2169,7 @@ function renderDay(){const lk=rb.lvl<2,s=dayState(),left=3-s.tries,b=$('dayN');$
 $('dayB').onclick=()=>{featSeen('day');if(rb.lvl<2){toast('Meteor shower','#ffc84a','Opens after level 2. One shared field a day, three tries.',1);return}const s=dayState();if(s.done){shareDaily();return}if(s.tries>=3){toast('No tries left','#9aa1ad','A new shower falls at midnight.',1);return}s.tries++;persist();initAudio();track('daily_start',{tries:s.tries});newGame('daily',0)};
 $('playB').onclick=mainGo;
 $('msnB').onclick=()=>{featSeen('msn');if(BASE&&BASE.unlocked()){initAudio();BASE.open('missions')}else toast('Station tasks','#ffc84a','They open with the station at player level '+TABLV.base+'.',1)};
-$('raidB').onclick=()=>{featSeen('raid');if(BASE&&BASE.unlocked()&&BASE.lv('raids')>0){initAudio();BASE.open('raids')}else if(BASE&&BASE.unlocked()){initAudio();BASE.open('raids')}else toast('Raids','#ffc84a','Build the raid dock at your base. The base opens at player level '+TABLV.base+'.',1)};
+$('raidB').onclick=()=>{featSeen('raid');if(BASE&&BASE.unlocked()&&BASE.lv('raids')>0){initAudio();BASE.open('raids')}else if(BASE&&BASE.unlocked()){initAudio();BASE.open('raids')}else toast('Raids','#ffc84a','Build the raid dock at your station. It opens at player level '+TABLV.base+'.',1)};
 $('chestB').onclick=()=>{featSeen('chest');initAudio();if(LIVE&&LIVE.OPEN.tasks())LIVE.rewards();else openChests()};
 $('duoB').onclick=()=>{featSeen('duo');show('duo')};
 // v5r4 home: two buttons a side (Tasks, Shop, Meteors, Survival); Missions, Raids and Duo live on the Star map page.
@@ -2252,7 +2257,7 @@ function shipStats(s){return bar('Width',s.w,1.3)+bar('Steering',s.thr,1.35)+bar
 function coreStats(c){const dmg=c.k==='iron'?2:1;return bar('Speed',c.speed||1,1.1)+bar('Damage',dmg,2)}
 function itemCard(it,list){const b=rb.base,has=b[list].includes(it.k)||!it.cost&&!it.later&&!it.story,on=(list==='ships'?b.ship||'skiff':b.core||'plasma')===it.k,lvG=BASE.lv('hangar')<it.lv,bu=BASE.unlocked();
   let act;if(on)act='<span class="tagon">In use</span>';else if(it.later)act='<span class="need">After the story</span>';else if(it.story&&rb.lvl<LEVELS.length)act='<span class="need">Finish the story</span>';
-  else if(has)act='<button class="btn tide" data-pick="'+list+':'+it.k+'">Use</button>';else if(!bu)act='<span class="need">'+LOCK+'Base at player level '+TABLV.base+'</span>';else if(lvG)act='<span class="need">'+LOCK+'Hangar level '+it.lv+'</span>';
+  else if(has)act='<button class="btn tide" data-pick="'+list+':'+it.k+'">Use</button>';else if(!bu)act='<span class="need">'+LOCK+'Station at player level '+TABLV.base+'</span>';else if(lvG)act='<span class="need">'+LOCK+'Hangar level '+it.lv+'</span>';
   else{const ok=BASE.canOwn(list,it.k);act='<button class="btn '+(ok?'go':'')+'" data-pick="'+list+':'+it.k+'"'+(ok?'':' disabled')+'>Build</button>'+BASE.costChips(it.cost)}
   return '<div class="scard'+(on?' on':'')+'"><div class="sprev">'+(list==='ships'?'<img src="art/ships/ship-'+it.k+'.webp" alt="" loading="lazy">':'<canvas width="220" height="110" data-prev="'+list+':'+it.k+'" aria-hidden="true"></canvas>')+'</div><div class="sinfo"><b>'+it.n+'</b><p>'+it.d+'</p><div class="sbars">'+(list==='ships'?shipStats(it):coreStats(it))+'</div><div class="sact">'+act+'</div></div></div>'}
 function shipPrev(c,list,k){const g=c.getContext('2d');g.clearRect(0,0,220,110);const sk=SKINS.find(s=>s.id===rb.skin)||SKINS[0];
@@ -2267,8 +2272,8 @@ function renderForge(){if(!BASE)return;if(LIVE)LIVE.renderUp($('ft_up'));{const 
   $('upList').innerHTML=UPS.filter(u=>u.k!=='width').map(u=>{const l=lvlOf(u.k),max=l>=u.c.length,c=u.c[l],cu=u.cur||'bit',can=!max&&rb[cu]>=c;
     return '<div class="prow"><div><b>'+u.n+'</b><p>Now '+u.v(l)+(max?'':', next '+u.v(l+1))+'</p>'+(can?'<p>'+c+' '+curN(cu,c)+'</p>':'')+'<div class="pips">'+u.c.map((_,i)=>'<i class="'+(i<l?'on':'')+'"></i>').join('')+'</div></div>'+
       (max?'<span class="need">Maxed</span>':can?'<button class="btn '+(u.k===recU?'go':'tide')+'" data-u="'+u.k+'">Build</button>':'<span class="need">Needs '+(c-rb[cu])+' more '+curN(cu,c-rb[cu])+'</span>')+'</div>'}).join('');
-  $('skinList').innerHTML=SKINS.filter(s=>!(s.wallet&&STORE)).map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
-    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story?'Finish the story':s.shop?'In the starter pack':s.wallet?'Sign in to unlock':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
+  storySkins();$('skinList').innerHTML=SKINS.map(s=>{const own=rb.skins.includes(s.id),on=rb.skin===s.id,pr=s.price?Object.entries(s.price)[0]:null,can=own||(pr&&rb[pr[0]]>=pr[1]);
+    return '<button class="card'+(on?' on':'')+'" data-s="'+s.id+'"'+(can?'':' disabled')+' aria-pressed="'+on+'"><canvas width="160" height="44" data-skin="'+s.id+'"></canvas>'+s.n+'<small>'+(own?(on?'In use':'Owned'):s.story==='belt'?'Clear the Belt':s.story?'Finish the story':s.shop?'In the starter pack':pr[1]+' '+curN(pr[0],pr[1]))+'</small></button>'}).join('');
   $('skinList').querySelectorAll('[data-skin]').forEach(c=>paintShip(c,SKINS.find(s=>s.id===c.dataset.skin)))}
 $('forge').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.dir&&LIVE){LIVE.upClick(e);return}
   if(b.dataset.ft){fTab=b.dataset.ft;renderForge();b.focus();return}
@@ -2635,7 +2640,7 @@ function openCalib(then,re){CAL={st:0,coins:[],style:null,goal:null,then,re};$('
 function calClose(){$('calib').hidden=true;$('menu').inert=false;const t=CAL.then;CAL=null;t&&t()}
 function calStep(){const C=CAL,B=$('cBody');$('cBack').style.visibility=C.st>0?'':'hidden';$('cSkip').style.visibility=C.st<3?'':'hidden';$('cStep').textContent=C.st<3?'Step '+(C.st+1)+' of 3':'Your plan';
   const head=(f,q,h)=>'<p class="cforge"><i aria-hidden="true"></i><span><span class="sr">Earth control: </span>'+f+'</span></p><h2 id="cQ">'+q+'</h2>'+(h?'<p id="cHint">'+h+'</p>':'');
-  if(C.st===0){B.innerHTML=head('Your power-up charts came back blank. Tell me which two to chart first.','Which power-ups first?','Pick two. They show up more often and sit first in your rings.')+(C.re?'':'<div class="copts"><button class="ccard quick" id="cQuick"><span><b>Quick start</b><small>Neutron star and magnetosphere, careful flying. Change it any time in Settings.</small></span></button></div>')+'<div class="copts" role="group" aria-label="Power-ups">'+Object.keys(TOK).map(k=>'<button class="ccard" data-c="'+k+'" aria-pressed="'+C.coins.includes(k)+'"><canvas width="64" height="64" data-ct="'+k+'"></canvas><b>'+TOK[k].n+'</b><small>'+CLINE[k]+'</small></button>').join('')+'</div>';
+  if(C.st===0){B.innerHTML=head('Pick two power-ups. They show up more.','Which power-ups first?','They also sit first in your rings.')+(C.re?'':'<div class="copts"><button class="ccard quick" id="cQuick"><span><b>Quick start</b><small>Neutron star and magnetosphere, careful flying. Change it any time in Settings.</small></span></button></div>')+'<div class="copts" role="group" aria-label="Power-ups">'+Object.keys(TOK).map(k=>'<button class="ccard" data-c="'+k+'" aria-pressed="'+C.coins.includes(k)+'"><canvas width="64" height="64" data-ct="'+k+'"></canvas><b>'+TOK[k].n+'</b><small>'+CLINE[k]+'</small></button>').join('')+'</div>';
     B.querySelectorAll('[data-ct]').forEach(c=>{const g=c.getContext('2d');drawTok(g,c.dataset.ct,32,32,26)})}
   else if(C.st===1)B.innerHTML=head('Your flight logs are blank. Show me how you steer.','How do you fly?','Your style picks a free part for the skiff.')+'<div class="copts one" role="group" aria-label="Style">'+Object.keys(STY).map(k=>'<button class="ccard" data-s="'+k+'" aria-pressed="'+(C.style===k)+'"><b>'+STY[k].n+'</b><small>'+STY[k].d+'</small></button>').join('')+'</div>';
   else if(C.st===2)B.innerHTML=head('Last one. Four light years is a long way. What keeps you flying?','What brings you back?','')+'<div class="copts one" role="group" aria-label="Goal">'+Object.keys(GOAL).map(k=>'<button class="ccard" data-g="'+k+'" aria-pressed="'+(C.goal===k)+'"><b>'+GOAL[k].n+'</b><small>'+GOAL[k].d+'</small></button>').join('')+'</div>';
