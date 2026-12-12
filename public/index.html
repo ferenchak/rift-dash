@@ -820,7 +820,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #msgP .vline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.vline .vico{width:22px;height:22px;flex:none;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}
 .vline.dn .vico{stroke:#ffc77a}.vline .vmeter{display:block;flex:0 0 100%;max-width:180px;height:6px;border-radius:3px;background:#0b1226;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}.vline .vmeter b{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff0ff)}.vline.dn .vmeter b{background:linear-gradient(90deg,#ff9a4a,#ffc77a)}
 .btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;text-align:center;font:800 11px/20px var(--ui);color:#3a2200}
-.rwd.lab .rwf{width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#0d1530;box-shadow:0 0 0 2px #070b18,0 0 0 3.5px #f3d79a;margin-right:2px}.rwd.lab{display:inline-flex;align-items:center;gap:6px;width:auto!important;padding:3px 12px 3px 8px!important}.rwd.lab b{font:700 14px var(--ui);color:#f3d79a;white-space:nowrap}
+.rwd.lab .rwf{width:24px;height:24px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#0d1530;box-shadow:0 0 0 1.5px #f3d79a}.rwd.lab{display:inline-flex;align-items:center;gap:6px;width:auto!important;padding:3px 12px 3px 8px!important}.rwd.lab b{font:700 14px var(--ui);color:#f3d79a;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1974,7 +1974,7 @@ function voyPick(li){const w=LEVELS[li].w,ok=e=>!(e.id in rb.voy.ch)&&(!e.w||e.w
 const RWICO={log:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 4h11a2 2 0 0 1 2 2v11H8a2 2 0 0 0-2 2V4z" fill="#f3d79a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 17h12a2 2 0 0 1-2 3H8a2 2 0 0 1 0-4" fill="#d9b46a" stroke="#3a2a10" stroke-width="1.4" stroke-linejoin="round"/><path d="M9.5 8h6M9.5 11h6M9.5 14h4" stroke="#7a5a24" stroke-width="1.4" stroke-linecap="round"/></svg>'};
 const RWLAB={log:'+1 log for Bo'};
 // v5r9: the log chip carries Bo's face (he is the one who reads it)
-RWICO.log='<img class="rwf" src="art/bo.webp" alt="" width="26" height="26">'+RWICO.log;   // v5r8: a later reward reads like the others, an icon and a value
+RWICO.log='<img class="rwf" src="art/bo.webp" alt="" width="24" height="24">';   // v5r8: a later reward reads like the others, an icon and a value
 function fxChips(fx,tag,note,ico){if(ico&&RWICO[ico]&&!Object.keys(fx).length)return '<span class="rwd lab" title="'+tag+'">'+RWICO[ico]+'<b>'+(RWLAB[ico]||tag)+'</b><i class="sr">, '+tag+'</i></span>';const o=[];if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>');if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.mo)o.push('<span class="dn">'+MOICO+'Landfall waits: −'+Math.abs(fx.mo)+' month</span>');
