@@ -54,10 +54,10 @@ window.RiftLive = function (X) {
       stat: L => '+' + fx1(thrPct(L)) + '% steering speed', ms: [[10, 'Steering +10%'], [20, 'Steering +20%'], [30, 'Steering +30%'], [35, 'Ultra: steering +37.5%']] },
     { k: 'core', n: 'Core', part: 'core cells', img: 'art/icons/up-strike.webp', col: '#ff7a5a',
       stat: L => { const p = Math.min(5, Math.floor(L / 5)), l = coreLives(L); return (p >= 5 ? 'Every hit double' : p ? 'Every ' + ['', 'fifth', 'fourth', 'third', 'second'][p] + ' hit double' : 'Normal damage') + ', ' + (3 + l) + ' cores' },
-      ms: [[5, '2× every 5th hit'], [10, '2× every 4th hit'], [12, 'A fourth core'], [15, '2× every 3rd hit'], [20, '2× every 2nd hit'], [24, 'A fifth core'], [25, '2× every hit'], [32, 'Ultra: a sixth core'], [35, 'Ultra: a seventh core']] },
+      ms: [[5, '20% double hit'], [10, '25% double hit'], [12, 'A fourth core'], [15, '33% double hit'], [20, '50% double hit'], [24, 'A fifth core'], [25, 'Every hit doubles'], [32, 'Ultra: a sixth core'], [35, 'Ultra: a seventh core']] },
     { k: 'pups', n: 'Power-ups', part: 'lens crystals', img: 'art/icons/up-reactor.webp', col: '#9ff7ec',
       stat: L => (9 + 2 * pupDur(L)) + ' s power-ups' + (pupRing(L) ? ', rings fill ' + pupRing(L) + ' sooner' : ''),
-      ms: [[5, 'Power-ups 11 s'], [12, 'Rings fill 1 catch sooner'], [15, 'Power-ups 15 s'], [24, 'Rings fill 2 sooner'], [25, 'Power-ups 19 s'], [32, 'Ultra: 21 s'], [35, 'Ultra: 23 s']] },
+      ms: [[5, '+2 s power-ups'], [12, 'Rings fill 1 catch sooner'], [15, '+4 s power-ups'], [24, 'Rings fill 2 sooner'], [25, '+4 s power-ups'], [32, 'Ultra: +2 s power-ups'], [35, 'Ultra: +2 s power-ups']] },
     { k: 'salv', n: 'Salvage', part: 'salvage drones', img: 'art/icons/up-magnet.webp', col: '#ffd24a',
       stat: L => '+' + salvPct(L) + '% stargold' + (salvLuck(L) ? ', ore ×' + fx1(1 + .2 * salvLuck(L)) : ''),
       ms: [[8, 'Ore ×1.2'], [16, 'Ore ×1.4'], [24, 'Ore ×1.6'], [30, '+30% stargold'], [34, 'Ultra: ore ×1.8']] }];
@@ -281,12 +281,21 @@ window.RiftLive = function (X) {
     return '<small>' + lab + '</small><span class="lo-sbar" role="img" aria-label="' + lab + ' ' + a + ' now, ' + b + ' at the next level"><i style="width:' + w + '%"></i><b style="left:' + w + '%;width:' + st + '%"></b></span>' }
   // v5r8: the effect as a number (the total the next level brings, "+8% width"), and the level as filled segments of its band of five
   const EFF = { hull: L => '+' + fx1(hullPct(L)) + '% width', thr: L => '+' + fx1(thrPct(L)) + '% steering', salv: L => '+' + salvPct(L) + '% stargold' };
-  function segs(L) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
-    return '<span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + f + ' of ' + n + ' steps to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + '</span>' }
+  function segs(L, nocap) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
+    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + f + ' of ' + n + ' steps to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + '</span>' + (nocap ? '' : '<small aria-hidden="true">next milestone</small>') + '</span>' }   // v5r9: the pips count toward the next milestone, and say so
+  const PCT = { 'none': 0, '1 in 5': 20, '1 in 4': 25, '1 in 3': 33, '1 in 2': 50, 'all': 100 };
+  function gain(a, b) {
+    if (b[1] === 'hits double') return PCT[b[0]] + '% double hit';
+    const na = parseFloat(String(a[0]).replace(/[^0-9.]/g, '')), nb = parseFloat(String(b[0]).replace(/[^0-9.]/g, ''));
+    if (/^×/.test(b[0])) return b[0] + ' ' + b[1];
+    if (isFinite(na) && isFinite(nb)) { const dd = Math.round((nb - na) * 10) / 10, u = / s$/.test(b[0]) ? ' s' : '', lab = dd === 1 && !u ? b[1].replace(/s$/, '') : b[1]; return '+' + dd + u + ' ' + lab }
+    return b[0] + ' ' + b[1];
+  }
   function delta(d, L) {
     if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<small>Next level</small><span class="lo-v"><b>' + b + '</b></span>' + segs(L) }
-    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>' + b[1][0].toUpperCase() + b[1].slice(1) + '</small><span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span>' + segs(L) }
-    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next milestone</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L);
+    // v5r9: what the next level adds, in one phrase: "+1 s power-ups", "20% double hit", "+1 core"
+    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>Next level</small><span class="lo-v"><b>' + gain(a, b) + '</b></span>' + segs(L) }
+    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next milestone</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L, 1);
   }
   function renderUp(el) {
     if (!el) return;
@@ -297,12 +306,12 @@ window.RiftLive = function (X) {
       const L = dirL(d.k), c = dirCost(d.k), max = !c, ultra = L >= ECON.dirMax, next = d.ms.find(m => m[0] > L), have = rb.lo.parts[d.k], can = canUp(d.k);
       const seg = L >= ECON.dirMax ? [ECON.dirMax, ECON.ultraMax] : [Math.floor(L / 5) * 5, Math.floor(L / 5) * 5 + 5];
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
-      const cost = max ? '' : '<span class="lo-cost">' + (c.cr ? '<span class="' + (rb.bit >= c.cr ? '' : 'no') + '"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) + '<i class="sr"> stargold</i></span>' : '') + (c.q ? '<span class="' + (rb.q >= c.q ? '' : 'no') + '"><img src="art/icons/cur-nova.webp" alt="">' + c.q + '<i class="sr"> Nova</i></span>' : '') +
-        (have >= c.parts ? '' : '<span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span>') + '</span>';
+      const cost = max || have >= c.parts ? '' : '<span class="lo-cost"><span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span></span>';
+      const price = max ? '' : (c.cr ? '<img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
-        (max ? '<span class="lo-max">Max</span>' : '<button class="btn ' + (can ? 'go' : '') + ' lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + '">' + (L >= ECON.dirMax ? 'Ultra' : 'Upgrade') + '</button>') + '</article>' }).join('') + '</div>';
+        (max ? '<span class="lo-max">Max</span>' : '<button class="btn ' + (can ? 'go' : '') + ' lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
   }
   function upClick(e) {
     const b = e.target.closest('[data-dir]'); if (!b) return; const k = b.dataset.dir;
@@ -530,6 +539,8 @@ window.RiftLive = function (X) {
 .lo-sbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px 0 0 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 80%,#fff),var(--dc))}
 .lo-sbar b{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#fff8,#fff8 3px,#fff3 3px,#fff3 6px);box-shadow:0 0 8px #fff8}
 .lo-dico b{left:auto;right:-8px;top:-8px;bottom:auto;transform:none;min-width:26px;height:22px;font-size:12px;line-height:18px}
+.lo-upb{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-variant-numeric:tabular-nums}.lo-upb img{width:24px;height:24px;flex:none}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.85)}
+.lo-segw{display:flex;flex-direction:column;align-items:flex-start;gap:1px}.lo-segw .lo-segs{width:110px;margin:6px 0 0}.lo-segw small{flex:none;font:600 11.5px var(--ui);color:#9aa6c8;white-space:nowrap}
 .lo-upb[aria-disabled=true]{filter:none;background:linear-gradient(180deg,#5a6178,#41475a);color:#c3c8d6;box-shadow:0 4px 0 var(--ink);text-shadow:none}
 .lo-dir.no{filter:none}.lo-dir.no .lo-dico{filter:saturate(.4) brightness(.85)}
 .lo-dir.lo-pop{animation:loPop .45s var(--ease)}@keyframes loPop{40%{transform:scale(1.03)}}
