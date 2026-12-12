@@ -834,11 +834,13 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* v5r10 home: the vault chip under the pips */
 .vstat{display:inline-flex;align-items:center;gap:5px;margin:6px auto 0;height:26px;padding:0 10px 0 5px;border-radius:13px;background:#070b18d9;box-shadow:inset 0 0 0 1.5px #4fd6c855,0 0 0 2px var(--ink);font:800 13px var(--ui);color:#dff8ff;font-variant-numeric:tabular-nums}
 .vstat .vico{width:18px;height:18px;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}.vstat.low{box-shadow:inset 0 0 0 1.5px #ffc77a88,0 0 0 2px var(--ink);color:#ffd9a8}.vstat.low .vico{stroke:#ffc77a}
-/* v5r10 home: the platform sits in a docking clamp on the hangar lip, with a contact shadow under it (no glowing pad) */
-.startw .cradle{width:108%;height:12px;border-radius:2px 2px 6px 6px;background:linear-gradient(#7d8daa,#3a4766 45%,#1a2238);box-shadow:0 0 0 2px #070b18,inset 0 1.5px 0 #c9d6ee,0 6px 10px #000a;position:relative;clip-path:none}
-.startw .cradle::before,.startw .cradle::after{content:'';position:absolute;bottom:100%;width:6%;height:10px;background:linear-gradient(90deg,#4a5878,#8a9ab8 50%,#3a4766);border:2px solid #070b18;border-bottom:0;border-radius:3px 3px 0 0}
-.startw .cradle::before{left:27%}.startw .cradle::after{right:27%}
-.startw .dockw::before{content:'';position:absolute;left:16%;right:16%;bottom:6px;height:16px;border-radius:50%;background:radial-gradient(closest-side,#000d,#0006 60%,#0000);z-index:0}
+/* v5r11 home: a lit launch cradle: a machined deck with a teal glow strip along its lip, two clamps that hold the platform's
+   flanks (amber lock lights), a soft teal underglow and a contact shadow under the hull (no flat slab) */
+.startw .cradle{width:100%;height:14px;border-radius:3px 3px 12px 12px/3px 3px 10px 10px;background:linear-gradient(90deg,#4fd6c800 6%,#dffcf8 16%,#4fd6c8 50%,#dffcf8 84%,#4fd6c800 94%) center bottom 3px/100% 3px no-repeat,linear-gradient(#8494b2 0 3px,#3a4766 3px,#1c2438 70%,#10172a);box-shadow:0 0 0 2px #070b18,0 0 16px 2px #4fd6c877,0 12px 16px #000c;position:relative;clip-path:none}
+.startw .cradle::before,.startw .cradle::after{content:'';position:absolute;bottom:calc(100% - 2px);width:12%;height:20px;background:none;border:4px solid #9aaac8;border-bottom:0;box-shadow:0 0 0 1.5px #070b18,inset 0 0 0 1.5px #070b18;filter:drop-shadow(0 0 4px #ffb24a88)}
+.startw .cradle::before{left:14%;border-right:0;border-radius:14px 0 0 0;border-top-color:#ffb24a}.startw .cradle::after{right:14%;border-left:0;border-radius:0 14px 0 0;border-top-color:#ffb24a}
+.startw .dockw::before{content:'';position:absolute;left:14%;right:14%;bottom:8px;height:18px;border-radius:50%;background:radial-gradient(closest-side,#000e,#0007 55%,#0000);z-index:0}
+.startw .dockw::after{content:'';position:absolute;left:4%;right:4%;bottom:-12px;height:22px;border-radius:50%;background:radial-gradient(closest-side,#4fd6c855,#4fd6c800);z-index:-1;pointer-events:none}
 .startw .dock{z-index:1;filter:drop-shadow(0 6px 6px #000c)}
 /* v5r10: short phones (375x667 and the like): the top bar scales down so it sits inside the cockpit's side frame and the
    energy pill keeps its + clear of the numbers */
