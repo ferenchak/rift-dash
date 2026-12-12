@@ -22,3 +22,11 @@ module.exports={
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
 module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
+// v5r7: a close-up of the three hit tiers, each intact (top row) and after one hit (bottom row); crop with tools/shots/crop.py
+module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',2)});await W(1500);await skipIntro(p);
+ await p.evaluate(()=>{const G=__rb.G,FW=G.bricks.reduce((a,k)=>Math.max(a,k.x+k.w),0);G.bricks.length=0;const bw=Math.round(FW/11),bh=18,x0=FW/2-3*bw*1.15;
+  [1,2,3].forEach((t,i)=>[0,1].forEach(r=>{const x=x0+i*bw*2.3,y=90+r*44,hp=r?t-1||1:t;G.bricks.push({x,y,bx:x,by:y,ci:i,w:bw-4,h:bh,hp:t===1&&r?1:hp,max:t,tier:t,k:String(t),flash:0})}));
+  G.bricks.push({x:x0+6.9*bw,y:90,bx:x0+6.9*bw,by:90,ci:9,w:bw-4,h:bh,hp:1,max:1,tier:1,k:'1',flash:0});
+  G._mq=null;for(const b of G.balls){b.stuck=null;b.x=FW/2;b.y=400;b.vx=0;b.vy=0}G.paused=false});await W(2500)};
+// v5r7: the serve, before launch (the touch hint on the ship)
+module.exports.serve=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(1200)};
