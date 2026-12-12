@@ -24,10 +24,14 @@ module.exports={
 };
 module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
 // v5r7: a close-up of the three hit tiers, each intact (top row) and after one hit (bottom row); crop with tools/shots/crop.py
-module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',2)});await W(1500);await skipIntro(p);
- await p.evaluate(()=>{const G=__rb.G,bw=360/11-2,bh=26;G.bricks.length=0;   // v5r8: real cell size; columns: 1-hit, 2-hit, 3-hit; rows: intact, one hit, two hits
-  [1,2,3].forEach((t,i)=>[0,1,2].forEach(r=>{if(r>=t&&!(t===1&&r===0))return;const x=60+i*100,y=90+r*44,hp=t-r;G.bricks.push({x,y,bx:x,by:y,ci:i,w:bw,h:bh,hp,max:t,tier:t,k:String(t),flash:0})}));
-  G._mq=null;for(const b of G.balls){b.stuck=null;b.x=180;b.y=400;b.vx=0;b.vy=0}G.paused=false});await W(2500)};
+module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(1500);await skipIntro(p);   // v5r12: on Mars (the darkest stone), with the stop's kinds and 9-column cells
+ await p.evaluate(()=>{const G=__rb.G,cw=360/(G.cols||9),bw=cw-2,bh=33;G.bricks.length=0;   // columns: 1-hit, 2-hit, 3-hit; rows: intact, one hit, two hits
+  [1,2,3].forEach((t,i)=>[0,1,2].forEach(r=>{if(r>=t&&!(t===1&&r===0))return;const ci=1+i*3,x=ci*cw+1,y=110+r*58,hp=t-r,k={x,y,bx:x,by:y,ci,w:bw,h:bh,hp,max:t,tier:t,k:String(t),flash:0};__rb.rockOf(k,G.L.w);G.bricks.push(k)}));
+  __rb.want();for(const b of G.balls){b.stuck=null;b.x=180;b.y=500;b.vx=0;b.vy=0}G.paused=false});await W(3500)};
+// v5r12: a mid-rally frame on Mars (the stop whose rocks were all one brown)
+module.exports.rally_mars=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(1800);await skipIntro(p);await W(800);
+ await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=150;b.y=420;b.vx=160;b.vy=-320}});await W(900);
+ await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');const a=L.find(k=>k.max>1)||L[0],b=L.find(k=>k!==a&&k.max===1)||L[1];if(a)__rb.hit(a,1);if(b)__rb.hit(b,9);const c=L.find(k=>k!==a&&k!==b&&k.max>2);if(c)__rb.hit(c,1)});await W(60)};
 // v5r7: the serve, before launch (the touch hint on the ship)
 module.exports.serve=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(1200)};
 // v5r7: the moment the platform separates (its flare and burn)
