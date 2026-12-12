@@ -38,6 +38,6 @@ module.exports.rally=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu(
  await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');const a=L.find(k=>k.max>1)||L[0],b=L.find(k=>k!==a&&k.max===1)||L[1];if(a)__rb.hit(a,1);if(b)__rb.hit(b,9);const c=L.find(k=>k!==a&&k!==b&&k.max>1);if(c)__rb.hit(c,1)});await W(60)};
 // v5r8: the win toast (stars and the chest line) while a story scene is open: it sits above the planet on a solid panel
 module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
- const d=document.createElement('div');d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
+ const d=document.createElement('div');d.id='fakeT';d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
 module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};
