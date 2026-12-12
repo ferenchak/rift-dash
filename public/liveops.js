@@ -279,9 +279,14 @@ window.RiftLive = function (X) {
   // the exact values stay in the label for screen readers
   function statBar(d, L, lab, a, b) { const M = ECON.dirMax, w = Math.min(100, L / M * 100), st = Math.max(4, Math.min(100 - w, 100 / M * 1.6));
     return '<small>' + lab + '</small><span class="lo-sbar" role="img" aria-label="' + lab + ' ' + a + ' now, ' + b + ' at the next level"><i style="width:' + w + '%"></i><b style="left:' + w + '%;width:' + st + '%"></b></span>' }
+  // v5r8: the effect as a number (the total the next level brings, "+8% width"), and the level as filled segments of its band of five
+  const EFF = { hull: L => '+' + fx1(hullPct(L)) + '% width', thr: L => '+' + fx1(thrPct(L)) + '% steering', salv: L => '+' + salvPct(L) + '% stargold' };
+  function segs(L) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
+    return '<span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + f + ' of ' + n + ' steps to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + '</span>' }
   function delta(d, L) {
-    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return f === VAL[d.k] && d.k !== 'core' && L < ECON.dirMax ? statBar(d, L, b[1][0].toUpperCase() + b[1].slice(1), a[0], b[0]) : '<small>' + b[1][0].toUpperCase() + b[1].slice(1) + '</small><span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span>' }
-    const n = d.ms.find(x => x[0] > L); return n ? '<small>Next milestone</small>' + n[1].replace(/^Ultra: /, '') : '+1 level';
+    if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<small>Next level</small><span class="lo-v"><b>' + b + '</b></span>' + segs(L) }
+    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>' + b[1][0].toUpperCase() + b[1].slice(1) + '</small><span class="lo-v"><span class="lo-was">' + a[0] + '</span> → <b>' + b[0] + '</b></span>' + segs(L) }
+    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next milestone</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L);
   }
   function renderUp(el) {
     if (!el) return;
@@ -293,7 +298,7 @@ window.RiftLive = function (X) {
       const seg = L >= ECON.dirMax ? [ECON.dirMax, ECON.ultraMax] : [Math.floor(L / 5) * 5, Math.floor(L / 5) * 5 + 5];
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
       const cost = max ? '' : '<span class="lo-cost">' + (c.cr ? '<span class="' + (rb.bit >= c.cr ? '' : 'no') + '"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) + '<i class="sr"> stargold</i></span>' : '') + (c.q ? '<span class="' + (rb.q >= c.q ? '' : 'no') + '"><img src="art/icons/cur-nova.webp" alt="">' + c.q + '<i class="sr"> Nova</i></span>' : '') +
-        '<span class="lo-pp' + (have >= c.parts ? ' ok' : ' no') + '">' + partIco(d.k, 22) + '<span class="lo-pbar" role="progressbar" aria-label="' + d.part + ': ' + Math.min(have, c.parts) + ' of ' + c.parts + '" aria-valuemin="0" aria-valuemax="' + c.parts + '" aria-valuenow="' + Math.min(have, c.parts) + '"><i style="width:' + Math.min(100, Math.round(have / c.parts * 100)) + '%"></i></span>' + (have >= c.parts ? '' : '<small>' + (c.parts - have) + ' more</small>') + '</span></span>';
+        (have >= c.parts ? '' : '<span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span>') + '</span>';
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
@@ -515,6 +520,9 @@ window.RiftLive = function (X) {
 .lo-upb{min-height:48px;padding:0 14px;font-size:14px}.lo-upb[aria-disabled=true]{filter:saturate(.3) brightness(.85)}
 .lo-max{font:800 13px var(--ui);color:#9ff7ec;padding:0 6px}
 /* v5r7 workshop: stat bar with the next level lit; the level badge sits on the icon's corner, clear of the art; unaffordable is plain grey */
+.lo-segs{display:flex;gap:3px;margin:6px 0 2px;max-width:180px}.lo-segs i{flex:1;height:9px;border-radius:3px;background:#0b1326;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.lo-segs i.on{background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 75%,#fff),var(--dc));box-shadow:inset 0 0 0 1.5px var(--ink)}.lo-segs i.nx{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--dc) 70%,#fff)}
+.lo-delta .lo-v b{font-size:17px}
 .lo-sbar{position:relative;display:block;height:12px;margin:5px 0 2px;border-radius:6px;background:#0b1326;box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 2px 3px #0008;overflow:hidden;max-width:180px}
 .lo-sbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px 0 0 6px;background:linear-gradient(180deg,color-mix(in srgb,var(--dc) 80%,#fff),var(--dc))}
 .lo-sbar b{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,#fff8,#fff8 3px,#fff3 3px,#fff3 6px);box-shadow:0 0 8px #fff8}

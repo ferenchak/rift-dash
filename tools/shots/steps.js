@@ -18,7 +18,7 @@ module.exports={
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
  tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
  shop:async p=>{await p.evaluate(()=>{__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
- upgrades:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.goTab('forge')});await W(900)},
+ upgrades:async p=>{await p.evaluate(()=>{const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
 module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
