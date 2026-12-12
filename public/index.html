@@ -715,7 +715,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* v5r9: a relayed line: the portrait, the name plate and the relayed tag each get their own room */
 .tbox.rl .tplate{gap:12px}.tbox.rl .tname{margin:0 0 22px 0;border-radius:12px;padding:7px 14px}.tbox.rl.r .tname{margin:0 0 22px 0}
 .tbox.rl .tname small{display:inline-block;margin-left:10px;padding:3px 8px;border-radius:8px;background:#3a2200;color:#ffe28a;font-size:11.5px}
-.vline.mo{margin-top:-4px;color:#ffd9a0}.vline i.mo,.vfx i.mo{display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;border:2px solid currentColor;position:relative;vertical-align:-3px;margin-right:4px}.vline i.mo::after,.vfx i.mo::after{content:'';position:absolute;left:50%;top:2px;width:2px;height:5px;margin-left:-1px;background:currentColor;box-shadow:2px 4px 0 -0.5px currentColor}
+.vline.mo{margin-top:-4px;color:#ffd9a0}svg.moi{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;vertical-align:-4px;margin-right:4px}
 #talk .tbox p#tTxt{font:500 17px/1.5 var(--ui);color:#f2f4fb;min-height:3em;margin:0 0 4px}
 #tTxt::after{content:'';display:inline-block;width:0;height:0;margin-left:6px;border:6px solid transparent;border-top:8px solid #ffd27a;border-bottom:0;vertical-align:middle;opacity:0}
 #talk .tbox.done #tTxt::after{opacity:1}
@@ -786,7 +786,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @keyframes vcdrop{0%{transform:translateY(-42%) scale(.7);opacity:0}45%{opacity:1}62%{transform:translateY(3%) scale(1.06,.92)}80%{transform:translateY(-2%) scale(.98,1.03)}100%{transform:none}}
 .stars.v3{gap:24px;margin:10px 0 14px}.stars.v3 .s3.mid{transform:translateY(-6px)}
 .stars.v3 i.on{animation:sstamp .38s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(.45s + var(--i) * .45s)}
-@keyframes sstamp{0%{transform:scale(2.1) rotate(-12deg);opacity:0}70%{transform:scale(.92);opacity:1}100%{transform:none;opacity:1}}
+@keyframes sstamp{0%{transform:translateY(-46px) scale(1.35) rotate(-14deg);opacity:0}55%{transform:translateY(3px) scale(.9);opacity:1}78%{transform:translateY(-2px) scale(1.04)}100%{transform:none;opacity:1}}   /* v5r9: each star drops in and lands */
 .btn.auto::after,#msgP .btn.auto::after{content:'';position:absolute;left:auto;right:14px;top:50%;bottom:auto;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:conic-gradient(#3a2200 calc(var(--p,0) * 360deg),#3a220030 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mix-blend-mode:normal}
 @media (prefers-reduced-motion:reduce){.vcard.win.haul .vchest,.stars.v3 i.on{animation:none}.vchest .cl,.vchest .cbeam{transition:none}}
 .rfx .vcard.win.haul .vchest,.rfx .stars.v3 i.on{animation:none}
@@ -816,7 +816,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vcard.win.haul .vchest{left:-6%;top:-8%;width:112%}
 .vcard.open .vchest .cl{transform:translateY(-9%) rotateX(22deg) scale(1.04);filter:drop-shadow(0 14px 18px #000a) brightness(.95)}
 .vchest .cl{transform-origin:50% 0}
-.vchest .cmouth{z-index:2;left:12%;right:12%;top:26%;height:22%;background:radial-gradient(ellipse at 50% 55%,#fffbe8,#ffe39a 30%,#ffb84acc 52%,#ffb84a00 72%)}   /* the light spills over both cut edges */
+.vchest .cmouth{z-index:auto;left:22%;right:22%;top:37%;height:9%;background:radial-gradient(ellipse at 50% 50%,#ffffff,#fff3c4 35%,#ffd27a99 60%,#ffd27a00 76%)}   /* v5r9: a bright slit at the seam, under the lid; the burst rises from it */   /* the light spills over both cut edges */
 #msgP .vline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.vline .vico{width:22px;height:22px;flex:none;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}
 .vline.dn .vico{stroke:#ffc77a}.vline .vmeter{display:block;flex:0 0 100%;max-width:180px;height:6px;border-radius:3px;background:#0b1226;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}.vline .vmeter b{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff0ff)}.vline.dn .vmeter b{background:linear-gradient(90deg,#ff9a4a,#ffc77a)}
 .btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;text-align:center;font:800 11px/20px var(--ui);color:#3a2200}
@@ -1540,7 +1540,8 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
 // v5r8: the vault on the victory card: an icon and a meter; a perfect run says so in words, a number only after a loss
 const VICO='<svg class="vico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-2M12 18.2v-2M7.8 12h-2M18.2 12h-2"/></svg>';
-function vaultRow(v){const p=Math.max(0,Math.min(100,v));return '<p class="vline '+(p<100?'dn':'up')+'">'+VICO+'<span>'+(p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.')+'</span></p><p class="vline mo"><i class="mo" aria-hidden="true"></i><span>Landfall: '+marginTxt()+'</span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
+const MOICO='<svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>';
+function vaultRow(v){const p=Math.max(0,Math.min(100,v));return '<p class="vline '+(p<100?'dn':'up')+'">'+VICO+'<span>'+(p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.')+'</span></p><p class="vline mo">'+MOICO+'<span>Landfall: '+marginTxt()+'</span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
 function winCard(t,tier,sub){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cb" src="'+s+'" alt=""><i class="cmouth" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
 // the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
 function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
@@ -1971,7 +1972,7 @@ const RWICO={log:'<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="t
 const RWLAB={log:'+1 log for Bo'};   // v5r8: a later reward reads like the others, an icon and a value
 function fxChips(fx,tag,note,ico){if(ico&&RWICO[ico]&&!Object.keys(fx).length)return '<span class="rwd lab" title="'+tag+'">'+RWICO[ico]+'<b>'+(RWLAB[ico]||tag)+'</b><i class="sr">, '+tag+'</i></span>';const o=[];if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>');if(fx.vault)o.push('<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%: '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost')+'</span>');
   if(fx.en)o.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
-  if(fx.mo)o.push('<span class="dn"><i class="mo" aria-hidden="true"></i>Landfall waits: −'+Math.abs(fx.mo)+' month</span>');
+  if(fx.mo)o.push('<span class="dn">'+MOICO+'Landfall waits: −'+Math.abs(fx.mo)+' month</span>');
   if(fx.bit)o.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stardust.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' stargold</span>');
   
   if(fx.boon)o.push('<span class="bn"><img src="art/icons/up-strike.webp" alt="">'+VOY.boons[fx.boon]+'</span>');if(note)o.push('<span class="nt"><img src="art/ui/ui-story.webp" alt="">'+note+'</span>');if(!o.length)o.push('<span class="zero"><img src="art/ui/ui-story.webp" alt="">'+(tag||'No cost')+'</span>');return o.join('')}
