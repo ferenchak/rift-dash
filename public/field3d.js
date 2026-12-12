@@ -652,10 +652,13 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       k._php = k.hp;
       const dmg = k.max !== Infinity && k.max > 1 ? 1 - k.hp / k.max : 0;
       // toy set: the first hit on a multi-hit rock swaps in its cracked model (same centre and scale)
-      const tt = tierOfK(k), ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0, im = tt ? tierMesh[tt] : (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round;
+      let tt = tierOfK(k); const ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0;
+      // v5r10: the armoured rock family, once it is in (o.toyTier): a tier rock shows its kind's model at its crack stage
+      let fam = null; if (tt && o.toyTier && r.id) { const st = k.max - k.hp >= 2 && k.max >= 3 ? 2 : k.max - k.hp >= 1 ? 1 : 0; fam = (st === 2 && rocks[modelShape[r.id + '#c2']]) || (st >= 1 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]] || null; if (fam) tt = 0 }
+      const im = fam || (tt ? tierMesh[tt] : (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round);
       if (im.count >= CAP) continue;
       const sd0 = k.seed || i * 37 + 1;   // v5r5: every rock its own silhouette: a stretch and a turn from its seed
-      let s = (k.h / 2) * 1.2 * (tt ? TIERK[tt] * (1 - dmg * .06) : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
+      let s = (k.h / 2) * 1.2 * (tt ? TIERK[tt] * (1 - dmg * .06) : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (fam ? 1.25 * (1 - dmg * .06) : 1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
       if (!RM && ht < .3) { const u = ht / .3, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .1 * d; sz *= 1 - .18 * d }
       const zc = sz * (r.s === 'slab' || r.s === 'debris' ? .85 : 1);
       v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, zc), zc);
