@@ -620,7 +620,7 @@ window.RiftLive = function (X) {
 .lo-chrow .lo-chs b{right:-4px;top:-6px}
 /* v5r7: one red badge on the chest stack (the total), and the daily timer keeps its line clear of the track's Nova chip */
 .lo-chs{position:relative}.lo-chrow .lo-chs b.lo-chn{position:absolute;right:-2px;top:-8px}
-.lo-track header small{display:block;white-space:nowrap}.lo-track .lo-road{margin-top:22px}
+.lo-track header small{display:block;white-space:nowrap;flex-basis:100%}.lo-track .lo-road{margin-top:22px}
 
 /* v5r3 shop: the "Best value" tag sits inside the card (it was clipped as a rotated ribbon); rarity frames and a glow behind each item */
 .lo-offer.star{padding-top:34px}
