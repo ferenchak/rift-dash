@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>toy rock sprites</title>
+<!-- Shoots the 256 px toy rock sprites from the GLBs with three.js, in the same light as build_toyrocks.py's Blender rig
+     (warm key, a soft fill and two rim lights in the kind's own colour). Driven by shoot_toyrocks.cjs; serve the repo root, or let it answer the requests. -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three"; import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(256, 256); R.setClearColor(0, 0); R.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(R.domElement);
+const pm = new THREE.PMREMGenerator(R), env = pm.fromScene(new RoomEnvironment(), .04).texture;
+const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), rocks = await (await fetch("/art-src/meteors/rocks.json")).json();
+// Blender is z-up, glTF y-up: (x, y, z) -> (x, z, -y)
+const bv = (x, y, z) => new THREE.Vector3(x, z, -y), lin = h => [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255) ** 2.2);
+const lum = h => { const [r, g, b] = lin(h); return .2126 * r + .7152 * g + .0722 * b };
+const mix = (a, b, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, "0")).join("");
+window.shoot = async (id, file) => {
+  const k = rocks.find(r => r.id === id), rim = new THREE.Color(mix(lum(k.vein) > .12 ? k.vein : k.col, "#ffffff", .35));
+  const S = new THREE.Scene(); S.environment = env; S.environmentIntensity = .35;
+  for (const [p, c, e] of [[bv(-3, -4, 4), 0xffe0bd, 3.2], [bv(3, 4.5, 2.2), rim, 5.5], [bv(-3.5, 3.5, 2.6), rim, 3], [bv(4, -3, -1), 0x8ca6e6, .6]]) { const l = new THREE.DirectionalLight(c, e); l.position.copy(p); S.add(l) }
+  const g = (await L.loadAsync("/" + file)).scene; S.add(g);
+  g.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) { m.vertexColors = false; if (m.emissiveIntensity) m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.5) } });
+  const cam = new THREE.PerspectiveCamera(50, 1, .1, 50); cam.position.copy(bv(.45, -1, .55).normalize().multiplyScalar(1.12 / Math.tan(THREE.MathUtils.degToRad(25)))); cam.lookAt(0, 0, 0);
+  R.render(S, cam); return R.domElement.toDataURL("image/webp", .9);
+};
+window.ready = true;
+</script>
