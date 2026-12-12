@@ -647,6 +647,9 @@ window.RiftLive = function (X) {
 .lo-mecard .rk{font:800 22px var(--ui);color:#bff5ee;text-align:center}.lo-mecard b{display:block;font:800 15px var(--ui);color:#fff}.lo-mecard small{font:600 12.5px var(--ui);color:#c9f0ea}.lo-mecard img{width:44px;height:44px}
 .lo-bot{width:16px;height:16px;vertical-align:-3px;margin-left:5px;flex:none}.lo-rows .nm{display:flex;align-items:center;min-width:0}
 .lo-mecard{margin:10px 0;box-shadow:0 0 0 2px #ffb24a,0 4px 0 var(--ink)!important}
+/* v5r7: before your first run the rank card shows a ghost rank (the place you'd take) and a Play button */
+.lo-mecard.ghost{grid-template-columns:56px minmax(0,1fr) auto}.lo-mecard.ghost .rk{color:#bff5ee80;border:2px dashed #bff5ee66;border-radius:12px;font-size:18px;padding:6px 0}.lo-mecard.ghost .btn{min-height:44px;padding:0 18px;font-size:15px}
+.lo-prac{margin:4px 0 8px;text-align:center;font:600 12.5px var(--ui);color:var(--muted)}
 .lo-pod+.lo-rows li:nth-child(n) .rk{background:#22305c;color:#fff}.lo-pod+.lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 /* v5r5 tasks: Claim is the orange action, Open is secondary; milestone chests larger with room for their badges; task icons on one tile */
 .lo-chrow .btn{background:linear-gradient(180deg,#34488c,#22305c);color:#fff}
@@ -749,7 +752,8 @@ window.RiftLive = function (X) {
   // v5r4: rivals carry pilot names and a small robot glyph (BOT) instead of an (AI) tag; the glyph keeps them apart from real players
   const AIN = ['Juno Park', 'Ade Okafor', 'Rhea Castillo', 'Ilya Brandt', 'Sana Iqbal', 'Kofi Mensah', 'Lena Hart', 'Dax Moreau', 'Ines Duarte', 'Oren Bell', 'Yuki Tan', 'Zoe Achebe'];
   const BOT = '<svg class="lo-bot" viewBox="0 0 20 20" role="img" aria-label="AI rival"><title>AI rival</title><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
-  const who = x => esc(x.name) + (x.ai ? BOT : '') + (x.me ? ' (you)' : '');
+  // v5r7: plain names; one line over the board says the rivals are practice pilots (no robot on every row)
+  const who = x => esc(x.name) + (x.me ? ' (you)' : '');
   function rivals(board, hi) {
     let h = 2166136261; for (const ch of board + '|' + weekKey()) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const r = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 };
@@ -766,10 +770,12 @@ window.RiftLive = function (X) {
   }
   function meCard(all, hi) {
     const me = all.find(x => x.me), n = all.length;
-    return '<section class="lo-mecard"><span class="rk">' + (me ? '#' + me.rank : '–') + '</span><div><b>' + esc(pName()) + '</b><small>' + (me ? clock(me.s) + (hi ? ' survived' : '') + ', ' + me.rank + ' of ' + n : 'Play to get on the board') + '</small></div><img src="art/icons/' + (hi ? 'rank-survival' : 'rank-speed') + '.webp" alt=""></section>';
+    if (!me) return '<section class="lo-mecard ghost"><span class="rk" aria-label="No rank yet">#' + (n + 1) + '</span><div><b>' + esc(pName()) + '</b><small>' + (hi ? 'One run puts you on the board' : 'Clear it to get on the board') + '</small></div>' + (hi ? '<button class="btn go" data-surv>Play</button>' : '<img src="art/icons/rank-speed.webp" alt="">') + '</section>';
+    return '<section class="lo-mecard"><span class="rk">#' + me.rank + '</span><div><b>' + esc(pName()) + '</b><small>' + clock(me.s) + (hi ? ' survived' : '') + ', ' + me.rank + ' of ' + n + '</small></div><img src="art/icons/' + (hi ? 'rank-survival' : 'rank-speed') + '.webp" alt=""></section>';
   }
   function boardHTML(all, hi, note) {
-    return podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note ? '<p class="lo-sub">' + note + '</p>' : '');
+    const ai = all.some(x => x.ai);
+    return (ai ? '<p class="lo-prac">Practice rivals until the season opens</p>' : '') + podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
