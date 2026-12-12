@@ -282,8 +282,9 @@ window.RiftLive = function (X) {
     return '<small>' + lab + '</small><span class="lo-sbar" role="img" aria-label="' + lab + ' ' + a + ' now, ' + b + ' at the next level"><i style="width:' + w + '%"></i><b style="left:' + w + '%;width:' + st + '%"></b></span>' }
   // v5r8: the effect as a number (the total the next level brings, "+8% width"), and the level as filled segments of its band of five
   const EFF = { hull: L => '+' + fx1(hullPct(L)) + '% width', thr: L => '+' + fx1(thrPct(L)) + '% steering', salv: L => '+' + salvPct(L) + '% stargold' };
+  const MSICO = '<svg class="lo-msi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5h10v7.5H3z" fill="#ffd27a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 4h12v3H2z" fill="#ffb24a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 4v10" stroke="#c2410c" stroke-width="1.6"/><path d="M8 4C6 1 4 2.4 5.4 4M8 4c2-3 4-1.6 2.6 0" fill="none" stroke="#070b18" stroke-width="1.3"/></svg>';
   function segs(L, nocap) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
-    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + f + ' of ' + n + ' steps to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + '</span>' + (nocap ? '' : '<small aria-hidden="true">next milestone</small>') + '</span>' }   // v5r9: the pips count toward the next milestone, and say so
+    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + f + ' of ' + n + ' steps to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + MSICO + '</span></span>' }   // v5r10: no caption; the last pip carries a small reward mark (the milestone)
   const PCT = { 'none': 0, '1 in 5': 20, '1 in 4': 25, '1 in 3': 33, '1 in 2': 50, 'all': 100 };
   function gain(a, b) {
     if (b[1] === 'hits double') return PCT[b[0]] + '% double hit';
@@ -296,7 +297,7 @@ window.RiftLive = function (X) {
     if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<small>Next level</small><span class="lo-v"><b>' + b + '</b></span>' + segs(L) }
     // v5r9: what the next level adds, in one phrase: "+1 s power-ups", "20% double hit", "+1 core"
     for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>Next level</small><span class="lo-v"><b>' + gain(a, b) + '</b></span>' + segs(L) }
-    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next milestone</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L, 1);
+    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next level</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L, 1);
   }
   function renderUp(el) {
     if (!el) return;
@@ -715,7 +716,8 @@ window.RiftLive = function (X) {
 .lo-tchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 7px;border-radius:12px;background:#070b18b3;color:#ffe0b8;font:700 12px var(--ui)}
 .lo-tchip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 /* workshop: what you can buy now glows, what you can't is greyed; tabs keep off the pill edge */
-.lo-dir.no{filter:saturate(.35) brightness(.8)}
+.lo-dir.no,.lo-dir.no .lo-dico{filter:none}   /* v5r10: cards out of reach keep their colour; only the price button greys */
+.lo-segs{align-items:center}.lo-segs .lo-msi{flex:none;width:15px;height:15px;margin-left:2px}
 .lo-dir.rec{box-shadow:0 4px 0 var(--ink),0 0 0 2px #ffd27a,0 0 22px #ffb24a66}
 .lo-dir.rec .lo-upb{box-shadow:0 4px 0 var(--ink),0 0 14px #ffb24a99,inset 0 2px 0 #ffffff8c}
 #forge .tabs.seg{padding:4px 6px;gap:2px}#forge .tabs.seg .btn{padding:0 10px}@media (max-width:400px){#forge .tabs.seg .btn{padding:0 8px;font-size:12px;flex:1 1 auto}}
