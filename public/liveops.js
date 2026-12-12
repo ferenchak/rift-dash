@@ -325,13 +325,20 @@ window.RiftLive = function (X) {
 
   // ================= shop =================
   const iapOn = () => !!(window.RB_IAP && typeof window.RB_IAP.buy === 'function');
+  // v5r10: web build only. The store builds (App Store, Google Play, Steam) always run inside a native wrapper that sets
+  // window.RB_IAP, so iapOn() is true there and these lines never show; only the plain web page (no bridge) uses them.
+  const WEBONLY = {   /*web-only*/
+    sheetT: 'Available in the app',   /*web-only*/
+    sheetP: n => n + ' can be bought in the Rift Breaker app for iPhone and Android. Nothing is charged here, and everything else in the shop works with what you earn in play.',   /*web-only*/
+    packs: 'Real-money purchases work in the app. Nothing is charged on the web.'   /*web-only*/
+  };
   const priceOf = p => { try { const v = window.RB_IAP && window.RB_IAP.price && window.RB_IAP.price(p.id); if (v) return String(v) } catch (e) { } return p.usd };
   const weekKey = () => weekOf(dayNow());
   const prodOk = p => p.once ? !(rb.lo.iap[p.id] > 0) : p.weekly ? rb.lo.buy['w_' + p.id] !== weekKey() : true;
   async function buyReal(id) {
     const p = PROD[id]; if (!p || !prodOk(p)) return;
     X.track('iap_tap', { product: id, bridge: iapOn() ? 1 : 0 });
-    if (!iapOn()) { X.msg('<h2 class="st">Available in the app</h2><p>' + esc(p.n) + ' can be bought in the Rift Breaker app for iPhone and Android. Nothing is charged here, and everything else in the shop works with what you earn in play.</p>', '<button class="btn go" data-a="lo-shop">Back to the shop</button>'); return }
+    if (!iapOn()) { X.msg('<h2 class="st">' + WEBONLY.sheetT + '</h2><p>' + WEBONLY.sheetP(esc(p.n)) + '</p>', '<button class="btn go" data-a="lo-shop">Back to the shop</button>'); return }
     let r = null; try { r = await window.RB_IAP.buy(id) } catch (e) { r = null }
     if (!r || !r.ok) { X.toast('Purchase cancelled', '#a9b3d1', 'Nothing was charged.', 1); return }
     const tx = r.id || r.transactionId; rb.lo.txn = Array.isArray(rb.lo.txn) ? rb.lo.txn : [];
@@ -394,7 +401,7 @@ window.RiftLive = function (X) {
       paints.map(k => '<article class="lo-card paint"><canvas width="160" height="44" data-skin="' + k + '" aria-hidden="true"></canvas><h4>' + X.skinName(k) + '</h4><p>Paint for every ship</p>' + priceBtn('data-buy="paint" data-k="' + k + '"', { q: S.paints[k] }, 'Buy ' + X.skinName(k) + ' paint for ' + S.paints[k] + ' Nova') + '</article>').join('') + '</div>', ships.length ? 'Ships here skip the hangar build. You can still build them at the station with materials.' : ''));
     // Nova packs
     h.push(shopSection('loPacks', 'Nova', '<div class="lo-grid3 packs">' + PRODUCTS.filter(p => p.pack).map(p => '<button class="lo-pack" data-iap="' + p.id + '">' + (p.tag ? '<span class="lo-flag">' + p.tag + '</span>' : '') + '<span class="lo-pile p' + p.pack + '" aria-hidden="true">' + '<img src="art/icons/cur-nova.webp" alt="">'.repeat(Math.min(4, Math.ceil(p.pack / 1.5))) + '</span><b>' + fmt(p.g.q) + '</b>' + (p.bonus ? '<small>' + p.bonus + ' extra</small>' : '<small>' + p.n + '</small>') + '<em>' + priceOf(p) + '</em></button>').join('') + '</div>',
-      iapOn() ? '' : 'Real-money purchases work in the app. Nothing is charged on the web.'));
+      iapOn() ? '' : WEBONLY.packs));
     h.push('<p class="lo-foot">Prices in US dollars before tax. Your store shows the price in your currency. ' + (window.RB_IAP && window.RB_IAP.restore ? '<button class="lo-link" data-restore>Restore purchases</button>' : '') + '</p>');
     el.innerHTML = h.join('');
     el.querySelectorAll('canvas[data-skin]').forEach(c => X.drawPaint && X.drawPaint(c, c.dataset.skin));
