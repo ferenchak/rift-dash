@@ -754,15 +754,25 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vcard.win.haul .vchest img{position:absolute;inset:0;left:0;top:0;width:100%;height:100%;animation:none;filter:drop-shadow(0 12px 18px #000a)}
 .vchest .cb{clip-path:inset(43% 0 0 0)}.vchest .cl{clip-path:inset(0 0 57% 0);transform-origin:50% 43%;transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .45s ease-out}
 .vchest .cbeam{position:absolute;left:22%;right:22%;top:10%;height:40%;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 100%,#fff8d8,#ffd27aaa 40%,#ffd27a00 72%);opacity:0;transform:scaleY(.2);transform-origin:50% 100%;transition:opacity .35s ease-out .1s,transform .5s var(--ease) .1s;pointer-events:none}
-.vcard.open .vchest .cl{transform:translateY(-26%) rotate(-14deg);opacity:0}
-.vcard.open .vchest .cbeam{opacity:1;transform:none}
+/* v5r7: the lid hinges back in perspective and stays; a warm glow fills the mouth and a soft light volume rises out of it */
+.vcard.win.haul .vchest{perspective:520px}
+.vchest .cmouth{position:absolute;left:21%;right:21%;top:39%;height:9%;border-radius:50%;background:radial-gradient(ellipse at 50% 60%,#fffbe8,#ffe39a 35%,#ffb84a88 62%,#ffb84a00 75%);opacity:0;transform:scale(.6);transition:opacity .3s ease-out .12s,transform .4s var(--ease) .12s;pointer-events:none;filter:blur(1.5px)}
+.vchest .cbeam{left:8%;right:8%;top:-30%;height:76%;border-radius:0;background:radial-gradient(38% 100% at 50% 100%,#fff6d8f0,#ffd27a99 35%,#ffd27a33 62%,#ffd27a00 80%),repeating-conic-gradient(from -30deg at 50% 100%,#fff3c400 0deg,#fff3c455 4deg,#fff3c400 9deg 15deg);-webkit-mask-image:radial-gradient(60% 100% at 50% 100%,#000 30%,#0000 78%);mask-image:radial-gradient(60% 100% at 50% 100%,#000 30%,#0000 78%);mix-blend-mode:screen}
+.vcard.open .vchest .cl{transform:translateY(-10%) rotateX(66deg);opacity:1;filter:drop-shadow(0 12px 18px #000a) brightness(.82)}
+.vcard.open .vchest .cbeam{opacity:.95;transform:none}.vcard.open .vchest .cmouth{opacity:1;transform:none}
+.vchest .cl{transition:transform .55s cubic-bezier(.3,1.35,.5,1),filter .4s}
+.vcard.win.haul~.rsub,.vcard.haul .rsub{position:absolute;left:0;right:0;top:94%;margin:0;font:700 14px var(--ui);color:#ffe9b0;text-shadow:0 1px 0 var(--ink)}
+#msgP .vcard.haul:not(.open)~.stars.v3 i.on{animation-play-state:paused}
+.vbal{position:absolute;left:14px;top:12px;margin:0;display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:16px;background:#070b18d9;box-shadow:inset 0 0 0 1px #ffffff22;font:800 15px var(--ui);color:#fff;z-index:3;transition:transform .2s}
+.vbal img{width:24px;height:24px}.vbal.hit{transform:scale(1.15)}
+.vcoin{position:fixed;width:26px;height:26px;z-index:999;pointer-events:none}
 .vcard.win.haul .vtap{position:absolute;left:0;right:0;top:63%;margin:0;font:700 12.5px var(--ui);color:#ffe9b0;text-shadow:0 1px 0 var(--ink);transition:opacity .2s}
 .vcard.open .vtap{opacity:0}
 .vcard.win.haul .rib{top:78%}
 #msgP .vcard.haul:not(.open)~.vhaul{visibility:hidden}
 @keyframes vcdrop{0%{transform:translateY(-42%) scale(.7);opacity:0}45%{opacity:1}62%{transform:translateY(3%) scale(1.06,.92)}80%{transform:translateY(-2%) scale(.98,1.03)}100%{transform:none}}
 .stars.v3{gap:24px;margin:10px 0 14px}.stars.v3 .s3.mid{transform:translateY(-6px)}
-.stars.v3 i.on{animation:sstamp .38s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(.75s + var(--i) * .32s)}
+.stars.v3 i.on{animation:sstamp .38s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(.45s + var(--i) * .45s)}
 @keyframes sstamp{0%{transform:scale(2.1) rotate(-12deg);opacity:0}70%{transform:scale(.92);opacity:1}100%{transform:none;opacity:1}}
 .btn.auto::after,#msgP .btn.auto::after{content:'';position:absolute;left:auto;right:14px;top:50%;bottom:auto;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:conic-gradient(#3a2200 calc(var(--p,0) * 360deg),#3a220030 0);-webkit-mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mask:radial-gradient(farthest-side,#0000 calc(100% - 4px),#000 calc(100% - 3.5px));mix-blend-mode:normal}
 @media (prefers-reduced-motion:reduce){.vcard.win.haul .vchest,.stars.v3 i.on{animation:none}.vchest .cl,.vchest .cbeam{transition:none}}
@@ -1472,16 +1482,22 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   const fin=out==='w4_out'&&!rb.seen.credits,vd=vaultClear(),last=G.mode==='solo'&&li===LEVELS.length-1,vv=vaultV(),apple=!(rb.voy&&rb.voy.fl&&rb.voy.fl.apple===0);
   // the victory card: one lit ship, the result, rewards that are not zero, one big Fly on; play again and menu as icons, share in the corner
   const ff=fit&&fit.first?fit:null;G.fit=ff;const prim=next?'<button class="btn big'+(ff?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&last?(hasLong()&&!rb.gate?'<button class="btn go big" data-a="gate">Fly to the relay gate</button>':'<button class="btn go big" data-a="deeper0">Fly into the depths</button>'):'';
-  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':G.mode==='solo'?(L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li)+' cleared'):'Field cleared',L.boss?'epic':stars>=3?'rare':'common')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
+  setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':'Field cleared',L.boss?'epic':stars>=3?'rare':'common',G.mode==='solo'?(L.boss?placeName(li)+', '+WORLDS[L.w].boss:placeName(li)+' '+stopN(li)):'')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
     winStars(stars)+winHaul()+
-    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline '+(vv<100?'dn':'up')+'">'+(vv>=100?kindsTxt(100)+' kinds cold.':kindsTxt(vv)+' kinds made it.')+'</p>':'')+(ff?fitHTML(ff):'')+gateLine,
+    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline '+(vv<100?'dn':'up')+'">'+kindsTxt(vv)+' of '+kindsTxt(100)+' kinds safe.</p>':'')+(ff?fitHTML(ff):'')+gateLine,
     prim+winIcons(L.boss&&save.wallet&&!STORE),next&&!L.boss&&!ff))),RM?50:350);
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
-function winCard(t,tier){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><img class="cb" src="'+s+'" alt=""><i class="cbeam" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button><p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
+function winCard(t,tier,sub){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cb" src="'+s+'" alt=""><i class="cmouth" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
 // the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
-function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1)}
+function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
+// v5r7: after the count-up, a few stargold coins fly from the haul to a balance chip at the top of the card, which counts up to the new total
+function coinFly(){const P=$('msgP'),src=P.querySelector('.vhaul .vh img'),el=P.querySelector('.vhaul .cnt');if(!src||!el)return;const add=+el.dataset.n||0;if(!add)return;
+  let chip=P.querySelector('.vbal');if(!chip){chip=document.createElement('p');chip.className='vbal';chip.innerHTML='<img src="art/icons/cur-stargold.webp" alt=""><b>'+Math.max(0,rb.bit-add).toLocaleString('en')+'</b><span class="sr"> stargold</span>';P.prepend(chip)}
+  const b=chip.querySelector('b'),end=()=>{b.textContent=rb.bit.toLocaleString('en');chip.classList.add('hit');setTimeout(()=>chip.classList.remove('hit'),300)};if(RM){end();return}
+  setTimeout(()=>{if(!src.isConnected)return;const a=src.getBoundingClientRect(),c=chip.querySelector('img').getBoundingClientRect();for(let i=0;i<6;i++){const f=document.createElement('img');f.src=src.src;f.className='vcoin';f.alt='';f.style.left=a.left+'px';f.style.top=a.top+'px';document.body.appendChild(f);
+    const dx=c.left-a.left,dy=c.top-a.top,an=f.animate([{transform:'translate(0,0) scale(.9)',opacity:1},{transform:'translate('+(dx*.4+(i-2.5)*14)+'px,'+(dy*.35-30)+'px) scale(1.1)',opacity:1,offset:.4},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)',opacity:.9}],{duration:650,delay:i*70,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'});an.onfinish=()=>{f.remove();if(i===5)end();else sfx(1250+i*60,.04,'sine',.03)}}},1500)}
 // v5r4: three bevelled gold stars pop in one by one (the middle one larger), then the stargold counts up
 function winStars(n){return '<div class="stars v3" role="img" aria-label="'+n+' of 3 stars">'+[0,1,2].map(i=>'<span class="s3'+(i===1?' mid':'')+'" style="--i:'+i+'"><i class="'+(i<n?'on':'')+'"></i></span>').join('')+'</div>'}
 function winHaul(){foldLoot();const b=G.loot.bit|0;return '<div class="vhaul">'+(b>0?'<span class="vh"><img src="art/icons/cur-stargold.webp" alt=""><b class="cnt" data-n="'+b+'">+'+b+'</b><small>stargold</small></span>':'')+(G.score>0?'<span class="vh"><b class="cnt" data-n="'+G.score+'">'+G.score.toLocaleString('en')+'</b><small>score</small></span>':'')+'</div>'}
