@@ -67,7 +67,7 @@ function fit(src, len, flip) {
 
 export function preload() {
   try { if (!R) R = init() } catch (e) { return Promise.reject(e) }
-  return Promise.all([load('models/ark/ark-meshy.glb'), load('models/platform/platform-meshy.glb')]);
+  return Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
 }
 
 // opts: { kind:'launch'|'return', host: element to put the canvas in, onPhase(name), ark: {flip}, test }
@@ -79,7 +79,7 @@ export function play(opts) {
   const kind = opts.kind === 'return' ? 'return' : 'launch';
   let stopped = false, raf = 0, resolveDone;
   const done = new Promise(r => { resolveDone = r });
-  const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/platform/platform-meshy.glb')]);
+  const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
 
   const scene = new THREE.Scene(); scene.environment = R.env; scene.environmentIntensity = .22;
   const camera = new THREE.PerspectiveCamera(34, 1, .05, 200);

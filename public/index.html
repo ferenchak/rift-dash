@@ -903,7 +903,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
       </section>
       <div class="startw">
         <p class="vault" id="vaultG" role="img" aria-label="Seed vault: 4,000 kinds cold"><svg class="vring" viewBox="0 0 36 36" aria-hidden="true"><circle class="vtr" cx="18" cy="18" r="15"/><circle class="vfg" id="vaultR" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100 100"/><rect x="11" y="11" width="14" height="14" rx="3" class="vdoor"/><circle cx="18" cy="18" r="3.4" class="vwheel"/><path d="M18 13.6v1.6M18 20.8v1.6M13.6 18h1.6M20.8 18h1.6" class="vspoke"/></svg><b id="vaultN">4,000 kinds cold</b></p>
-        <div class="dockw" id="dockW" aria-hidden="true"><i class="cradle"></i><img class="dock" id="dockI" src="art/platform/platform-hero.webp" alt=""></div><button class="btn go play" id="playB"><span id="playT">Launch</span><small id="playS"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M10 1 2 11.5h5L5.5 19 14 8H9l1-7z"/></svg>−4</small></button>
+        <div class="dockw" id="dockW" aria-hidden="true"><i class="cradle"></i><img class="dock" id="dockI" src="art/ships/skiff-hero.webp" alt=""></div><button class="btn go play" id="playB"><span id="playT">Launch</span><small id="playS"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M10 1 2 11.5h5L5.5 19 14 8H9l1-7z"/></svg>−4</small></button>
         <p class="pnext" id="pNext"></p>
       </div>
     </div>
@@ -1943,7 +1943,7 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
 //   glb: 'models/platform.glb' nose along +x, y up, like models/ships (3D field)
 // Empty = keep the current skiff art (no request is made, so nothing 404s).
-const PLATFORM={img:'art/platform/platform-top.webp',glb:'models/platform/platform.glb',hero:'art/platform/platform-hero.webp',meshy:'models/platform/platform-meshy.glb'};
+const PLATFORM={img:'art/platform/platform-top.webp',glb:'models/platform/platform.glb',hero:'art/ships/skiff-hero.webp',meshy:'models/platform/platform-meshy.glb'};
 const PLAT=(()=>{const im=new Image();if(PLATFORM.img){im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src=PLATFORM.img}return im})();
 const platImg=()=>PLAT.ok?PLAT:ART.skiff&&ART.skiff.ok?ART.skiff:null;
 // launch sequences and choice events run in real play; headless tests skip them unless the URL has ?seq
