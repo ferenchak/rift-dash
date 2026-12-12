@@ -654,6 +654,7 @@ window.RiftLive = function (X) {
 .lo-node .lo-np{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);margin-top:0;white-space:nowrap}
 .lo-node .lo-qn{top:-10px;right:-10px}
 .lo-chrow{grid-template-columns:auto minmax(0,1fr) auto}
+.lo-btns{display:flex;flex-direction:column;gap:6px}
 .lo-chrow .lo-chs{gap:0;padding-right:8px}.lo-chrow .lo-chs span+span{margin-left:-16px}.lo-chrow .lo-chs img{width:48px;height:48px}
 .lo-chrow .lo-chs b{right:-4px;top:-6px}
 /* v5r7: one red badge on the chest stack (the total), and the daily timer keeps its line clear of the track's Nova chip */
@@ -759,7 +760,7 @@ window.RiftLive = function (X) {
     // v5r11: one row for the supply drop and the chests waiting: claim the drop first, then the same row opens them all
     const chs = ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0);
     h.push('<section class="lo-drop' + (dp.n ? ' lo-hot' : '') + (cn ? ' lo-chrow' : '') + '">' + (cn ? '<span class="lo-chs">' + chs.map(k => '<span><img src="art/chests/chest-' + k + '.webp" alt="' + X.chestName(k) + '"></span>').join('') + '<b class="lo-chn" aria-hidden="true">' + cn + '</b></span>' : '<img src="art/chests/chest-common.webp" alt="">') +
-      '<div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' ready' : 'Next in ' + span(nx)) + '</small>' + (cn ? '<small>' + cn + ' chest' + (cn > 1 ? 's' : '') + ' to open</small>' : '') + '</div>' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : cn ? '<button class="btn go" data-open>Open</button>' : '') + '</section>');
+      '<div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' ready' : 'Next in ' + span(nx)) + '</small>' + (cn ? '<small>' + cn + ' chest' + (cn > 1 ? 's' : '') + ' to open</small>' : '') + '</div>' + (dp.n || cn ? '<span class="lo-btns">' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : '') + (cn ? '<button class="btn go" data-open>Open</button>' : '') + '</span>' : '') + '</section>');
     if (OPEN.tasks()) {
       h.push('<div class="seg" role="tablist" aria-label="Reward tracks">' + [['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([k, n]) => { const [S, E] = trackOf(k), r = E.nodes.filter((x, i) => S.pts >= x[0] && !S.got.includes(i)).length + (k === 'd' ? readyTasks() : 0); return '<button class="btn' + (rTab === k ? ' on' : '') + '" role="tab" aria-selected="' + (rTab === k) + '" data-rt="' + k + '"><img class="lo-si" src="art/icons/task-' + ({ d: 'daily', w: 'weekly', m: 'monthly' }[k]) + '.webp" alt="">' + n + (r ? ' <b class="lo-pts" style="background:var(--red);color:#fff">' + r + '</b>' : '') + '</button>' }).join('') + '</div>');
       h.push(trackHTML(rTab));
