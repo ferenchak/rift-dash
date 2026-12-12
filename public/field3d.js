@@ -63,7 +63,7 @@ export function create(env) {
   // ---------- meteoroids: seeded rock shapes, one InstancedMesh per shape, look per instance ----------
   // Every rock fits the same box as a brick: half extents 1.5 x 1 x 1 in its own units, scaled by the
   // brick height, long axis along x. It tumbles about that long axis so its outline on screen stays put.
-  const BW = FW / 11 - 4, BH = 18;              // standard brick size
+  const BW = FW / 9 - 4, BH = 18;   // v5r12: solo fields have 9 columns              // standard brick size
   function hash3(seed) { let h = seed | 0; return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
   function noise3(seed) {                        // small value noise, enough for lumps and craters
     const r = hash3(seed * 7919 + 13), P = new Float32Array(512); for (let i = 0; i < 512; i++) P[i] = r();
