@@ -140,7 +140,7 @@ window.RiftLive = function (X) {
     upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/icons/up-engine.webp' },
     stars3: { t: () => 'Clear a level with 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
     clean: { t: () => 'Clear a level without losing a core', n: [1, 1], go: 'play', icon: 'art/icons/up-hull.webp' },
-    surv: { t: n => 'Last ' + n + ' s on the deep route', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/icons/rank-survival.webp' },
+    surv: { t: n => 'Last ' + n + ' s in creeping rows', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/icons/rank-survival.webp' },
     shower: { t: () => 'Play the meteor shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteors.webp' } };
   function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
   function day() {
@@ -341,7 +341,7 @@ window.RiftLive = function (X) {
     else if (kind === 'paint') { c = { q: S.paints[k] }; g = { skin: k }; n = X.skinName(k) + ' paint' }
     else if (kind === 'free') { if (rb.lo.buy.free === dayNow()) return; rb.lo.buy.free = dayNow(); const items = grant({ chest: 'common' }, 'shop_free'); X.track('shop_free', {}); reveal('Free daily supply', items, 1); return }
     if (!c) return;
-    if (!pay(c)) { X.msg('<h2 class="st">Not enough yet</h2><p>' + short(c) + (c.q ? ' Tasks, the reward tracks and deep route ranks pay them, and every ' + ECON.rocksPerQ + ' rocks you break hide one.' : '') + '</p>', (c.q ? '<button class="btn go" data-a="lo-packs">See Nova packs</button>' : '') + '<button class="btn' + (c.q ? '' : ' go') + '" data-a="lo-shop">Back</button>'); return }
+    if (!pay(c)) { X.msg('<h2 class="st">Not enough yet</h2><p>' + short(c) + (c.q ? ' Tasks, the reward tracks and weekly ranks pay them, and every ' + ECON.rocksPerQ + ' rocks you break hide one.' : '') + '</p>', (c.q ? '<button class="btn go" data-a="lo-packs">See Nova packs</button>' : '') + '<button class="btn' + (c.q ? '' : ' go') + '" data-a="lo-shop">Back</button>'); return }
     if (kind === 'energy') { rb.lo.buy.end = dayNow(); rb.lo.buy.enn = enBuys() + 1 }
     let items;
     if (kind === 'ship') { const b = rb.base; if (!b.ships.includes(k)) b.ships.push(k); X.persist(); items = [['art/ships/ship-' + k + '.webp', shipN(k)]] }
@@ -660,7 +660,7 @@ window.RiftLive = function (X) {
 .lo-mecard{margin:10px 0;box-shadow:0 0 0 2px #ffb24a,0 4px 0 var(--ink)!important}
 /* v5r7: before your first run the rank card shows a ghost rank (the place you'd take) and a Play button */
 .lo-mecard.ghost{grid-template-columns:56px minmax(0,1fr) auto}.lo-mecard.ghost .rk{color:#bff5ee80;border:2px dashed #bff5ee66;border-radius:12px;font-size:18px;padding:6px 0}.lo-mecard.ghost .btn{min-height:44px;padding:0 18px;font-size:15px}
-.lo-prac{margin:4px 0 8px;text-align:center;font:600 12.5px var(--ui);color:var(--muted)}
+.lo-prac{margin:4px 0 8px;text-align:center;font:600 12.5px var(--ui);color:var(--muted)}.lo-prac .lo-tag{display:inline-block;padding:3px 12px;border-radius:999px;background:#2a1f5a;box-shadow:inset 0 0 0 1.5px #c8b4ff66;color:#e4dcff;font:800 12px var(--ui)}
 .lo-pod+.lo-rows li:nth-child(n) .rk{background:#22305c;color:#fff}.lo-pod+.lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 /* v5r5 tasks: Claim is the orange action, Open is secondary; milestone chests larger with room for their badges; task icons on one tile */
 .lo-chrow .btn{background:linear-gradient(180deg,#34488c,#22305c);color:#fff}
@@ -697,7 +697,7 @@ window.RiftLive = function (X) {
     d.innerHTML = '<div class="pin"><header class="lo-hd"><span></span><h2 class="st" id="' + id + 'H">' + title + '</h2><button class="btn x" data-loclose aria-label="Close">✕</button>' + (extra || '') + '</header><div id="' + id + 'B"></div></div>';
     app.appendChild(d); X.layers.push(id); return d;
   }
-  layer('loRew', 'Tasks'); layer('loShop', 'Shop', '<div class="lo-bals" id="loShopBal"></div>'); layer('loSurv', 'Deep route');
+  layer('loRew', 'Tasks'); layer('loShop', 'Shop', '<div class="lo-bals" id="loShopBal"></div>'); layer('loSurv', 'Creeping rows');
   let opener = null;
   function open(id, back) { opener = back || document.activeElement; X.initAudio && X.initAudio(); X.show(id); X.track('tab_viewed', { tab: id }) }
   function close() { const o = opener; opener = null; X.renderMenu(); X.show('menu'); if (o && o.isConnected && o.getClientRects().length) o.focus() }
@@ -785,12 +785,12 @@ window.RiftLive = function (X) {
   }
   function meCard(all, hi) {
     const me = all.find(x => x.me), n = all.length;
-    if (!me) return '<section class="lo-mecard ghost"><span class="rk" aria-label="No rank yet">#' + (n + 1) + '</span><div><b>' + esc(pName()) + '</b><small>' + (hi ? 'One run puts you on the board' : 'Clear it to get on the board') + '</small></div>' + (hi ? '<button class="btn go" data-surv>Play</button>' : '<img src="art/icons/rank-speed.webp" alt="">') + '</section>';
+    if (!me) return '<section class="lo-mecard ghost"><span class="rk" aria-label="No rank yet">#' + (n + 1) + '</span><div><b>' + esc(pName()) + '</b></div>' + (hi ? '<button class="btn go" data-surv>Play</button>' : '<img src="art/icons/rank-speed.webp" alt="">') + '</section>';
     return '<section class="lo-mecard"><span class="rk">#' + me.rank + '</span><div><b>' + esc(pName()) + '</b><small>' + clock(me.s) + (hi ? ' survived' : '') + ', ' + me.rank + ' of ' + n + '</small></div><img src="art/icons/' + (hi ? 'rank-survival' : 'rank-speed') + '.webp" alt=""></section>';
   }
   function boardHTML(all, hi, note) {
     const ai = all.some(x => x.ai);
-    return (ai ? '<p class="lo-prac">Practice rivals until the season opens</p>' : '') + podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
+    return (ai ? '<p class="lo-prac"><span class="lo-tag">Season soon</span></p>' : '') + podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
@@ -798,8 +798,8 @@ window.RiftLive = function (X) {
   }
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
-    if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly deep route reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
-    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>Outlast the creeping rows. No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Fly the deep route</button></section>');
+    if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly creeping rows reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
+    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>Outlast the creeping rows. No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Start a run</button></section>');
     h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w"><img class="lo-si" src="art/icons/rank-survival.webp" alt="">This week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f"><img class="lo-si" src="art/icons/rank-speed.webp" alt="">Fastest clears</button></div>');
     if (sTab === 'w') {
       h.push('<div id="loBoard"><ol class="lo-rows"><li class="empty">Loading the board…</li></ol></div>');
@@ -853,7 +853,7 @@ window.RiftLive = function (X) {
   // ================= home entry points: buttons appear only when open =================
   function sideBtn(id, cls, img, label) { const b = document.createElement('button'); b.className = 'sb lo-sb ' + cls; b.id = id; b.innerHTML = '<span class="ib"><img src="' + img + '" alt=""></span><span class="sl">' + label + '</span><b class="bdg" hidden></b>'; return b }
   const sides = { loShopS: ['shop', 'art/icons/cur-nova.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
-    loSurvS: ['surv', 'art/icons/rank-survival.webp', 'Deep route', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
+    loSurvS: ['surv', 'art/icons/rank-survival.webp', 'Creeping rows', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
   function sideRender() {
     for (const [id, [cls, img, label, side, fn, ok]] of Object.entries(sides)) {
       let b = $(id); const host = document.querySelector('.side.' + side);
