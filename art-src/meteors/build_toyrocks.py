@@ -1,5 +1,9 @@
-"""Rift Breaker round 3: a stylised toy rock set that matches the fleet (chunky facets, bevelled edges, warm key and
-cool rim light), in two states per kind: intact and cracked (split into chunks with glowing seams).
+"""Rift Breaker: a stylised toy rock set that matches the fleet (chunky facets, bevelled edges, warm key and a rim
+light in each kind's own colour), in two states per kind: intact and cracked (split into chunks with glowing seams).
+
+Round 5: the silhouette says how many hits a rock takes. 1 hit: a small smooth pebble (or a clump of two or three).
+2 hits: a chunky stone with a few big flat facets. 3 hits: the same chunky stone held in two crossed metal bands with
+rivets. Iron (can't break) stays a bevelled brick, beacons stay probes. Crystals are three fat hex crystals in a fan.
 
   Blender -b -P art-src/meteors/build_toyrocks.py -- <public dir> [kind-id ...]
 
@@ -7,10 +11,12 @@ Writes, for each of the kinds in KINDS (the 40 voyage kinds plus the 12 galaxy o
   models/meteors/toy/<id>.glb          intact, radius about 1, one mesh, real materials + COLOR_0 (flat face colours)
   models/meteors/toy/<id>-cracked.glb  the hit state: the same rock in 2-4 chunks, seams lit in the kind's vein colour
   art/meteors/toy/<id>.webp, <id>-cracked.webp   256 px sprites, transparent
-Kinds, colours and classes are the same table as build_meteors.py (ROCKS / RCLS in index.html).
+Kinds, codes, colours and classes come from rocks.json, a copy of ROCKS + GROCKS in index.html (refresh it when the
+table changes); the class table RCLS still comes from build_meteors.py.
 """
 import bpy, bmesh, sys, os, math, random, hashlib
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "lib"))
 from kit import *   # noqa
@@ -26,7 +32,9 @@ os.makedirs(GLB, exist_ok=True); os.makedirs(ART, exist_ok=True)
 src = open(os.path.join(HERE, "build_meteors.py")).read()
 ns = {}
 exec(src[src.index("RCLS = {"):src.index("# per-kind overrides")], ns)
-RCLS, KINDS = ns["RCLS"], ns["KINDS"]
+RCLS = ns["RCLS"]
+import json
+KINDS = json.load(open(os.path.join(HERE, "rocks.json")))
 
 BEVEL = 0.06
 
@@ -43,6 +51,7 @@ def bright(hexcol):
 def mk(bm_fn):
     me = bpy.data.meshes.new("rock")
     bm = bmesh.new()
+    bm.faces.layers.int.new(KEEP)          # made before any face: adding a layer later drops the face handles
     bm_fn(bm)
     bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("rock", me)
@@ -66,7 +75,119 @@ def wobble(verts, rnd, amt):
         v.co *= 1 + amt * (k - 0.35) + rnd.uniform(-amt, amt) * 0.35
 
 
-def shape(kind_shape, rnd):
+KEEP = "keep"     # face int layer: 1 = the shape set this face's material itself, paint() leaves it
+
+
+def keep(bm, faces, mat):
+    lay = bm.faces.layers.int[KEEP]
+    for f in faces:
+        f.material_index = mat; f[lay] = 1
+
+
+def hull(bm, rnd, n, sc=(1, 1, 1), at=(0, 0, 0), extra=()):
+    """A chunky stone: the convex hull of n well-spread points on a squashed sphere, so it has a few big flat facets."""
+    dirs = []
+    while len(dirs) < n:
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1))).normalized()
+        if all(d.dot(e) < .80 for e in dirs):
+            dirs.append(d)
+    vs = [bm.verts.new(Vector((d.x * sc[0], d.y * sc[1], d.z * sc[2])) * rnd.uniform(.9, 1.08) + Vector(at)) for d in dirs]
+    vs += [bm.verts.new(Vector(e)) for e in extra]
+    r = bmesh.ops.convex_hull(bm, input=vs)
+    bmesh.ops.delete(bm, geom=[g for g in r["geom_interior"] + r["geom_unused"] if isinstance(g, bmesh.types.BMVert)], context="VERTS")
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
+def band(bm, rot, h, thick, rnd):
+    """A metal band round the stone: a ring that hugs the surface (cast rays out from the axis), with four rivets."""
+    tree = BVHTree.FromBMesh(bm); N = 28; rows = []
+    for k in range(N):
+        a = k / N * math.tau; d = rot @ Vector((math.cos(a), math.sin(a), 0)); r = .2
+        for z in (-h, 0, h):
+            o = rot @ Vector((0, 0, z)); hit = tree.ray_cast(o + d * 3, -d)
+            if hit[0] is not None:
+                r = max(r, (hit[0] - o).dot(d))
+        rows.append([bm.verts.new(rot @ Vector((0, 0, z)) + d * (r + dr)) for z, dr in ((-h, -.04), (-h, thick), (h, thick), (h, -.04))])
+    for k in range(N):
+        A, B = rows[k], rows[(k + 1) % N]
+        keep(bm, [bm.faces.new((A[i], B[i], B[i + 1], A[i + 1])) for i in range(3)], 5)
+        if k % 7 == 3:
+            c = sum((v.co for v in A[1:3]), Vector()) / 2; g = bmesh.ops.create_cube(bm, size=.09)
+            for v in g["verts"]:
+                v.co = v.co + c + (c - rot @ Vector((0, 0, 0))).normalized() * .03
+            keep(bm, list({f for v in g["verts"] for f in v.link_faces}), 6)
+
+
+def crystal(bm, rnd, foot=True):
+    """Three fat hex crystals in a fan that faces the camera, each with a chisel tip; sides alternate light and dark."""
+    for i, (tilt, r, h, x) in enumerate(((0, .40, 1.05, 0), (-38, .30, .72, -.22), (34, .28, .62, .22))):
+        M_ = Matrix.Translation((x, rnd.uniform(-.06, .06), -.5)) @ Matrix.Rotation(math.radians(tilt), 4, "Y") @ Matrix.Rotation(rnd.uniform(0, 1), 4, "Z")
+        side = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r, radius2=r * .92, depth=h)
+        tip = bmesh.ops.create_cone(bm, cap_ends=False, segments=6, radius1=r * .92, radius2=0, depth=r * 1.15)
+        for g, z in ((side, h / 2), (tip, h + r * .575)):
+            for v in g["verts"]:
+                v.co = M_ @ (v.co + Vector((0, 0, z)))
+        sf = sorted({f for v in side["verts"] for f in v.link_faces}, key=lambda f: math.atan2(f.calc_center_median().y, f.calc_center_median().x))
+        tf = list({f for v in tip["verts"] for f in v.link_faces} - set(sf))
+        for j, f in enumerate(sf):
+            keep(bm, [f], 0 if j % 2 else 4)
+        for j, f in enumerate(tf):
+            keep(bm, [f], 6 if j % 2 else 0)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+    if foot:
+        n0 = set(bm.faces); fb = bmesh.new(); fb.faces.layers.int.new(KEEP); hull(fb, rnd, 9, (.75, .5, .28), (0, 0, -.55)); me_ = bpy.data.meshes.new("f"); fb.to_mesh(me_); fb.free(); bm.from_mesh(me_)
+        keep(bm, [f for f in bm.faces if f not in n0], 4)
+
+
+def form(k):
+    """What the rock looks like: by hits first, then by the kind's own shape."""
+    c, s_ = k["code"], k["shape"]
+    if c == "1":
+        return "clump" if s_ == "rubble" else "pebble"
+    if c in "23":
+        base = {"comet": "comet", "shard": "shard", "slab": "brick", "prism": "crystal"}.get(s_, "stone")
+        return base + ("+bands" if c == "3" and base != "crystal" else "")
+    if s_ == "prism":
+        return "crystal"
+    return s_
+
+
+def shape(f, rnd):
+    def pebble(bm):
+        wobble(ico(bm, 2, 1, scale=(1, .88, .74)), rnd, .10)
+
+    def clump(bm):
+        for k, (r, at) in enumerate(((.72, (0, 0, 0)), (.52, (.62, .25, -.1)), (.42, (-.5, .35, .12)))):
+            wobble(ico(bm, 2, r, at, (1, .9, .8)), rnd, .08)
+
+    def stone(bm):
+        hull(bm, rnd, 13, (1.1, .95, .85))
+
+    def comet(bm):
+        hull(bm, rnd, 11, (.85, .8, .75), extra=[(-1.9, rnd.uniform(-.1, .1), rnd.uniform(-.1, .1))])
+
+    def shard(bm):
+        hull(bm, rnd, 10, (1.45, .5, .45))
+
+    def brick(bm):
+        hull(bm, rnd, 10, (1.25, .85, .6))
+
+    def crystal_(bm):
+        crystal(bm, rnd)
+
+    base = {"pebble": pebble, "clump": clump, "stone": stone, "comet": comet, "shard": shard, "brick": brick, "crystal": crystal_}
+    if f.split("+")[0] in base:
+        def go(bm):
+            base[f.split("+")[0]](bm)
+            if f.endswith("+bands"):
+                tilt = Matrix.Rotation(rnd.uniform(-.25, .25), 4, "X")
+                band(bm, tilt @ Matrix.Rotation(math.pi / 2, 4, "Y"), .12, .07, rnd)
+                band(bm, tilt @ Matrix.Rotation(math.pi / 2, 4, "X") @ Matrix.Rotation(.35, 4, "Y"), .10, .06, rnd)
+        return go
+    return old_shape(f, rnd)
+
+
+def old_shape(kind_shape, rnd):
     def round_(bm):
         wobble(ico(bm, 1, scale=(1, 0.92, 0.85)), rnd, 0.3)
 
@@ -147,7 +268,20 @@ def materials(kid, cls, col, vein):
     crack = M("tr-crack-" + kid, vein if hot else "#ffc070", 0, 0.3, vein if hot else "#ff8a30", 5)
     r_, g_, b_ = lin(col)
     dark = M("tr-body2-" + kid, "#%02x%02x%02x" % tuple(int(255 * (c * 0.62) ** (1 / 2.2)) for c in (r_, g_, b_)), metal * 0.55, max(0.3, rough * 0.8))
-    return [body, acc, frost, crack, dark]
+    rim = rim_col(col, vein)
+    metal_ = M("tr-metal-" + kid, mixh(col, "#8a94a4", .75), .9, .3)
+    edge = M("tr-edge-" + kid, mixh(col, rim, .55), metal * .4, .35, mixh(col, rim, .55), .25)
+    return [body, acc, frost, crack, dark, metal_, edge]
+
+
+def mixh(a, b, k):
+    a, b = (a if isinstance(a, str) else "#%02x%02x%02x" % a), (b if isinstance(b, str) else "#%02x%02x%02x" % b)
+    return "#" + "".join("%02x" % round(int(a[i:i + 2], 16) * (1 - k) + int(b[i:i + 2], 16) * k) for i in (1, 3, 5))
+
+
+def rim_col(col, vein):
+    """The rim light: the vein colour lifted towards white; a dark vein (scorched crust) uses the body colour instead."""
+    return mixh(vein if bright(vein) > .12 else col, "#ffffff", .35)
 
 
 def paint(o, rnd, cls, shape_):
@@ -156,8 +290,13 @@ def paint(o, rnd, cls, shape_):
     me = o.data
     up = Vector((0.2, -0.3, 1)).normalized()
     share = 0.04 + 0.12 * max(veins, glints, glow)
+    kp = me.attributes.get(KEEP)
     for p in me.polygons:
-        if shape_ == "prism" and p.center.z > -0.1:
+        if kp and kp.data[p.index].value:
+            pass
+        elif shape_ in ("pebble", "clump"):
+            p.material_index = 1 if rnd.random() < share * .6 else 0
+        elif shape_ == "prism" and p.center.z > -0.1:
             p.material_index = 1 if (glow or veins or ice > 0.5) and rnd.random() < 0.5 else 0
         elif shape_ == "debris":
             p.material_index = 1 if abs(p.center.x) > 0.75 else 0
@@ -167,12 +306,16 @@ def paint(o, rnd, cls, shape_):
             p.material_index = 4
         elif ice > 0.3 and p.normal.dot(up) > 0.55 and rnd.random() < 0.7 * ice:
             p.material_index = 2
-        p.use_smooth = False
+        p.use_smooth = shape_ in ("pebble", "clump")
 
 
-def finish_mesh(o, bevel=BEVEL):
+def finish_mesh(o, bevel=BEVEL, facets=False, radius=1.0):
+    """Bevel, centre, scale to radius. Faceted shapes bevel only their real edges, and the bevel takes the light edge
+    material, so every facet gets a bright rim in the game too (not only under the sprite rim light)."""
     bv = o.modifiers.new("b", "BEVEL")
     bv.width, bv.segments, bv.limit_method = bevel, 2, "NONE"
+    if facets:
+        bv.limit_method, bv.angle_limit, bv.material, bv.width = "ANGLE", math.radians(14), 6, bevel * .9
     bv.harden_normals = False
     for x in bpy.context.view_layer.objects:
         x.select_set(x is o)
@@ -186,7 +329,7 @@ def finish_mesh(o, bevel=BEVEL):
         v.co -= ctr
     r = max(v.co.length for v in me.vertices)
     for v in me.vertices:
-        v.co /= r
+        v.co *= radius / r
     me.update()
 
 
@@ -228,8 +371,6 @@ def crack(o, rnd, pieces):
         me.materials.append(m)
     j = bpy.data.objects.new("cracked", me)
     bpy.context.scene.collection.objects.link(j)
-    for p in j.data.polygons:
-        p.use_smooth = False
     return j
 
 
@@ -257,14 +398,14 @@ def export(o, path):
         bpy.ops.export_scene.gltf(**kw, export_colors=True)
 
 
-def rig():
+def rig(rimc=(0.45, 0.85, 1.0)):
     for o in [o for o in bpy.context.scene.objects if o.type in ("LIGHT", "CAMERA")]:
         bpy.data.objects.remove(o)
     w = bpy.data.worlds.new("w"); bpy.context.scene.world = w
     w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.03, 0.035, 0.05, 1)
     w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
-    for nm, loc, col, e, sz in (("key", (-3, -4, 4), (1.0, 0.88, 0.74), 700, 3), ("rim", (3, 4.5, 2.2), (0.45, 0.85, 1.0), 1300, 2),
+    for nm, loc, col, e, sz in (("key", (-3, -4, 4), (1.0, 0.88, 0.74), 700, 3), ("rim", (3, 4.5, 2.2), rimc, 2600, 2), ("rim2", (-3.5, 3.5, 2.6), rimc, 1300, 1.5),
                                 ("fill", (4, -3, -1), (0.55, 0.65, 0.9), 90, 4)):
         ld = bpy.data.lights.new(nm, "AREA"); ld.energy, ld.color, ld.size = e, col, sz
         lo = bpy.data.objects.new(nm, ld); bpy.context.scene.collection.objects.link(lo); lo.location = loc
@@ -286,23 +427,29 @@ def shoot(o, path):
     bpy.ops.render.render(write_still=True)
 
 
-for kid, cls, shp, col, vein in KINDS:
+for k in KINDS:
+    kid, cls, col, vein = k["id"], k["cls"], k["col"], k["vein"]
     if ONLY and kid not in ONLY:
         continue
     reset()
     rnd = random.Random(seed_of(kid))
+    shp = form(k)
     o = mk(shape(shp, rnd))
     for m in materials(kid, cls, col, vein):
         o.data.materials.append(m)
-    paint(o, rnd, cls, shp)
-    if shp not in ("prism", "debris", "shard", "slab"):     # turn round rocks so each kind shows a different face
+    sh0 = shp.split("+")[0]
+    paint(o, rnd, cls, {"crystal": "prism"}.get(sh0, sh0))
+    if sh0 in ("pebble", "clump", "round", "jagged", "rubble", "stone"):     # turn round rocks so each kind shows a different face
         R = Matrix.Rotation(rnd.uniform(0, 6.28), 4, Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized())
         o.data.transform(R)
-    finish_mesh(o)
-    rig()
-    c = crack(o, random.Random(seed_of(kid) + 7), 2 if shp in ("pebble", "shard") else 4)
+    finish_mesh(o, facets=sh0 in ("stone", "comet", "shard", "brick", "crystal"), radius=.86 if k["code"] == "1" else 1.0)
+    rgb = tuple(int(rim_col(col, vein)[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    rig(tuple(c ** 2.2 for c in rgb))
+    c = crack(o, random.Random(seed_of(kid) + 7), 2 if sh0 in ("pebble", "shard") else 4)
+    for p in c.data.polygons:
+        p.use_smooth = sh0 in ("pebble", "clump") and p.material_index != 3
     for ob, suffix in ((o, ""), (c, "-cracked")):
         vcol(ob)
         export(ob, os.path.join(GLB, kid + suffix + ".glb"))
         shoot(ob, os.path.join(ART, kid + suffix + ".webp"))
-    print("TOY", kid, len(o.data.polygons), len(c.data.polygons))
+    print("TOY", kid, shp, len(o.data.polygons), len(c.data.polygons), flush=True)

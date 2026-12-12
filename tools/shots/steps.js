@@ -1,6 +1,7 @@
 const W=ms=>new Promise(r=>setTimeout(r,ms));
 const skipIntro=async p=>{await p.evaluate(()=>{const G=__rb.G;if(G&&G.intro)G.intro.t=G.intro.d});};
-const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();__rb.playClip(k,()=>{})},k);await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
+const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();if(k==='launch'&&__rb.rb.seen)__rb.rb.seen.clip1=0;__rb.playClip(k,()=>{})},k);   // v5r9: launch frames show the first launch (from Earth orbit)
+await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
  await p.evaluate(t=>{const C=__rb.CLIP;if(C){clearTimeout(C.to);if(C.c)C.c.seek(t)}},t);await W(t>1.8?3200:1500)};
 module.exports={
  play12:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(2500);await skipIntro(p);await W(1500)},
@@ -14,10 +15,29 @@ module.exports={
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
  ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75)},
  story:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1)});await W(1500)},
+ story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500)},
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
  tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
  shop:async p=>{await p.evaluate(()=>{__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
- upgrades:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.goTab('forge')});await W(900)},
+ upgrades:async p=>{await p.evaluate(()=>{const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
 module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
+// v5r7: a close-up of the three hit tiers, each intact (top row) and after one hit (bottom row); crop with tools/shots/crop.py
+module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',2)});await W(1500);await skipIntro(p);
+ await p.evaluate(()=>{const G=__rb.G,bw=360/11-2,bh=26;G.bricks.length=0;   // v5r8: real cell size; columns: 1-hit, 2-hit, 3-hit; rows: intact, one hit, two hits
+  [1,2,3].forEach((t,i)=>[0,1,2].forEach(r=>{if(r>=t&&!(t===1&&r===0))return;const x=60+i*100,y=90+r*44,hp=t-r;G.bricks.push({x,y,bx:x,by:y,ci:i,w:bw,h:bh,hp,max:t,tier:t,k:String(t),flash:0})}));
+  G._mq=null;for(const b of G.balls){b.stuck=null;b.x=180;b.y=400;b.vx=0;b.vy=0}G.paused=false});await W(2500)};
+// v5r7: the serve, before launch (the touch hint on the ship)
+module.exports.serve=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(1200)};
+// v5r7: the moment the platform separates (its flare and burn)
+module.exports.launch_s=async p=>{await cine(p,'launch',1.5)};
+// v5r8: a mid-rally frame: the core in flight, one rock just hit (flash and chips), one just broken (debris, hit-stop, kick)
+module.exports.rally=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(800);
+ await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=150;b.y=360;b.vx=160;b.vy=-320}});await W(900);
+ await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');const a=L.find(k=>k.max>1)||L[0],b=L.find(k=>k!==a&&k.max===1)||L[1];if(a)__rb.hit(a,1);if(b)__rb.hit(b,9);const c=L.find(k=>k!==a&&k!==b&&k.max>1);if(c)__rb.hit(c,1)});await W(60)};
+// v5r8: the win toast (stars and the chest line) while a story scene is open: it sits above the planet on a solid panel
+module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
+ const d=document.createElement('div');d.id='fakeT';d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
+// v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
+module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};

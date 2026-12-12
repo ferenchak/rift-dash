@@ -53,7 +53,7 @@ await p.screenshot({path:O+'t40_intro.png'});
 await p.touchscreen.tap(195,(await p.evaluate(()=>innerHeight))-30);await p.waitForTimeout(80);chk('tap skips the intro, no launch',await p.evaluate(()=>!__rb.G.intro&&__rb.G.balls.some(b=>b.stuck)));
 await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=0;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('#msgP h2'),null,{timeout:5000}).catch(()=>{});
 const card=await p.evaluate(()=>({img:!!document.querySelector('#msgP .vcard img'),h:document.querySelector('#msgP h2').textContent,t:document.getElementById('msgP').textContent,nx:(document.querySelector('#msgP [data-a=next]')||{}).textContent}));
-chk('field cleared card (v5r4: the ribbon names the stop and level)',/^Earth orbit 3 cleared$/.test(card.h)&&!/Next:/.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
+chk('field cleared card (v5r7: Field cleared on the ribbon, the stop and level under it)',card.h==='Field cleared'&&/Earth orbit 3/.test(card.t)&&!/Next:/.test(card.t)&&!/Score 0/.test(card.t)&&card.img&&card.nx==='Fly on',card);
 await p.screenshot({path:O+'t40_clear.png'});
 await p.evaluate(()=>{__rb.rb.bit=100;__rb.rb.eth=3});await p.click('#msgP [data-a=next]');await p.waitForTimeout(300);
 const ev=await p.evaluate(()=>({on:!document.getElementById('voy').hidden,t:document.getElementById('voyT').textContent,n:document.querySelectorAll('#voyO .vopt').length,fx:[...document.querySelectorAll('#voyO .vfx')].map(e=>e.textContent),img:document.getElementById('voyI').getAttribute('src')}));

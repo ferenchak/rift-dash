@@ -19,6 +19,6 @@ const which=(process.argv[3]||'home').split(',');const sizes=(process.argv[4]||'
 for(const sz of sizes){const ctx=await b.newContext(SIZES[sz]);const p=await ctx.newPage();const errs=[];await prep(p,errs);
   await p.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},JSON.stringify(SV));
   await p.goto('http://127.0.0.1:'+PORT+'/'+(process.env.Q||'?seq')+'#test');await p.waitForTimeout(1500);
-  for(const w of which){try{const f=require(__dirname+'/steps.js')[w];if(!/launch|ret/.test(w))await p.evaluate(()=>{__rb.endClip()});if(f)await f(p);await p.screenshot({path:OUT+w+'-'+sz+'.png'});console.log(w,sz,await p.evaluate(()=>['menu','talk','voy','msg','clipL','loRew','loShop','forge','loSurv','hud'].filter(i=>{const e=document.getElementById(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}).join(',')))}catch(e){console.log(w,sz,e.message)}}
+  for(const w of which){try{const f=require(__dirname+'/steps.js')[w];await p.evaluate(()=>{const t=document.getElementById('fakeT');if(t)t.remove()});if(!/launch|ret/.test(w))await p.evaluate(()=>{__rb.endClip()});if(f)await f(p);await p.screenshot({path:OUT+w+'-'+sz+'.png'});console.log(w,sz,await p.evaluate(()=>['menu','talk','voy','msg','clipL','loRew','loShop','forge','loSurv','hud'].filter(i=>{const e=document.getElementById(i);return e&&!e.hidden&&getComputedStyle(e).display!=='none'}).join(',')))}catch(e){console.log(w,sz,e.message)}}
   if(errs.length)console.log(sz,errs.slice(0,5));await ctx.close()}
 await b.close()})();
