@@ -157,7 +157,7 @@ window.RiftLive = function (X) {
     if (!L.m || L.m.k !== m) L.m = { k: m, pts: 0, got: [] };
     return L.d;
   }
-  function mk(k, r) { const T = TASKS[k], n = T.n[0] + Math.floor(r() * (T.n[1] - T.n[0] + 1)); return { k, n: k === 'rocks' ? Math.round(n / 10) * 10 : n, p: 0, got: 0 } }
+  function mk(k, r) { const T = TASKS[k], n = T.n[0] + Math.floor(r() * (T.n[1] - T.n[0] + 1)); return { k, n: k === 'rocks' ? Math.round(n / 10) * 10 : k === 'surv' ? Math.round(n / 30) * 30 : n, p: 0, got: 0 } }   // v5r9: survival targets in round half-minutes (60 or 90 s)
   const taskTxt = t => TASKS[t.k].t(t.n);
   function bump(k, inc, max) {
     const D = day(); let hit = null;
@@ -487,7 +487,7 @@ window.RiftLive = function (X) {
 .lo-task .btn{min-height:44px;padding:0 14px;font-size:14px}
 /* v5r8: the points chip sits on the right of the title row and never wraps; Go is a brighter secondary button */
 .lo-task .lo-tt{display:flex;align-items:flex-start;gap:8px}.lo-task .lo-tt b{flex:1;min-width:0}.lo-task .lo-tt .lo-pts{flex:none;margin:1px 0 0;vertical-align:0;white-space:nowrap}
-.lo-task .btn[data-go]{background:linear-gradient(180deg,#4f7dff,#3457d6);color:#fff;border-color:var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 2px 0 #ffffff55}
+.lo-task .btn[data-go]{background:#1a2547;color:#dfe6ff;border-color:var(--ink);box-shadow:0 3px 0 var(--ink),inset 0 0 0 2px #7f95d066}   /* v5r9: Go is secondary; orange is only for Claim */
 .lo-pts{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 7px;border-radius:8px;background:#070b18;color:#ffc84a;font:800 11.5px var(--ui);vertical-align:2px}
 .lo-bar{display:block;height:12px;border-radius:7px;background:#070b18;border:2px solid var(--ink);overflow:hidden;position:relative}
 .lo-bar i{display:block;height:100%;background:linear-gradient(180deg,#9ff7ec,#3fc4b6);border-radius:5px;min-width:0}
