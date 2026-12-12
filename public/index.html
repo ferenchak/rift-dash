@@ -821,6 +821,16 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vline.dn .vico{stroke:#ffc77a}.vline .vmeter{display:block;flex:0 0 100%;max-width:180px;height:6px;border-radius:3px;background:#0b1226;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}.vline .vmeter b{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff0ff)}.vline.dn .vmeter b{background:linear-gradient(90deg,#ff9a4a,#ffc77a)}
 .btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;text-align:center;font:800 11px/20px var(--ui);color:#3a2200}
 .rwd.lab .rwf{width:24px;height:24px;flex:none;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#0d1530;box-shadow:0 0 0 1.5px #f3d79a}.rwd.lab{display:inline-flex;align-items:center;gap:6px;width:auto!important;padding:3px 12px 3px 8px!important}.rwd.lab b{font:700 14px var(--ui);color:#f3d79a;white-space:nowrap}
+/* v5r10 victory chest: closed and open renders crossfade under one pop; the light rises from the open mouth */
+.vcard.win.haul .vchest{left:-4%;top:-14%;width:108%}
+.vchest .co{opacity:0;transition:opacity .22s ease-out}.vchest .cc{transition:opacity .22s ease-out .08s}
+.vcard.open .vchest .co{opacity:1}.vcard.open .vchest .cc{opacity:0}
+.vcard.open .vchest{animation:vcpop .45s cubic-bezier(.3,1.5,.5,1) both}@keyframes vcpop{0%{transform:scale(.94)}55%{transform:scale(1.06,.97)}100%{transform:none}}
+.vchest .cbeam{top:-22%;height:72%}
+@media (prefers-reduced-motion:reduce){.vcard.open .vchest{animation:none}.vchest .co,.vchest .cc{transition:none}}.rfx .vcard.open .vchest{animation:none}
+#msgP .vchips{display:flex;justify-content:center;gap:10px;margin:4px 0 10px}.vchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 8px;border-radius:17px;background:#0b1226;box-shadow:inset 0 0 0 1.5px #9ff0ff55}
+.vchip b{font:800 15px var(--ui);color:#dff8ff;font-variant-numeric:tabular-nums}.vchip .vico,.vchip .moi{width:20px;height:20px;flex:none}.vchip.dn{box-shadow:inset 0 0 0 1.5px #ffc77a77}.vchip.dn b{color:#ffd9a8}
+.vchip .moi{fill:none;stroke:#9ff0ff;stroke-width:1.6;stroke-linecap:round}.vchip.dn .moi{stroke:#ffc77a}.vchip .vico{fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}.vchip.dn .vico{stroke:#ffc77a}
 </style>
 </head>
 <body>
@@ -1542,8 +1552,12 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
 // v5r8: the vault on the victory card: an icon and a meter; a perfect run says so in words, a number only after a loss
 const VICO='<svg class="vico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-2M12 18.2v-2M7.8 12h-2M18.2 12h-2"/></svg>';
 const MOICO='<svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>';
-function vaultRow(v){const p=Math.max(0,Math.min(100,v));return '<p class="vline '+(p<100?'dn':'up')+'">'+VICO+'<span>'+(p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.')+'</span></p><p class="vline mo">'+MOICO+'<span>Landfall: '+marginTxt()+'</span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
-function winCard(t,tier,sub){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cb" src="'+s+'" alt=""><i class="cmouth" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
+// v5r10: the vault and the food margin as two icon chips (a tick for a whole vault, the margin as +N months); the sentences stay for screen readers
+function vaultRow(v){const p=Math.max(0,Math.min(100,v)),m=marginMo(),vt=p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.';
+  return '<p class="vchips"><span class="vchip '+(p<100?'dn':'up')+'" title="'+vt+'">'+VICO+'<b aria-hidden="true">'+(p>=100?'✓':'−'+(100-Math.round(p))+'%')+'</b><span class="sr">'+vt+'</span></span><span class="vchip '+(m>0?'up':'dn')+'" title="Landfall: '+marginTxt()+'">'+MOICO+'<b aria-hidden="true">'+(m>0?'+':'')+m+' mo</b><span class="sr">Landfall: '+marginTxt()+'</span></span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
+// v5r10: the chest is two whole renders (tools/art/chest_open.cjs), closed and open with the lid hinged back; opening crossfades
+// between them under one pop, so nothing is ever cut through a flat sprite
+function winCard(t,tier,sub){const s='art/chests/vic-'+(tier||'common');return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cc" src="'+s+'.webp" alt=""><img class="co" src="'+s+'-open.webp" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
 // the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
 function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
 // v5r7: after the count-up, a few stargold coins fly from the haul to a balance chip at the top of the card, which counts up to the new total

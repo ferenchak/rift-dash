@@ -1,0 +1,53 @@
+// v5r10: bake the victory chest as two whole images per tier, closed and open (art/chests/vic-<tier>[-open].webp), from the
+// chest GLBs: the mesh is split at its rim plane, the lid hinges back on its rear edge, the mouth glows. The victory card
+// crossfades closed -> open, so there is never a cut through a flat sprite.
+// node tools/art/chest_open.cjs $(npm root -g) [seam fraction]   (static server on 8766, three in /tmp/t4 like tools/shots)
+const {chromium}=require(process.argv[2]+'/playwright');const fs=require('fs');const L='/tmp/t4/node_modules/three/';
+const OUT=process.env.OUT||(__dirname+'/../../public/art/chests/');const ONLY=process.env.ONLY;
+const HTML=`<!doctype html><html><body style="margin:0;background:transparent"><canvas id="c" width="512" height="512"></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),alpha:true,antialias:true,preserveDrawingBuffer:true});R.setClearColor(0,0);R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const pm=new THREE.PMREMGenerator(R);const env=pm.fromScene(new RoomEnvironment(),.04).texture;
+window.bake=async(tier,open,seamF,ang)=>{const sc=new THREE.Scene();sc.environment=env;
+ sc.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2030,1.1));const d=new THREE.DirectionalLight(0xfff0dc,2.6);d.position.set(3,6,5);sc.add(d);const d2=new THREE.DirectionalLight(0x9fd8ff,1.2);d2.position.set(-5,2,-3);sc.add(d2);
+ const gl=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/chests/chest-'+tier+'.glb');const flt=g0=>{let g=g0.index?g0.toNonIndexed():g0;const o=new THREE.BufferGeometry();const F=['getX','getY','getZ','getW'];for(const nm in g.attributes){const a=g.attributes[nm],arr=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let c=0;c<a.itemSize;c++)arr[i*a.itemSize+c]=a[F[c]](i);o.setAttribute(nm,new THREE.BufferAttribute(arr,a.itemSize))}return o};
+ const ms=[];gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh)ms.push(o)});
+ const box=new THREE.Box3();for(const m of ms){const g=flt(m.geometry);g.computeBoundingBox();box.union(g.boundingBox.clone().applyMatrix4(m.matrixWorld))}const ctr=new THREE.Vector3(),sz=new THREE.Vector3();box.getCenter(ctr);box.getSize(sz);const k=2/Math.max(sz.x,sz.y,sz.z);
+ const T=new THREE.Matrix4().makeScale(k,k,k).multiply(new THREE.Matrix4().makeTranslation(-ctr.x,-box.min.y,-ctr.z));
+ const B=new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(0,sz.y*k/2,0),sz.clone().multiplyScalar(k)),H=B.max.y,seam=H*seamF;
+ if(window.HIST){const out=[];for(const m of ms){let g=flt(m.geometry).applyMatrix4(m.matrixWorld).applyMatrix4(T);const P=g.attributes.position;for(let i=0;i<P.count;i++)out.push([P.getX(i),P.getY(i),P.getZ(i)])}return JSON.stringify({H,sz:[sz.x*k,sz.y*k,sz.z*k],mats:ms.map(m=>m.material.name),pts:out.filter((_,i)=>i%3==0)})}
+ const root=new THREE.Group();sc.add(root);const piv=new THREE.Group(),hz=B.min.z+.02;piv.position.set(0,seam,hz);root.add(piv);
+ for(const m of ms){let geo=flt(m.geometry).applyMatrix4(m.matrixWorld).applyMatrix4(T);
+ const P=geo.attributes.position,n=P.count/3,lidT=[],bodyT=[];
+  // small parts (clasp, gems, studs) stay whole: triangles joined by shared corners form a part; a part shorter than a third
+  // of the chest goes to the side of its centre, the big shells are cut at the rim plane
+  const par=new Int32Array(n).map((_,i)=>i),fd=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i},key=new Map();
+  for(let t=0;t<n;t++)for(let v=0;v<3;v++){const i=3*t+v,kk=Math.round(P.getX(i)*500)+','+Math.round(P.getY(i)*500)+','+Math.round(P.getZ(i)*500),o=key.get(kk);if(o==null)key.set(kk,t);else par[fd(t)]=fd(o)}
+  const cs=new Map();for(let t=0;t<n;t++){const r=fd(t);let c=cs.get(r);if(!c)cs.set(r,c={lo:1e9,hi:-1e9,sy:0,n:0});for(let v=0;v<3;v++){const y=P.getY(3*t+v);c.lo=Math.min(c.lo,y);c.hi=Math.max(c.hi,y);c.sy+=y;c.n++}}
+  for(let t=0;t<n;t++){const c=cs.get(fd(t));let y;if(c.hi-c.lo<H/3||!/body|Palette/i.test(m.material.name||''))y=c.sy/c.n;else y=(P.getY(3*t)+P.getY(3*t+1)+P.getY(3*t+2))/3;(y>seam?lidT:bodyT).push(t)}
+ const part=ts=>{const g=new THREE.BufferGeometry();for(const nm in geo.attributes){const a=geo.attributes[nm],arr=new Float32Array(ts.length*3*a.itemSize);let o=0;for(const t of ts)for(let v=0;v<3;v++)for(let c=0;c<a.itemSize;c++)arr[o++]=a.getComponent?a.getComponent(3*t+v,c):a.array[(3*t+v)*a.itemSize+c];g.setAttribute(nm,new THREE.BufferAttribute(arr,a.itemSize,false))}return g};
+ const mat=m.material;root.add(new THREE.Mesh(part(bodyT),mat));const lidG=part(lidT);lidG.translate(0,-seam,-hz);piv.add(new THREE.Mesh(lidG,mat))}
+ { // the lid's open underside gets a dark lining, so the inside of the shell never shows
+  const ld=new THREE.Mesh(new THREE.PlaneGeometry((B.max.x-B.min.x)*.97,(B.max.z-B.min.z)*.95),new THREE.MeshStandardMaterial({color:0x4a2c14,roughness:.8,side:THREE.DoubleSide}));ld.rotation.x=Math.PI/2;ld.position.set(0,-.004,(B.max.z-B.min.z)*.5-.02);piv.add(ld)}
+ if(open){piv.rotation.x=-ang;
+  // the mouth: a dark well under a warm light, sized to the rim
+  const w=(B.max.x-B.min.x)*.9,dz=(B.max.z-B.min.z)*.86;const well=new THREE.Mesh(new THREE.PlaneGeometry(w,dz),new THREE.MeshBasicMaterial({color:0x2a1406}));well.rotation.x=-Math.PI/2;well.position.set(0,seam+.006,(B.max.z+B.min.z)/2);root.add(well);
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),rg=g.createRadialGradient(128,128,4,128,128,128);rg.addColorStop(0,'#fffbe8');rg.addColorStop(.3,'#ffe08a');rg.addColorStop(.6,'#ffb84a88');rg.addColorStop(1,'#ffb84a00');g.fillStyle=rg;g.fillRect(0,0,256,256);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
+  const gl1=new THREE.Mesh(new THREE.PlaneGeometry(w*1.05,dz*1.1),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl1.rotation.x=-Math.PI/2;gl1.position.set(0,seam+.012,(B.max.z+B.min.z)/2);root.add(gl1);
+  const pl=new THREE.PointLight(0xffc86a,6,3,1.4);pl.position.set(0,seam+.25,(B.max.z+B.min.z)/2);root.add(pl);
+ }
+ root.rotation.y=-.55;
+ const cam=new THREE.PerspectiveCamera(30,1,.1,50);cam.position.set(0,3.2,6.3);cam.lookAt(0,.86,0);
+ // frame on the open state, so both images share one camera and scale
+ R.render(sc,cam);return R.domElement.toDataURL('image/png')};
+window.ready=1;
+</script></body></html>`;
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:512,height:512}});
+ await p.route(/\/three\//,r=>{const u=r.request().url();r.fulfill({body:fs.readFileSync(L+u.split('/three/')[1]),contentType:'application/javascript'})});
+ await p.route(/__bake\.html/,r=>r.fulfill({body:HTML,contentType:'text/html'}));
+ await p.goto('http://127.0.0.1:8766/__bake.html');await p.waitForFunction(()=>window.ready);
+ const SEAM={legendary:.46},seamF0=+(process.argv[3]||.5),ang=+(process.argv[4]||1.15);
+ for(const t of (ONLY||'common,rare,epic,legendary').split(','))for(const open of [0,1]){const u=await p.evaluate(([t,o,s,a])=>window.bake(t,o,s,a),[t,open,SEAM[t]||seamF0,ang]);fs.writeFileSync(OUT+'vic-'+t+(open?'-open':'')+'.png',Buffer.from(u.split(',')[1],'base64'));console.log(t,open)}
+ await b.close()})();
