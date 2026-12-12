@@ -798,6 +798,14 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #menu.lch .startw .dock{opacity:0}
 .play span{text-shadow:0 2px 0 var(--ink)}   /* the same single ink drop as the other buttons' labels */
 @media (max-height:700px){.startw .dock{width:min(140px,40vw)}}
+/* v5r8 victory: the lid lifts and tips back (no flat stripe), the vault row with its icon and meter, Fly on counts down in a ring */
+.vcard.win.haul .vchest{left:-6%;top:-8%;width:112%}
+.vcard.open .vchest .cl{transform:translateY(-9%) rotateX(22deg) scale(1.04);filter:drop-shadow(0 14px 18px #000a) brightness(.95)}
+.vchest .cl{transform-origin:50% 0}
+.vchest .cmouth{z-index:2;left:12%;right:12%;top:26%;height:22%;background:radial-gradient(ellipse at 50% 55%,#fffbe8,#ffe39a 30%,#ffb84acc 52%,#ffb84a00 72%)}   /* the light spills over both cut edges */
+#msgP .vline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}.vline .vico{width:22px;height:22px;flex:none;fill:#14223f;stroke:#9ff0ff;stroke-width:1.8}
+.vline.dn .vico{stroke:#ffc77a}.vline .vmeter{display:block;flex:0 0 100%;max-width:180px;height:6px;border-radius:3px;background:#0b1226;box-shadow:inset 0 0 0 1px #ffffff1f;overflow:hidden}.vline .vmeter b{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff0ff)}.vline.dn .vmeter b{background:linear-gradient(90deg,#ff9a4a,#ffc77a)}
+.btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:20px;height:20px;margin-top:-10px;text-align:center;font:800 11px/20px var(--ui);color:#3a2200}
 </style>
 </head>
 <body>
@@ -1516,11 +1524,14 @@ function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear'
   const ff=fit&&fit.first?fit:null;G.fit=ff;const prim=next?'<button class="btn big'+(ff?'':' go')+'" data-a="next">Fly on</button>':G.mode==='solo'&&last?(hasLong()&&!rb.gate?'<button class="btn go big" data-a="gate">Fly to the relay gate</button>':'<button class="btn go big" data-a="deeper0">Fly into the depths</button>'):'';
   setTimeout(()=>talk(out,()=>(fin?credits:(f=>f()))(()=>resultMsg(winCard(last?'Vault delivered':'Field cleared',L.boss?'epic':stars>=3?'rare':'common',G.mode==='solo'?(L.boss?placeName(li)+', '+WORLDS[L.w].boss:placeName(li)+' '+stopN(li)):'')+(G.mode==='solo'&&last?'<p class="course">Landfall planted, '+kindsTxt(vv)+' kinds. '+endLines()[0]+'</p>':'')+
     winStars(stars)+winHaul()+
-    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?'<p class="vline '+(vv<100?'dn':'up')+'">'+kindsTxt(vv)+' of '+kindsTxt(100)+' kinds safe.</p>':'')+(ff?fitHTML(ff):'')+gateLine,
+    ((rb.seen.cargo||rb.seen.w0_in)&&G.mode==='solo'?vaultRow(vv):'')+(ff?fitHTML(ff):'')+gateLine,
     prim+winIcons(L.boss&&save.wallet&&!STORE),next&&!L.boss&&!ff))),RM?50:350);
   G.card=G.mode==='coop'?{title:'Field cleared together',stars:null,line:'Cleared in '+Math.round(G.t)+' s',score:G.score}:{title:L.boss?placeName(li)+' cleared':placeName(li)+' '+stopN(li),stars,score:G.score}}
 // victory card parts: the lit ship over a slow glow (art/story/victory-ship.webp), and the icon row
 // v5r3: the main moment is the haul. A tiered chest rises in the glow, a gold ribbon (never red: red reads as an error), then the counters count up.
+// v5r8: the vault on the victory card: an icon and a meter; a perfect run says so in words, a number only after a loss
+const VICO='<svg class="vico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="4.2"/><path d="M12 7.8v-2M12 18.2v-2M7.8 12h-2M18.2 12h-2"/></svg>';
+function vaultRow(v){const p=Math.max(0,Math.min(100,v));return '<p class="vline '+(p<100?'dn':'up')+'">'+VICO+'<span>'+(p>=100?'Not one tray lost.':kindsTxt(p)+' of '+kindsTxt(100)+' kinds safe.')+'</span><i class="vmeter" role="img" aria-label="Seed vault '+Math.round(p)+'% full"><b style="width:'+p+'%"></b></i></p>'}
 function winCard(t,tier,sub){const s='art/chests/chest-'+(tier||'common')+'.webp';return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cb" src="'+s+'" alt=""><i class="cmouth" aria-hidden="true"></i><img class="cl" src="'+s+'" alt=""></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
 // the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
 function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
@@ -1577,9 +1588,9 @@ function doFit(b){const f=G&&G.fit;if(!f||b.disabled)return;let ok=false,line=''
 function fitText2(f){return f.t==='part'?PART[f.k].n+', tier '+tierOf(f.k):f.t==='up'?f.u.n+', level '+lvlOf(f.u.k):f.it.n}
 function resultMsg(html,btns,auto){msg(html,btns);if($('msgP').querySelector('.vcard.haul')){clearTimeout(vOpen.t);vOpen.t=setTimeout(vOpen,RM?0:2600)}else countUp($('msgP'));const f=G&&G.fit;if(f&&$('fitC')){fitDraw(f,0,1);if(f.first){$('fitC').querySelector('button').focus();return}}
   const n=$('msgP').querySelector('[data-a=next],[data-a=gnext]');if(n){n.focus();if(auto&&autoOn())autoNext(n)}}
-let AUTO=null;function autoStop(){if(!AUTO)return;cancelAnimationFrame(AUTO.r);AUTO.b.classList.remove('auto');AUTO.b.style.removeProperty('--p');AUTO=null}
+let AUTO=null;function autoStop(){if(!AUTO)return;cancelAnimationFrame(AUTO.r);AUTO.b.classList.remove('auto');AUTO.b.style.removeProperty('--p');delete AUTO.b.dataset.s;AUTO=null}
 function autoNext(b){autoStop();const t0=performance.now(),D=5000;b.classList.add('auto');AUTO={b};$('tSr').textContent='The next level starts in 5 seconds. '+(TOUCH?'Tap to stay.':'Press any key to stay.');
-  const tick=()=>{if(!AUTO||AUTO.b!==b)return;if($('msg').hidden||!b.isConnected){autoStop();return}const u=(performance.now()-t0)/D;b.style.setProperty('--p',Math.min(1,u).toFixed(3));if(u>=1){autoStop();b.click();return}AUTO.r=requestAnimationFrame(tick)};AUTO.r=requestAnimationFrame(tick)}
+  const tick=()=>{if(!AUTO||AUTO.b!==b)return;if($('msg').hidden||!b.isConnected){autoStop();return}const u=(performance.now()-t0)/D;b.style.setProperty('--p',Math.min(1,u).toFixed(3));b.dataset.s=Math.max(1,Math.ceil((1-u)*D/1000));if(u>=1){autoStop();b.click();return}AUTO.r=requestAnimationFrame(tick)};AUTO.r=requestAnimationFrame(tick)}
 addEventListener('pointerdown',e=>{if(AUTO&&!AUTO.b.contains(e.target)&&!(e.target.closest&&e.target.closest('.vchest')))autoStop()},true);document.addEventListener('visibilitychange',()=>{if(document.hidden)autoStop()});addEventListener('keydown',e=>{if(AUTO&&!(document.activeElement===AUTO.b&&/Enter|Space/.test(e.code)))autoStop()},true);
 const TIPS=['Hit the core with the skiff\u2019s edge to send it sideways.','Ore fills the rings at the top. A full ring runs the order inside.','Grey ice shards jam your skiff. Slide out from under them.'];
 function nextBuy(){let b=null;for(const u of UPS){if(u.k==='width')continue;const l=lvlOf(u.k);if(l>=u.c.length)continue;const cu=u.cur||'bit',gap=u.c[l]-rb[cu];if(!b||gap<b.gap)b={u,gap,cu}}return b}
