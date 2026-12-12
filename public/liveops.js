@@ -309,11 +309,11 @@ window.RiftLive = function (X) {
       const seg = L >= ECON.dirMax ? [ECON.dirMax, ECON.ultraMax] : [Math.floor(L / 5) * 5, Math.floor(L / 5) * 5 + 5];
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
       const cost = max || have >= c.parts ? '' : '<span class="lo-cost"><span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span></span>';
-      const price = max ? '' : (c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + fmt(c.cr) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
+      const nw = t => can ? t : '<b class="lo-no">' + t + '</b>', price = max ? '' : (c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + nw(fmt(c.cr)) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + nw(c.q) : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
-        (max ? '<span class="lo-max">Max</span>' : '<button class="btn ' + (can ? 'go' : '') + ' lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
+        (max ? '<span class="lo-max">Max</span>' : '<button class="btn go lo-upb" data-dir=""' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
   }
   function upClick(e) {
     const b = e.target.closest('[data-dir]'); if (!b) return; const k = b.dataset.dir;
@@ -387,7 +387,7 @@ window.RiftLive = function (X) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
     // offers
     const offers = PRODUCTS.filter(p => (p.once || p.weekly) && prodOk(p) && OPEN.offers());
-    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : '') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/vic-epic.webp' : 'art/chests/chest-epic.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + (p.once ? '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' : '<div class="lo-rcs">' + rewardChips(p.g) + '</div></div>') + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
+    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : ' wk') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/vic-epic.webp' : 'art/chests/cache-weekly.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + (p.once ? '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' : '<div class="lo-rcs">' + rewardChips(p.g) + '</div></div>') + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
     // daily
     const free = rb.lo.buy.free !== dayNow(), en = enBuys(), enC = S.energy.q[en];
     h.push(shopSection('loDay', 'Daily', '<div class="lo-grid2"><article class="lo-card rar-common' + (free ? ' lo-hot' : '') + '"><img src="art/chests/chest-common.webp" alt=""><h4>Free supply</h4><p>One supply chest a day</p>' + (free ? '<button class="btn go" data-buy="free">Claim</button>' : '<span class="lo-done">Back in ' + span(msToMidnight()) + '</span>') + '</article>' +
@@ -555,7 +555,8 @@ window.RiftLive = function (X) {
 .lo-dico b{left:auto;right:-8px;top:-8px;bottom:auto;transform:none;min-width:26px;height:22px;font-size:12px;line-height:18px}
 .lo-upb{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-variant-numeric:tabular-nums}.lo-upb img{width:24px;height:24px;flex:none}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.85)}
 .lo-segw{display:flex;flex-direction:column;align-items:flex-start;gap:1px}.lo-segw .lo-segs{width:110px;margin:6px 0 0}.lo-segw small{flex:none;font:600 11.5px var(--ui);color:#9aa6c8;white-space:nowrap}
-.lo-upb[aria-disabled=true]{filter:none;background:linear-gradient(180deg,#5a6178,#41475a);color:#c3c8d6;box-shadow:0 4px 0 var(--ink);text-shadow:none}
+/* v5r11: out of reach keeps the button's colour; only the price turns red-orange (on a dark backing, so it still reads) */
+.lo-upb[aria-disabled=true]{filter:none}.lo-upb[aria-disabled=true] img{filter:none}.lo-upb .lo-no{font:inherit;color:#ff6a3d;background:#1a0b06e0;padding:1px 7px 2px;border-radius:8px;text-shadow:none}
 .lo-dir.no{filter:none}.lo-dir.no .lo-dico{filter:saturate(.4) brightness(.85)}
 .lo-dir.lo-pop{animation:loPop .45s var(--ease)}@keyframes loPop{40%{transform:scale(1.03)}}
 .lo-part{flex:none;display:inline-grid;place-items:center;width:var(--sz);height:var(--sz);border-radius:30%;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--pc) 70%,#fff),color-mix(in srgb,var(--pc) 60%,#0b1326));border:2px solid var(--ink);overflow:hidden;vertical-align:middle}
@@ -573,6 +574,7 @@ window.RiftLive = function (X) {
 .lo-price{gap:4px}.lo-price img{width:26px;height:26px;margin:-4px 0}
 .lo-offer{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;background:linear-gradient(135deg,#4a2a9a,#22174a 60%,#1a2547);position:relative;overflow:hidden}
 .lo-offer.star{background:linear-gradient(135deg,#ff9a3c,#c9541b 30%,#4a2a9a 75%)}
+.lo-offer.wk{background:linear-gradient(135deg,#1d7aa0,#163e72 55%,#1a2547)}   /* v5r11: the weekly cache has its own colour and chest stack, apart from the starter pack */
 .lo-oart{position:relative;width:96px;height:96px;grid-row:span 2}.lo-oart img{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 0 var(--ink))}
 .lo-oart .c{width:84px;height:84px;left:0;top:8px}.lo-oart .q{width:46px;height:46px;right:-6px;top:-4px}.lo-oart .s{width:58px;height:58px;right:-10px;bottom:-8px}
 .lo-otx h4{margin:0;font:800 20px/1.1 var(--ui);color:#fff;text-shadow:0 2px 0 var(--ink)}.lo-tag{margin:2px 0 6px;font:700 12px var(--ui);color:#ffe0b8}
@@ -690,7 +692,7 @@ window.RiftLive = function (X) {
 .lo-prac{margin:4px 0 8px;text-align:center;font:600 12.5px var(--ui);color:var(--muted)}.lo-prac .lo-tag{display:inline-block;padding:3px 12px;border-radius:999px;background:#2a1f5a;box-shadow:inset 0 0 0 1.5px #c8b4ff66;color:#e4dcff;font:800 12px var(--ui)}
 .lo-pod+.lo-rows li:nth-child(n) .rk{background:#22305c;color:#fff}.lo-pod+.lo-rows li.me .rk{background:#4fd6c8;color:#04211e}
 /* v5r5 tasks: Claim is the orange action, Open is secondary; milestone chests larger with room for their badges; task icons on one tile */
-.lo-chrow .btn{background:linear-gradient(180deg,#34488c,#22305c);color:#fff}
+.lo-chrow .btn:not(.go){background:linear-gradient(180deg,#34488c,#22305c);color:#fff}
 .lo-road{margin:44px 30px 28px}
 .lo-node{min-width:64px}.lo-node img{width:64px;height:64px}
 .lo-offer .lo-rcs:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.lo-offer .lo-rc{white-space:nowrap}.lo-node .lo-qn{top:-12px;right:-12px}
@@ -754,8 +756,10 @@ window.RiftLive = function (X) {
   function renderRew(focusSel) {
     const el = $('loRewB'); if (!el) return; const D = day(), dp = drop(), cn = chestsWaiting(), nx = dropNext(), h = [];
     // chests waiting and the free supply drop
-    h.push('<section class="lo-drop' + (dp.n ? ' lo-hot' : '') + '"><img src="art/chests/chest-common.webp" alt=""><div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' ready' : 'Next in ' + span(nx)) + '</small></div>' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : '') + '</section>');
-    if (cn) h.push('<section class="lo-drop lo-chrow"><span class="lo-chs">' + ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0).map(k => '<span><img src="art/chests/chest-' + k + '.webp" alt="' + X.chestName(k) + '"></span>').join('') + '<b class="lo-chn" aria-hidden="true">' + cn + '</b></span><div><b>' + cn + ' chest' + (cn > 1 ? 's' : '') + '</b></div><button class="btn" data-open>Open</button></section>');
+    // v5r11: one row for the supply drop and the chests waiting: claim the drop first, then the same row opens them all
+    const chs = ['epic', 'rare', 'common'].filter(k => rb.chests[k] > 0);
+    h.push('<section class="lo-drop' + (dp.n ? ' lo-hot' : '') + (cn ? ' lo-chrow' : '') + '">' + (cn ? '<span class="lo-chs">' + chs.map(k => '<span><img src="art/chests/chest-' + k + '.webp" alt="' + X.chestName(k) + '"></span>').join('') + '<b class="lo-chn" aria-hidden="true">' + cn + '</b></span>' : '<img src="art/chests/chest-common.webp" alt="">') +
+      '<div><b>Supply drop</b><small>' + (dp.n ? dp.n + ' ready' : 'Next in ' + span(nx)) + '</small>' + (cn ? '<small>' + cn + ' chest' + (cn > 1 ? 's' : '') + ' to open</small>' : '') + '</div>' + (dp.n ? '<button class="btn go" data-drop>Claim</button>' : cn ? '<button class="btn go" data-open>Open</button>' : '') + '</section>');
     if (OPEN.tasks()) {
       h.push('<div class="seg" role="tablist" aria-label="Reward tracks">' + [['d', 'Daily'], ['w', 'Weekly'], ['m', 'Monthly']].map(([k, n]) => { const [S, E] = trackOf(k), r = E.nodes.filter((x, i) => S.pts >= x[0] && !S.got.includes(i)).length + (k === 'd' ? readyTasks() : 0); return '<button class="btn' + (rTab === k ? ' on' : '') + '" role="tab" aria-selected="' + (rTab === k) + '" data-rt="' + k + '"><img class="lo-si" src="art/icons/task-' + ({ d: 'daily', w: 'weekly', m: 'monthly' }[k]) + '.webp" alt="">' + n + (r ? ' <b class="lo-pts" style="background:var(--red);color:#fff">' + r + '</b>' : '') + '</button>' }).join('') + '</div>');
       h.push(trackHTML(rTab));
@@ -833,7 +837,7 @@ window.RiftLive = function (X) {
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
     if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly rising rows reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
-    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>Outlast the rising rows. No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Start a run</button></section>');
+    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Start a run</button></section>');
     h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w"><img class="lo-si" src="art/icons/rank-survival.webp" alt="">This week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f"><img class="lo-si" src="art/icons/rank-speed.webp" alt="">Fastest clears</button></div>');
     if (sTab === 'w') {
       h.push('<div id="loBoard"><ol class="lo-rows"><li class="empty">Loading the board…</li></ol></div>');
