@@ -103,8 +103,8 @@ export function play(opts) {
   for (let i = 0; i < 2; i++) {
     const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, 1.6, 24, 1, true), flameMat);
     cone.geometry.translate(0, .8, 0); cone.geometry.rotateZ(Math.PI / 2);   // wide at the nozzle (origin), tip along -x
-    // the gradient runs along the flame: v=0 at the nozzle, 1 at the tip
-    { const P = cone.geometry.attributes.position, uv = cone.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, Math.min(1, -P.getX(j) / 1.6)) }
+    // the gradient runs along the flame; the canvas texture is flipped (flipY), so v=1 (row 0, white-hot) sits at the nozzle and v=0 at the tip
+    { const P = cone.geometry.attributes.position, uv = cone.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / 1.6))) }
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffe2b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     const g = new THREE.Group(); g.add(cone, core); engines.push({ g, cone, core }); fx.add(g);
   }

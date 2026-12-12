@@ -638,7 +638,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk .face.big{border:2px solid #4fd6c8;box-shadow:0 0 0 2px var(--ink),0 8px 20px #000a}
 #talk .face.big.off{border-color:#4fd6c855}
 /* v5r4: the speaker as a bust (head and shoulders fill the frame), and the screen behind the dialogue dimmed */
-#talk .face.big{background-size:150%;background-position:50% 6%}#talk{background:linear-gradient(180deg,#05070d22 0%,#05070d44 45%,#0b0e13e0 80%)}
+#talk .face.big{background-size:cover;background-position:50% 50%}#talk{background:linear-gradient(180deg,#05070d22 0%,#05070d44 45%,#0b0e13e0 80%)}
 
 /* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
 .vart{overflow:hidden}
@@ -696,7 +696,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
   background:linear-gradient(180deg,#22305c 0%,#1a2547 46%,#141d3c 100%);box-shadow:inset 0 2px 0 #ffffff22,inset 0 0 0 2px #4fd6c855,0 6px 0 var(--ink),0 22px 40px -10px #000c}
 #talk .tbox::before{left:26px;right:26px;top:6px;height:3px;background:linear-gradient(90deg,#ffd27a00,#ffd27a 20%,#ffd27a 80%,#ffd27a00)}
 .tplate{position:absolute;top:-70px;left:14px;display:flex;align-items:flex-end;gap:0;pointer-events:none}
-.tpor{display:block;width:104px;height:104px;border-radius:18px;border:3px solid #ffd27a;box-shadow:0 0 0 3px var(--ink),0 10px 18px #000a;background:#0d1530 50% 8%/150% no-repeat;flex:none;position:relative;z-index:1}
+.tpor{display:block;width:104px;height:104px;border-radius:18px;border:3px solid #ffd27a;box-shadow:0 0 0 3px var(--ink),0 10px 18px #000a;background:#0d1530 center/cover no-repeat;flex:none;position:relative;z-index:1}
 .tpor.forge{background:radial-gradient(circle at 45% 40%,#fff4d6,#ffb24a 30%,#ff7a2f 55%,#5a2410 80%)}
 .tpor.hush{filter:grayscale(.5) contrast(1.1);border-color:#c8b4ff}
 .tname{margin:0 0 22px -10px;padding:7px 16px 7px 20px;border-radius:0 12px 12px 0;background:linear-gradient(180deg,#ffe28a,#f0b43a 60%,#d8901e);box-shadow:0 0 0 3px var(--ink),inset 0 2px 0 #fff8d8;color:#3a2200;white-space:nowrap}
@@ -1675,8 +1675,8 @@ const STORY={
  linked:[['rook','Linked beacons. Three of them talk to each other.'],['rook','Break two of the three close together, and the whole row goes.']],
  slag_lesson:[['gully','Bigger skiff, I said. I never said for how long.'],['forge','Slag shrinks the skiff and drains your fullest ring. Let it fall.']],
  relight:[['forge','Core rebooted. −50 stargold.'],['spark','Restored from backup. It seems I’m good at that.']]};
-// speaker portraits: art/portraits/<who>.webp when the new set is there (v5r5), else the round-3 faces in art/
-const PORT=new Set();function portrait(w){return PORT.has(w)?'art/portraits/'+w+'.webp':'art/'+w+'.webp'}
+// speaker portraits: art/<who>.webp, 768 px head and shoulders framed for the nameplate (v5r6)
+function portrait(w){return 'art/'+w+'.webp'}
 const WHO={forge:'Earth control',spark:'Spark',quill:'Quill, cartographer',bo:'Bo, engineer',rook:'Rook, security',nyx:'Nyx, scout',gully:'Gully, trader',hush:'The signal'};
 const FACE={spark:1,quill:1,bo:1,rook:1,nyx:1,forge:1,gully:1,hush:1};
 rb.seen=rb.seen||{};
@@ -1692,7 +1692,7 @@ function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.s
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
   R.style.top='100%';R.innerHTML=pages.join('<div style="height:40px"></div>');const h=R.offsetHeight+innerHeight;const an=R.animate([{transform:'translateY(0)'},{transform:'translateY(-'+h+'px)'}],{duration:36000,easing:'linear',fill:'forwards'});an.onfinish=end}
 function talk(id,then,force){const lines=STORY[id]&&STORY[id].map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};$('talk').hidden=false;$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
-function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url(art/'+w+'.webp)':''}
+function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url('+portrait(w)+')':''}
 function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
   if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
   if(w!==TK.cast.L&&w!==TK.cast.R){TK.cast.R=w;castFace($('cR'),w)}$('cL').classList.toggle('off',w!==TK.cast.L);$('cR').classList.toggle('off',w!==TK.cast.R);
@@ -1746,7 +1746,8 @@ const stopN=li=>li%5+1;   // the level's number at its stop (five per stop): hom
 const placeName=li=>{const t=STOPS[stopOf(li)].nm;return t[0].toUpperCase()+t.slice(1)};
 // two cuts per stop: the bridge view with the dashboard lip (home), and a clean half-size one behind the field (play, dimmed)
 const RTS=new Map();function routeSoft(im){let c=RTS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if('filter' in g)g.filter='blur(3px)';g.drawImage(im,0,0);RTS.set(im,c)}return c}
-const RTI={};function routeImg(k,c){const id=k+(c?'-c':'');let im=RTI[id];if(!im){im=RTI[id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+id+'.webp'}return im.ok?im:c&&!im.bad?routeImg(k):null}
+// v5r6: wide screens take route-<id>-wide.webp (16:9) for both cuts, so a tall image is never cropped to a strip; falls back to the tall one
+const RTI={};function routeImg(k,c,nw){const wd=!nw&&VW>VH*1.05,id=k+(wd?'-wide':c?'-c':'');let im=RTI[id];if(!im){im=RTI[id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+id+'.webp'}return im.ok?im:wd?routeImg(k,c,1):c?routeImg(k,0,1):null}
 // which stop the sky shows now: the level in play, the drive's target, or the player's next level on the bridge; -1 = the old stage skies (galaxy, deep route)
 function stopNow(wi){if(wi>=STOPS.length/2)return -1;const sc=TK&&/^w(\d)_(in|mid|boss|out)$/.exec(TK.id);if(sc&&+sc[1]===wi)return Math.min(STOPS.length-1,wi*2+(sc[2]==='in'?0:1));if(TK&&TK.id==='landfall')return STOPS.length-1;   // v5r5: a scene shows its own stop (Bo's ice-line lines at Jupiter/Saturn), whatever the save's progress
   if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
@@ -1763,10 +1764,9 @@ function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLine
   c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}brConsole(c);c.restore()}
 // v5r3: the console under the window is redrawn as one compact panel with a coloured frame (the baked radar and bars read as generic):
 // a small radar on the left, the field's progress along the top edge, room for the steering strip in the middle and pause on the right
-function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6*s),x0=BR.x,w=BR.w,h=VH-top;if(h<24)return;
-  const g=c.createLinearGradient(0,top,0,VH);g.addColorStop(0,'#1a2342');g.addColorStop(1,'#0a0f1e');c.fillStyle=g;c.fillRect(x0,top,w,h);
+function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6*s),x0=BR.x,w=BR.w,h=VH-top;if(h<24)return;   // v5r6: no fill over the console, the rendered bridge console shows through
   const L0=Math.max(x0,0),R0=Math.min(x0+w,VW),px=L0+10,pw=R0-L0-20,pt=top+10,ph=Math.min(h-16-INS.b,50);BR.py=pt+ph/2;if(ph<20)return;   // v5r5: half the height, the strip rides in it
-  c.fillStyle='#0f1730';c.strokeStyle='#4fd6c8';c.lineWidth=2;c.beginPath();c.roundRect(px,pt,pw,ph,14);c.fill();c.stroke();
+  c.fillStyle='rgba(10,16,34,.55)';c.strokeStyle='#4fd6c8';c.lineWidth=2;c.beginPath();c.roundRect(px,pt,pw,ph,14);c.fill();c.stroke();
   c.strokeStyle='#ffd27a';c.beginPath();c.moveTo(px+18,pt);c.lineTo(px+pw-18,pt);c.stroke();
   const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
   const r=Math.min(16,ph/2-8),rx=px+12+r,ry=pt+ph/2;c.fillStyle='#0b2a2e';c.beginPath();c.arc(rx,ry,r,0,7);c.fill();c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.arc(rx,ry,r,0,7);c.stroke();c.beginPath();c.arc(rx,ry,r*.5,0,7);c.stroke();
@@ -2326,7 +2326,7 @@ function sidePanels(){if(!SIDE())return;const pw=Math.min(260,FX-40),lx=FX-pw-24
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
   // left: hero, world, rule
   const im=FACEI[W.hero];cx.fillStyle='#0b0e13aa';cx.strokeStyle=W.crack+'44';cx.lineWidth=1;cx.beginPath();cx.roundRect(lx,y,pw,pw*.62+104,16);cx.fill();cx.stroke();
-  if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const ih=(pw-28)*im.naturalHeight/im.naturalWidth;cx.drawImage(im,lx+14,y+14+(pw*.62-ih)*.3,pw-28,ih);cx.restore()}
+  if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const ih=(pw-28)*im.naturalHeight/im.naturalWidth;cx.drawImage(im,lx+14,y+14,pw-28,ih)/* v5r6: portraits are framed with the head at the top */;cx.restore()}
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.fillText(W.n,lx+16,y+pw*.62+48);
   cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
@@ -2349,7 +2349,11 @@ function bossSprite(w){const c=document.createElement('canvas');c.width=300;c.he
   c.ok=1;return c}
 BOSSCOL.push(['#a89070','#4a3424','#120a06'],['#e8a8cc','#8a4a72','#24101c'],['#c8c0f0','#5a5090','#14102a']);ART.boss=[0,1,2,3,4,5,6,7].map(bossSprite);
 const SFR={w0_in:'ark-depart',w4_in:'ark-pull',gate_open:'ark-arrive'},SFI={};
-function storyFrame(id){const k=SFR[id];if(!k)return;let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return;
+// v5r6: calm scenes aboard play in the cargo hold (art/story/hold.webp, hold-wide.webp); Bo's Jupiter/Saturn lines (w2) keep their route sky
+const HOLDSC=new Set(['w0_out','w1_out','g5_out','g6_out','g7_out','relight']);
+function holdFrame(){const k=VW>VH*1.05?'hold-wide':'hold';let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return 0;
+  const s=Math.max(VW/im.width,VH/im.height),w=im.width*s,h=im.height*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2,w,h);return 1}
+function storyFrame(id){if(HOLDSC.has(id)){holdFrame();return}const k=SFR[id];if(!k)return;let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return;
   const s=VW<VH?Math.max(VW/1080,VH/2340):VH*1.15/2340,w=1080*s,h=2340*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2-(VW<VH?0:VH*.05),w,h)}
 function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34;if(TK)storyFrame(TK.id);cx.fillStyle=TK&&TK.dim?'rgba(3,4,7,.62)':'rgba(3,4,7,.28)';cx.fillRect(0,0,VW,VH);
   // before a boss: the giant body rises in front of the stage (fades in once; still under reduced motion)
