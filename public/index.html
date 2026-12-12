@@ -1196,8 +1196,8 @@ const stopKOf=(mode,li,L)=>{const st=mode==='solo'&&li<50?STOPS[Math.floor(li/5)
 function rockTint(im,stop,tint){const key=stop+tint;if(RSTI[key])return RSTI[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return RSTI[key]=c}
 const RSZ={1:.92,2:1.12,3:1.14};
 function sprRock(k){const t=tierK(k);if(!t||!G||!G.stopK||k.lock)return false;const at=rockAtlas(G.stopK);if(!at)return false;const M=RSM;
-  const sp=SACC[k.k]?k.k:'',var_=sp?0:(k.seed||0)%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
-    a=M['v'+var_],fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.1*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
+  const sp=SACC[k.k]?k.k:'',var_=sp?0:Math.abs(Math.floor((k.seed||0)*(k.seed%1?97:1)))%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
+    a=M['v'+var_]||M.v0,fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.1*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
   const src=TTINT[k.k]?rockTint(at,G.stopK,TTINT[k.k]):at;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);
   if(k.flash>0){cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,k.flash/.12)*.55;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);cx.restore()}return true}
 
