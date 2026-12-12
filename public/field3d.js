@@ -479,9 +479,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const d = 1 + amp * (n(v.x * f + 3, v.y * f + 1, v.z * f) * 2 - 1); p.setXYZ(i, v.x * d * sx, v.y * d * sy, v.z * d * sz) } return g };
     if (t === 1) {
       const sA = new THREE.Color('#ecc994'), sB = new THREE.Color('#c99a62');
-      add(lump(1, .1, 1.6, 1.08, .9, 1), (x, y, z) => [cA.copy(sB).lerp(sA, Math.min(1, Math.max(0, .35 + y * .45 + (n(x * 4, y * 4, z * 4) - .5) * .5))), 0]);
+      add(lump(1, .1, 1.6, 1.08, .9, 1), (x, y, z) => { const fk = n(x * 5 + 9, y * 5, z * 5) > .7 && y > -.3; return [fk ? cA.set('#fff0d0') : cA.copy(sB).lerp(sA, Math.min(1, Math.max(0, .35 + y * .45 + (n(x * 4, y * 4, z * 4) - .5) * .5))), fk ? .45 : 0] });   // a few lit flecks (they take a special rock's colour)
     } else if (t === 2) {
-      const gA = new THREE.Color('#a39b90'), gB = new THREE.Color('#625c56'), band = new THREE.Color('#38d2e6');
+      const gA = new THREE.Color('#98a0aa'), gB = new THREE.Color('#545a64'), band = new THREE.Color('#38d2e6');
       add(lump(1, .2, 1.25, 1.12, .92, 1.05), (x, y, z) => { const b = false;   // the band is drawn per pixel in the toy shader (vFX.w), so its edges stay straight
         return b ? [cA.copy(band), .7] : [cA.copy(gB).lerp(gA, Math.min(1, Math.max(0, .45 + y * .4 + (n(x * 3, y * 3, z * 3) - .5) * .6))), 0] });
     } else {
@@ -492,7 +492,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
         const g = new THREE.ConeGeometry(r, L, 6, 1).toNonIndexed(); g.translate(0, L / 2, 0); qq.setFromUnitVectors(up, v.set(dx, dy, dz).normalize()); g.applyQuaternion(qq); g.translate(v.x * .16, v.y * .16, v.z * .16);
         add(g, (x, y, z, f) => { const lit = (f % 2 ? .25 : .6) + y * .25; return [cA.copy(j % 2 ? vB : vA).lerp(f % 3 === 0 ? vD : cB.set('#f4e0ff'), f % 3 === 0 ? .55 : Math.max(0, lit) * .22), .16] });
       });
-      add(new THREE.IcosahedronGeometry(.46, 0), () => [cA.set('#ff8ae8'), 1.6]);
+      add(new THREE.IcosahedronGeometry(.46, 0), () => [cA.set('#ff3fd0'), .95]);
       const ring = new THREE.TorusGeometry(.8, .075, 5, 20); ring.rotateX(Math.PI / 2 - .12); ring.translate(0, -.08, 0);
       add(ring, (x, y, z, f) => [cA.set(f % 4 < 2 ? '#aab2c2' : '#5c6474'), 0]);
     }
@@ -701,7 +701,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
     // skiffs
     for (let i = 0; i < 2; i++) {
       const s = skiffs[i], p = G.pads[i];
-      if (!p) { s.root.visible = false; continue }
+      if (!p) { s.root.visible = false; if (s.trail) for (const t of s.trail) t.visible = false; continue }
       s.root.visible = true;
       const w = o.padW(p);
       if (Math.round(w) !== s.w) {
@@ -753,6 +753,13 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
       const spd = Math.min(1, Math.abs(s.vx) / 500), thr = i === 0 ? (o.part.thr | 0) : 0;
       const fl = (RM ? 9 : 8 + Math.sin(time * 30 + i) * .8) * (1 + thr * .18) * (.75 + spd * .9);
       for (const f of s.flames) { f.scale.set(fl, fl * 1.5, 1); f.material.opacity = .55 + spd * .45 }
+      // v5r8: an engine trail: soft glows that hang back from each nozzle (they lag when the ship slides), never with reduced motion
+      if (!s.trail) { s.trail = []; s.hist = [[], []]; for (let j = 0; j < 12; j++) { const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xff9a3a })); t.renderOrder = 1; scene.add(t); s.trail.push(t) } }
+      for (let e = 0; e < 2; e++) {
+        const h = s.hist[e]; s.flames[e].getWorldPosition(v3); h.unshift(v3.x, v3.y, v3.z); if (h.length > 60) h.length = 60;
+        for (let j = 0; j < 6; j++) { const t = s.trail[e * 6 + j], k3 = (j + 1) * 6; if (RM || h.length < k3 + 3) { t.visible = false; continue }
+          t.visible = true; t.position.set(h[k3], h[k3 + 1] - (j + 1) * 2.2, h[k3 + 2] - 1); const sc = fl * (1.1 - j * .14); t.scale.set(sc, sc * 1.4, 1); t.material.opacity = (.75 - j * .11) * (.75 + spd * .5) }
+      }
       s.nozMat.emissiveIntensity = 1.2 + spd * 2.5;
       const hk = s.hitT < .14 ? 1 - s.hitT / .14 : 0;
       s.stripMat.emissiveIntensity = 2.2 + hk * 6;

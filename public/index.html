@@ -792,6 +792,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @media (max-height:640px){.tpor{width:72px;height:72px}.tplate{top:-48px}#talk .tbox{padding-top:34px;margin-top:52px}#talk .tbox p#tTxt{font-size:16px}}
 @keyframes vchop{50%{transform:translateY(-6px) scale(1.04)}}
 @media (prefers-reduced-motion:reduce){.vcard.win.haul img{animation:none}}.rfx .vcard.win.haul img{animation:none}
+/* v5r8: the chest on the leg's last dot; the platform docked above Launch, its engines lit */
+.rail .chest i{background:none!important;border:0!important;box-shadow:none!important;width:26px;height:22px;margin-top:-2px}.rail .chest i img{width:30px;height:30px;margin:-5px 0 0 -2px;filter:drop-shadow(0 2px 0 var(--ink))}
+.startw .dock{position:absolute;left:50%;bottom:calc(100% - 6px);width:min(180px,46vw);transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 10px 12px #000c) drop-shadow(0 0 14px #4fd6c855)}
+#menu.lch .startw .dock{opacity:0}
+.play span{text-shadow:0 2px 0 var(--ink)}   /* the same single ink drop as the other buttons' labels */
+@media (max-height:700px){.startw .dock{width:min(140px,40vw)}}
 </style>
 </head>
 <body>
@@ -812,7 +818,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
   <p id="rockT" class="rtoast" role="status" hidden></p>
 
   <div class="layer" id="menu">
-    <div class="ckpit" id="ckpit" aria-hidden="true"><div class="drift"><img src="art/meteors/toy/m-chondrite.webp" alt=""><img src="art/meteors/toy/m-carbon.webp" alt=""><img src="art/meteors/toy/m-s-type.webp" alt=""><img src="art/meteors/toy/m-ice-core.webp" alt=""></div><img id="ckImg" alt=""></div>
+    <div class="ckpit" id="ckpit" aria-hidden="true"><div class="drift"><img data-t="2" alt=""><img data-t="1" alt=""><img data-t="3" alt=""><img data-t="1" alt=""></div><img id="ckImg" alt=""></div>
     <header class="tb">
       <button class="ava" id="profB" aria-label="Profile"><span class="fr"><img src="art/spark.webp" alt=""></span><b id="pLv">1</b><span class="xpw"><span class="nm">Spark</span><i class="xp"><i id="pXp"></i></i></span></button>
       <button class="cp en" id="enB" aria-label="Energy"><img src="art/base/icon-energy.webp" alt=""><span id="enN">20/20</span><small id="enT"></small><i class="plus" aria-hidden="true">+</i></button>
@@ -839,7 +845,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
       </section>
       <div class="startw">
         <p class="vault" id="vaultG" role="img" aria-label="Seed vault: 4,000 kinds cold"><svg class="vring" viewBox="0 0 36 36" aria-hidden="true"><circle class="vtr" cx="18" cy="18" r="15"/><circle class="vfg" id="vaultR" cx="18" cy="18" r="15" pathLength="100" stroke-dasharray="100 100"/><rect x="11" y="11" width="14" height="14" rx="3" class="vdoor"/><circle cx="18" cy="18" r="3.4" class="vwheel"/><path d="M18 13.6v1.6M18 20.8v1.6M13.6 18h1.6M20.8 18h1.6" class="vspoke"/></svg><b id="vaultN">4,000 kinds cold</b></p>
-        <button class="btn go play" id="playB"><span id="playT">Launch</span><small id="playS"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M10 1 2 11.5h5L5.5 19 14 8H9l1-7z"/></svg>−4</small></button>
+        <img class="dock" id="dockI" src="art/platform/platform-hero.webp" alt="" aria-hidden="true"><button class="btn go play" id="playB"><span id="playT">Launch</span><small id="playS"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M10 1 2 11.5h5L5.5 19 14 8H9l1-7z"/></svg>−4</small></button>
         <p class="pnext" id="pNext"></p>
       </div>
     </div>
@@ -1095,7 +1101,11 @@ function tierSpr(t,acc,tint,st){const key=t+acc+(tint||'')+st;if(TSPR[key])retur
   if(st){g.save();g.globalCompositeOperation='source-atop';g.lineCap='round';const L=[[[30,30],[52,48],[46,70]],[[90,34],[70,54],[80,78]],[[40,60],[62,62],[84,56]]].slice(0,st);for(const [w,cl] of [[5,'#070b18cc'],[2.2,acc]]){g.lineWidth=w;g.strokeStyle=cl;g.beginPath();for(const l of L){g.moveTo(l[0][0],l[0][1]);g.lineTo(l[1][0],l[1][1]);g.lineTo(l[2][0],l[2][1])}g.stroke()}g.restore()}
   return TSPR[key]=c}
 const TSIZE={1:.66,2:.8,3:.98};
-function tierDraw(k,t){const acc=SACC[k.k]||TACC[t],d=1-k.hp/k.max,st=d<=0?0:d<.4?1:d<.66?2:3,im=tierSpr(t,acc,TTINT[k.k],st),w=k.w*TSIZE[t]*1.14,h=w*104/120,x=k.x+k.w/2-w/2,y=k.y+k.h/2-h/2;cx.save();if(k.lock)cx.globalAlpha=.75;cx.drawImage(im,x,y,w,h);if(k.flash>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,k.flash/.12)*.7;cx.drawImage(im,x,y,w,h)}cx.restore()}
+// the baked 3D renders (tools/art/tier_sprites.cjs): art/meteors/tier/tier-<t>[-<special>][-hit<n>].webp; the drawn sprite stands in until one loads
+const TIMG={};function tierImg(t,k,st){const sp=SACC[k]?'-'+k:'',h=!sp&&st?'-hit'+Math.min(st,t-1):'',n='tier-'+t+sp+h;let im=TIMG[n];if(!im){im=TIMG[n]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/meteors/tier/'+n+'.webp'}return im.ok?im:null}
+const TTC={};function tintImg(im,tint){const key=im.src+tint;if(TTC[key])return TTC[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.45;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return TTC[key]=c}
+function tierDraw(k,t){const acc=SACC[k.k]||TACC[t],dm=k.max-k.hp,st=dm<=0?0:dm,bi=tierImg(t,k.k,st),im=bi?(TTINT[k.k]?tintImg(bi,TTINT[k.k]):bi):tierSpr(t,acc,TTINT[k.k],Math.min(3,st)),w=k.w*TSIZE[t]*(bi?1.2:1.14),h=w*(bi?bi.naturalHeight/bi.naturalWidth:104/120),x=k.x+k.w/2-w/2,y=k.y+k.h/2-h/2;cx.save();if(k.lock)cx.globalAlpha=.75;cx.drawImage(im,x,y,w,h);if(k.flash>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,k.flash/.12)*.7;cx.drawImage(im,x,y,w,h)}cx.restore()}
+document.querySelectorAll('#ckpit .drift img').forEach(im=>{im.src='art/meteors/tier/tier-'+im.dataset.t+'.webp'});
 const rockIcon=id=>'art/meteors/toy/'+id+'.webp';
 // a rock icon that is not drawn yet (the galaxy rocks): the procedural sprite stands in. Used as onerror="rbIco(this)" with data-rk.
 const ICOC={};window.rbIco=im=>{im.onerror=null;const id=im.dataset.rk,r=ALLROCKS.find(o=>o.id===id);if(!r)return;if(!ICOC[id])ICOC[id]=rockSprite(id,40,r.cc,{vein:r.rk.p[2]?r.rk.v:null,ice:r.rk.p[4]>.5,craters:r.rk.s==='prism'?0:3,st:r.rk.s==='shard'?[1.5,.7]:[1.1,.95]}).toDataURL();im.src=ICOC[id]};
@@ -1446,7 +1456,7 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
       for(const o of G.bricks)if(o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&rows.has(o.by)){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},n*30)}
       toast('Row broken','#b8c4d8');grant('final');sfx(1320,.4,'triangle',.07,660);bark('final');track('linked',{ok:1})}}
   const pts=10*k.max*Math.min(8,1+Math.floor(G.combo/3))*(G.fx.lane>0?2:1)*(G.L.mods&&G.L.mods.includes('congest')?1.5:1);G.score+=pts;hud();{const S=SCORE[G.L.w]||SCORE[0],fq=S.root*2*Math.min(2,1+Math.floor(G.combo/5))*Math.pow(2,S.sc[G.combo%5]/12);sfx(fq,.09,'triangle',.06);sfx(fq/2,.05,'sine',.03)}
-  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10,crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(k.k==='B')buzz([40,30,90]);else buzz(7,70);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
+  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;if(k.k!=='B'&&!G.tw){G.hs=.05;if(!RM)G.kick=.12}burst(cx_,cy_,crys(k)[1],k.k==='B'?60:10,crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(k.k==='B')buzz([40,30,90]);else buzz(7,70);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
   if(G.mode!=='duel'&&!G.bricks.some(o=>o.hp>0&&o.hp!==Infinity)){burst(cx_,cy_,'#fff4d6',40);if(!RM){G.slow=.9;G.shake=.25}sfx(1046,.5,'sine',.07,523);buzz([20,50,30])}
   if(G.fx.contract>0&&/[123lmpsh]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Prism flash','#d8e8ff');sfx(990,.4,'triangle',.07,1980);
     for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&crys(o)[1]===col&&n<10){n++;const d=n*35;(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0){G.links.push({x1:cx_,y1:cy_,x2:o.x+o.w/2,y2:o.y+o.h/2,l:.55,j:[Math.random()-.5,Math.random()-.5]});hitBrick(o,9)}},d))(G)}}
@@ -1817,9 +1827,16 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   c.strokeStyle='#4fd6c8';c.lineWidth=2;c.beginPath();c.roundRect(px,pt,pw,ph,14);c.stroke();c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1;c.beginPath();c.roundRect(px+3,pt+3,pw-6,ph-6,11);c.stroke();
   c.strokeStyle='#ffd27a';c.beginPath();c.moveTo(px+18,pt);c.lineTo(px+pw-18,pt);c.stroke();
   const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
-  const r=Math.min(16,ph/2-8),rx=px+12+r,ry=pt+ph/2;c.fillStyle='#0b2a2e';c.beginPath();c.arc(rx,ry,r,0,7);c.fill();c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.arc(rx,ry,r,0,7);c.stroke();c.beginPath();c.arc(rx,ry,r*.5,0,7);c.stroke();
-  const a=RM?-.8:performance.now()/700;c.fillStyle='#4fd6c855';c.beginPath();c.moveTo(rx,ry);c.arc(rx,ry,r,a,a+.7);c.closePath();c.fill();
-  if(G&&G.lives>0){const lx=rx+r+12;c.fillStyle='#ffb24a';c.beginPath();c.moveTo(lx,ry-6);c.lineTo(lx+6,ry+5);c.lineTo(lx,ry+2.5);c.lineTo(lx-6,ry+5);c.closePath();c.fill();c.fillStyle='#ece4d4';c.font='700 13px Sora,sans-serif';c.textBaseline='middle';c.fillText('\u00d7'+G.lives,lx+9,ry+1)}}
+  // v5r8: lives as cores on the left, the power-up closest to firing on the right (its ring fills as you catch them)
+  const ry=pt+ph/2,cr=Math.min(8,ph/2-9),n=G?Math.max(0,G.lives|0):0,sh=Math.min(n,6);let lx=px+18+cr;
+  for(let i=0;i<sh;i++){const g=c.createRadialGradient(lx-cr*.3,ry-cr*.3,1,lx,ry,cr);g.addColorStop(0,'#fff1d0');g.addColorStop(.45,'#ffb24a');g.addColorStop(1,'#c4561a');c.fillStyle=g;c.beginPath();c.arc(lx,ry,cr,0,7);c.fill();c.strokeStyle='#070b18';c.lineWidth=2;c.stroke();lx+=cr*2+7}
+  if(n>6){c.fillStyle='#ece4d4';c.font='700 13px Sora,sans-serif';c.textBaseline='middle';c.fillText('+'+(n-6),lx-2,ry+1)}
+  if(!n){c.fillStyle='#8a94a2';c.font='600 12px Sora,sans-serif';c.textBaseline='middle';c.fillText('Last core',px+16,ry+1)}
+  let bk=null,bf=0;if(G&&G.meter)for(const k in TOK){const f=(G.meter[k]||0)/TOK[k].need;if(f>bf){bf=f;bk=k}}
+  const sr=Math.min(17,ph/2-6),sx=px+pw-16-sr;c.fillStyle='#0b1226';c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.fill();
+  if(bk){drawTok(c,bk,sx,ry,sr*.55);c.strokeStyle=TOK[bk].c;c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.arc(sx,ry,sr-3,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,bf));c.stroke();c.lineCap='butt'}
+  else{c.strokeStyle='#4fd6c855';c.lineWidth=1.5;c.setLineDash([3,3]);c.beginPath();c.roundRect(sx-sr+3,ry-sr+3,sr*2-6,sr*2-6,7);c.stroke();c.setLineDash([])}
+  c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.stroke()}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
@@ -1852,15 +1869,16 @@ const PLN={};function heroPlanet(st,W,H){const k=st==='gate'?'centauri':st;let i
 const HOMEV=()=>!G&&!DRV&&!ARR&&(!$('menu').hidden||!!LCH||!$('voy').hidden);
 // ---- what you see through the glass: the stage sky (drawn by sky()), and meteors drifting towards the ship
 const WIN={list:[],w:-1,spr:{}};
-function winRock(wi,far){const set=rockSet(wi).filter(r=>r.code!=='k'),r=set[(Math.random()*set.length)|0],a=Math.random()*6.283,d=.15+Math.random()*.85;
-  return {id:r.id,cc:r.cc,X:Math.cos(a)*d*.95,Y:Math.sin(a)*d*.8-.15,z:far?3+Math.random()*3:1+Math.random()*5,rot:Math.random()*6,vr:(Math.random()-.5)*.6,s:.7+Math.random()*.6}}
-function winSprite(m){let im=WIN.spr[m.id];if(!im){im=WIN.spr[m.id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{const r=ALLROCKS.find(o=>o.id===m.id);if(r){const c=rockSprite(m.id,64,r.cc,{craters:3});c.ok=1;WIN.spr[m.id]=c}};im.src=rockIcon(m.id)}return im.ok?im:null}
+// v5r8: the window shows the game's own tier rocks (pebble, banded stone, crystal cluster), drifting slowly
+function winRock(wi,far){const q=Math.random(),t=q<.45?1:q<.8?2:3,a=Math.random()*6.283,d=.15+Math.random()*.85;
+  return {t,X:Math.cos(a)*d*.95,Y:Math.sin(a)*d*.8-.15,z:far?3+Math.random()*3:1+Math.random()*5,rot:(Math.random()-.5)*.5,vr:(Math.random()-.5)*.25,s:(.75+Math.random()*.35)*TSIZE[t]*1.3}}
+function winSprite(m){return tierImg(m.t,'',0)||tierSpr(m.t,TACC[m.t],null,0)}
 function drawWindow(dt,now,boost){const wi=SKYW;if(WIN.w!==wi){WIN.w=wi;WIN.list=Array.from({length:VW>700?11:8},()=>winRock(wi))}
-  const vx=VW/2,vy=Math.min(CKR.dash||VH*.7,VH*.7)*.48,f=Math.min(VW,VH)*.22,sp=RM?0:(.22+(boost||0));
+  const vx=VW/2,vy=Math.min(CKR.dash||VH*.7,VH*.7)*.48,f=Math.min(VW,VH)*.22,sp=RM?0:(.12+(boost||0));
   if(!WIN.sb||now-WIN.sbt>1){WIN.sbt=now;const l=document.querySelector('#menu .side.l'),r=document.querySelector('#menu .side.r');WIN.sb=[l?l.getBoundingClientRect().right:0,r&&r.getBoundingClientRect().width?r.getBoundingClientRect().left:VW]}
-  WIN.list.sort((a,b)=>b.z-a.z);for(let i=0;i<WIN.list.length;i++){const m=WIN.list[i];m.z-=dt*sp;m.rot+=dt*(RM?0:m.vr);if(m.z<.95){WIN.list[i]=winRock(wi,true);continue}   // v5r5: rocks leave before they grow big
+  WIN.list.sort((a,b)=>b.z-a.z);for(let i=0;i<WIN.list.length;i++){const m=WIN.list[i];m.z-=dt*sp;m.rot+=dt*(RM?0:m.vr);if(Math.abs(m.rot)>.4)m.vr=-Math.abs(m.vr)*Math.sign(m.rot);if(m.z<.95){WIN.list[i]=winRock(wi,true);continue}   // v5r5: rocks leave before they grow big
     const im=winSprite(m);if(!im)continue;const x=vx+m.X*f*3/m.z,y=vy+m.Y*f*3/m.z,sz=f*.55*m.s/m.z,eg=Math.min(x-sz/2-WIN.sb[0]-10,WIN.sb[1]-10-x-sz/2),a=Math.min(1,(6-m.z)/1.5)*Math.min(1,(m.z-.95)/.5)*Math.max(0,Math.min(1,eg/30));   // and fade out before the side buttonsif(a<=0||x<-sz||x>VW+sz)continue;
-    cx.save();cx.globalAlpha=a;cx.translate(x,y);cx.rotate(m.rot);cx.drawImage(im,-sz/2,-sz/2,sz,sz);cx.restore()}}
+    cx.save();cx.globalAlpha=a;cx.translate(x,y);cx.rotate(m.rot);cx.drawImage(im,-sz/2,-sz/2*(im.height/im.width),sz,sz*(im.height/im.width));cx.restore()}}
 // ---- launch from the bridge (Start): the platform drops out of the bay under the console and flies into the field ahead
 let LCH=null;
 function launchSeq(then){if(!SEQ){then();return}LCH={t0:performance.now()/1000,d:RM?.6:1.15,then};$('menu').classList.add('lch');document.body.classList.add('lch');
@@ -2073,7 +2091,7 @@ function renderMenu(lit){renderDay();renderTop();
   $('mWhere').textContent=deep?'The depths':toGate?'The relay gate':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':gal?L.i+1:stopN(n);
   $('mSub').textContent=deep?'Depth '+((rb.depth||0)+1)+', endless seeded fields':toGate?'The ring at Proxima’s outer moon':gal?(L.boss?'Boss: '+W.boss:''):homeLine(n,L);$('mSub').hidden=!deep&&!toGate&&!gal;   // v5r7: no line under the stop name in the story (home stays text-free)
   // the rail: ten dots per galaxy stage, five per route stop (the same stop and number as the title, the HUD and the victory card)
-  const rN=gal?10:5,rb0=gal?base0:stopOf(n)*5;let ws=0;$('rail').innerHTML=Array.from({length:rN},(_,i)=>{const li=rb0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+((gal?i===9:LEVELS[li]&&LEVELS[li].boss)?' boss':'')+(li===glit?' lit':'')+'"><i></i></li>'}).join('');
+  const rN=gal?10:5,rb0=gal?base0:stopOf(n)*5;let ws=0;$('rail').innerHTML=Array.from({length:rN},(_,i)=>{const li=rb0+i,st=stars[li]||0;ws+=st;return '<li class="'+(li<prog?'done':'')+(li===prog?' cur':'')+((gal?i===9:LEVELS[li]&&LEVELS[li].boss)?' boss':'')+(li===glit?' lit':'')+(i===rN-1?' chest':'')+'"><i>'+(i===rN-1?'<img src="art/chests/chest-rare.webp" alt="">':'')+'</i></li>'}).join('');   // v5r8: a chest on the last stop of the leg
   $('rail').setAttribute('aria-label',(done&&!gal)||gdone?'All levels here cleared':(gal?W.n+': level '+(L.i+1)+' of 10':placeName(n)+': level '+stopN(n)+' of 5')+' next, '+ws+' of '+rN*3+' stars here');
   [...$('mStars').children].forEach((s,i)=>s.classList.toggle('on',ws>=(i+1)*10));$('mStars').setAttribute('aria-label',ws+' of 30 stars in '+W.n);$('mStars').title=ws+' of 30 stars';
   const oid=deep?'dark':toGate?'gate':W.st;if($('mObjI').dataset.id!==oid){$('mObjI').dataset.id=oid;$('mObjI').src='art/chapters/chapter-'+oid+'.webp'}
@@ -2470,7 +2488,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   if(TOUCH&&!brOn()){cx.fillStyle='#ffffff08';const sY=FY+FH*SC+4;cx.fillRect(0,sY,VW,VH-sY);strip(sY+(VH-INS.b-sY)/2,'');
     if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,0,VW,FY-4);cx.save();cx.translate(VW/2,(FY-4)/2+20);cx.rotate(Math.PI);strip(0,'',true);cx.restore()}}
   speedLines(now);sidePanels();
-  let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
+  let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}if(G.kick>0&&!RM){if(!(G.hs>0))G.kick-=dt;shy-=Math.max(0,G.kick)/.12*2.2}   // v5r8: a small upward kick on each break, never with reduced motioncx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
   cx.fillStyle=TOUCH&&VW<700?'#070a0f5e':'#070a0f8c';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();cx.stroke();if(G.well||G.gas||G.mirQ)drawRule(now);if(G.bodies)drawBodies(now,D3);if(G.L.creep)drawCreep(now);if(G.mode!=='duel')drawSpeed();
   const bim=G.boss&&ART.boss[G.L.w]&&ART.boss[G.L.w].ok?ART.boss[G.L.w]:null;
   // 3D: trails and glows stay on the back canvas, the 3D layer renders the bodies, everything after goes on the front canvas
@@ -2524,7 +2542,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   let ax=FW-8;for(const k of['fire','laser','slow','wide','magnet','pow','lane','shrink']){const v=G.fx[k];if(v>0){cx.fillStyle=PCOL[k];cx.globalAlpha=.9;cx.fillRect(ax-28,FH-9,28*Math.min(1,v/(9+lvlOf('dur')*2)),3);cx.globalAlpha=1;ax-=34}}
   drawStk();drawAutoRing();
   if((!G.launched||(G.lost&&G.balls.length===1))&&G.balls.some(b=>b.stuck)&&$('msg').hidden&&!G.paused&&!G.intro){if(TOUCH&&!DUO)launchHint();else{cx.fillStyle='#ece4d4cc';cx.font='500 '+fz(14)+'px Sora,sans-serif';cx.textAlign='center';cx.fillText(DUO?'Player 1: Space to launch. Player 2: W':'Click or press Space to launch',FW/2,DUO?FH/2+70:G.L.shower?FH-120:FH-80)}}
-  cx.restore();cx=cxB;if(brOn()){brDraw(cxF);if(TOUCH){const sY=FY+FH*SC+4;cx=cxF;strip(BR.py||sY+(VH-INS.b-sY)/2,'');cx=cxB}}drawIntroHull();flyMats(G);drawFly(dt)}
+  cx.restore();cx=cxB;if(brOn())brDraw(cxF);drawIntroHull();flyMats(G);drawFly(dt)}
 // v5r7: on touch, no words: a tap ripple on the ship and chevrons rising from the core show the launch (still with reduced motion)
 function launchHint(){const b=G.balls.find(b=>b.stuck),p=b&&b.stuck;if(!b||!p)return;const t=RM?.35:(performance.now()/1000)%1.2/1.2,x=p.x,y=p.y+4;cx.save();cx.lineCap='round';cx.lineJoin='round';
   for(const k of [0,.5]){const u=RM?t:(t+k)%1;cx.strokeStyle='rgba(255,214,122,'+(1-u)*.85+')';cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,8+u*22,0,7);cx.stroke()}
@@ -2551,7 +2569,7 @@ const OPAQ=['base','bay','calib','boot','rot','cine'];let lastD=0,fEma=16,fSlow=
 function frame(ts){const raw=ts-(last||ts);const covered=OPAQ.some(id=>!$(id).hidden),calm=G&&(G.paused||G.over||!$('msg').hidden)&&!CD;
   if(G&&!calm&&!covered&&raw>0&&raw<200){fEma+=(raw-fEma)*.05;if(fEma>24&&DPRC>1&&Math.min(DPRC,devicePixelRatio||1)>1){if(++fSlow>150){fSlow=0;fEma=16;DPRC=DPRC>1.5?1.5:1;layout()}}else if(fEma<=24)fSlow=0}
   if(covered||(calm&&ts-lastD<66)){last=ts;requestAnimationFrame(frame);return}lastD=ts;frame0(ts)}
-let last=0;function frame0(ts){const dt=Math.min(.033,(ts-(last||ts))/1000);last=ts;if(G&&G.slowS>0){G.slowS-=dt;step(dt*.35)}else if(G&&G.slow>0){G.slow-=dt;step(dt*(.25+.75*(1-Math.max(0,G.slow)/.9)))}else step(dt);draw();requestAnimationFrame(frame)}
+let last=0;function frame0(ts){const dt=Math.min(.033,(ts-(last||ts))/1000);last=ts;if(G&&G.hs>0){G.hs-=dt;if(G.kick>0)G.kick-=dt}else if(G&&G.slowS>0){G.slowS-=dt;step(dt*.35)}else if(G&&G.slow>0){G.slow-=dt;step(dt*(.25+.75*(1-Math.max(0,G.slow)/.9)))}else step(dt);draw();requestAnimationFrame(frame)}
 // ================= calibration: three questions after the cold open, a plan, a short legend =================
 const PK=['hull','thr','cra','shd'],PART={hull:{n:'Hull'},thr:{n:'Thrusters'},cra:{n:'Catch cradle'},shd:{n:'Shield'}};
 const CLINE={bit:'Triple-damage core',eth:'One make-up gone',sol:'Burns straight through',pup:'Five echo cores',usd:'Wider skiff and shields',cat:'A dropped core returns'};

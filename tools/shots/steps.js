@@ -31,3 +31,7 @@ module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu(
 module.exports.serve=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(1200)};
 // v5r7: the moment the platform separates (its flare and burn)
 module.exports.launch_s=async p=>{await cine(p,'launch',1.5)};
+// v5r8: a mid-rally frame: the core in flight, one rock just hit (flash and chips), one just broken (debris, hit-stop, kick)
+module.exports.rally=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await W(800);
+ await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=150;b.y=360;b.vx=160;b.vy=-320}});await W(900);
+ await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');const a=L.find(k=>k.max>1)||L[0],b=L.find(k=>k!==a&&k.max===1)||L[1];if(a)__rb.hit(a,1);if(b)__rb.hit(b,9);const c=L.find(k=>k!==a&&k!==b&&k.max>1);if(c)__rb.hit(c,1)});await W(60)};
