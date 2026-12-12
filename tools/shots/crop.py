@@ -3,5 +3,5 @@ import sys
 from PIL import Image
 for f in sys.argv[1:]:
     im = Image.open(f); w, h = im.size
-    c = im.crop((int(w * .14), int(h * .225), int(w * .9), int(h * .345)))
+    c = im.crop((int(w * .12), int(h * .2), int(w * .88), int(h * .4)))
     c = c.resize((c.width * 3, c.height * 3), Image.LANCZOS); c.save(f.replace('tiers-', 'tiers_crop-'))
