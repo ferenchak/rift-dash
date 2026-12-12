@@ -159,17 +159,22 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const toyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: 0, flatShading: true, vertexColors: true, envMapIntensity: .8 });
   toyMat.onBeforeCompile = s => {
     s.uniforms.uRimC = RIMU.uRimC; s.uniforms.uRimK = RIMU.uRimK;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec3 aRim; attribute float aGlow; attribute vec4 aFX; attribute vec3 aVein; attribute float aDmg; attribute vec3 aMR;\nvarying vec4 vPBR; varying vec3 vRim; varying float vGlow; varying vec4 vFX; varying vec3 vVein; varying float vDmg; varying vec3 vObj; varying vec3 vMR; varying vec3 vSN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vRim = aRim; vGlow = aGlow; vFX = aFX; vVein = aVein; vDmg = aDmg; vObj = position; vMR = aMR;\nvec3 sn0 = normalize(position);\n#ifdef USE_INSTANCING\nsn0 = mat3(instanceMatrix) * sn0;\n#endif\nvSN = normalize(normalMatrix * sn0);');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPBR; attribute vec3 aRim; attribute float aGlow; attribute vec4 aFX; attribute vec3 aVein; attribute float aDmg; attribute vec3 aMR;\nvarying vec3 vIC;\nvarying vec4 vPBR; varying vec3 vRim; varying float vGlow; varying vec4 vFX; varying vec3 vVein; varying float vDmg; varying vec3 vObj; varying vec3 vMR; varying vec3 vSN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPBR = aPBR; vRim = aRim; vGlow = aGlow; vFX = aFX; vVein = aVein; vDmg = aDmg; vObj = position; vMR = aMR;\nvIC = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\nvIC = instanceColor.rgb;\n#endif\nvec3 sn0 = normalize(position);\n#ifdef USE_INSTANCING\nsn0 = mat3(instanceMatrix) * sn0;\n#endif\nvSN = normalize(normalMatrix * sn0);');
     // v5r8: damage as clean seams: up to three fixed planes through the rock, a thin anti-aliased line each, glowing in the
     // rock's accent colour; the silhouette and its outline stay whole. vFX.y = 1 swaps the lit parts to the accent colour.
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vPBR; varying vec3 vRim; varying float vGlow; varying vec4 vFX; varying vec3 vVein; varying float vDmg; varying vec3 vObj; varying vec3 vMR; varying vec3 vSN;
+varying vec4 vPBR; varying vec3 vRim; varying float vGlow; varying vec4 vFX; varying vec3 vVein; varying float vDmg; varying vec3 vObj; varying vec3 vMR; varying vec3 vSN; varying vec3 vIC;
 uniform vec3 uRimC; uniform float uRimK;
 float vBand = 0.0;
 float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); return max(1.0 - smoothstep(0.05, 0.05 + w, ad), 0.4 * (1.0 - smoothstep(0.06, 0.17, ad))); }   // v5r9: a bright seam with a glow round it, readable at play size`)
       .replace('#include <color_fragment>', `#include <color_fragment>
  float sm = 0.0;
+ // v5r12: the instance colour is the stage's stone tone: only stone and bevel faces take it; metal, gems and seams keep their own colour
+ float kStone = step(vMR.z, 0.5) + step(4.5, vMR.z) * step(vMR.z, 5.5);
+ diffuseColor.rgb = mix(diffuseColor.rgb / max(vIC, vec3(0.02)), diffuseColor.rgb, kStone);
+ float kGem0 = step(2.5, vMR.z) * step(vMR.z, 3.5) + step(3.5, vMR.z) * step(vMR.z, 4.5);
+ diffuseColor.rgb = mix(diffuseColor.rgb, vVein * 0.85, kGem0 * step(0.5, vFX.y));
  if (vFX.w > 0.5) {   // v5r8: tier 2's band, crisp at any facet: a strip round the rock's middle in its accent colour
    float bd = abs(vObj.y + 0.02 + 0.05 * sin(atan(vObj.z, vObj.x) * 3.0)), bw = fwidth(bd) + 0.004;
    float bb = 1.0 - smoothstep(0.075, 0.075 + bw, bd);
@@ -189,13 +194,14 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vMR.y;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  // v5r11: kind per face (vMR.z): 0 body, 1 metal band, 2 rivet, 3 gem, 4 crack seam, 5 bevel edge
- float kRiv = step(1.5, vMR.z) * step(vMR.z, 2.5), kGem = step(2.5, vMR.z) * step(vMR.z, 3.5), kCrk = step(3.5, vMR.z) * step(vMR.z, 4.5);
- vec3 gc = mix(vColor.rgb, vVein, step(0.5, vFX.y));
+ float kBnd = step(0.5, vMR.z) * step(vMR.z, 1.5), kRiv = step(1.5, vMR.z) * step(vMR.z, 2.5), kGem = step(2.5, vMR.z) * step(vMR.z, 3.5), kCrk = step(3.5, vMR.z) * step(vMR.z, 4.5);
+ vec3 gc = mix(vColor.rgb / max(vIC, vec3(0.02)), vVein, step(0.5, vFX.y));
  float fr = min(pow(1.0 - saturate(vSN.z), 2.6), pow(1.0 - saturate(abs(normal.z)), 1.5));   // the rock's round normal gates the facet's own: one clean rim, no per-facet flicker, no glow on spikes that face us
  totalEmissiveRadiance += gc * vGlow * (1.0 + vFX.z + kGem * 0.35 + kCrk * 0.25) + mix(gc, vec3(1.0, 0.9, 0.6), 0.25) * vGlow * kCrk * 0.35
    + vVein * vBand * 0.9 + vec3(1.0, 0.95, 0.85) * vPBR.z * 1.1
    + diffuseColor.rgb * 0.14 * (1.0 - vMR.x)   // ambient lift: faces turned from the key never go to black
    + vec3(0.85, 0.9, 1.0) * kRiv * 0.55
+   + vec3(0.78, 0.86, 1.0) * kBnd * (0.16 + 0.7 * smoothstep(0.15, 0.85, normal.y))   // v5r12: the bands catch a lit top edge, so they read on dark stone
    + uRimC * fr * uRimK * 0.3
    + mix(vRim, vec3(0.62, 0.8, 1.0), 0.6) * pow(fr, 2.0) * 0.5
    + mix(vVein, vec3(1.0), 0.5) * sm * 4.0;`);   // v5r5: brighter type-coloured rim; v5r8: a stronger white hit flash
@@ -222,17 +228,21 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   }
   const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP, null, 1);
   // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
+  let TONE = null; const TONEC = new Map(), toneC = h => { let c = TONEC.get(h); if (!c) { c = gradeC(new THREE.Color(h)); TONEC.set(h, c) } return c }; const toneMix = (h, rc) => { const key = h + rc; let c = TONEC.get(key); if (!c) { c = toneC(h).clone().lerp(gradeC(new THREE.Color(rc)), .35); TONEC.set(key, c) } return c };   // rule rocks: the stage tone with a hint of their rule colour   // v5r12: { b: stone tone, c: crystal colour } of the stage: one base tone per field, the tier carried by bands and crystals
   const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
   function putRock(im, i, k, m, glow, pulse, dmg) {
     const d = im.userData, r = k.rk || ROCK0, p = r.p; d.dmg.setX(i, dmg || 0);
     // v5r5: colour per hit points left (1 plain, 2 amber, 3 coral, 4+ violet), so a row of the same kind still reads at a glance
     const hc = k.hp === Infinity || k.hp <= 1 ? null : C(k.hp >= 4 ? '#c9a8ff' : k.hp >= 3 ? '#ff9c86' : '#ffcf7a');
+    if (d.fam) { const plain = /[123]/.test(k.k), tb = TONE ? (/[123vpc]/.test(k.k) ? toneC(TONE.b) : toneMix(TONE.b, r.c)) : d.body || white, vc = plain && TONE ? C(TONE.c) : C(r.v);
+      im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(tb).lerp(col2.set(0x3a4456), .4) : tb); d.pbr.setXYZW(i, 0, .6, glow, 0); d.fx.setXYZW(i, 0, plain && TONE ? 1 : 0, pulse, 0); d.vein.setXYZ(i, vc.r, vc.g, vc.b); const rc = C(k.rimc || r.v); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
+      if (d.ol && d.ol.instanceColor) d.ol.setColorAt(i, k.max >= 3 && k.max !== Infinity && !k.lock ? col2.copy(vc).multiplyScalar(1.25) : INK); return }
     im.setMatrixAt(i, m); im.setColorAt(i, d.toy ? (k.lock ? col.set(0xc8d0dc) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
     d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], d.toy ? 0 : k.lock ? .9 : p[3], pulse, d.toy ? 0 : ((k.seed || 0) % 97) / 9.7);
     const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
     const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
   }
-  function flushRock(im) { const d = im.userData; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = d.dmg.needsUpdate = true; if (d.ol) { d.ol.count = im.count; d.ol.visible = im.visible !== false && RIMU.uOl.value > 0 } }
+  function flushRock(im) { const d = im.userData; if (d.ol && d.ol.instanceColor) d.ol.instanceColor.needsUpdate = true; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = d.dmg.needsUpdate = true; if (d.ol) { d.ol.count = im.count; d.ol.visible = im.visible !== false && RIMU.uOl.value > 0 } }
 
   // drift lanes: a faint track under each moving row, so the row reads as one lane
   const railGeo = new THREE.BoxGeometry(1, 1, 1); railGeo.translate(0, 0, .5);
@@ -441,7 +451,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   // bevels a shade lighter than the body (not a pale halo), bands dark gunmetal and truly metallic, rivets bright, gems and
   // crack seams glowing. aMR = metalness, roughness, face kind (0 body, 1 band, 2 rivet, 3 gem, 4 seam, 5 bevel).
   const hsl = {}, gradeC = (c, ds, dl) => { c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL(hsl.h, Math.min(.9, hsl.s * 1.5 + .18), Math.min(.7, .2 + hsl.l * .42 + (dl || 0)), THREE.SRGBColorSpace); return c };
-  const GUN = new THREE.Color('#262c35'), RIVET = new THREE.Color('#eef2f8');
+  const GUN = new THREE.Color('#7b8696'), RIVET = new THREE.Color('#f4f7fb');   // v5r12: brighter steel bands (gunmetal vanished on dark stone)
   function toyKind(name) { return /tr-metal/.test(name) ? 1 : /tr-gem/.test(name) ? 3 : /tr-crack/.test(name) ? 4 : /tr-edge/.test(name) ? 5 : /tr-body2/.test(name) ? 6 : 0 }
   function rivetMask(src) {                       // small separate metal parts (rivets) vs the bands: components by shared position
     const P = src.attributes.position, n = P.count, par = new Int32Array(n), key = new Map();
@@ -468,10 +478,10 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       let tint = null; if (fam) { if (kd === 0 || kd === 6 || kd === 5) { tint = bodyC ? bodyC.clone() : gradeC(base.clone()); if (kd === 6) tint.multiplyScalar(.82); else if (kd === 5) tint.multiplyScalar(.74) } else if (kd === 3 || kd === 4) { tint = base.clone(); tint.getHSL(hsl, THREE.SRGBColorSpace); tint.setHSL(hsl.h, Math.min(1, hsl.s * 1.2 + .2), kd === 3 ? .56 : .5, THREE.SRGBColorSpace); if (kd === 3) { gemC = tint.clone(); gemC.getHSL(hsl); gemC.setHSL(hsl.h, 1, .42) } } }
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
         const isRiv = riv && riv[idx ? idx.getX(i) : i];
-        if (kd === 1) { v.sub(ctr).multiplyScalar(isRiv ? 1.05 : 1.012).add(ctr) }   // bands and rivets stand a little proud of the stone
+        if (kd === 1) { v.sub(ctr).multiplyScalar(isRiv ? 1.07 : 1.035).add(ctr) }   // bands and rivets stand a little proud of the stone
         f[i * 3] = v.x; f[i * 3 + 1] = v.y; f[i * 3 + 2] = v.z;
-        if (kd === 1) { cc.copy(isRiv ? RIVET : GUN); mr[i * 3] = isRiv ? 1 : .9; mr[i * 3 + 1] = isRiv ? .25 : .42; mr[i * 3 + 2] = isRiv ? 2 : 1 }
-        else { const a = A ? .55 + .45 * Math.min(1, (A.getX(i) + A.getY(i) + A.getZ(i)) / 3 * 1.6) : 1; if (tint) cc.copy(tint).multiplyScalar(a); else if (A && fam) cc.setRGB(A.getX(i) * base.r, A.getY(i) * base.g, A.getZ(i) * base.b); else if (A) cc.setRGB(A.getX(i), A.getY(i), A.getZ(i)); else cc.copy(base);
+        if (kd === 1) { cc.copy(isRiv ? RIVET : GUN); mr[i * 3] = isRiv ? 1 : .75; mr[i * 3 + 1] = isRiv ? .25 : .34; mr[i * 3 + 2] = isRiv ? 2 : 1 }
+        else { const a = A ? .55 + .45 * Math.min(1, (A.getX(i) + A.getY(i) + A.getZ(i)) / 3 * 1.6) : 1; if (tint && (kd === 0 || kd === 6 || kd === 5)) cc.setScalar((kd === 6 ? .82 : kd === 5 ? .74 : 1) * a); else if (tint) cc.copy(tint).multiplyScalar(a); else if (A && fam) cc.setRGB(A.getX(i) * base.r, A.getY(i) * base.g, A.getZ(i) * base.b); else if (A) cc.setRGB(A.getX(i), A.getY(i), A.getZ(i)); else cc.copy(base);
           mr[i * 3] = kd === 3 ? .1 : 0; mr[i * 3 + 1] = kd === 3 ? .18 : kd === 5 ? .85 : .62; mr[i * 3 + 2] = kd === 6 ? 0 : kd }
         c[i * 3] = cc.r; c[i * 3 + 1] = cc.g; c[i * 3 + 2] = cc.b }
       parts.push([f, c, gw, mr]) });
@@ -481,7 +491,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(F, 3)); g0.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g0.setAttribute('aGlow', new THREE.BufferAttribute(Gw, 1)); g0.setAttribute('aMR', new THREE.BufferAttribute(MR, 3));
     const geo = fitToy(g0);
     gl.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) mt.dispose() } });
-    return addToy(id, geo, 0, fam, gemC);
+    return addToy(id, geo, 0, fam, gemC, bodyC);
   }
   // aMR per vertex (plain stone when missing); the shader takes the rock's smooth outward normal from its centred position
   // (a 16-attribute limit on many GPUs: instancing already takes five)
@@ -508,8 +518,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g0.setAttribute('aGlow', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3), 1));
     return addToy(id, fitToy(g0), 1);
   }
-  function addToy(id, geo, noOl, fam, gemC) {
-    const name = 'toy:' + id, im = rockMesh(toyAttrs(geo), CAP, toyMat, 0); im.userData.toy = 1; im.userData.gem = gemC || null; if (!noOl) toyOutline(im, geo, fam ? tierOlMat : null); rocks[name] = im; SHAPES.push(name);
+  function addToy(id, geo, noOl, fam, gemC, bodyC) {
+    const name = 'toy:' + id, im = rockMesh(toyAttrs(geo), CAP, toyMat, 0); im.userData.toy = 1; im.userData.gem = gemC || null; im.userData.fam = fam ? 1 : 0; im.userData.body = bodyC || null; if (!noOl) toyOutline(im, geo, fam ? famOlMat : null); if (fam && im.userData.ol) { const ol = im.userData.ol; ol.setColorAt(0, INK); ol.instanceColor.setUsage(THREE.DynamicDrawUsage) } rocks[name] = im; SHAPES.push(name);
     return renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { modelShape[id] = name; dirty = true });
   }
   // v5r8: one rock style on every stage, read by the hits it takes. 1: a small round sand pebble; 2: a chunky grey stone
@@ -551,7 +561,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     g0.translate(-c.x, -c.y, -c.z); g0.scale(k, k, k); g0.computeVertexNormals(); g0.computeBoundingSphere(); return g0;
   }
   const TIEROL = { value: .045 };
-  const tierOlMat = toyOlMat.clone(); tierOlMat.onBeforeCompile = s => { s.uniforms.uOl = TIEROL; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOl;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOl;') };
+  const tierOlMat = toyOlMat.clone(); tierOlMat.onBeforeCompile = s => { s.uniforms.uOl = TIEROL; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOl;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat olK = 1.0;\n#ifdef USE_INSTANCING_COLOR\nolK = 1.0 + 1.8 * step(0.2, dot(instanceColor, vec3(0.333)));\n#endif\ntransformed += normalize(normal) * uOl * olK;') };
+  // v5r12: family outlines carry a colour per rock: ink, or the crystal colour (thicker) round a 3-hit crystal rock
+  const famOlMat = tierOlMat.clone(); famOlMat.color.set(0xffffff); famOlMat.onBeforeCompile = tierOlMat.onBeforeCompile; const INK = new THREE.Color(0x070b18);
   const tierMesh = {};
   for (const t of [1, 2, 3]) { const geo = toyAttrs(tierGeo(t)), im = rockMesh(geo, CAP, toyMat, 0); im.userData.toy = 1; im.userData.tier = t; toyOutline(im, geo, tierOlMat); rocks['tier' + t] = im; SHAPES.push('tier' + t); tierMesh[t] = im }
   // v5r11: tier-3 rocks carry glowing crystals: a soft additive halo behind each one (a bloom stand-in, no post pass)
@@ -677,7 +689,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   function render(G, o) {
     // o: { dt, RM, crys, padW, skin, part, now }
     if (o.idle && !dirty && visible && S.n === 0) return;    // paused, over or a message up: the canvas keeps its last frame
-    dirty = false;
+    dirty = false; TONE = o.tone || null;
     const dt = Math.min(.05, o.dt || 0.016), RM = o.RM;
     // adaptive quality: if frames stay slow for ~2 s, drop to pixel ratio 1, then turn the shadow off
     ema += (dt * 1000 - ema) * .05;
@@ -705,7 +717,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       // toy set: the first hit on a multi-hit rock swaps in its cracked model (same centre and scale)
       let tt = tierOfK(k); const ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0;
       // v5r10: the armoured rock family, once it is in (o.toyTier): a tier rock shows its kind's model at its crack stage
-      let fam = null; if (tt && o.toyTier && r.id) { const st = k.max - k.hp >= 2 && k.max >= 3 ? 2 : k.max - k.hp >= 1 ? 1 : 0; fam = (st === 2 && rocks[modelShape[r.id + '#c2']]) || (st >= 1 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]] || null; if (fam) tt = 0 }
+      let fam = null; if (tt && o.toyTier && r.id) { const st = k.max - k.hp >= 2 && k.max >= 3 ? 2 : k.max - k.hp >= 1 ? 1 : 0; fam = rocks[modelShape[r.id]] || (st === 2 && rocks[modelShape[r.id + '#c2']]) || (st >= 1 && rocks[modelShape[r.id + '#c']]) || null; /* v5r12: the intact shape at every stage, damage drawn as glowing seams (the cracked meshes read as slices) */ if (fam) tt = 0 }
       const im = fam || (tt ? tierMesh[tt] : (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round);
       if (im.count >= CAP) continue;
       const sd0 = k.seed || i * 37 + 1;   // v5r5: every rock its own silhouette: a stretch and a turn from its seed
@@ -720,9 +732,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const fl = k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0, pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
       if (fam && k.max >= 3 && halos.count < CAP) {   // the crystal glow sits on the floor behind the rock, so it rims the silhouette
         hv.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, 1), 1); const hs = s * (3.0 + (RM ? 0 : .25 * Math.sin(time * 2.2 + seed))); hsc.set(hs * 1.15, hs, 1); m5.compose(hv, qFace, hsc);
-        halos.setMatrixAt(halos.count, m5); halos.setColorAt(halos.count++, im.userData.gem || C('#ffb24a'));
+        halos.setMatrixAt(halos.count, m5); halos.setColorAt(halos.count++, TONE && /[123]/.test(k.k) ? C(TONE.c) : im.userData.gem || C('#ffb24a'));
       }
-      if (tt) putTier(im, im.count++, k, tt, m4, fl, dmg, time, RM); else putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse, im.userData.toy ? 0 : dmg);
+      if (tt) putTier(im, im.count++, k, tt, m4, fl, dmg, time, RM); else putRock(im, im.count++, k, m4, fl + (k.hp === Infinity ? 0 : .02), pulse, im.userData.toy && !im.userData.fam ? 0 : dmg);
     }
     for (const s of SHAPES) flushRock(rocks[s]); halos.instanceMatrix.needsUpdate = true; if (halos.instanceColor) halos.instanceColor.needsUpdate = true;
     rowN = 0;
@@ -899,5 +911,5 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     if (kit.outline != null) RIMU.uOl.value = +kit.outline;
     if (kit.models) useModels(kit.models); dirty = true;
   }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, setRockKit, setToyFam: v => { TOYFAM.on = v ? 1 : 0 }, get rect() { return rect } };
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, setRockKit, setToyFam: v => { TOYFAM.on = v ? 1 : 0 }, get rect() { return rect }, _dbg: () => Object.keys(rocks).filter(k => rocks[k].count).map(k => [k, rocks[k].userData.fam, rocks[k].count, TONE && TONE.b]) };
 }
