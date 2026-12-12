@@ -40,8 +40,9 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.screenshot({path:O+'r35_cine_'+tag+'.png'});
   chk(tag+' first view: a tap does not skip',await p.evaluate(()=>{document.getElementById('cine').click();return !!__rb.CN}));
   await p.click('#cnSkip');await p.waitForTimeout(250);chk(tag+' skip ends it',await p.evaluate(()=>!__rb.CN&&document.getElementById('cine').hidden&&__rb.rb.seen.launch===1));
-  chk(tag+' calibration with quick start',await p.evaluate(()=>!document.getElementById('calib').hidden&&!!document.getElementById('cQuick')&&document.activeElement.id==='cQuick'));
-  await p.click('#cQuick');await p.waitForTimeout(200);chk(tag+' quick start sets the plan',await p.evaluate(()=>!!__rb.rb.cal&&__rb.rb.cal.voucher==='shd'));
+  // v5r10: no survey between the launch and the first rock: the quick-start plan is set by itself (the survey comes after level 3)
+  chk(tag+' no survey before level 1',await p.evaluate(()=>document.getElementById('calib').hidden));
+  chk(tag+' quick start sets the plan',await p.evaluate(()=>!!__rb.rb.cal&&__rb.rb.cal.voucher==='shd'&&__rb.rb.cal.auto===1));
   for(let i=0;i<40&&!(await p.evaluate(()=>!!__rb.G));i++){await p.evaluate(()=>{if(!document.getElementById('talk').hidden)document.getElementById('tNext').click();else document.body.click()});await p.waitForTimeout(250)}
   const tL1=Date.now()-T0;chk(tag+' level 1 within 30 s (skipped launch)',await p.evaluate(()=>__rb.G&&__rb.G.mode==='solo'&&__rb.G.li===0)&&tL1<30000,tL1);
   // full budget if nothing is skipped: cold open + 14 s launch + one tap + arrival + four lines

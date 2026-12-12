@@ -10,7 +10,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const DUR = 3.0;
+const DUR = 3.0, DUR_L = 3.5;   // v5r10: the launch runs half a second longer for the platform's own departure beat
 let R = null;          // one renderer for the session, created on the first sequence
 const cache = {};      // url -> Promise<gltf scene>
 
@@ -134,7 +134,7 @@ export function play(opts) {
   const streakMat = new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false });
   const streaks = new THREE.LineSegments(sg, streakMat); streaks.frustumCulled = false; camera.add(streaks); scene.add(camera);
 
-  let ark = null, plat = null, tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
+  let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
     ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
     // a 3/4 hero angle: nose to the right and slightly toward the camera
@@ -163,7 +163,7 @@ export function play(opts) {
   // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
   function frame(t) {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-    const dpr = Math.min(1.5, devicePixelRatio || 1);   // a 3 s sequence: 1.5x is sharp enough and keeps phones smooth
+    const dpr = Math.min(2, devicePixelRatio || 1);   // v5r11: full 2x, the hull detail and the planet edges stay crisp
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px' }
     camera.aspect = w / h;
     world.rotation.z = camera.aspect < .8 ? .62 : camera.aspect < 1.1 ? .25 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
@@ -174,18 +174,22 @@ export function play(opts) {
     const ang = .3;   // camera slightly above
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {
-      push = ease(seg(t, 1.75, 3.0));   // v5r7: the push-in starts at separation and goes further
-      target.lerpVectors(new THREE.Vector3(0, 0, 0), world.localToWorld(platOut.clone()), push * .95);
-      dist *= 1 - .7 * push; fov = 34 + 10 * push;
+      // v5r10: the departure is its own beat: push in on the platform as it clears (1.75-2.4), hold on it while it waits,
+      // a flash at 2.55, then a short follow as it leaves (the camera target rides with the platform)
+      push = ease(seg(t, 1.75, 2.45));
+      const pw = world.localToWorld(platOut.clone().addScaledVector(platGo, Math.pow(seg(t, 2.55, 3.5), 2)));
+      target.lerpVectors(new THREE.Vector3(0, 0, 0), pw, push * .95);
+      const fo = ease(seg(t, 2.6, 3.5));
+      dist *= 1 - .62 * push + .18 * fo; fov = 34 + 8 * push + 6 * fo;
     } else {
       const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
       dist *= 1.1 - .06 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4)));   // v5r9: a slight push as the platform docks, the whole ark (bow too) stays in frame
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
     }
     camera.fov = fov;
-    const drift = kind === 'launch' ? (1 - t / DUR) * .12 : .06 * Math.sin(t);
+    const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     camera.position.set(target.x + Math.sin(drift) * dist * .2, target.y + Math.sin(ang) * dist, target.z + Math.cos(ang) * dist);
-    if (kind === 'launch' && t > 1.6 && t < 2.6) { const k = (1 - Math.abs(t - 2.1) / .5) * .02; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
+    if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
     camera.lookAt(target);
     camera.updateProjectionMatrix();
   }
@@ -198,7 +202,7 @@ export function play(opts) {
     door.scale.x = .001 + .42 * dOpen; doorMat.opacity = .9 * dOpen;
     doorGlow.material.opacity = .85 * dOpen; doorGlow.scale.setScalar(.2 + 1.1 * dOpen); doorLight.intensity = 6 * dOpen;
     // platform
-    if (L) { const u = outC(seg(t, .8, 2.2)); plat.position.lerpVectors(platIn, platOut, u); plat.scale.setScalar(.3 + .7 * u); plat.rotation.z = .08 * Math.sin(t * 2) }
+    if (L) { const u = outC(seg(t, .8, 2.1)), go = Math.pow(seg(t, 2.55, 3.5), 2); plat.position.lerpVectors(platIn, platOut, u); plat.position.addScaledVector(platGo, go); plat.position.y += t > 2.1 && t < 2.55 ? .02 * Math.sin((t - 2.1) * 14) : 0; plat.scale.setScalar(.3 + .7 * u); plat.rotation.z = .08 * Math.sin(t * 2) - .12 * go }
     else { const u = ease(seg(t, 0, 1.35)); plat.position.lerpVectors(platOut, platIn, u); plat.scale.setScalar(1 - .7 * u); plat.visible = u < .995 }
     // light sweep across the hangar mouth (return)
     if (!L) { const u = seg(t, 1.2, 1.75); sweep.material.opacity = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; sweep.position.x = 2.1 - .25 + .5 * u }
@@ -206,26 +210,27 @@ export function play(opts) {
     const e = L ? outC(seg(t, 1.5, 2.1)) : ease(seg(t, 1.5, 2.3));
     const flick = 1 + .08 * Math.sin(t * 61) + .05 * Math.sin(t * 37);
     for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
-    flameMat.opacity = .95 * e; engLight.intensity = 14 * e;
+    flameMat.opacity = .95 * e; engLight.intensity = 10 * e;
     // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
     ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
     ark.rotation.z = .02 * Math.sin(t * .9);
     // separation flare and the platform's own burn (launch)
-    if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22), bn = seg(t, 1.45, 1.65) * (1 - seg(t, 2.7, 3.0));
-      plat.getWorldPosition(sepFlare.position); sepFlare.material.opacity = sp; sepFlare.scale.setScalar(.6 + 4.5 * sp);
+    if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
+      plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.6, sp * .6); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
     else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
-    if (L && plat) sepBurn.scale.multiplyScalar(1.1);
+    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.6, sepBurn.material.opacity) }
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;
-      const u = L ? outC(seg(tj, .8, 2.2)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 2.8, 3.0)) : (1 - seg(t, .9, 1.35));
+      const u = L ? outC(seg(tj, .8, 2.1)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 3.3, 3.5)) : (1 - seg(t, .9, 1.35));
       if (!plat || on <= 0 || (!L && !plat.visible)) { s.material.opacity = 0; continue }
-      tv.lerpVectors(L ? platIn : platOut, L ? platOut : platIn, u); world.localToWorld(s.position.copy(tv)); s.position.x += (L ? -1 : 1) * (.5 + i * .17) * plat.scale.x; s.position.y += (L ? -1 : 1) * i * .03;
+      tv.lerpVectors(L ? platIn : platOut, L ? platOut : platIn, u); if (L) tv.addScaledVector(platGo, Math.pow(seg(tj, 2.55, 3.5), 2)); world.localToWorld(s.position.copy(tv)); s.position.x += (L ? -1 : 1) * (.5 + i * .17) * plat.scale.x; s.position.y += (L ? -1 : 1) * i * .03;
       const k = 1 - i / trail.length; s.material.opacity = .9 * on * k; s.scale.setScalar((.16 + .5 * k) * plat.scale.x) }   // v5r9: a denser streak behind the platform
     // flash
-    const fl = L ? Math.max(0, 1 - Math.abs(t - 2.25) / .28) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
-    flash.material.opacity = fl * .7; flash.scale.setScalar(1.5 + 3.5 * fl);
+    const fl = L ? Math.max(0, 1 - Math.abs(t - 2.58) / .2) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
+    flash.material.opacity = fl * .38; flash.scale.setScalar(1.5 + 3 * fl);
+    renderer.toneMappingExposure = L ? 1 - .3 * Math.max(fl, Math.max(0, 1 - Math.abs(t - 2.55) / .3)) : 1;   // v5r11: exposure dips through the flare (no blown-out platform)
     flash.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2));
     // warp streaks (return)
     const w = L ? 0 : seg(t, 1.9, 3.0);
@@ -244,9 +249,9 @@ export function play(opts) {
     if (stopped) return;
     if (!t0) t0 = now;
     const t = opts.at != null ? opts.at : (now - t0) / 1000;
-    frame(Math.min(t, DUR)); update(Math.min(t, DUR));
+    const D = kind === 'launch' ? DUR_L : DUR; frame(Math.min(t, D)); update(Math.min(t, D));
     renderer.render(scene, camera);
-    if (opts.at == null && t >= DUR) { finish(false); return }
+    if (opts.at == null && t >= D) { finish(false); return }
     raf = requestAnimationFrame(tick);
   };
   function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }

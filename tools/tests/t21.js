@@ -12,11 +12,15 @@ const MODE=process.argv[3]||'all';
 (async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const O='/tmp/rb/';const log=(...a)=>console.log(...a);
 // A: fresh profile, cold open, calibration, plan, level starts
 const m=await pg(b,390,844,errs,1);await m.goto('http://127.0.0.1:8766/?boot#test');await m.waitForSelector('#btGo:not([hidden])',{timeout:15000});await m.click('#btGo');await m.waitForTimeout(400);
+// v5r10: a new pilot goes from the cold open straight into level 1 on the quick-start plan; the survey comes once after level 3
+await m.waitForTimeout(1500);for(let i=0;i<30&&!(await m.evaluate(()=>!!__rb.G));i++){await m.evaluate(()=>{const c=document.getElementById('cnSkip');if(c&&c.offsetParent)c.click();const t=document.getElementById('talk');if(t&&!t.hidden)document.getElementById('tNext').click();else if(!__rb.G)document.body.click()});await m.waitForTimeout(250)}
+log('no survey first',await m.evaluate(()=>document.getElementById('calib').hidden),'plan',JSON.stringify(await m.evaluate(()=>__rb.rb.cal&&[__rb.rb.cal.voucher,__rb.rb.cal.auto])),'level',await m.evaluate(()=>__rb.G&&[__rb.G.mode,__rb.G.li]));
+await m.evaluate(()=>{__rb.rb.lvl=3;__rb.endTalk();__rb.toMenu()});await m.waitForTimeout(900);log('survey after level 3',await m.evaluate(()=>!document.getElementById('calib').hidden&&!document.getElementById('cQuick')));
 await m.screenshot({path:O+'r21_cal1.png'});await m.click('[data-c=sol]');await m.click('[data-c=bit]');await m.waitForTimeout(500);
 await m.screenshot({path:O+'r21_cal2.png'});await m.click('[data-s=fast]');await m.waitForTimeout(200);await m.screenshot({path:O+'r21_cal3.png'});await m.click('[data-g=scores]');await m.waitForTimeout(300);
 await m.screenshot({path:O+'r21_plan.png'});log('plan',await m.evaluate(()=>document.querySelector('.plan').innerText.replace(/\n/g,' | ')));
-await m.click('#cGo');await m.waitForTimeout(900);log('cal',JSON.stringify(await m.evaluate(()=>__rb.rb.cal)),'talk',await m.evaluate(()=>!document.getElementById('talk').hidden));
-await m.click('#tSkip');await m.waitForTimeout(3500);log('level',await m.evaluate(()=>__rb.G&&[__rb.G.mode,__rb.G.li]));
+await m.click('#cGo');await m.waitForTimeout(900);log('cal',JSON.stringify(await m.evaluate(()=>__rb.rb.cal)),'menu',await m.evaluate(()=>!document.getElementById('menu').hidden&&document.getElementById('calib').hidden));
+await m.evaluate(()=>__rb.toMenu());await m.waitForTimeout(700);log('asked once',await m.evaluate(()=>document.getElementById('calib').hidden));
 if(MODE==='a'){console.log(errs);await b.close();return}
 // C: refit bay and surge
 const SV={rb:{lvl:3,bit:500,eth:6,sol:1,stars:{0:3,1:2,2:3},cal:{coins:['eth','pup'],style:'chaos',goal:'collect',voucher:'cra'},seen:{boot:1,w0_in:1,w0_mid:1,halving:1,consensus:1}},mute:true};
