@@ -163,7 +163,7 @@ export function play(opts) {
   // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
   function frame(t) {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
-    const dpr = Math.min(1.5, devicePixelRatio || 1);   // a 3 s sequence: 1.5x is sharp enough and keeps phones smooth
+    const dpr = Math.min(2, devicePixelRatio || 1);   // v5r11: full 2x, the hull detail and the planet edges stay crisp
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px' }
     camera.aspect = w / h;
     world.rotation.z = camera.aspect < .8 ? .62 : camera.aspect < 1.1 ? .25 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
@@ -210,17 +210,17 @@ export function play(opts) {
     const e = L ? outC(seg(t, 1.5, 2.1)) : ease(seg(t, 1.5, 2.3));
     const flick = 1 + .08 * Math.sin(t * 61) + .05 * Math.sin(t * 37);
     for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
-    flameMat.opacity = .95 * e; engLight.intensity = 14 * e;
+    flameMat.opacity = .95 * e; engLight.intensity = 10 * e;
     // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
     ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
     ark.rotation.z = .02 * Math.sin(t * .9);
     // separation flare and the platform's own burn (launch)
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
-      plat.getWorldPosition(sepFlare.position); sepFlare.material.opacity = sp; sepFlare.scale.setScalar(.6 + 4.5 * sp);
+      plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.6, sp * .6); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
     else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
-    if (L && plat) sepBurn.scale.multiplyScalar(1.1);
+    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.6, sepBurn.material.opacity) }
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;
       const u = L ? outC(seg(tj, .8, 2.1)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 3.3, 3.5)) : (1 - seg(t, .9, 1.35));
@@ -229,7 +229,8 @@ export function play(opts) {
       const k = 1 - i / trail.length; s.material.opacity = .9 * on * k; s.scale.setScalar((.16 + .5 * k) * plat.scale.x) }   // v5r9: a denser streak behind the platform
     // flash
     const fl = L ? Math.max(0, 1 - Math.abs(t - 2.58) / .2) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
-    flash.material.opacity = fl * .7; flash.scale.setScalar(1.5 + 3.5 * fl);
+    flash.material.opacity = fl * .38; flash.scale.setScalar(1.5 + 3 * fl);
+    renderer.toneMappingExposure = L ? 1 - .3 * Math.max(fl, Math.max(0, 1 - Math.abs(t - 2.55) / .3)) : 1;   // v5r11: exposure dips through the flare (no blown-out platform)
     flash.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2));
     // warp streaks (return)
     const w = L ? 0 : seg(t, 1.9, 3.0);
