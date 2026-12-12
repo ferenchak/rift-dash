@@ -808,7 +808,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
 
     // gravity bodies (black hole, stars, pulsar): the cosmic GLB turning slowly, with a thin ring at the edge of its field
     for (const k in bodyObj) bodyObj[k].visible = false;
-    if (G.bodies) for (let i = 0; i < G.bodies.length; i++) {
+    if (G.bodies && o.body3d) for (let i = 0; i < G.bodies.length; i++) {   // v5r9: off by default; the body is a dark, blurred 2D layer far behind the rocks
       const b = G.bodies[i], key = b.id + ':' + i; let ob = bodyObj[key];
       if (!ob) {
         ob = bodyObj[key] = new THREE.Group(); scene.add(ob);

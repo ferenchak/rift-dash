@@ -187,6 +187,11 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:inset(50%);white-space:nowrap}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
+.fnotes{display:grid;gap:10px;margin:4px 0 14px;text-align:left}.fnotes p{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;background:#ffffff0d;font:500 13.5px/1.4 var(--ui);color:#d6cfc0}.fnotes img{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226)}.fnotes b{display:block;font:700 15px/1.3 var(--ui);color:var(--bone);margin-bottom:2px}
+.toast.top{top:0;left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,88vw);padding:6px 14px 6px 6px;border-radius:24px;background:#070b18f2;border:2px solid currentColor;box-shadow:0 0 0 2px var(--ink),0 6px 16px #000a;text-align:left;font:700 15px/1.2 var(--ui);text-shadow:none;animation:tsh 2.6s var(--ease) forwards;z-index:4}
+.toast.top:not(:has(img)){padding-left:14px}.toast.top img{flex:none;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226);object-fit:cover}
+.toast.top b{display:block;font:inherit}.toast.top small{margin:2px 0 0;font:500 12.5px/1.3 var(--ui);color:#d6cfc0}
+.toast.top.bark{border-color:#ffffff30}.toast.top.bark b{font-weight:500;color:var(--bone)}
 /* first sight of a rock kind: a small card in the empty middle of the field */
 .rtoast{position:absolute;transform:translateX(-50%);margin:0;display:flex;gap:8px;align-items:center;max-width:min(300px,84vw);min-height:44px;padding:6px 10px 6px 7px;border-radius:14px;background:#070b18e6;border:2px solid #ffffff26;box-shadow:0 8px 24px #0008;pointer-events:auto;cursor:pointer;z-index:2;touch-action:none}
 .rtoast span{min-width:0}.rtoast small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtoast.full{max-width:min(340px,90vw)}.rtoast.full small{white-space:normal}
@@ -1295,14 +1300,8 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
   if(mode==='daily')G.day=dayState();G.rocksN=0;if(LIVE)LIVE.started(G);if(mode==='depth'){G.lives=Math.min(6,Math.max(G.lives,rb.dLives||0));rb.dLives=0;persist()}track('level_start',{mode,level:mode==='solo'||mode==='galaxy'?li+1:null});if(mode!=='duel'){const g=G;setTimeout(()=>rockNews(g),(g.L.creep||g.L.body)&&!DUO?(RM?2500:3300):RM?150:650)}}
 // first sight of a rock kind: a small card under the bricks with its name and what it does, one at a time
 const RQ=[];let RQT=0;
-function rockNews(g){if(G!==g||!G)return;rb.rocks=rb.rocks||{};const seen=new Set();for(const k of g.bricks){const r=k.kind;if(!r||seen.has(r.id)||rb.rocks[r.id])continue;seen.add(r.id);rb.rocks[r.id]=1;RQ.push(r)}if(seen.size)persist();if(!RQT)rockNext()}
-function rockNext(){const el=$('rockT');clearTimeout(RQT);RQT=0;if(RQ.length&&G&&!G.over&&$('toasts').querySelector('.toast.hi')){el.hidden=true;RQT=setTimeout(rockNext,500);return}   // never on top of a big banner (creeping rows, a gravity body)
-  const r=RQ.shift();if(!r||!G||G.over){el.hidden=true;RQ.length=0;return}const c=r.cc,v=r.rk.v;
-  // compact: the name and one short line; the full fact opens on a tap and stays a little longer (it is also in Collection)
-  // v5r3: icon and name only, once per kind; what it does and its fact live in Collection, not over the field
-  el.innerHTML='<img '+icoAttr(r.id)+' alt="" width="40" height="40"><b>'+r.n+'</b>';
-  el.dataset.fact='';el.classList.remove('full');el.classList.add('pop');el.setAttribute('aria-label','New rock: '+r.n);
-  el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');RQT=setTimeout(rockNext,2700)}
+function rockNews(g){if(G!==g||!G)return;rb.rocks=rb.rocks||{};const seen=new Set();for(const k of g.bricks){const r=k.kind;if(!r||seen.has(r.id)||rb.rocks[r.id])continue;seen.add(r.id);rb.rocks[r.id]=1;RQ.push(r);(g.met=g.met||[]).push(r)}if(seen.size)persist();if(!RQT)rockNext()}
+function rockNext(){$('rockT').hidden=true;let r;while((r=RQ.shift()))if(G&&!G.over)toast(r.n,'#ffd27a',null,0,rockIcon(r.id))}   // v5r9: a rock's name goes through the one message slot
 $('rockT').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const el=$('rockT'),f=el.dataset.fact;if(!f||el.classList.contains('full'))return;
   el.classList.add('full');el.classList.remove('in');el.querySelector('small').textContent=f;clearTimeout(RQT);RQT=setTimeout(rockNext,6000)});
 const SPDCAP=()=>G.easy?.2:.4;function bump(){if(G&&G.mode!=='duel')G.spd=Math.min(SPDCAP(),(G.spd||0)+.012)}
@@ -1618,7 +1617,7 @@ const inGas=b=>G.gas.some(z=>((b.x-z.x)/z.rx)**2+((b.y-z.y)/z.ry)**2<1);
 function setupBody(L){const B=BODY[L.body],r=seeded('body'+L.w+'_'+L.i),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h));
   G.bodies=[Object.assign({k:L.body,x:FW/2+(r()-.5)*Math.min(140,FW-2*B.R),y:Math.min(FH-230,low+B.R*.7),a:r()*6,t:0},B)];
   rb.seenBody=rb.seenBody||{};const first=!rb.seenBody[L.body];rb.seenBody[L.body]=1;persist();const c=bodyOf(B.id);
-  setTimeout(()=>G&&G.L===L&&toast(B.n,B.col,first&&c&&c.fact?c.fact.en:B.d,1),RM?100:900);track('body_level',{body:L.body})}
+  setTimeout(()=>G&&G.L===L&&toast(B.n,B.col,B.d,1),RM?100:900);track('body_level',{body:L.body})}
 // gravity bodies: a turn of the velocity (speed is set each frame, so nothing can orbit), heat that speeds the core up for a moment
 function turnTo(b,ax,ay,k){let da=Math.atan2(ay,ax)-Math.atan2(b.vy,b.vx);da=Math.atan2(Math.sin(da),Math.cos(da));const r=Math.sign(da)*Math.min(Math.abs(da),k),c=Math.cos(r),s_=Math.sin(r),vx=b.vx*c-b.vy*s_;b.vy=b.vx*s_+b.vy*c;b.vx=vx}
 function bodyStep(b,B,dt){const dx=B.x-b.x,dy=B.y-b.y,d=Math.hypot(dx,dy);if(d>B.R||d<3)return;const u=1-d/B.R;
@@ -1629,11 +1628,13 @@ function bodyStep(b,B,dt){const dx=B.x-b.x,dy=B.y-b.y,d=Math.hypot(dx,dy);if(d>B
   else if(B.k==='pulsar'&&!(b.pk>0)){let da=Math.atan2(-dy,-dx)-B.a;da=Math.atan2(Math.sin(da),Math.cos(da));for(const off of [0,Math.PI]){let e=da-off;e=Math.atan2(Math.sin(e),Math.cos(e));if(Math.abs(e)<.14){turnTo(b,-dy,dx,.55);b.pk=.5;b.heat=Math.max(b.heat||0,.8);sfx(1400,.08,'sine',.03,700);break}}}}
 function bodiesTick(dt){for(const B of G.bodies){B.t+=dt;if(B.k==='pulsar')B.a+=dt*1.15;if(B.k==='red'){B.fc=(B.fc||0)+dt;if(B.fc>6){B.fc=0;B.fl=1.1}if(B.fl>0)B.fl-=dt}
   if(B.k==='hole')for(let i=G.drops.length-1;i>=0;i--){const d=G.drops[i],dx=B.x-d.x,dy=B.y-d.y,q=Math.hypot(dx,dy);if(q<B.R*.55)d.x+=dx*Math.min(1,dt*1.6);if(q<B.r+6){G.drops.splice(i,1);burst(B.x,B.y,'#b58cff',6)}}}}
-function drawBodies(t,D3){const RMt=RM?0:t;for(const B of G.bodies){cx.save();const g=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.R);g.addColorStop(0,B.col+'00');g.addColorStop(.15,B.col+'40');g.addColorStop(.5,B.col+'14');g.addColorStop(1,B.col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(B.x,B.y,B.R,0,7);cx.fill();
-  cx.setLineDash([4,7]);cx.lineDashOffset=-RMt*8*(B.k==='hole'?1:-1);cx.strokeStyle=B.col+'40';cx.lineWidth=1.2;cx.beginPath();cx.arc(B.x,B.y,B.R,0,7);cx.stroke();cx.setLineDash([]);
-  if(B.k==='pulsar'){cx.translate(B.x,B.y);cx.rotate(B.a);const bg=cx.createRadialGradient(0,0,0,0,0,B.R);bg.addColorStop(0,'#e8fbffcc');bg.addColorStop(1,'#9fe8ff00');cx.fillStyle=bg;for(const s of [1,-1]){cx.beginPath();cx.moveTo(0,0);cx.lineTo(s*B.R,-7);cx.lineTo(s*B.R,7);cx.closePath();cx.fill()}}
-  if(B.k==='red'&&B.fl>0){cx.globalAlpha=Math.min(1,B.fl)*.5;cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(B.x,B.y,B.R*(1-B.fl/1.1*.4),0,7);cx.fill();cx.globalAlpha=1}
-  cx.restore();if(!D3||!(R3&&R3.bodyReady&&R3.bodyReady[B.id])){const im=bodyImg(B.id);cx.save();if(im&&im.complete&&im.naturalWidth){const s=B.r*2.6;cx.globalAlpha=.6;cx.translate(B.x,B.y);if(!RM)cx.rotate(t*.2);cx.drawImage(im,-s/2,-s/2,s,s)}else{cx.fillStyle=B.k==='hole'?'#000':B.col;cx.beginPath();cx.arc(B.x,B.y,B.r,0,7);cx.fill()}cx.restore()}}}
+function drawBodies(t,D3){const RMt=RM?0:t;for(const B of G.bodies){cx.save();   // v5r9: far back: a faint halo, the body small, dark and soft; no rings over the field
+  const g=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.R);g.addColorStop(0,B.col+'00');g.addColorStop(.2,B.col+'1c');g.addColorStop(.6,B.col+'08');g.addColorStop(1,B.col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(B.x,B.y,B.R,0,7);cx.fill();
+  if(B.k==='pulsar'){cx.save();cx.translate(B.x,B.y);cx.rotate(B.a);const bg=cx.createRadialGradient(0,0,0,0,0,B.R);bg.addColorStop(0,'#e8fbff66');bg.addColorStop(1,'#9fe8ff00');cx.fillStyle=bg;for(const s of [1,-1]){cx.beginPath();cx.moveTo(0,0);cx.lineTo(s*B.R,-6);cx.lineTo(s*B.R,6);cx.closePath();cx.fill()}cx.restore()}
+  if(B.k==='red'&&B.fl>0){cx.globalAlpha=Math.min(1,B.fl)*.3;cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(B.x,B.y,B.R*(1-B.fl/1.1*.4),0,7);cx.fill();cx.globalAlpha=1}
+  const im=bodyImg(B.id),s=B.r*2.3;cx.filter='blur('+(2.2*SC).toFixed(1)+'px) brightness(.5) saturate(.7)';cx.globalAlpha=.6;
+  if(im&&im.complete&&im.naturalWidth){cx.translate(B.x,B.y);if(!RM)cx.rotate(RMt*.05);cx.drawImage(im,-s/2,-s/2,s,s)}else{cx.fillStyle=B.k==='hole'?'#000':B.col;cx.beginPath();cx.arc(B.x,B.y,B.r*.9,0,7);cx.fill()}
+  cx.filter='none';cx.restore()}}
 const BIMG={};const bodyImg=id=>BIMG[id]||(BIMG[id]=Object.assign(new Image(),{src:'art/cosmic/'+id+'.webp'}));
 function wellBend(b,dt){const w=G.well,dx=w.x-b.x,dy=w.y-b.y,d=Math.hypot(dx,dy);if(d>w.R||d<4)return;let da=Math.atan2(dy,dx)-Math.atan2(b.vy,b.vx);da=Math.atan2(Math.sin(da),Math.cos(da));
   const r=Math.sign(da)*Math.min(Math.abs(da),2.6*(1-d/w.R)*dt),c=Math.cos(r),s_=Math.sin(r),vx=b.vx*c-b.vy*s_;b.vy=b.vx*s_+b.vy*c;b.vx=vx}
@@ -1996,13 +1997,23 @@ let CD=null;function cdStop(){if(CD){clearInterval(CD.iv);CD=null}$('cdn').hidde
 function resumeGo(){if(!G||G.over)return;$('msg').hidden=true;$('hud').hidden=false;cdStop();if(!$('rot').hidden){togglePause();return}const el=$('cdn'),g=G;el.style.top=Math.round(FY+FH*SC*.45)+'px';let n=3;
   const tick=()=>{if(G!==g||!G.paused){cdStop();return}if(n===0){cdStop();G.paused=false;return}el.textContent=n;el.hidden=false;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');sfx(660+(3-n)*110,.06,'sine',.03);n--};
   CD={iv:setInterval(tick,600)};tick()}
-function togglePause(){if(!G||G.over)return;if(CD){cdStop();G.paused=true}else if(G.paused){resumeGo();return}G.paused=true;msg('<h2 class="st">Paused</h2>','<button class="btn go" data-a="resume">Resume</button><button class="btn" data-a="sound">'+(save.mute?'Sound on':'Sound off')+'</button><button class="btn" data-a="menu">Menu</button>')}
+// v5r9: the real facts live here (and on the result card), never over the field: the gravity body and the rocks met this level
+function fieldFacts(g){const o=[];if(!g)return o;for(const B of g.bodies||[]){const c=bodyOf(B.id);if(c&&c.fact)o.push({n:B.n,img:'art/cosmic/'+B.id+'.webp',f:c.fact.en})}
+  for(const r of (g.met&&g.met.length?g.met:[...new Set(g.bricks.map(k=>k.kind).filter(Boolean))]))if(r.fact&&o.length<2)o.push({n:r.n,img:rockIcon(r.id),f:r.fact});return o.slice(0,2)}
+function fieldNotes(){const f=fieldFacts(G);return f.length?'<div class="fnotes">'+f.map(x=>'<p><img src="'+x.img+'" alt="" width="40" height="40"><span><b>'+x.n+'</b>'+x.f+'</span></p>').join('')+'</div>':''}
+function togglePause(){if(!G||G.over)return;if(CD){cdStop();G.paused=true}else if(G.paused){resumeGo();return}G.paused=true;msg('<h2 class="st">Paused</h2>'+fieldNotes(),'<button class="btn go" data-a="resume">Resume</button><button class="btn" data-a="sound">'+(save.mute?'Sound on':'Sound off')+'</button><button class="btn" data-a="menu">Menu</button>')}
 $('pauseB').onclick=togglePause;
 const TQ=[];let tBusy=false;
-function toast(t,col,sm,hi){TQ.push([t,col,sm,hi]);if(TQ.length>3)TQ.splice(0,TQ.length-3);if(!tBusy)nextToast()}
+// v5r9: one message at a time. In play every message (banners, rock names, crew barks) waits its turn in one slot at the top
+// of the field, as a compact pill; nothing stacks or sits over the rocks. Facts are never shown in play (pause and result only).
+function inPlayT(){try{return !!(G&&!G.over&&!TK&&!$('hud').hidden&&$('msg').hidden)}catch(e){return false}}
+function toast(t,col,sm,hi,img,kind){if(kind==='bark'&&(tBusy||TQ.length))return;if(inPlayT()&&TQ.length>=2&&!hi){const i=TQ.findIndex(q=>!q[3]);if(i>=0)TQ.splice(i,1)}TQ.push([t,col,sm,hi,img,kind]);if(TQ.length>4)TQ.splice(0,TQ.length-4);if(!tBusy)nextToast()}
 function flying(){try{return !!(DRV||ARR||LCH)}catch(e){return false}}
-function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}const q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;const d=document.createElement('div');d.className='toast'+(q[3]?' hi':'')+(q[3]&&TK?' atop':'');d.style.color=q[1]||'#ffb24a';d.textContent=q[0];
-  if(q[2]){const m=document.createElement('small');m.textContent=q[2];d.appendChild(m)}$('toasts').appendChild(d);setTimeout(()=>d.remove(),q[2]?2200:1300);setTimeout(nextToast,q[2]?1500:700)}
+function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}const q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;const top=inPlayT(),d=document.createElement('div');
+  d.className='toast'+(top?' top'+(q[5]?' '+q[5]:''):(q[3]?' hi':'')+(q[3]&&TK?' atop':''));d.style.color=q[1]||'#ffb24a';
+  if(top){d.style.top=Math.round(FY+8)+'px';d.style.left=Math.round(FX+FW*SC/2)+'px';if(q[4]){const im=document.createElement('img');im.src=q[4];im.alt='';im.width=im.height=32;d.appendChild(im)}const sp=document.createElement('span'),b=document.createElement('b');b.textContent=q[0];sp.appendChild(b);if(q[2]){const m=document.createElement('small');m.textContent=q[2];sp.appendChild(m)}d.appendChild(sp)}
+  else{d.textContent=q[0];if(q[2]){const m=document.createElement('small');m.textContent=q[2];d.appendChild(m)}}
+  const life=top?(q[5]==='bark'?2200:q[2]?2600:1400):(q[2]?2200:1300);if(top)d.style.animationDuration=life+'ms';$('toasts').appendChild(d);setTimeout(()=>{d.remove();setTimeout(nextToast,top?140:0)},life)}
 // v5r5: the score rolls up to its value (about a quarter second) and the chip lifts once per gain; reduced motion shows it at once
 function scoreRoll(){const s=G.score,now=performance.now();if(RM||G.sShow==null||s<G.sShow){G.sShow=s;G.sT=now;return s}const dt=Math.min(.1,(now-(G.sT||now))/1000);G.sT=now;if(s>G.sShow){if(!G.sUp){G.sUp=1;const c=$('hScore');c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}G.sShow=Math.min(s,G.sShow+Math.max(1,(s-G.sShow)*Math.min(1,dt*12)))}else G.sUp=0;return Math.round(G.sShow)}
 function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3)),hc=$('hCombo'),on=cm>=2&&G.mode!=='duel';hc.hidden=!on;if(on){const p=(G.combo%8)/8;if(hc.dataset.cm!==String(cm)){hc.dataset.cm=cm;hc.innerHTML='<b>x'+cm+'</b><i class="cmb" aria-hidden="true"><i></i></i>';hc.style.setProperty('--ct',cm);hc.setAttribute('aria-label','Streak multiplier '+cm)}hc.querySelector('.cmb i').style.width=Math.round(p*100)+'%'}else hc.dataset.cm='';$('hScoreL').textContent=G.mode==='duel'?'Points':G.mode==='surv'?'Time':'Score';$('hScoreN').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.mode==='surv'?Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0'):scoreRoll().toLocaleString('en');$('hScore').setAttribute('aria-label',G.mode==='surv'?'Time survived':'Score')}
@@ -2395,7 +2406,7 @@ const BOSSB=['The fragment is cracking!','It rings. Hit another spot.','The neck
 const FACEI={};for(const k of ['spark','quill','bo','rook','nyx','forge','gully','hush']){FACEI[k]=new Image();FACEI[k].src='art/'+k+'.webp'}
 function bark(key){if(!G||G.mode==='duel'||TK||G.over)return;G.bk=G.bk||{n:0,last:-99,used:{}};const B=G.bk;if(B.n>=4||G.t-B.last<8||B.used[key])return;
   let who=G.W.hero,line;const EX={halve:{spark:'Half the size. Twice the fun.',bo:'Split it. Split it again.',quill:'It keeps splitting. I keep drawing.',rook:'Split. Still counts.',nyx:'Smaller. Louder.'},final:{rook:'All three down. Row clear.',nyx:'Loud enough to agree on.',spark:'Row cleared!',quill:'Linked and drawn.',bo:'Settled. Like ice.'}};if(EX[key])line=EX[key][who];if(key==='rug'){who='gully';line=rb.seen.credits?'Old stock. Not mine anymore. Let it fall.':BARK.gully.rug}else if(key==='boss')line=BOSSB[G.L.w];else if(!line)line=BARK[who]&&BARK[who][key];if(!line)return;
-  B.n++;B.last=G.t;B.used[key]=1;G.bark={who,line,t:2.4}}
+  if(tBusy||TQ.length)return;B.n++;B.last=G.t;B.used[key]=1;toast(line,'#ece4d4',null,0,'art/'+who+'.webp','bark')}
 function drawBark(){const b=G.bark;if(!b||b.t<=0)return;const a=Math.min(1,b.t/.3,(2.4-b.t)/.2+.01);cx.save();cx.globalAlpha=Math.max(0,a);{const u=UIS();cx.translate(FW/2,36);cx.scale(u,u);cx.translate(-FW/2,-36)}cx.font='500 13px Sora,sans-serif';
   const w=Math.min((FW-24)/UIS(),cx.measureText(b.line).width+52),x=(FW-w)/2,y=36;cx.fillStyle='#0b0e13e0';cx.strokeStyle=G.W.crack+'66';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,30,15);cx.fill();cx.stroke();
   const im=FACEI[b.who];cx.save();cx.beginPath();cx.arc(x+15,y+15,11,0,7);cx.clip();if(im&&im.complete&&im.naturalWidth)cx.drawImage(im,x+4,y+4,22,22);else{cx.fillStyle=b.who==='gully'?'#8a7f6a':'#ff7a2f';cx.fill()}cx.restore();
@@ -2501,8 +2512,9 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   if(TOUCH&&!brOn()){cx.fillStyle='#ffffff08';const sY=FY+FH*SC+4;cx.fillRect(0,sY,VW,VH-sY);strip(sY+(VH-INS.b-sY)/2,'');
     if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,0,VW,FY-4);cx.save();cx.translate(VW/2,(FY-4)/2+20);cx.rotate(Math.PI);strip(0,'',true);cx.restore()}}
   speedLines(now);sidePanels();
-  let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}if(G.kick>0&&!RM){if(!(G.hs>0))G.kick-=dt;shy-=Math.max(0,G.kick)/.12*2.2}   // v5r8: a small upward kick on each break, never with reduced motioncx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
-  cx.fillStyle=TOUCH&&VW<700?'#070a0f5e':'#070a0f8c';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();cx.stroke();if(G.well||G.gas||G.mirQ)drawRule(now);if(G.bodies)drawBodies(now,D3);if(G.L.creep)drawCreep(now);if(G.mode!=='duel')drawSpeed();
+  let shx=0,shy=0;if(G.shake>0&&!RM){shx=(Math.random()-.5)*4;shy=(Math.random()-.5)*4}if(G.kick>0&&!RM){if(!(G.hs>0))G.kick-=dt;shy-=Math.max(0,G.kick)/.12*2.2}   // v5r8: a small upward kick on each break, never with reduced motion
+  cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);
+  cx.fillStyle=TOUCH&&VW<700?'#070a0f5e':'#070a0f8c';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();if(!brOn())cx.stroke();if(G.well||G.gas||G.mirQ)drawRule(now);if(G.bodies)drawBodies(now,D3);if(G.L.creep)drawCreep(now);if(G.mode!=='duel')drawSpeed();
   const bim=G.boss&&ART.boss[G.L.w]&&ART.boss[G.L.w].ok?ART.boss[G.L.w]:null;
   // 3D: trails and glows stay on the back canvas, the 3D layer renders the bodies, everything after goes on the front canvas
   if(D3){const fi=G.fx.fire>0||G.fx.lane>0;for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fi?'#ff3d1f':(G.core&&G.core.tint)||'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;const ko=coreOut(b);if(ko<1)glow(cx,b.x,b.y,b.r*4*(1-ko))}
@@ -2543,7 +2555,6 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
     const g=cx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,b.r);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,b.moon!=null?'#fff1c0':G.fx.pow>0?'#f2a33a':fire?'#ff7a2f':'#ffb24a');g.addColorStop(1,b.moon!=null?'#e8c06a':G.fx.pow>0?'#7a3a08':fire?'#c81e0a':'#ff7a2f');const ko=coreOut(b);if(ko>=1)continue;glow(cx,b.x,b.y,b.r*4*(1-ko));if(!drawCore(cx,b.x,b.y,b.r*(1-ko),ctint(b,fire))){cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r*(1-ko),0,7);cx.fill()}}
   if(G.mode!=='duel')for(let i=0;i<G.lives;i++){cx.fillStyle='#ffb24a';cx.beginPath();cx.arc(10+i*14,FH-6,4,0,7);cx.fill()}
   {const ns=G.bricks.filter(o=>o.k==='n'&&o.hp>0);if(ns.length>1){cx.strokeStyle='#b8c4d8';cx.globalAlpha=.25;cx.lineWidth=1;cx.beginPath();ns.forEach((o,i)=>{const x=o.x+o.w/2,y=o.y+o.h/2;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();cx.globalAlpha=1}}
-  drawBark();
   if(DUO){const row=(M,y,rot)=>{cx.save();cx.translate(FW/2,y);if(rot)cx.rotate(Math.PI);let x=-80;for(const k of ['bit','eth','sol','pup','usd']){const m=M[k]||0;drawTok(cx,k,x,0,5);cx.strokeStyle='#2c3442';cx.lineWidth=2;cx.beginPath();cx.arc(x,0,8,0,7);cx.stroke();if(m){cx.strokeStyle=TOK[k].c;cx.beginPath();cx.arc(x,0,8,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/need(k)));cx.stroke()}x+=40}cx.restore()};
     if(G.mode==='duel'){row(G.pads[0].meter||{},FH-16,0);row(G.pads[1].meter||{},16,1)}else row(G.meter,FH-16,0)}
   // power-up rings along the top of the field: fill a ring to fire that power
