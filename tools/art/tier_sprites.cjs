@@ -11,7 +11,7 @@ const OUT=__dirname+'/../../public/art/meteors/tier/';fs.mkdirSync(OUT,{recursiv
  await p.evaluate(()=>{__rb.toMenu()});await p.waitForTimeout(500);
  const V=[['1',1,1,1],['2',2,2,2],['2',2,1,2],['3',3,3,3],['3',3,2,3],['3',3,1,3],['v',2,2,2],['v',1,1,1],['v',3,3,3],['p',1,1,1],['p',2,2,2],['p',3,3,3],['c',1,1,1],['c',2,2,2],['c',3,3,3]];
  for(const [k,max,hp,t] of V){
-  const url=await p.evaluate(([k,max,hp])=>{const R3=window.__r3,c=document.getElementById('gl');R3.scene.traverse(o=>{if(o.material&&o.material.isShadowMaterial)o.visible=false});
+  const url=await p.evaluate(([k,max,hp])=>{const R3=window.__r3,c=document.getElementById('gl');R3.scene.traverse(o=>{if(o.material&&(o.material.isShadowMaterial||o.material.side===1))o.material.visible=false});   // v5r9: no outline shell in the sprites (no sticker edge)
    const br={x:120,y:200,bx:120,by:200,ci:0,w:120,h:108,hp,max,tier:max,k,flash:0,seed:4};const G={bricks:[br],balls:[],pads:[],drops:[],boss:null,fx:{},surge:0};
    const o={dt:.016,RM:true,crys:()=>['#fff','#fff','#fff'],padW:()=>60,skin:{id:'a',body:['#888','#444'],top:'#fff'},skin2:{id:'b',body:['#888','#444'],top:'#fff'},part:{},light:['#ffd6a8',1.6,'#4fd6c8',1.5],rimK:0,rimC:'#4fd6c8'};
    for(let i=0;i<3;i++)R3.render(G,o);const W=c.width,H=c.height,t=document.createElement('canvas');t.width=W;t.height=H;const g=t.getContext('2d');g.drawImage(c,0,0);

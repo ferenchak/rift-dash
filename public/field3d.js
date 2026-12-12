@@ -167,12 +167,12 @@ float rn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 varying vec4 vPBR; varying vec3 vRim; varying float vGlow; varying vec4 vFX; varying vec3 vVein; varying float vDmg; varying vec3 vObj;
 uniform vec3 uRimC; uniform float uRimK;
 float vBand = 0.0;
-float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(0.03, 0.03 + w, abs(d)); }`)
+float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); return max(1.0 - smoothstep(0.05, 0.05 + w, ad), 0.4 * (1.0 - smoothstep(0.06, 0.17, ad))); }   // v5r9: a bright seam with a glow round it, readable at play size`)
       .replace('#include <color_fragment>', `#include <color_fragment>
  float sm = 0.0;
  if (vFX.w > 0.5) {   // v5r8: tier 2's band, crisp at any facet: a strip round the rock's middle in its accent colour
    float bd = abs(vObj.y + 0.02 + 0.05 * sin(atan(vObj.z, vObj.x) * 3.0)), bw = fwidth(bd) + 0.004;
-   float bb = 1.0 - smoothstep(0.12, 0.12 + bw, bd);
+   float bb = 1.0 - smoothstep(0.075, 0.075 + bw, bd);
    diffuseColor.rgb = mix(diffuseColor.rgb, vVein, bb); vBand = bb;
  }
  if (vDmg > 0.01) {
@@ -185,10 +185,10 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
  }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
  vec3 gc = mix(vColor.rgb, vVein, step(0.5, vFX.y));
- totalEmissiveRadiance += gc * vGlow * (1.25 + vFX.z) + vVein * vBand * 0.55 + vec3(1.0, 0.95, 0.85) * vPBR.z * 1.1
+ totalEmissiveRadiance += gc * vGlow * (1.25 + vFX.z) + vVein * vBand * 0.9 + vec3(1.0, 0.95, 0.85) * vPBR.z * 1.1
    + uRimC * pow(1.0 - saturate(abs(normal.z)), 1.7) * uRimK * 0.45
    + vRim * smoothstep(0.3, 0.85, 1.0 - abs(normal.z)) * 1.7
-   + mix(vVein, vec3(1.0), 0.45) * sm * 3.0;`);   // v5r5: brighter type-coloured rim; v5r8: a stronger white hit flash
+   + mix(vVein, vec3(1.0), 0.5) * sm * 4.0;`);   // v5r5: brighter type-coloured rim; v5r8: a stronger white hit flash
   };
   const TOYOL = { value: .2 };
   const toyOlMat = new THREE.MeshBasicMaterial({ color: 0x070b18, side: THREE.BackSide });
@@ -466,7 +466,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
   // v5r8: one rock style on every stage, read by the hits it takes. 1: a small round sand pebble; 2: a chunky grey stone
   // with a glowing teal band; 3: a large violet crystal cluster with a magenta core in a metal ring. Each tier ~20% larger.
   // Built here, coloured per face (flat facets); aGlow marks the lit parts. Damage draws clean glowing seams (toy shader).
-  const TIERBOX = { 1: [.64, .6, .64], 2: [.78, .74, .78], 3: [.95, .92, .95] };
+  const TIERBOX = { 1: [.62, .6, .62], 2: [.8, .52, .7], 3: [.9, .94, .9] };   // v5r9: pebble 1x, slab ~1.25x wide and flat, crystal ~1.45x
   function tierGeo(t) {
     const P = [], Cl = [], Gw = [], cA = new THREE.Color(), cB = new THREE.Color(), n = noise3(t * 31 + 5), v = new THREE.Vector3();
     const add = (g0, fn) => { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position;
@@ -478,38 +478,37 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; return 1.0 - smoothstep(
     const lump = (detail, amp, f, sx, sy, sz) => { const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const d = 1 + amp * (n(v.x * f + 3, v.y * f + 1, v.z * f) * 2 - 1); p.setXYZ(i, v.x * d * sx, v.y * d * sy, v.z * d * sz) } return g };
     if (t === 1) {
-      const sA = new THREE.Color('#ecc994'), sB = new THREE.Color('#c99a62');
-      add(lump(1, .1, 1.6, 1.08, .9, 1), (x, y, z) => { const fk = n(x * 5 + 9, y * 5, z * 5) > .7 && y > -.3; return [fk ? cA.set('#fff0d0') : cA.copy(sB).lerp(sA, Math.min(1, Math.max(0, .35 + y * .45 + (n(x * 4, y * 4, z * 4) - .5) * .5))), fk ? .45 : 0] });   // a few lit flecks (they take a special rock's colour)
+      const sA = new THREE.Color('#ffd97a'), sB = new THREE.Color('#d98f2e');   // v5r9: honey amber, clearly apart from the slate slab and the violet crystal
+      add(lump(1, .08, 1.6, 1.04, .96, 1), (x, y, z) => { const fk = n(x * 5 + 9, y * 5, z * 5) > .7 && y > -.3; return [fk ? cA.set('#fff4d0') : cA.copy(sB).lerp(sA, Math.min(1, Math.max(0, .35 + y * .45 + (n(x * 4, y * 4, z * 4) - .5) * .5))), fk ? .45 : 0] });   // a few lit flecks (they take a special rock's colour)
     } else if (t === 2) {
-      const gA = new THREE.Color('#98a0aa'), gB = new THREE.Color('#545a64'), band = new THREE.Color('#38d2e6');
-      add(lump(1, .2, 1.25, 1.12, .92, 1.05), (x, y, z) => { const b = false;   // the band is drawn per pixel in the toy shader (vFX.w), so its edges stay straight
+      const gA = new THREE.Color('#8ea2c4'), gB = new THREE.Color('#3a4766'), band = new THREE.Color('#38d2e6');   // v5r9: blue slate
+      add(lump(1, .1, 1.25, 1.35, .62, 1.05), (x, y, z) => { const b = false;   // v5r9: a flat banded slab   // the band is drawn per pixel in the toy shader (vFX.w), so its edges stay straight
         return b ? [cA.copy(band), .7] : [cA.copy(gB).lerp(gA, Math.min(1, Math.max(0, .45 + y * .4 + (n(x * 3, y * 3, z * 3) - .5) * .6))), 0] });
     } else {
       const vA = new THREE.Color('#8a3cf0'), vB = new THREE.Color('#c936b8'), vD = new THREE.Color('#3a1670');
       const up = new THREE.Vector3(0, 1, 0), qq = new THREE.Quaternion();
-      const SP = [[0, 1, .05, 1.2, .4], [.62, .78, .12, 1.0, .34], [-.6, .8, -.1, 1.02, .34], [.95, .22, -.25, .86, .3], [-.95, .25, .2, .88, .3], [.18, .55, .82, .8, .3], [-.22, .5, -.84, .8, .3], [.42, -.62, .35, .62, .27], [-.4, -.65, -.3, .62, .27], [.05, -.9, .1, .5, .24]];
+      const SP = [[0, 1, .05, 1.3, .36], [.62, .78, .12, 1.12, .3], [-.6, .8, -.1, 1.14, .3], [.95, .22, -.25, 1.0, .28], [-.95, .25, .2, 1.0, .28], [.18, .55, .82, .9, .28], [-.22, .5, -.84, .9, .28], [.42, -.62, .35, .8, .26], [-.4, -.65, -.3, .8, .26], [.05, -.9, .1, .7, .24]];
       SP.forEach(([dx, dy, dz, L, r], j) => {
         const g = new THREE.ConeGeometry(r, L, 6, 1).toNonIndexed(); g.translate(0, L / 2, 0); qq.setFromUnitVectors(up, v.set(dx, dy, dz).normalize()); g.applyQuaternion(qq); g.translate(v.x * .16, v.y * .16, v.z * .16);
         add(g, (x, y, z, f) => { const lit = (f % 2 ? .25 : .6) + y * .25; return [cA.copy(j % 2 ? vB : vA).lerp(f % 3 === 0 ? vD : cB.set('#f4e0ff'), f % 3 === 0 ? .55 : Math.max(0, lit) * .22), .16] });
       });
       add(new THREE.IcosahedronGeometry(.46, 0), () => [cA.set('#ff3fd0'), .95]);
-      const ring = new THREE.TorusGeometry(.8, .075, 5, 20); ring.rotateX(Math.PI / 2 - .12); ring.translate(0, -.08, 0);
-      add(ring, (x, y, z, f) => [cA.set(f % 4 < 2 ? '#aab2c2' : '#5c6474'), 0]);
+      // v5r9: no ring (it read as a shield): the crystal is the spikes and its lit core
     }
     const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g0.setAttribute('aGlow', new THREE.Float32BufferAttribute(Gw, 1));
     g0.computeBoundingBox(); const b = g0.boundingBox, c = new THREE.Vector3(), z = new THREE.Vector3(); b.getCenter(c); b.getSize(z);
     const [hx, hy, hz] = TIERBOX[t], k = Math.min(2 * hx / z.x, 2 * hy / z.y, 2 * hz / z.z);
     g0.translate(-c.x, -c.y, -c.z); g0.scale(k, k, k); g0.computeVertexNormals(); g0.computeBoundingSphere(); return g0;
   }
-  const TIEROL = { value: .085 };
+  const TIEROL = { value: .055 };
   const tierOlMat = toyOlMat.clone(); tierOlMat.onBeforeCompile = s => { s.uniforms.uOl = TIEROL; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uOl;').replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * uOl;') };
   const tierMesh = {};
   for (const t of [1, 2, 3]) { const geo = tierGeo(t), im = rockMesh(geo, CAP, toyMat, 0); im.userData.toy = 1; im.userData.tier = t; toyOutline(im, geo, tierOlMat); rocks['tier' + t] = im; SHAPES.push('tier' + t); tierMesh[t] = im }
   // accent per tier (seams, glow parts), and per special rock: ore gold, power-up green, volatile red
-  const TIERACC = { 1: '#ffd9a0', 2: '#38d2e6', 3: '#ff7ae8' }, SPECACC = { v: '#ffc14a', p: '#5ae8b0', c: '#ff4a3a' };
+  const TIERACC = { 1: '#fff0b0', 2: '#38d2e6', 3: '#ff7ae8' }, SPECACC = { v: '#ffc14a', p: '#5ae8b0', c: '#ff4a3a' };
   // which tier model a brick shows (0 = its own model: iron, beacons, the boss)
   const tierOfK = k => k.hp === Infinity || k.max === Infinity || k.k === 'k' || k.k === 'B' || k.k === 'x' ? 0 : Math.max(1, Math.min(3, k.max | 0));
-  const TIERLOOK = { 1: { c: '#dcb682', v: '#ffd9a0', p: [0, .8, 0, 0, 0, 0] }, 2: { c: '#8f8a84', v: '#38d2e6', p: [0, .7, 0, 0, 0, 0] }, 3: { c: '#9a5cf0', v: '#ff7ae8', p: [.2, .4, 0, 0, 0, 0] },
+  const TIERLOOK = { 1: { c: '#f2b54a', v: '#ffe08a', p: [0, .8, 0, 0, 0, 0] }, 2: { c: '#5d6f94', v: '#38d2e6', p: [0, .7, 0, 0, 0, 0] }, 3: { c: '#9a5cf0', v: '#ff7ae8', p: [.2, .4, 0, 0, 0, 0] },
     v: { c: '#8f8a84', v: '#ffc14a', p: [0, .7, 0, 0, 0, 0] }, p: { c: '#8f8a84', v: '#5ae8b0', p: [0, .7, 0, 0, 0, 0] }, c: { c: '#8f6a64', v: '#ff4a3a', p: [0, .7, 0, 0, 0, 1] } };
   const TINT = { m: '#bfe0ff', h: '#ffe0b0', s: '#c6ffd6', n: '#dfe2ff', l: '#c8ccd4' }, RULERIM = { m: '#9fe8ff', h: '#ffe2b0', s: '#9ff7ec', n: '#b8c4ff', l: '#c9d6ea' };
   function putTier(im, i, k, t, m, fl, dmg, time, RM) {

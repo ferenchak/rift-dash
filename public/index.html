@@ -749,6 +749,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud:not(.duo) #pauseB{position:absolute;left:max(10px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top))}
 #hud:not(.duo) .lvl{margin:0;flex:0 1 auto;max-width:calc(100% - 190px)}
 #hud:not(.duo) #hScore{order:2;min-width:64px}
+#hud:not(.duo){padding-left:calc(max(10px,env(safe-area-inset-left)) + 52px)}#hud:not(.duo) .lvl{min-width:0;max-width:none;flex:0 0 auto}#hud:not(.duo) #hCombo{flex:none;padding:0 10px}#hud:not(.duo) #hCombo .cmb{width:20px}#hud:not(.duo) .hmat{min-width:0;flex:0 1 auto;overflow:hidden}#hud:not(.duo):has(#hCombo:not([hidden])) .lvl{font-size:clamp(16px,4.6vw,20px);padding:2px 10px 4px}   /* v5r9: the level pill shrinks and truncates beside pause, never under it */
 #hScore.up{animation:hsup .3s var(--ease)}@keyframes hsup{40%{transform:translateY(-3px) scale(1.06)}}
 @media (prefers-reduced-motion:reduce){#hScore.up{animation:none}}.rfx #hScore.up{animation:none}
 
@@ -1099,7 +1100,7 @@ const toyCracked=(k,D3)=>!!(k.kind&&(D3?R3&&R3.modelShape&&R3.modelShape[k.kind.
 // the tier reads in the size too: 1-hit rocks draw smaller, every hit takes a layer off
 function toyDraw(k,im){const t=k.max===Infinity?1:k.max<=1?.86:1,d=k.max!==Infinity&&k.max>1?1-k.hp/k.max:0,f=t*(1-d*.14),h=Math.min(k.h*1.25,k.w*.9)*f,w=Math.min(k.w*1.05,h*1.3),x=k.x+(k.w-w)/2,y=k.y+(k.h-h)/2;cx.save();if(k.lock)cx.globalAlpha=.75;const r=im.rim;if(r){const p=r.pad;cx.drawImage(r,x-w*p,y-h*p,w*(1+2*p),h*(1+2*p))}else cx.drawImage(im,x,y,w,h);if(k.flash>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,k.flash/.12)*.6;cx.drawImage(im,x,y,w,h)}cx.restore()}
 // v5r8: the 2D fallback draws the same three tier rocks as the 3D field (sprites baked once per tier, accent and damage step)
-const TACC={1:'#ffd9a0',2:'#38d2e6',3:'#ff7ae8'},SACC={v:'#ffc14a',p:'#5ae8b0',c:'#ff4a3a'},TTINT={m:'#bfe0ff',h:'#ffe0b0',s:'#c6ffd6',n:'#dfe2ff',l:'#c8ccd4'},TSPR={};
+const TACC={1:'#fff0b0',2:'#38d2e6',3:'#ff7ae8'},SACC={v:'#ffc14a',p:'#5ae8b0',c:'#ff4a3a'},TTINT={m:'#bfe0ff',h:'#ffe0b0',s:'#c6ffd6',n:'#dfe2ff',l:'#c8ccd4'},TSPR={};
 function tierShape(g,t){g.beginPath();if(t===1){g.ellipse(60,52,30,25,0,0,7)}else if(t===2){const P=[[22,46],[34,24],[60,17],[86,24],[99,44],[94,70],[72,84],[44,84],[25,70]];P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath()}else{const S=[[60,6,9],[86,16,8],[34,16,8],[107,42,7],[13,42,7],[96,78,7],[24,78,7],[60,92,6]];S.forEach(([x,y,w],i)=>{const a=Math.atan2(y-52,x-60),nx=Math.cos(a+1.57)*w*1.6,ny=Math.sin(a+1.57)*w*1.6;g.moveTo(60+nx,52+ny);g.lineTo(x,y);g.lineTo(60-nx,52-ny)});g.moveTo(84,52);g.arc(60,52,24,0,7)}}
 function tierSpr(t,acc,tint,st){const key=t+acc+(tint||'')+st;if(TSPR[key])return TSPR[key];const c=document.createElement('canvas');c.width=120;c.height=104;const g=c.getContext('2d');g.lineJoin='round';
   const body=g=>{if(t===1){const r=g.createRadialGradient(50,40,4,60,52,34);r.addColorStop(0,'#f6dcae');r.addColorStop(.6,'#dcb682');r.addColorStop(1,'#a87a48');g.fillStyle=r;tierShape(g,1);g.fill()}
@@ -1114,7 +1115,7 @@ function tierSpr(t,acc,tint,st){const key=t+acc+(tint||'')+st;if(TSPR[key])retur
   if(tint){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.fillStyle=tint;g.fillRect(0,0,120,104);g.restore();g.save();g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);g.restore()}
   if(st){g.save();g.globalCompositeOperation='source-atop';g.lineCap='round';const L=[[[30,30],[52,48],[46,70]],[[90,34],[70,54],[80,78]],[[40,60],[62,62],[84,56]]].slice(0,st);for(const [w,cl] of [[5,'#070b18cc'],[2.2,acc]]){g.lineWidth=w;g.strokeStyle=cl;g.beginPath();for(const l of L){g.moveTo(l[0][0],l[0][1]);g.lineTo(l[1][0],l[1][1]);g.lineTo(l[2][0],l[2][1])}g.stroke()}g.restore()}
   return TSPR[key]=c}
-const TSIZE={1:.66,2:.8,3:.98};
+const TSIZE={1:.64,2:.82,3:.94};
 // the baked 3D renders (tools/art/tier_sprites.cjs): art/meteors/tier/tier-<t>[-<special>][-hit<n>].webp; the drawn sprite stands in until one loads
 const TIMG={};function tierImg(t,k,st){const sp=SACC[k]?'-'+k:'',h=!sp&&st?'-hit'+Math.min(st,t-1):'',n='tier-'+t+sp+h;let im=TIMG[n];if(!im){im=TIMG[n]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/meteors/tier/'+n+'.webp'}return im.ok?im:null}
 const TTC={};function tintImg(im,tint){const key=im.src+tint;if(TTC[key])return TTC[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.45;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return TTC[key]=c}
@@ -1834,6 +1835,12 @@ function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLine
   c.drawImage(BRI,BR.x,BR.y,BR.w,BR.h);if(BR.y+BR.h<VH){c.fillStyle='#0b0f18';c.fillRect(BR.x,BR.y+BR.h-1,BR.w,VH-BR.y-BR.h+1)}brConsole(c);c.restore()}
 // v5r3: the console under the window is redrawn as one compact panel with a coloured frame (the baked radar and bars read as generic):
 // a small radar on the left, the field's progress along the top edge, room for the steering strip in the middle and pause on the right
+// v5r9: a spare life: the skiff seen from above (hull, cockpit, two engine pods), bone with a teal canopy
+function lifeShip(c,x,y,r){c.save();c.translate(x,y);const k=r/10;c.scale(k,k);c.lineJoin='round';c.strokeStyle='#070b18';c.lineWidth=2;
+  c.fillStyle='#c9d2e0';c.beginPath();c.roundRect(-11,-1.5,22,4,2);c.fill();c.stroke();   // wing bar
+  for(const sx of [-1,1]){c.fillStyle='#e8ecf2';c.beginPath();c.roundRect(sx*10-2.6,-5,5.2,11,2.6);c.fill();c.stroke();c.fillStyle='#ffb24a';c.beginPath();c.moveTo(sx*10-1.6,6.5);c.lineTo(sx*10+1.6,6.5);c.lineTo(sx*10,10);c.closePath();c.fill()}
+  c.fillStyle='#e8ecf2';c.beginPath();c.moveTo(-6,-3);c.lineTo(6,-3);c.lineTo(4,5);c.lineTo(-4,5);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#4fd6c8';c.beginPath();c.arc(0,0.6,2.3,0,7);c.fill();c.restore()}
 function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6*s),x0=BR.x,w=BR.w,h=VH-top;if(h<24)return;   // v5r6: no fill over the console, the rendered bridge console shows through
   const L0=Math.max(x0,0),R0=Math.min(x0+w,VW),px=L0+10,pw=R0-L0-20,pt=top+10,ph=Math.min(h-16-INS.b,50);BR.py=pt+ph/2;if(ph<20)return;   // v5r5: half the height, the strip rides in it
   c.save();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=10;c.shadowOffsetY=3;{const pg=c.createLinearGradient(0,pt,0,pt+ph);pg.addColorStop(0,'#16203a');pg.addColorStop(1,'#0a0f1e');c.fillStyle=pg}c.beginPath();c.roundRect(px,pt,pw,ph,14);c.fill();c.restore();   // v5r7: its own solid plate, the gauges stay behind it
@@ -1842,14 +1849,14 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
   // v5r8: lives as cores on the left, the power-up closest to firing on the right (its ring fills as you catch them)
   const ry=pt+ph/2,cr=Math.min(8,ph/2-9),n=G?Math.max(0,G.lives|0):0,sh=Math.min(n,6);let lx=px+18+cr;
-  for(let i=0;i<sh;i++){const g=c.createRadialGradient(lx-cr*.3,ry-cr*.3,1,lx,ry,cr);g.addColorStop(0,'#fff1d0');g.addColorStop(.45,'#ffb24a');g.addColorStop(1,'#c4561a');c.fillStyle=g;c.beginPath();c.arc(lx,ry,cr,0,7);c.fill();c.strokeStyle='#070b18';c.lineWidth=2;c.stroke();lx+=cr*2+7}
+  lx+=6;for(let i=0;i<sh;i++){lifeShip(c,lx,ry,cr*1.5);lx+=cr*3.4+10}   // v5r9: spare lives as small skiffs, so they never read as the core
   if(n>6){c.fillStyle='#ece4d4';c.font='700 13px Sora,sans-serif';c.textBaseline='middle';c.fillText('+'+(n-6),lx-2,ry+1)}
   if(!n){c.fillStyle='#8a94a2';c.font='600 12px Sora,sans-serif';c.textBaseline='middle';c.fillText('Last core',px+16,ry+1)}
   let bk=null,bf=0;if(G&&G.meter)for(const k in TOK){const f=(G.meter[k]||0)/TOK[k].need;if(f>bf){bf=f;bk=k}}
-  const sr=Math.min(17,ph/2-6),sx=px+pw-16-sr;c.fillStyle='#0b1226';c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.fill();
+  const sr=Math.min(17,ph/2-6),sx=px+pw-16-sr;if(bk){c.fillStyle='#0b1226';c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.fill()}   // v5r9: the slot appears only once a power-up is filling
   if(bk){drawTok(c,bk,sx,ry,sr*.55);c.strokeStyle=TOK[bk].c;c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.arc(sx,ry,sr-3,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,bf));c.stroke();c.lineCap='butt'}
-  else{c.strokeStyle='#4fd6c855';c.lineWidth=1.5;c.setLineDash([3,3]);c.beginPath();c.roundRect(sx-sr+3,ry-sr+3,sr*2-6,sr*2-6,7);c.stroke();c.setLineDash([])}
-  c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.stroke()}
+
+  if(bk){c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.stroke()}}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
