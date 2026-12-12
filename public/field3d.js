@@ -400,12 +400,12 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   // GLB hook: a rock kind id -> model url (null = procedural). Models load lazily: useModels() is called per level with
   // only the kinds on that field. A loaded model becomes its own InstancedMesh, fitted to the same 1.5 x 1 x 1 box; its
   // shader is compiled off the frame and only then does that kind switch over, so until then it stays procedural.
-  const modelShape = {}, modelReq = {};
+  const modelShape = {}, modelReq = {}, TOYFAM = { on: 0 };
   function useModels(map) {
     const out = [];
     for (const [id, url] of Object.entries(map || {})) {
       if (!url || modelReq[id]) { if (modelReq[id]) out.push(modelReq[id]); continue }
-      if (ICEK[id.replace('#c', '')]) { out.push(modelReq[id] = Promise.resolve().then(() => iceShards(id.replace('#c', '')))); continue }
+      if (!TOYFAM.on && ICEK[id.replace(/#c2?$/, '')]) { out.push(modelReq[id] = Promise.resolve().then(() => iceShards(id.replace('#c', '')))); continue }
       if (/\/toy\//.test(url)) { out.push(modelReq[id] = loader.loadAsync(url).then(gl => toyRock(id, gl)).catch(() => { })); continue }
       out.push(modelReq[id] = loader.loadAsync(url).then(gl => {
         const m = firstMesh(gl.scene); if (!m || broken) return;
@@ -428,12 +428,12 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   }
   // a toy rock: every primitive merged into one flat-shaded geometry with its face colours; emissive materials mark aGlow
   function toyRock(id, gl) {
-    if (broken) return; const parts = []; gl.scene.updateMatrixWorld(true);
+    if (broken) return; const parts = [], fam = TOYFAM.on;   // v5r10: the rock family's GLBs keep their colour in the material (COLOR_0 x base colour) gl.scene.updateMatrixWorld(true);
     gl.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = src.attributes.position, A = src.attributes.color, n = P.count;
       const mt = [].concat(o.material)[0], em = mt && mt.emissive ? Math.max(mt.emissive.r, mt.emissive.g, mt.emissive.b) * (mt.emissiveIntensity || 1) : 0, base = mt && mt.color ? mt.color : white;
       const f = new Float32Array(n * 3), c = new Float32Array(n * 3), gw = new Float32Array(n).fill(em > .05 ? 1 : 0), v = new THREE.Vector3();
       for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); f[i * 3] = v.x; f[i * 3 + 1] = v.y; f[i * 3 + 2] = v.z;
-        if (A) { c[i * 3] = A.getX(i); c[i * 3 + 1] = A.getY(i); c[i * 3 + 2] = A.getZ(i) } else { c[i * 3] = base.r; c[i * 3 + 1] = base.g; c[i * 3 + 2] = base.b } }
+        if (A && fam) { c[i * 3] = A.getX(i) * base.r; c[i * 3 + 1] = A.getY(i) * base.g; c[i * 3 + 2] = A.getZ(i) * base.b } else if (A) { c[i * 3] = A.getX(i); c[i * 3 + 1] = A.getY(i); c[i * 3 + 2] = A.getZ(i) } else { c[i * 3] = base.r; c[i * 3 + 1] = base.g; c[i * 3 + 2] = base.b } }
       parts.push([f, c, gw]) });
     if (!parts.length) return;
     const N = parts.reduce((a, p) => a + p[2].length, 0), F = new Float32Array(N * 3), Cc = new Float32Array(N * 3), Gw = new Float32Array(N); let o = 0;
@@ -441,7 +441,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.BufferAttribute(F, 3)); g0.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); g0.setAttribute('aGlow', new THREE.BufferAttribute(Gw, 1));
     const geo = fitToy(g0);
     gl.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const mt of [].concat(o.material)) mt.dispose() } });
-    return addToy(id, geo);
+    return addToy(id, geo, 0, fam);
   }
   function fitToy(g0) {
     g0.computeBoundingBox(); g0.computeBoundingSphere(); const b = g0.boundingBox, c = new THREE.Vector3(), z = new THREE.Vector3(); b.getCenter(c); b.getSize(z);
@@ -461,8 +461,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g0.setAttribute('color', new THREE.Float32BufferAttribute(Cl, 3)); g0.setAttribute('aGlow', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3), 1));
     return addToy(id, fitToy(g0), 1);
   }
-  function addToy(id, geo, noOl) {
-    const name = 'toy:' + id, im = rockMesh(geo, CAP, toyMat, 0); im.userData.toy = 1; if (!noOl) toyOutline(im, geo); rocks[name] = im; SHAPES.push(name);
+  function addToy(id, geo, noOl, fam) {
+    const name = 'toy:' + id, im = rockMesh(geo, CAP, toyMat, 0); im.userData.toy = 1; if (!noOl) toyOutline(im, geo, fam ? tierOlMat : null); rocks[name] = im; SHAPES.push(name);
     return renderer.compileAsync(im, camera, scene).catch(() => { }).then(() => { modelShape[id] = name; dirty = true });
   }
   // v5r8: one rock style on every stage, read by the hits it takes. 1: a small round sand pebble; 2: a chunky grey stone
@@ -658,7 +658,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const im = fam || (tt ? tierMesh[tt] : (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round);
       if (im.count >= CAP) continue;
       const sd0 = k.seed || i * 37 + 1;   // v5r5: every rock its own silhouette: a stretch and a turn from its seed
-      let s = (k.h / 2) * 1.2 * (tt ? TIERK[tt] * (1 - dmg * .06) : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (fam ? 1.25 * (1 - dmg * .06) : 1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
+      let s = (k.h / 2) * 1.2 * (tt ? TIERK[tt] * (1 - dmg * .06) : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (fam ? 1.05 * (1 - dmg * .04) : 1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
       if (!RM && ht < .3) { const u = ht / .3, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .1 * d; sz *= 1 - .18 * d }
       const zc = sz * (r.s === 'slab' || r.s === 'debris' ? .85 : 1);
       v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, zc), zc);
@@ -843,5 +843,5 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     if (kit.outline != null) RIMU.uOl.value = +kit.outline;
     if (kit.models) useModels(kit.models); dirty = true;
   }
-  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, setRockKit, get rect() { return rect } };
+  return { renderer, scene, camera, render, resize, hide, ready, coinReady, bodyReady, useModels, modelShape, setRockKit, setToyFam: v => { TOYFAM.on = v ? 1 : 0 }, get rect() { return rect } };
 }
