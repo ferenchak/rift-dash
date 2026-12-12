@@ -209,7 +209,7 @@ window.RiftLive = function (X) {
     if (g.cr) c.push('<span class="lo-rc"><img src="art/icons/cur-stardust.webp" alt="">' + fmt(g.cr) + '<i class="sr"> stargold</i></span>');
     if (g.parts) c.push('<span class="lo-rc">' + partIco(null, 26) + (typeof g.parts === 'number' ? g.parts : '') + '<i class="sr"> upgrade parts</i></span>');
     if (g.en) c.push('<span class="lo-rc"><img src="art/base/icon-energy.webp" alt="">' + g.en + '<i class="sr"> energy</i></span>');
-    if (g.skin) c.push('<span class="lo-rc"><img src="art/ships/ship-skiff.webp" alt="">' + X.skinName(g.skin).replace(/ skiff$/, '') + ' paint</span>');
+    if (g.skin) c.push('<span class="lo-rc">' + PAINTICO + '' + X.skinName(g.skin).replace(/ skiff$/, '') + ' paint</span>');
     return c.join('');
   }
   // a part icon: the direction's art on a small plate in its colour; null = a generic part
@@ -348,6 +348,8 @@ window.RiftLive = function (X) {
   }
   function openChestNow() { X.openChests() }
   function shopSection(id, title, body, note) { return '<section class="lo-sec" id="' + id + '" aria-labelledby="' + id + 'H"><h3 id="' + id + 'H">' + title + '</h3>' + (note ? '<p class="lo-sub">' + note + '</p>' : '') + body + '</section>' }
+  // v5r7: paint shows as a paint tin with a nebula swirl (the skiff picture was too small to read in a chip)
+  const PAINTICO = '<svg class="lo-pico" viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><defs><linearGradient id="lpg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ac0"/><stop offset=".5" stop-color="#8a6aff"/><stop offset="1" stop-color="#4fd6c8"/></linearGradient></defs><path d="M6 10h16v12a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#c9d2e8" stroke="#070b18" stroke-width="1.6"/><ellipse cx="14" cy="10" rx="8" ry="3" fill="url(#lpg)" stroke="#070b18" stroke-width="1.6"/><path d="M19 11c0 3 2 3 2 6" stroke="url(#lpg)" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M9 15h6" stroke="#8a96b8" stroke-width="1.4" stroke-linecap="round"/></svg>';
   const priceBtn = (attr, c, label) => '<button class="btn lo-price ' + (c.q ? 'lo-violet' : c.cr ? 'go' : 'go') + '" ' + attr + ' aria-label="' + esc(label) + '">' + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + c.q : c.cr ? '<img src="art/icons/cur-stardust.webp" alt="">' + fmt(c.cr) : 'Free') + '</button>';
   function renderShop(focusSel) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
@@ -642,6 +644,10 @@ window.RiftLive = function (X) {
 .lo-task{grid-template-columns:52px minmax(0,1fr) auto}
 /* shop: the offer shows its chest alone; reward chips in an even row; the weekly timer is a chip */
 .lo-oart .c{width:96px;height:96px;left:0;top:0}
+/* v5r7: the starter pack's chest at twice the size, breaking out over the card's edge; price buttons glow */
+.lo-offer.star{overflow:visible}.lo-offer.star .lo-oart .c{width:172px;height:172px;left:-40px;top:-62px;filter:drop-shadow(0 6px 0 var(--ink)) drop-shadow(0 0 18px #ffd27a88)}
+.lo-offer .lo-usd,.lo-price{box-shadow:0 4px 0 var(--ink),0 0 0 2px #ffd27a55,0 0 18px #ffb24a99}.lo-price.lo-violet{box-shadow:0 4px 0 var(--ink),0 0 0 2px #c8b4ff55,0 0 18px #8a6aff99}
+.lo-rc .lo-pico{flex:none}
 .lo-offer .lo-rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
 .lo-offer .lo-rc{justify-content:center;height:36px;padding:0 8px 0 4px;border-radius:12px;background:#070b1880;box-shadow:inset 0 0 0 1px #ffffff1f;font-size:13.5px}.lo-offer .lo-rc img{width:26px;height:26px}
 .lo-tchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px 0 7px;border-radius:12px;background:#070b18b3;color:#ffe0b8;font:700 12px var(--ui)}
