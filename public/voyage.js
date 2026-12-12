@@ -8,7 +8,7 @@
 // need 'flag:value' that keeps the option shut unless a story flag allows it, out the line shown after).
 // key: a story event, picked before echoes and fillers so it is never crowded out.
 // v (optional): per-stage overrides, e.g. { 4: { who, p } } swaps the speaker and prompt at stage 5.
-// fx keys: bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), en energy, boon a help for the next cluster,
+// fx keys: mo months of food margin at Landfall (starts at `margin`, only time costs lower it), bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), en energy, boon a help for the next cluster,
 // risk { p, vault } a chance (p) of a vault loss, shown as a chance on the option (later: 1 shows it but a follow-up event rolls it;
 // out can then be [line if spared, line if hit])
 // (shield: one shield charge, core: one spare core, wide: wide skiff for 20 s, slow: slow core for 15 s).
@@ -17,6 +17,7 @@ window.RB_VOYAGE = {
   cargo: 'seed vault',
   // the vault: losing cores shakes the hold; core losses alone never take it below `floor` for new players
   // (before level `lateFrom`), and never below `floorLate` after that
+  margin: 12,   // v5r9: months of food Landfall has to spare when the ark lands; slow choices spend it
   vault: { start: 100, lose: 3, clean: 1, floor: 40, floorLate: 20, lateFrom: 15, easy: 3 },
   boons: { shield: 'Shield charged', core: 'Spare core', wide: 'Wide skiff', slow: 'Slow core' },
   events: [
@@ -31,18 +32,18 @@ window.RB_VOYAGE = {
           { t: 'Copy its log', fx: {}, tag: 'Bo reads it later', icon: 'log', out: 'The log is locked with a key a lot like ours. Bo will try to read it.' }] },
     { id: 'tug', w: [1], art: 'tug', who: 'quill', t: 'Adrift',
       p: 'A mining tug, engines cold. Two crew wave. Air for a week.',
-      o: [{ t: 'Tow them to the belt station', fx: { en: -4, flag: { tug: 0 } }, out: 'Mara and Teo are safe at the station. They say they owe us one.' },
+      o: [{ t: 'Tow them to the belt station', fx: { en: -4, mo: -1, flag: { tug: 0 } }, out: 'Mara and Teo are safe at the station. They say they owe us one.' },
           { t: 'Call the station and fly on', fx: { flag: { tug: 1 } }, out: 'A rescue is three days out. They should make it. Quill marks the spot.' }] },
     { id: 'jupiter', w: [1, 2], art: 'jupiter', who: 'quill', t: 'Jupiter',
       p: 'Jupiter’s pull could throw us to Saturn. Its radiation would test the vault.',
-      o: [{ t: 'Slingshot past Jupiter', fx: { en: 5, vault: -5 }, out: 'Jupiter’s pull turned our burn into speed. The vault’s sensors flickered.' },
-          { t: 'Take the long way', fx: { vault: -2 }, out: 'We went the long way. Landfall cut rations again.' }] },
+      o: [{ t: 'Slingshot past Jupiter', fx: { en: 5, vault: -5 }, out: 'Short lane through Jupiter’s radiation belts. Days saved. The vault’s sensors flickered.' },
+          { t: 'Take the long way', fx: { mo: -1 }, out: 'Wide of the belts. Slower, and Landfall waited longer.' }] },
     { id: 'gully', w: [1, 3], art: 'gully', who: 'gully', t: 'Gully’s offer',
       p: '“Genuine cryo seal, pilot. Ten per cent colder or your stargold back. Ish.”',
       o: [{ t: 'Buy the seal', fx: { bit: -30, vault: 2 }, out: 'It’s fitted. Bo is reading the label very slowly.' },
           { t: 'No thanks, Gully', fx: {}, out: '“Your loss.” It usually isn’t.' }] },
     { id: 'breach', w: null, art: 'breach', who: 'bo', t: 'Hull breach',
-      p: 'A grain of dust went through the hold wall. The vault is fine. The wall is not.',
+      p: 'A grain of dust hit the hold at a fifth of light speed. The outer wall is gone. The vault wall held, just.',
       o: [{ t: 'Patch it properly', fx: { bit: -25, vault: 3 }, out: 'The hold is tighter than it was at launch.' },
           { t: 'Seal that section off', fx: { vault: -2 }, out: 'Closed off. The vault lost a little cold.' }] },
     { id: 'ice', w: [2, 3], art: 'ice', who: 'bo', t: 'Clean ice',
@@ -55,20 +56,20 @@ window.RB_VOYAGE = {
           { t: 'Tell her the truth', fx: { flag: { ama: 0 } }, tag: 'The truth', out: 'Apples, if the cold holds. She says she’ll wait.' }] },
     { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'The dead star',
       p: 'A dead star of five suns’ mass. Our course bends round it either way.',
-      o: [{ t: 'Burn wide of it', fx: { en: -5 }, out: 'Wide and slow. The tides never touched the stern.' },
-          { t: 'Skim close for speed', fx: { en: 4, vault: -12 }, out: 'Its tides flexed the hull. Trays cracked in the stern. The bend threw us a month faster.' }] },
-    { id: 'feeding', w: [4], art: 'tidal', who: 'rook', t: 'Feeding',
-      p: 'A comet fell into the dead star. Its gas glows as it spirals in. X-ray flash in an hour.',
-      o: [{ t: 'Put the ore hold between us', fx: { bit: -30 }, out: 'The ore took the X-rays. The vault never noticed.' },
-          { t: 'Outrun it', fx: { en: -3, vault: -4 }, out: 'We burned hard. The flash caught the stern trays.' }] },
-    { id: 'silence', w: [3], art: 'silence', who: 'rook', t: 'Out of range',
-      p: 'Earth’s signal fades here. We fly on our own judgement now.',
-      o: [{ t: 'Fly careful', fx: { boon: 'core' }, out: 'Careful it is. A spare core costs nothing until you need it.' },
-          { t: 'Fly fast', fx: { en: 3 }, out: 'Faster lanes, less waiting. Rook pretends not to enjoy it.' }] },
+      o: [{ t: 'Burn wide of it', fx: { en: -5, mo: -1 }, out: 'Wide and slow. The tides never touched the stern.' },
+          { t: 'Skim close for speed', fx: { en: 4, vault: -12 }, out: 'Its tides flexed the hull. Trays cracked in the stern. The tight bend cut weeks off the arc.' }] },
+    { id: 'silence', w: [3], art: 'silence', who: 'rook', t: 'Earth’s last order',
+      p: 'Earth’s last order: dump tray ballast for speed. Six hours old. Obey it?',
+      o: [{ t: 'Obey Earth', fx: { en: 4, vault: -4, flag: { defy: 0 } }, out: 'Ballast out. We flew lighter, and the vault lighter too.' },
+          { t: 'Overrule them', fx: { flag: { defy: 1 } }, tag: 'The trays stay', out: 'Every tray stays. Earth will hear in six hours.' }] },
+    { id: 'hitchers', w: [1], art: 'tug', who: 'quill', t: 'Hitchers',
+      p: 'Station medic needs a ride to Landfall. She’d fill a vault bay.',
+      o: [{ t: 'Take her', fx: { vault: -5, flag: { medic: 1 } }, out: 'Dr Osei takes the bay by the vault door. She checks Bo’s seals too.' },
+          { t: 'Seeds first', fx: { flag: { medic: 0 } }, tag: 'Every bay for seeds', out: 'She waves us off. The next ship is years out.' }] },
     { id: 'stowaway', w: [1], art: 'tug', who: 'rook', t: 'Stowaway',
       p: 'Heat in the hold. A kid from the belt station, behind tray 40.',
-      o: [{ t: 'Take her to Landfall', fx: { en: -4, vault: -3 }, out: 'Her name is Kit. One more mouth on the rations.' },
-          { t: 'Turn back to the station', fx: { en: -6 }, out: 'Kit went home with a lecture and a ration bar. The detour cost us.' }] },
+      o: [{ t: 'Take her to Landfall', fx: { en: -4 }, out: 'Her name is Kit. One more mouth on the ship’s rations.' },
+          { t: 'Turn back to the station', fx: { en: -6, mo: -1 }, out: 'Kit went home with a lecture and a ration bar. The detour cost us.' }] },
     { id: 'thaw', w: [2], art: 'breach', who: 'bo', t: 'Power cut',
       p: 'A coolant pump died. I can save the grain or the fruit. Not both.',
       o: [{ t: 'Save the grain', fx: { vault: -5, flag: { apple: 0 } }, out: 'The grain is cold. The fruit trays thawed, apples and all.' },

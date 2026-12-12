@@ -21,10 +21,16 @@
    "uk": "Ми долетимо за двадцять один."
   },
   {
-   "from": 9.6,
-   "to": 13.8,
-   "en": "Every field they will ever grow is in this hold. Don’t drop it.",
-   "uk": "Кожне поле, яке вони колись виростять, — у цьому трюмі. Не впусти."
+   "from": 9.4,
+   "to": 11.6,
+   "en": "At a fifth of light speed, a grain of sand hits like a bomb.",
+   "uk": "На п’ятій частині швидкості світла піщинка б’є, як бомба."
+  },
+  {
+   "from": 11.8,
+   "to": 13.9,
+   "en": "Clear the lane. Every field they’ll ever grow is in this hold.",
+   "uk": "Розчисть шлях. Кожне поле, яке вони колись виростять, — у цьому трюмі."
   }
  ],
  "why": "Seed vault first: the launch tells why the ship flies (Earth's last seed vault for the colony Landfall); the Spark mystery starts in the first scene."
