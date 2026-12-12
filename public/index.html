@@ -572,7 +572,7 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .clip.on #clipB1{opacity:1}.clip.run.k-launch #clipB1{transform:scale(1.14);transition:opacity .35s ease,transform 3s cubic-bezier(.5,0,.8,.4)}
 .clip.run.k-return #clipB1{transform:scale(1.1);opacity:.0;transition:opacity .9s ease 1.9s,transform 2.8s ease-in}
 .clip.run.k-return #clipB2{opacity:1;transition:opacity .9s ease 2s}
-@media (min-aspect-ratio:1/1){.clip .cbg{background-size:auto 150%;-webkit-mask-image:linear-gradient(90deg,#0000 calc(50% - 34vh),#000 calc(50% - 16vh),#000 calc(50% + 16vh),#0000 calc(50% + 34vh));mask-image:linear-gradient(90deg,#0000 calc(50% - 34vh),#000 calc(50% - 16vh),#000 calc(50% + 16vh),#0000 calc(50% + 34vh))}}
+/* v5r6: wide screens get the 16:9 route backdrops (route-<k>-wide.webp), cover-fit, no mask */
 .clip .cstage{position:absolute;inset:0}.clip .cstage canvas{position:absolute;inset:0;display:block}
 .clip .cfl{position:absolute;inset:0;background:#000;opacity:1;transition:opacity .3s ease;pointer-events:none}.clip.run .cfl{opacity:0}
 .clip.poster .cbg{transition:none}.clip.poster #clipB1{opacity:1;background-image:var(--cp)!important}.clip.poster .cfl{opacity:0}
@@ -1599,7 +1599,7 @@ let CLIP=null;
 function clipStops(k){const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
 function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
   const el=$('clipL'),st=clipStops(k);CLIP={then,k,t0:performance.now()};const c=CLIP;
-  $('clipB1').style.backgroundImage='url(art/route/route-'+st.a+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+'.webp)';
+  {const sx=VW>VH*1.05?'-wide':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+sx+'.webp)'}
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
   if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
