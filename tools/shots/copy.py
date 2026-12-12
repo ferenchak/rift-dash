@@ -16,6 +16,9 @@ add('index.html static markup',re.findall(r'>([^<>]+)<',body)+re.findall(r'aria-
 for f in ['index.html','liveops.js','base.js','voyage.js','web3.js']:
     s=open(R+f).read()
     if f=='index.html': s=s[s.find('<script'):]
+    web=[l for l in s.split('\n') if '/*web-only*/' in l]
+    s='\n'.join(l for l in s.split('\n') if '/*web-only*/' not in l)
+    if web: add(f+' web build only (no RB_IAP bridge; never shown in the store build)',[p for l in web for p in re.findall(r"'((?:[^'\\\n]|\\.){2,})'",l)])
     lits=re.findall(r"'((?:[^'\\\n]|\\.){2,})'",s)
     items=[]
     for l in lits:
@@ -24,7 +27,7 @@ for f in ['index.html','liveops.js','base.js','voyage.js','web3.js']:
     add(f+' strings',items)
 import json
 cj=json.load(open(R+'intro/captions.json'))
-head='== Intro captions (launch cinematic) ==\n'+'\n'.join(c['en'] for c in cj['captions'])+'\n\n== Key lines changed in v5r9 ==\nHome side buttons: Tasks, Showers, Shop, Rows (aria-labels keep the full names)\nIn play: one message at a time in a pill at the top of the field (banners, rock names, crew lines); facts only on the pause screen\nPause: Paused, then up to two field notes (gravity body and rocks met: name and real fact)\nVictory: Not one tray lost. / N of 4,000 kinds safe.; Landfall: 12 months to spare (food margin, slow choices spend months)\nChoice chips: Landfall waits: -1 month (time-cost options); +1 log for Bo with Bo\'s face\nWorkshop: the price on the button (grey when out of reach); Next level +2 s power-ups / 20% double hit; pips captioned next milestone\nLeaderboard: Season starts in N days (ECON.seasonStart 2027-01-09); every practice rival marked bot\nTasks: Last 60/90 s in creeping rows (round); Go secondary, orange only for Claim\nShop: starter pack rewards in one row; Paint shown as a swatch of the painted skiff\nStation open (was Base open); Build the raid dock at your station. It opens at player level N.\nNot enough stargold (was Not enough ore); Free, picked for how you fly; Pick two power-ups. They show up more.\nHarvest skiff: a story unlock (Clear the Belt), no sign-in; the store build never loads web3.js\n\n'
+head='== Intro captions (launch cinematic) ==\n'+'\n'.join(c['en'] for c in cj['captions'])+'\n\n== Key lines changed in v5r10 ==\nHome side buttons: Meteors, Rising rows (the mode is Rising rows everywhere); a vault chip under the level pips (icon + %)\nIn play: an icon + name chip only (no description; the line stays for screen readers); lives in a compact pill (skiff x3)\nVictory: two icon chips (vault tick or -N%, Landfall +N mo; full sentences for screen readers)\nChoice chips: +N energy; Bo reads it later (Bo\'s face); Landfall: +1 month (Last push)\nWorkshop: no next-milestone caption, a reward mark on the milestone pip\nLeaderboard: Resets in Nd (weekly reset, Monday 00:00)\nTasks: Clear, no core lost; Get 3 stars; Last N s in rows; Fly a meteor shower\nTips: Catch ore to fill the rings up top. A full ring fires its power-up.\nFail: You keep all the stargold you caught\nRefit: Not enough parts. Chests drop them.\nRotate: Paused\nDiagnostics: console only in #test or ?debug (no 3D field off / Live ops off strings)\nWeb build only (never in the store build, where the native wrapper sets RB_IAP): the lines marked web-only below\n\n'
 out.insert(0,head)
 import os
-open(os.environ.get('TXT','/tmp/r9/txt/')+'copy.txt','w').write('RIFT BREAKER v5r9: UI COPY (static markup and every user-facing string literal; story lines are in story.txt)\n\n'+'\n'.join(out))
+open(os.environ.get('TXT','/tmp/r9/txt/')+'copy.txt','w').write('RIFT BREAKER v5r10: UI COPY (static markup and every user-facing string literal; story lines are in story.txt)\n\n'+'\n'.join(out))
