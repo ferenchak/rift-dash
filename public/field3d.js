@@ -328,8 +328,10 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const ball = new THREE.Mesh(coreFallbackGeo, mat); ball.castShadow = true; spin.add(ball);
     const ring = new THREE.Mesh(ringGeo, darkMetal); ring.rotation.x = 1.1; spin.add(ring);
     const ring2 = new THREE.Mesh(ringGeo, darkMetal); ring2.rotation.y = 1.2; spin.add(ring2);
+    // v5r10: a white-hot halo round the head, so the core reads brighter than its trail
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xffe2b0, opacity: .7 })); halo.scale.setScalar(3); halo.renderOrder = 2; g.add(halo);
     g.visible = false; scene.add(g);
-    cores.push({ g, spin, mat, glb: null, baseEm: new THREE.Color(0xff8a3a), q: new THREE.Quaternion() });
+    cores.push({ g, spin, mat, halo, glb: null, baseEm: new THREE.Color(0xff8a3a), q: new THREE.Quaternion() });
   }
 
   // ---------- coins: one InstancedMesh per coin type, filled when its GLB arrives ----------
@@ -379,8 +381,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     const m = firstMesh(gl.scene); if (!m) return;
     const geo = m.geometry.clone().applyMatrix4(m.matrixWorld); geo.computeBoundingSphere(); const r = geo.boundingSphere.radius || 1; geo.scale(1 / r, 1 / r, 1 / r);
     for (const c of cores) {
-      const mat = m.material.clone(); mat.emissiveIntensity = 1.4; mat.envMapIntensity = 1;
-      c.baseEm.copy(mat.emissive); c.mat = mat;
+      const mat = m.material.clone(); mat.emissiveIntensity = 3; mat.envMapIntensity = 1.2;   // v5r10: brighter head
+      c.baseEm.copy(mat.emissive).lerp(new THREE.Color(0xffd08a), .5); mat.emissive.copy(c.baseEm); c.mat = mat;
       c.spin.clear(); const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; c.spin.add(mesh); c.glb = mesh;
     }
   }).catch(() => { }));
@@ -466,7 +468,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   // v5r8: one rock style on every stage, read by the hits it takes. 1: a small round sand pebble; 2: a chunky grey stone
   // with a glowing teal band; 3: a large violet crystal cluster with a magenta core in a metal ring. Each tier ~20% larger.
   // Built here, coloured per face (flat facets); aGlow marks the lit parts. Damage draws clean glowing seams (toy shader).
-  const TIERBOX = { 1: [.62, .6, .62], 2: [.8, .52, .7], 3: [.9, .94, .9] };   // v5r9: pebble 1x, slab ~1.25x wide and flat, crystal ~1.45x
+  const TIERBOX = { 1: [.62, .6, .62], 2: [.8, .52, .7], 3: [.9, .94, .9] };
+  const TIERK = { 1: 1.3, 2: 1.2, 3: 1.1 };   // v5r10: rocks read ~1.3x larger in play; the wider tiers stop at about a cell, so neighbours never merge   // v5r9: pebble 1x, slab ~1.25x wide and flat, crystal ~1.45x
   function tierGeo(t) {
     const P = [], Cl = [], Gw = [], cA = new THREE.Color(), cB = new THREE.Color(), n = noise3(t * 31 + 5), v = new THREE.Vector3();
     const add = (g0, fn) => { const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position;
@@ -652,7 +655,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const tt = tierOfK(k), ht = time - (k._ht == null ? -9 : k._ht), r = k.rk || ROCK0, im = tt ? tierMesh[tt] : (r.id && ((dmg > 0 && rocks[modelShape[r.id + '#c']]) || rocks[modelShape[r.id]])) || rocks[r.s] || rocks.round;
       if (im.count >= CAP) continue;
       const sd0 = k.seed || i * 37 + 1;   // v5r5: every rock its own silhouette: a stretch and a turn from its seed
-      let s = (k.h / 2) * 1.2 * (tt ? 1 - dmg * .06 : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
+      let s = (k.h / 2) * 1.2 * (tt ? TIERK[tt] * (1 - dmg * .06) : (k.max >= 3 && k.max !== Infinity ? 1.1 : 1) * (1 - dmg * .14)), sx = (tt ? s * Math.min(1.12, k.w / (k.h * 1.05)) : (k.w / BW) * s) * (.94 + (sd0 % 5) * .03), sy = s * (.94 + ((sd0 >> 3) % 5) * .03), sz = s;   // v5r8: tier rocks keep their size ladder; a hit only chips a little off
       if (!RM && ht < .3) { const u = ht / .3, d = Math.exp(-u * 4) * Math.sin(u * 18); sx *= 1 + .1 * d; sy *= 1 + .1 * d; sz *= 1 - .18 * d }
       const zc = sz * (r.s === 'slab' || r.s === 'debris' ? .85 : 1);
       v3.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, zc), zc);
@@ -779,7 +782,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       c.g.visible = true;
       const out = b.y > FH ? (b.y - FH) / 20 : b.y < 0 ? -b.y / 20 : 0;   // leaving the field: shrink to nothing by the cut-off
       if (out >= 1) { c.g.visible = false; continue }
-      const R = b.r * 1.3 * (1 - out), z = b.r + 4;
+      const R = b.r * 1.6 * (1 - out), z = b.r + 4;   // v5r10: a bigger head (was 1.3)
       c.g.position.set(wx(b.x), wy(b.y, z), z); c.g.scale.setScalar(R);
       const sp = Math.hypot(b.vx || 0, b.vy || 0);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
@@ -787,6 +790,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       c.spin.quaternion.copy(c.q);
       const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
+      c.halo.material.color.set(tint != null ? tint : 0xffe2b0).lerp(white, .45);
       if (li < 3 && (b.main || li === 0)) {
         const L = coreLights[li++]; L.position.set(wx(b.x), wy(b.y, z + 10), z + 10);
         L.color.set(tint != null ? tint : 0xffa24a); L.intensity = (b.moon != null ? 90 : 220) * (1 - out);

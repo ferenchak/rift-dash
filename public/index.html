@@ -189,10 +189,10 @@ h4.sec{margin:16px 0 8px;font:800 22px var(--display);text-align:left}
 @media(prefers-reduced-motion:reduce){.toast{animation:none}}
 .clip .cskip{opacity:0;pointer-events:none;animation:cskin .35s ease 1s forwards}@keyframes cskin{to{opacity:1;pointer-events:auto}}   /* v5r9: Skip appears after a second (a tap anywhere still skips) */
 .fnotes{display:grid;gap:10px;margin:4px 0 14px;text-align:left}.fnotes p{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:14px;background:#ffffff0d;font:500 13.5px/1.4 var(--ui);color:#d6cfc0}.fnotes img{flex:none;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226)}.fnotes b{display:block;font:700 15px/1.3 var(--ui);color:var(--bone);margin-bottom:2px}
-.toast.top{top:0;left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:min(330px,88vw);padding:6px 14px 6px 6px;border-radius:24px;background:#070b18f2;border:2px solid currentColor;box-shadow:0 0 0 2px var(--ink),0 6px 16px #000a;text-align:left;font:700 15px/1.2 var(--ui);text-shadow:none;animation:tsh 2.6s var(--ease) forwards;z-index:4}
-.toast.top:not(:has(img)){padding-left:14px}.toast.top img{flex:none;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226);object-fit:cover}
+.toast.top{top:0;left:50%;right:auto;transform:translateX(-50%);display:flex;align-items:center;gap:7px;width:max-content;max-width:min(240px,70vw);padding:3px 12px 3px 3px;border-radius:20px;background:#070b18f2;border:2px solid currentColor;box-shadow:0 0 0 2px var(--ink),0 4px 12px #0009;text-align:left;font:700 14px/1.2 var(--ui);white-space:nowrap;text-shadow:none;animation:tsh 2.6s var(--ease) forwards;z-index:4}
+.toast.top:not(:has(img)){padding-left:12px}.toast.top span{min-width:0;overflow:hidden;text-overflow:ellipsis}.toast.top img{flex:none;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#2a3a6a,#0b1226);object-fit:cover}
 .toast.top b{display:block;font:inherit}.toast.top small{margin:2px 0 0;font:500 12.5px/1.3 var(--ui);color:#d6cfc0}
-.toast.top.bark{border-color:#ffffff30}.toast.top.bark b{font-weight:500;color:var(--bone)}
+.toast.top.bark{border-color:#ffffff30;white-space:normal;max-width:min(300px,80vw);padding:6px 12px}.toast.top.bark b{font-weight:500;color:var(--bone)}
 /* first sight of a rock kind: a small card in the empty middle of the field */
 .rtoast{position:absolute;transform:translateX(-50%);margin:0;display:flex;gap:8px;align-items:center;max-width:min(300px,84vw);min-height:44px;padding:6px 10px 6px 7px;border-radius:14px;background:#070b18e6;border:2px solid #ffffff26;box-shadow:0 8px 24px #0008;pointer-events:auto;cursor:pointer;z-index:2;touch-action:none}
 .rtoast span{min-width:0}.rtoast small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rtoast.full{max-width:min(340px,90vw)}.rtoast.full small{white-space:normal}
@@ -1123,7 +1123,7 @@ function tierSpr(t,acc,tint,st){const key=t+acc+(tint||'')+st;if(TSPR[key])retur
   if(tint){g.save();g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.fillStyle=tint;g.fillRect(0,0,120,104);g.restore();g.save();g.globalCompositeOperation='destination-in';g.drawImage(c,0,0);g.restore()}
   if(st){g.save();g.globalCompositeOperation='source-atop';g.lineCap='round';const L=[[[30,30],[52,48],[46,70]],[[90,34],[70,54],[80,78]],[[40,60],[62,62],[84,56]]].slice(0,st);for(const [w,cl] of [[5,'#070b18cc'],[2.2,acc]]){g.lineWidth=w;g.strokeStyle=cl;g.beginPath();for(const l of L){g.moveTo(l[0][0],l[0][1]);g.lineTo(l[1][0],l[1][1]);g.lineTo(l[2][0],l[2][1])}g.stroke()}g.restore()}
   return TSPR[key]=c}
-const TSIZE={1:.64,2:.82,3:.94};
+const TSIZE={1:.83,2:.98,3:1.03};   // v5r10: ~1.3x larger rocks (the wide tiers capped near a cell)
 // the baked 3D renders (tools/art/tier_sprites.cjs): art/meteors/tier/tier-<t>[-<special>][-hit<n>].webp; the drawn sprite stands in until one loads
 const TIMG={};function tierImg(t,k,st){const sp=SACC[k]?'-'+k:'',h=!sp&&st?'-hit'+Math.min(st,t-1):'',n='tier-'+t+sp+h;let im=TIMG[n];if(!im){im=TIMG[n]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/meteors/tier/'+n+'.webp'}return im.ok?im:null}
 const TTC={};function tintImg(im,tint){const key=im.src+tint;if(TTC[key])return TTC[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.45;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return TTC[key]=c}
@@ -1299,7 +1299,7 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
     enPaid:ENF()?enPay(mode,li):0,pads:[mkPad(FH-46,1)],fx:{wide:0,fire:0,laser:0,slow:0,shield:0,magnet:0,pow:0,lane:0,shrink:0,contract:0,nine:0,hash:0,soft:0},meter:{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0},airT:30,shake:0,hits:0,pts:[0,0],over:false,boss:null};
   if(DUO)G.pads.push(mkPad(46,-1));
   G.ship=mode==='duel'||!BASE?SHIP0:BASE.ship();G.core=mode==='duel'||!BASE?CORE0:BASE.core();G.pads[0].w=Math.max(56,G.pads[0].w*G.ship.w);G.drill=G.ship.drill?1:0;
-  const rows=L.pat,cols=11,bw=FW/cols,bh=DUO?18:26,gp=DUO?4:7,y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(66,Math.min(112,FH*.31-rows.length*(bh+gp)/2)));   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
+  const rows=L.pat,cols=11,bw=FW/cols,bh=DUO?18:26,gp=DUO?4:7,y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(84,Math.min(150,FH*.39-rows.length*(bh+gp)/2)));   // v5r10: the formation's middle near 40% of the field, so the lower field is not empty   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
   const keyed=rows.some(r=>r.includes('k'));
   rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'||ch==='h'?2:1,hp=ch==='x'?Infinity:ch==='k'||ch==='n'?1:Math.min(L.crust?6:5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3))+(L.crust?1:0));
     G.bricks.push({x:ci*bw+(DUO?2:1),y:y0+ri*(bh+gp),bx:ci*bw+(DUO?2:1),by:y0+ri*(bh+gp),ci,w:bw-(DUO?4:2),h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
@@ -1628,7 +1628,7 @@ const inGas=b=>G.gas.some(z=>((b.x-z.x)/z.rx)**2+((b.y-z.y)/z.ry)**2<1);
 function setupBody(L){const B=BODY[L.body],r=seeded('body'+L.w+'_'+L.i),low=Math.max(64,...G.bricks.filter(k=>k.k!=='B').map(k=>k.y+k.h));
   G.bodies=[Object.assign({k:L.body,x:FW/2+(r()-.5)*Math.min(140,FW-2*B.R),y:Math.min(FH-230,low+B.R*.7),a:r()*6,t:0},B)];
   rb.seenBody=rb.seenBody||{};const first=!rb.seenBody[L.body];rb.seenBody[L.body]=1;persist();const c=bodyOf(B.id);
-  setTimeout(()=>G&&G.L===L&&toast(B.n,B.col,B.d,1),RM?100:900);track('body_level',{body:L.body})}
+  setTimeout(()=>G&&G.L===L&&toast(B.n,B.col,B.d,1,'art/cosmic/'+B.id+'.webp'),RM?100:900);track('body_level',{body:L.body})}
 // gravity bodies: a turn of the velocity (speed is set each frame, so nothing can orbit), heat that speeds the core up for a moment
 function turnTo(b,ax,ay,k){let da=Math.atan2(ay,ax)-Math.atan2(b.vy,b.vx);da=Math.atan2(Math.sin(da),Math.cos(da));const r=Math.sign(da)*Math.min(Math.abs(da),k),c=Math.cos(r),s_=Math.sin(r),vx=b.vx*c-b.vy*s_;b.vy=b.vx*s_+b.vy*c;b.vx=vx}
 function bodyStep(b,B,dt){const dx=B.x-b.x,dy=B.y-b.y,d=Math.hypot(dx,dy);if(d>B.R||d<3)return;const u=1-d/B.R;
@@ -1858,21 +1858,17 @@ function lifeShip(c,x,y,r){c.save();c.translate(x,y);const k=r/10;c.scale(k,k);c
   c.fillStyle='#e8ecf2';c.beginPath();c.moveTo(-6,-3);c.lineTo(6,-3);c.lineTo(4,5);c.lineTo(-4,5);c.closePath();c.fill();c.stroke();
   c.fillStyle='#4fd6c8';c.beginPath();c.arc(0,0.6,2.3,0,7);c.fill();c.restore()}
 function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6*s),x0=BR.x,w=BR.w,h=VH-top;if(h<24)return;   // v5r6: no fill over the console, the rendered bridge console shows through
-  const L0=Math.max(x0,0),R0=Math.min(x0+w,VW),px=L0+10,pw=R0-L0-20,pt=top+10,ph=Math.min(h-16-INS.b,50);BR.py=pt+ph/2;if(ph<20)return;   // v5r5: half the height, the strip rides in it
-  c.save();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=10;c.shadowOffsetY=3;{const pg=c.createLinearGradient(0,pt,0,pt+ph);pg.addColorStop(0,'#16203a');pg.addColorStop(1,'#0a0f1e');c.fillStyle=pg}c.beginPath();c.roundRect(px,pt,pw,ph,14);c.fill();c.restore();   // v5r7: its own solid plate, the gauges stay behind it
-  c.strokeStyle='#4fd6c8';c.lineWidth=2;c.beginPath();c.roundRect(px,pt,pw,ph,14);c.stroke();c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1;c.beginPath();c.roundRect(px+3,pt+3,pw-6,ph-6,11);c.stroke();
-  c.strokeStyle='#ffd27a';c.beginPath();c.moveTo(px+18,pt);c.lineTo(px+pw-18,pt);c.stroke();
-  const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305a';c.beginPath();c.roundRect(px+24,pt-3,pw-48,6,3);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,6,3);c.fill()}
-  // v5r8: lives as cores on the left, the power-up closest to firing on the right (its ring fills as you catch them)
-  const ry=pt+ph/2,cr=Math.min(8,ph/2-9),n=G?Math.max(0,G.lives|0):0,sh=Math.min(n,6);let lx=px+18+cr;
-  lx+=6;for(let i=0;i<sh;i++){lifeShip(c,lx,ry,cr*1.5);lx+=cr*3.4+10}   // v5r9: spare lives as small skiffs, so they never read as the core
-  if(n>6){c.fillStyle='#ece4d4';c.font='700 13px Sora,sans-serif';c.textBaseline='middle';c.fillText('+'+(n-6),lx-2,ry+1)}
-  if(!n){c.fillStyle='#8a94a2';c.font='600 12px Sora,sans-serif';c.textBaseline='middle';c.fillText('Last core',px+16,ry+1)}
+  const L0=Math.max(x0,0),R0=Math.min(x0+w,VW),px=L0+Math.max(14,INS.l||0),pw=R0-px-14,pt=top+10,ph=Math.min(h-16-INS.b,50);BR.py=pt+ph/2;if(ph<20)return;   // v5r5: half the height, the strip rides in it
+  // v5r10: no full-width plate: the field's progress as a thin rail, spare lives in one compact pill on the left (a skiff and
+  // the count), the power-up closest to firing in a round slot on the right once one fills
+  const done=G&&G.tot?1-(G.left||0)/G.tot:0;c.fillStyle='#24305acc';c.beginPath();c.roundRect(px+24,pt-3,pw-48,5,2.5);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px+24,pt-3,(pw-48)*done,5,2.5);c.fill()}
+  const ry=pt+ph/2,n=G?Math.max(0,G.lives|0):0,lh=Math.min(36,ph-8),lt=n?'×'+n:'Last core';c.font='700 15px Sora,sans-serif';const tw=c.measureText(lt).width,lw=(n?lh+4:12)+tw+14;
+  c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.shadowOffsetY=2;c.fillStyle='#0b1226e6';c.beginPath();c.roundRect(px,ry-lh/2,lw,lh,lh/2);c.fill();c.restore();
+  c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=2;c.beginPath();c.roundRect(px,ry-lh/2,lw,lh,lh/2);c.stroke();
+  if(n)lifeShip(c,px+lh/2+2,ry,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+4:12),ry+1);
   let bk=null,bf=0;if(G&&G.meter)for(const k in TOK){const f=(G.meter[k]||0)/TOK[k].need;if(f>bf){bf=f;bk=k}}
-  const sr=Math.min(17,ph/2-6),sx=px+pw-16-sr;if(bk){c.fillStyle='#0b1226';c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.fill()}   // v5r9: the slot appears only once a power-up is filling
-  if(bk){drawTok(c,bk,sx,ry,sr*.55);c.strokeStyle=TOK[bk].c;c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.arc(sx,ry,sr-3,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,bf));c.stroke();c.lineCap='butt'}
-
-  if(bk){c.strokeStyle='#4fd6c8aa';c.lineWidth=1.5;c.beginPath();c.roundRect(sx-sr,ry-sr,sr*2,sr*2,9);c.stroke()}}
+  const sr=Math.min(18,lh/2+1),sx=px+pw-sr;if(bk){c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.fillStyle='#0b1226e6';c.beginPath();c.arc(sx,ry,sr,0,7);c.fill();c.restore();
+    drawTok(c,bk,sx,ry,sr*.55);c.strokeStyle='#ffffff22';c.lineWidth=2.5;c.beginPath();c.arc(sx,ry,sr-2,0,7);c.stroke();c.strokeStyle=TOK[bk].c;c.lineCap='round';c.beginPath();c.arc(sx,ry,sr-2,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,bf));c.stroke();c.lineCap='butt'}}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
@@ -2007,7 +2003,7 @@ function voyBoon(g){const b=rb.voy&&rb.voy.boon;if(!b||!['solo','galaxy'].includ
 function courseLine(li){const n=li+1;if(n>=LEVELS.length)return 'Next: '+VOY.colony+'.';return 'Next: '+placeName(n)+'.'}
 // ================= ui =================
 const LAYERS=['menu','levels','forge','codex','duo','wallet','msg','credits','bay','prof','curs','sets','base','chest','ens'];
-function show(id){for(const l of LAYERS)$(l).hidden=l!==id;if(id==='menu')requestAnimationFrame(dockPlace);setTab(id);$('hud').hidden=true;$('hSurge').hidden=true;$('rockT').hidden=true;$('rockL').hidden=true;RQ.length=0;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
+function show(id){for(const l of LAYERS)$(l).hidden=l!==id;document.querySelectorAll('#toasts .toast.top').forEach(t=>t.remove());if(id==='menu')requestAnimationFrame(dockPlace);setTab(id);$('hud').hidden=true;$('hSurge').hidden=true;$('rockT').hidden=true;$('rockL').hidden=true;RQ.length=0;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
 function msg(html,btns){$('hSurge').hidden=true;$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
   const b=$('msgP').querySelector('button');if(b)b.focus()}
@@ -2039,13 +2035,14 @@ const TQ=[];let tBusy=false;
 // v5r9: one message at a time. In play every message (banners, rock names, crew barks) waits its turn in one slot at the top
 // of the field, as a compact pill; nothing stacks or sits over the rocks. Facts are never shown in play (pause and result only).
 function inPlayT(){try{return !!(G&&!G.over&&!TK&&!$('hud').hidden&&$('msg').hidden)}catch(e){return false}}
-function toast(t,col,sm,hi,img,kind){if(kind==='bark'&&(tBusy||TQ.length))return;if(inPlayT()&&TQ.length>=2&&!hi){const i=TQ.findIndex(q=>!q[3]);if(i>=0)TQ.splice(i,1)}TQ.push([t,col,sm,hi,img,kind]);if(TQ.length>4)TQ.splice(0,TQ.length-4);if(!tBusy)nextToast()}
+function toast(t,col,sm,hi,img,kind){if(kind==='bark'&&(tBusy||TQ.length))return;if(inPlayT()&&TQ.length>=2&&!hi){const i=TQ.findIndex(q=>!q[3]);if(i>=0)TQ.splice(i,1)}TQ.push([t,col,sm,hi,img,kind,inPlayT()]);if(TQ.length>4)TQ.splice(0,TQ.length-4);if(!tBusy)nextToast()}
 function flying(){try{return !!(DRV||ARR||LCH)}catch(e){return false}}
-function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}const q=TQ.shift();if(!q){tBusy=false;return}tBusy=true;const top=inPlayT(),d=document.createElement('div');
+function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}let q=TQ.shift();while(q&&q[6]&&!inPlayT())q=TQ.shift();if(!q){tBusy=false;return}   // v5r10: a play message never carries over onto the result card
+  tBusy=true;const top=inPlayT(),d=document.createElement('div');
   d.className='toast'+(top?' top'+(q[5]?' '+q[5]:''):(q[3]?' hi':'')+(q[3]&&TK?' atop':''));d.style.color=q[1]||'#ffb24a';
-  if(top){d.style.top=Math.round(FY+8)+'px';d.style.left=Math.round(FX+FW*SC/2)+'px';if(q[4]){const im=document.createElement('img');im.src=q[4];im.alt='';im.width=im.height=32;d.appendChild(im)}const sp=document.createElement('span'),b=document.createElement('b');b.textContent=q[0];sp.appendChild(b);if(q[2]){const m=document.createElement('small');m.textContent=q[2];sp.appendChild(m)}d.appendChild(sp)}
+  if(top){d.style.top=Math.round(FY+8)+'px';d.style.left=Math.round(FX+FW*SC/2)+'px';if(q[4]){const im=document.createElement('img');im.src=q[4];im.alt='';im.width=im.height=26;d.appendChild(im)}const sp=document.createElement('span'),b=document.createElement('b');b.textContent=q[0];sp.appendChild(b);d.appendChild(sp);if(q[2])d.setAttribute('aria-label',q[0]+'. '+q[2])}   // v5r10: in play only an icon and the name (a small chip); the line is for screen readers
   else{d.textContent=q[0];if(q[2]){const m=document.createElement('small');m.textContent=q[2];d.appendChild(m)}}
-  const life=top?(q[5]==='bark'?2200:q[2]?2600:1400):(q[2]?2200:1300);if(top)d.style.animationDuration=life+'ms';$('toasts').appendChild(d);setTimeout(()=>{d.remove();setTimeout(nextToast,top?140:0)},life)}
+  const life=top?(q[5]==='bark'?2200:1700):(q[2]?2200:1300);if(top)d.style.animationDuration=life+'ms';$('toasts').appendChild(d);setTimeout(()=>{d.remove();setTimeout(nextToast,top?140:0)},life)}
 // v5r5: the score rolls up to its value (about a quarter second) and the chip lifts once per gain; reduced motion shows it at once
 function scoreRoll(){const s=G.score,now=performance.now();if(RM||G.sShow==null||s<G.sShow){G.sShow=s;G.sT=now;return s}const dt=Math.min(.1,(now-(G.sT||now))/1000);G.sT=now;if(s>G.sShow){if(!G.sUp){G.sUp=1;const c=$('hScore');c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}G.sShow=Math.min(s,G.sShow+Math.max(1,(s-G.sShow)*Math.min(1,dt*12)))}else G.sUp=0;return Math.round(G.sShow)}
 function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3)),hc=$('hCombo'),on=cm>=2&&G.mode!=='duel';hc.hidden=!on;if(on){const p=(G.combo%8)/8;if(hc.dataset.cm!==String(cm)){hc.dataset.cm=cm;hc.innerHTML='<b>x'+cm+'</b><i class="cmb" aria-hidden="true"><i></i></i>';hc.style.setProperty('--ct',cm);hc.setAttribute('aria-label','Streak multiplier '+cm)}hc.querySelector('.cmb i').style.width=Math.round(p*100)+'%'}else hc.dataset.cm='';$('hScoreL').textContent=G.mode==='duel'?'Points':G.mode==='surv'?'Time':'Score';$('hScoreN').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.mode==='surv'?Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0'):scoreRoll().toLocaleString('en');$('hScore').setAttribute('aria-label',G.mode==='surv'?'Time survived':'Score')}
@@ -2549,7 +2546,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   cx.fillStyle=TOUCH&&VW<700?'#070a0f5e':'#070a0f8c';cx.strokeStyle='#ffffff1c';cx.lineWidth=1.5;cx.beginPath();cx.roundRect(-4,-4,FW+8,FH+8,12);cx.fill();if(!brOn())cx.stroke();if(G.well||G.gas||G.mirQ)drawRule(now);if(G.bodies)drawBodies(now,D3);if(G.L.creep)drawCreep(now);if(G.mode!=='duel')drawSpeed();
   const bim=G.boss&&ART.boss[G.L.w]&&ART.boss[G.L.w].ok?ART.boss[G.L.w]:null;
   // 3D: trails and glows stay on the back canvas, the 3D layer renders the bodies, everything after goes on the front canvas
-  if(D3){const fi=G.fx.fire>0||G.fx.lane>0;for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fi?'#ff3d1f':(G.core&&G.core.tint)||'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;const ko=coreOut(b);if(ko<1)glow(cx,b.x,b.y,b.r*4*(1-ko))}
+  if(D3){const fi=G.fx.fire>0||G.fx.lane>0;for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.32;cx.fillStyle=fi?'#ff3d1f':(G.core&&G.core.tint)||'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*.6*(1-i/b.tr.length*.7),0,7);cx.fill()}cx.globalAlpha=1;const ko=coreOut(b);if(ko<1)glow(cx,b.x,b.y,b.r*4*(1-ko))}
     cx.restore();cx=cxF;cx.save();cx.translate(FX,FY);cx.scale(SC,SC);cx.translate(shx,shy);const gs=$('gl').style;gs.transform=shx||shy?'translate('+(shx*SC).toFixed(1)+'px,'+(shy*SC).toFixed(1)+'px)':'';
     for(const k of G.bricks)if(!k.kind&&k.k!=='B')rockOf(k,G.L.w);wantModels(G);const o=R3O||(R3O={crys,padW,skin2:SKINS[1],hq:R3HQ});o.bossW=G.L.w;o.light=G.W.lk;o.rimK=G.L.w>=3&&G.L.w<GATEW?.6:0;o.rimC=G.W.crack;o.dt=dt;o.RM=RM;o.skin=SKINS.find(s=>s.id===rb.skin)||SKINS[0];o.part=G.mode==='duel'?NOPART:(rb.part||NOPART);o.bossImg=bim;o.glowCol=G.W.crack;o.move=G.L.move;o.ship=G.ship.k;o.plat=PLATFORM.glb;o.coreTint=G.core.tint||null;o.idle=!!(G.paused||G.over||!$('msg').hidden);
     try{R3.render(G,o)}catch(e){dwarn('3d',e&&e.message);R3.hide();R3=null}}
@@ -2583,7 +2580,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   if(((G.L.w===4&&!G.L.boss&&G.mode==='solo')||(G.L.mods&&G.L.mods.includes('quiet')))&&G.hushV>.02){const F=fog.c||(fog.c=document.createElement('canvas'));if(F.width!==FW){F.width=FW;F.height=FH}const f=F.getContext('2d');f.globalCompositeOperation='source-over';f.clearRect(0,0,FW,FH);f.fillStyle='#06090d';f.globalAlpha=.72*G.hushV;f.fillRect(0,0,FW,FH);f.globalAlpha=1;f.globalCompositeOperation='destination-out';
     const hole=(x,y,r)=>f.drawImage(HOLE,x-r,y-r,r*2,r*2);
     for(const b of G.balls)hole(b.x,b.y,90);for(const p of G.pads)hole(p.x,p.y,70);for(const d of G.drops)hole(d.x,d.y,40);cx.drawImage(F,0,0)}
-  if(!D3)for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.5;cx.fillStyle=fire?'#ff3d1f':(G.core&&G.core.tint)||'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*(1-i/b.tr.length*.6),0,7);cx.fill()}cx.globalAlpha=1;
+  if(!D3)for(const b of G.balls){for(let i=2;i<b.tr.length;i+=2){cx.globalAlpha=(1-i/b.tr.length)*.32;cx.fillStyle=fire?'#ff3d1f':(G.core&&G.core.tint)||'#ff7a2f';cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*.6*(1-i/b.tr.length*.7),0,7);cx.fill()}cx.globalAlpha=1;
     const g=cx.createRadialGradient(b.x-2,b.y-2,1,b.x,b.y,b.r);g.addColorStop(0,'#fff4d6');g.addColorStop(.5,b.moon!=null?'#fff1c0':G.fx.pow>0?'#f2a33a':fire?'#ff7a2f':'#ffb24a');g.addColorStop(1,b.moon!=null?'#e8c06a':G.fx.pow>0?'#7a3a08':fire?'#c81e0a':'#ff7a2f');const ko=coreOut(b);if(ko>=1)continue;glow(cx,b.x,b.y,b.r*4*(1-ko));if(!drawCore(cx,b.x,b.y,b.r*(1-ko),ctint(b,fire))){cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r*(1-ko),0,7);cx.fill()}}
   if(G.mode!=='duel')for(let i=0;i<G.lives;i++){cx.fillStyle='#ffb24a';cx.beginPath();cx.arc(10+i*14,FH-6,4,0,7);cx.fill()}
   {const ns=G.bricks.filter(o=>o.k==='n'&&o.hp>0);if(ns.length>1){cx.strokeStyle='#b8c4d8';cx.globalAlpha=.25;cx.lineWidth=1;cx.beginPath();ns.forEach((o,i)=>{const x=o.x+o.w/2,y=o.y+o.h/2;i?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();cx.globalAlpha=1}}
