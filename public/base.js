@@ -288,7 +288,7 @@ window.RiftBase = function (X) {
     clean: { who: [['rook', 'By the book: come home with every core you took.'], ['rook', 'One clean run. No losses. By the book.']], t: m => m.n > 1 ? 'Clear ' + m.n + ' levels without losing a core' : 'Clear a level without losing a core', d: [1, 1], w: 4 },
     stage: { who: [['quill', 'My map of that stage has gaps. Fly it again for me.'], ['nyx', 'Take the new gear out where it counts.']],
       t: m => (m.n > 1 ? 'Clear ' + m.n + ' levels' : 'Clear a level') + ' in ' + X.stageName(m.x.s) + (m.x.ship ? ' in the ' + SHIP[m.x.ship].n.toLowerCase() : m.x.core ? ' with the ' + CORE[m.x.core].n.toLowerCase() : ''), d: [1, 1], w: 5 },
-    cargo: { who: [['quill', 'Earth wants proof we’re alive. Send them a cargo.'], ['forge', 'Earth control here. Our stores are low. Ship a cargo.']], t: m => m.n > 1 ? 'Send ' + m.n + ' cargos to Earth' : 'Send a cargo to Earth', d: [1, 1], w: 3 },
+    cargo: { who: [['quill', 'Earth wants proof we’re alive. Send them a cargo.'], ['forge', 'Earth control here. The labs want samples. Ship a cargo.']], t: m => m.n > 1 ? 'Send ' + m.n + ' cargos to Earth' : 'Send a cargo to Earth', d: [1, 1], w: 3 },
     alloy: { who: [['bo', 'The furnace is warm. Make something with it.']], t: m => 'Make ' + m.n + ' alloys at the foundry', d: [2, 3], w: 6 } };
   const rareOpen = () => ['plat', 'oliv'].concat(rb.lvl >= 30 ? ['diam', 'dust'] : []);
   function mkMission(seed, used, weekly) {

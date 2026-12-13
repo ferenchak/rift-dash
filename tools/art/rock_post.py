@@ -45,7 +45,7 @@ def draw_cracks(size, paths, hits, stage, glowc):
     for pts in paths:
         for (x0, y0, w0), (x1, y1, w1) in zip(pts, pts[1:]):
             wd = (w0 + w1) / 2
-            dd.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(2, int(wd * 1.9 * S)))
+            dd.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(2, int(wd * 2.3 * S)))
             dc.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(1, int(wd * .8 * S)))
             for (x, y, ww) in ((x0, y0, w0), (x1, y1, w1)):
                 r = ww * .95 * S; dd.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255); r = ww * .4 * S; dc.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255)
@@ -54,7 +54,8 @@ def draw_cracks(size, paths, hits, stage, glowc):
     return dark, core, glow
 def frame(stop, name, mname, stage, seed):
     pal = PAL[stop]; crys = hexrgb(pal[2]); body = hexrgb(pal[0])
-    im = Image.open(os.path.join(SRC, name + '.png')).convert('RGBA')
+    dn = os.path.join(SRC, name + '-d%d.png' % stage)   # v5r20: each hit stage has its own render (chunk out, darker)
+    im = Image.open(dn if stage and os.path.exists(dn) else os.path.join(SRC, name + '.png')).convert('RGBA')
     rm = Image.open(os.path.join(SRC, mname + '-mrock.png')).getchannel('A')
     cm = Image.open(os.path.join(SRC, mname + '-mcry.png')).getchannel('A')
     mp = os.path.join(SRC, mname + '-mmark.png'); mk = Image.open(mp).getchannel('A') if os.path.exists(mp) else None
@@ -70,11 +71,11 @@ def frame(stop, name, mname, stage, seed):
         rgb = np.array(im).astype(np.float32)
         d = np.array(dark)[..., None] / 255.; c = np.array(core)[..., None] / 255.; g = np.array(glow)[..., None] / 255.
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
-        dk = .92 if stage >= 2 else .55   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
+        dk = 1.0 if stage >= 2 else .85   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
         rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
         c = c * (.5 if stage >= 2 else 1.0); g = g * (.32 if stage >= 2 else .95)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
         hot = np.array(mix(crys, (255, 252, 240), .7)); gc = np.array(crys)
-        rgb[..., :3] = rgb[..., :3] * (1 - (.12 if stage == 1 else .26) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # stage 2 also darkens the rock a step
+        rgb[..., :3] = rgb[..., :3] * (1 - (0 if os.path.exists(dn) else (.12 if stage == 1 else .26)) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # v5r20: the darkening per hit is in the render now   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
         im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     # crystal glow: tight, behind the sprite (it rims the spikes, never a wash over the rock)
@@ -83,11 +84,11 @@ def frame(stop, name, mname, stage, seed):
         cg = cm.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .55))
         out.paste(Image.new('RGBA', im.size, crys + (255,)), (0, 0), cg)
     if mk and spc:   # the marker: a glow in the kind's colour round the gem, and the kind's glyph on it
-        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v * 1.1)))
+        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9)).point(lambda v: min(255, int(v * .55)))   # v5r20: a soft light round the 3D canister, not a halo disc
         out.paste(Image.new('RGBA', im.size, kc + (255,)), (0, 0), mg)
         # v5r18: the gem itself is cut in the kind's glyph (rock_sprites.py), so no glyph is painted on top
         # a soft light from the gem onto the rock round it (added on top, inside the silhouette)
-        hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .42
+        hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .22
         rgb = np.array(im).astype(np.float32); rgb[..., :3] = rgb[..., :3] + np.array(kc) * hal * (rgb[..., 3:] / 255.); im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     # thin warm rim: the lit (upper-left) edge of the silhouette, about 1 px at play size
     sol = A.point(lambda v: 255 if v > 100 else 0)
