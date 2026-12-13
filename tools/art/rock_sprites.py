@@ -122,16 +122,32 @@ def nugget(rock,d,s,mat):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=s,location=p);o=bpy.context.active_object;o.scale=(1,.8,.7);o.rotation_euler=nm.to_track_quat('Z','Y').to_euler();o.data.materials.append(mat);return o
 SPEC={'v':'#ffc14a','p':'#4cf0a6','c':'#ff3b30'}
 def mat_gem(col):
-    m=bpy.data.materials.new('gem');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];c=hexc(col);P.inputs['Base Color'].default_value=c;P.inputs['Roughness'].default_value=.08;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=c;P.inputs['Emission Strength'].default_value=2.4;return m
-def gem(rock,d,r,mring,mgem):
+    m=bpy.data.materials.new('gem');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];c=hexc(col);P.inputs['Base Color'].default_value=c;P.inputs['Roughness'].default_value=.06;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=c;P.inputs['Emission Strength'].default_value=2.0;P.inputs['Coat Roughness'].default_value=.03;return m
+def mat_socket():
+    m=bpy.data.materials.new('socket');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc('#17110d');P.inputs['Roughness'].default_value=.7;return m
+# v5r18: the marker is a glowing gem cut in the kind's own glyph (ore a diamond, power-up a plus, volatile a cross), set into a dark
+# socket sunk in the rock's face, 1.5x the old gem; the shape carries the kind, so nothing is painted on top
+def glyph(kind):
+    if kind=='v':return [(0,1),(.74,0),(0,-1),(-.74,0)]
+    a=.34;P=[(a,a),(a,1),(-a,1),(-a,a),(-1,a),(-1,-a),(-a,-a),(-a,-1),(a,-1),(a,-a),(1,-a),(1,a)]
+    if kind=='c':ca=math.cos(math.pi/4);P=[((x-y)*ca,(x+y)*ca) for x,y in P]
+    return P
+def prism(name,pts,r,h,top):
+    bm=bmesh.new();lo=[bm.verts.new((x*r,y*r,0)) for x,y in pts];hi=[bm.verts.new((x*r*top,y*r*top,h)) for x,y in pts]
+    bm.faces.new(lo[::-1]);bm.faces.new(hi)
+    n=len(pts)
+    for i in range(n):bm.faces.new((lo[i],lo[(i+1)%n],hi[(i+1)%n],hi[i]))
+    me=bpy.data.meshes.new(name);bm.to_mesh(me);bm.free();o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o)
+    bv=o.modifiers.new('bv','BEVEL');bv.width=r*.07;bv.segments=2;bv.limit_method='ANGLE'
+    return o
+def gem(rock,d,r,kind,mgem):
     p,nm=raycast(rock,d*6,-d)
     if p is None:return []
     q=nm.to_track_quat('Z','Y').to_euler()
-    bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=r*.26,major_segments=40,minor_segments=12,location=p+nm*.02);t=bpy.context.active_object;t.rotation_euler=q;t.data.materials.append(mring)
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=r*.92,segments=32,ring_count=16,location=p-nm*.06);g=bpy.context.active_object;g.scale=(1,1,.62);g.rotation_euler=q;g.data.materials.append(mgem)
-    for o in (t,g):
-        for f in o.data.polygons:f.use_smooth=True
-    return [t,g]
+    pts=glyph(kind)
+    so=prism('socket',[(x*1.16,y*1.16) for x,y in pts],r,.16,1.0);so.location=p-nm*.12;so.rotation_euler=q;so.data.materials.append(mat_socket())
+    g=prism('gem',pts,r,.3,.62);g.location=p-nm*.08;g.rotation_euler=q;g.data.materials.append(mgem)
+    return [so,g]
 def lights(rimc,keyc='#ffe2bc'):
     def area(name,loc,col,en,size):
         L=bpy.data.lights.new(name,'AREA');L.color=hexc(col)[:3];L.energy=en;L.size=size;o=bpy.data.objects.new(name,L);o.location=loc;bpy.context.scene.collection.objects.link(o)
@@ -165,7 +181,7 @@ def build(job,mask=None):
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
-        objs['mark']=gem(rock,Vector((-.42,-.9,.08)).normalized(),.34,mat_metal('#c8d0dc'),mat_gem(SPEC[spec]))
+        objs['mark']=gem(rock,Vector((-.2,-1,.12)).normalized(),.51,spec,mat_gem(SPEC[spec]))
     camera();lights(pal['rim'])
     if mask:
         H=mat_hold();W=mat_emit('#ffffff',1)
