@@ -9,7 +9,7 @@ module.exports={
  launch:async p=>{await cine(p,'launch',1.7)},
  launch_a:async p=>{await cine(p,'launch',.6)},
  launch_c:async p=>{await cine(p,'launch',2.65)},
- play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
+ play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
  victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
  __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
@@ -19,8 +19,8 @@ module.exports={
  story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500)},
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
  tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
- shop:async p=>{await p.evaluate(()=>{__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
- upgrades:async p=>{await p.evaluate(()=>{const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
+ shop:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
+ upgrades:async p=>{await p.evaluate(()=>{__rb.endTalk();const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.rb.lo=__rb.rb.lo||{};__rb.rb.lo.sbest=171.4;__rb.rb.lo.swb={w:__rb.LIVE.test.weekKey(),s:171.4};__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
 // v5r15: the More drawer left the home in v5r4; its items (sound, effects, controls, the launch replay) live behind the gear, so "more" is that sheet

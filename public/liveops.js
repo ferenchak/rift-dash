@@ -765,6 +765,7 @@ window.RiftLive = function (X) {
 .lo-delta .lo-v{display:flex!important;flex-direction:column;align-items:flex-start;gap:1px;white-space:normal!important;min-width:0}
 .lo-delta .lo-v b{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;font-size:15px!important}
 .lo-dtx{min-width:0}
+.lo-offer.wk{padding-top:22px}.lo-offer.wk .lo-oart .c{width:136px!important;height:136px!important;left:-2px!important;top:-16px!important}   /* v5r15: the weekly cache chests sit inside the card, under its top edge */
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');
