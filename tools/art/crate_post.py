@@ -1,4 +1,5 @@
-"""v5r17: the supply crates (art-src/props/build_crates.py renders) into the game's webps.
+"""SUPERSEDED in v5r22: the crates now come from the Gemini sheets (art-src/gemini, tools/art/gemini/crates.py).
+v5r17: the supply crates (art-src/props/build_crates.py renders) into the game's webps.
 
   python3 tools/art/crate_post.py /tmp/crates public/art
 
@@ -85,7 +86,7 @@ for t in T:
 C0 = union([(t, 0) for t in T], 10)
 for t in T:
     a = im[(t, 0)].crop(recentre(C0, [(t, 0)])).resize((256, 256), Image.LANCZOS)
-    for n in ("chest-%s.webp" % t, "chest-%s-meshy.webp" % t):
+    for n in ("chest-%s.webp" % t,):
         a.save(os.path.join(ART, "chests", n), quality=88, method=6)
     if t == "legendary":
         a.save(os.path.join(ART, "icons", "chest-legendary.webp"), quality=88, method=6)

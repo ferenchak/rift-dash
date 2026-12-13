@@ -10,7 +10,7 @@ All were made with image-to-3d (smart topology, textured, PBR) from this repo's 
 | `public/models/chests/chest-{common,rare,epic,legendary}.glb` | chest icons | ~8k | 0.12-0.14 MB |
 | `public/models/meteors/meshy-chondrite.glb` | `art/meteors/m-chondrite.webp` | ~6k | test only: smooth and plain, weaker than the Blender meteors |
 
-Portraits from the 3/4 game camera, transparent: `public/art/ships/ship-*-meshy.webp` (512 px), `public/art/chests/chest-*-meshy.webp` (256 px), `public/art/meteors/meshy-chondrite.webp`.
+Portraits from the 3/4 game camera, transparent: `public/art/ships/ship-*-meshy.webp` (512 px), `public/art/meteors/meshy-chondrite.webp`.
 
 Meshy units are about 1 across. Ships lie with their long axis on x, nose towards -x; scale and turn them in code. The in-game paddle that grows with upgrades stays on the modular Blender platform.
 
