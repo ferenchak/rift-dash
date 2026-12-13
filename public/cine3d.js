@@ -106,8 +106,19 @@ const RET_SHOT = {
 
 // v5r23: the planet's disc in the return backdrops (route-<k>-ret[-wide].webp): centre x, y and radius as fractions of the image width/height/width
 // v5r24: the painted Gemini backdrops (tools/art/gemini/route_bg.py): every stop with a body; Saturn's from its -ret cuts
-const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.506,  0.976,  0.346] }, moon: { p: [0.52,  0.767,  0.675], w: [0.505,  0.761,  0.18] }, mars: { p: [0.514,  0.781,  0.705], w: [0.505,  0.718,  0.235] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.501,  0.794,  0.711], w: [0.5,  0.73,  0.242] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
+const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.517,  1.972,  0.906] }, moon: { p: [0.52,  0.767,  0.675], w: [0.505,  0.761,  0.18] }, mars: { p: [0.514,  0.781,  0.705], w: [0.505,  0.718,  0.235] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.501,  0.794,  0.711], w: [0.5,  0.73,  0.242] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
 
+// v5r26: the return's light rig per stop: key, rim and second rim colours and strengths, the hemisphere sky/ground, the environment's
+// strength, and the bounce colour the planet throws up onto the skiff's belly
+const RET_LIGHT = {
+  earth:   { key: 0xffd8b0, ki: 1.7, rim: 0x9fd0ff, ri: 2.0, r2c: 0x6fd6c8, r2: 1.0, hs: 0xb8ccff, hg: 0x141010, hi: .35, env: .24, bounce: 0xbfe0ff },
+  moon:    { key: 0xfff2e2, ki: 1.9, rim: 0xe4e6ec, ri: 1.6, r2c: 0xc4c8d0, r2: .7, hs: 0xe8e8ee, hg: 0x1c1c20, hi: .45, env: .3, bounce: 0xe8e6e0 },
+  mars:    { key: 0xffcaa0, ki: 1.9, rim: 0xffb08a, ri: 1.5, r2c: 0xd8906a, r2: .7, hs: 0xffd2b8, hg: 0x2a120a, hi: .4, env: .28, bounce: 0xffc0a0 },
+  belt:    { key: 0xffdcb8, ki: 1.8, rim: 0xd8d4cc, ri: 1.6, r2c: 0xb0a898, r2: .7, hs: 0xe0dcd4, hg: 0x1c1812, hi: .4, env: .28, bounce: 0xe0d4c0 },
+  jupiter: { key: 0xffd6a8, ki: 1.9, rim: 0xffc896, ri: 1.5, r2c: 0xd8a878, r2: .7, hs: 0xffe0c0, hg: 0x2a1a0c, hi: .4, env: .28, bounce: 0xffdcb4 },
+  saturn:  { key: 0xffe2b8, ki: 1.9, rim: 0xffe0b0, ri: 1.4, r2c: 0xd8c098, r2: .7, hs: 0xfff0d0, hg: 0x241c10, hi: .4, env: .28, bounce: 0xffe8c4 },
+  kuiper:  { key: 0xffc49c, ki: 2.0, rim: 0xffa882, ri: 1.5, r2c: 0xe0a080, r2: .8, hs: 0xffd4bc, hg: 0x2a140e, hi: .45, env: .3, bounce: 0xffd0b8 },
+};
 export function play(opts) {
   if (!R) R = init();
   const { renderer, canvas } = R;
@@ -125,6 +136,14 @@ export function play(opts) {
   const key = new THREE.DirectionalLight(0xffcf9a, 1.7); key.position.set(-4, 5, 6); scene.add(key);
   const rim = new THREE.DirectionalLight(0x7cc8ff, 2.6); rim.position.set(5, 2, -6); scene.add(rim);
   const rim2 = new THREE.DirectionalLight(0x4fd6c8, 1.2); rim2.position.set(-6, -1, -5); scene.add(rim2);
+  // v5r26: the return's light takes the stop's colour (the cool blue rim made the hull cold chrome over warm Pluto and the grey Moon)
+  const RL = kind === 'return' && RET_LIGHT[opts.stop];
+  if (RL) { key.color.setHex(RL.key); key.intensity = RL.ki; rim.color.setHex(RL.rim); rim.intensity = RL.ri; rim2.color.setHex(RL.r2c); rim2.intensity = RL.r2; scene.children[0].color.setHex(RL.hs); scene.children[0].groundColor.setHex(RL.hg); scene.children[0].intensity = RL.hi; scene.environmentIntensity = RL.env }
+  // v5r26: the skiff's underside in the docking beat: a soft fill from below and in front (the planet's bounce) and a thin rim from
+  // behind, held while the skiff is in shot (to 1.4 s), so its belly is not a black shape against the bright planet
+  const sFill = new THREE.DirectionalLight(RL ? RL.bounce : 0xcfe0ff, 0), sRim = new THREE.DirectionalLight(0xffe2b8, 0);
+  sFill.position.set(1, -6, 4); sRim.position.set(-3, -1, -6); scene.add(sFill, sRim);
+  const sTmp = new THREE.Vector3(), sTmp2 = new THREE.Vector3(), sDown = new THREE.Vector3(0, -5, 0), sUp = new THREE.Vector3(0, 1.5, 0); scene.add(sFill.target, sRim.target);
 
   const ARK_LEN = 6;
   const world = new THREE.Group(); scene.add(world);
@@ -306,6 +325,8 @@ export function play(opts) {
       bayP.set(bx, by - .01, 0); bay.position.copy(bayP); bay.visible = true; ark.add(bay);
       dP2.copy(bayP).add(new THREE.Vector3(0, .1, 0)); dP1.copy(bayP).add(new THREE.Vector3(0, -.85, 0));
       dP0.copy(bayP).add(new THREE.Vector3(-2.6, -2.1, 1.2)); dC.copy(bayP).add(new THREE.Vector3(-.5, -2.0, .4));
+      // v5r26: the emissive fallback: the skiff glows faintly with its own colours (emissive map = its base map), so no face of it falls to black
+      plat.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); for (const m of [].concat(o.material)) if (m && 'emissive' in m && m.emissive.getHex() === 0) { if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = .2 } else { m.emissive.setHex(0x2a3040); m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, .5) } } } });
       world.remove(plat); ark.add(plat); plat.scale.setScalar(.42); plat.rotation.set(0, 0, 0); plat.traverse(o => { o.renderOrder = 5 });   // v5r25: after the bay's well, so the skiff shows inside it
       door.visible = false; sweep.visible = false; doorGlow.position.copy(bayP).add(new THREE.Vector3(0, -.06, 0)); doorLight.position.copy(bayP).add(new THREE.Vector3(0, -.4, 0));
     }
@@ -331,7 +352,7 @@ export function play(opts) {
       const pw = world.localToWorld(platOut.clone().addScaledVector(platGo, Math.pow(seg(t, 2.55, 3.5), 2)));
       target.lerpVectors(new THREE.Vector3(0, 0, 0), pw, push * .95);
       const fo = ease(seg(t, 2.6, 3.5));
-      dist *= 1 - .62 * push + .18 * fo; fov = 34 + 8 * push + 6 * fo;
+      dist *= (1 - .62 * push + .18 * fo) * (camera.aspect > 1.1 ? 1.16 : 1); fov = 34 + 8 * push + 6 * fo;
     } else {
       // v5r20: the docking is its own beat: the camera starts close on the skiff and rides it into the bay (0-1.2 s), then pulls
       // back to the whole ark as the clamps take it and the door closes
@@ -348,7 +369,7 @@ export function play(opts) {
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
     if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * CS.vo * ease(seg(t, 1.05, 1.85)); camera.setViewOffset(w, h, 0, -h * k, w, h) }
-    else { const k = camera.aspect < .8 ? .07 : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
+    else { const k = camera.aspect < .8 ? .07 : camera.aspect > 1.1 ? .2 * (1 - .6 * ease(seg(t, 1.75, 2.45))) : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r26: wide screens lift the ark higher, so the skiff dropping out under it stays inside the frame (it was cut at the bottom edge)   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     const sideA = kind === 'return' ? .35 + (CS.side + RS.ds - .35) * ease(seg(t, 1.05, 1.85)) : 0;   // v5r19: the return orbits the camera round the ark per stop
     camera.position.set(target.x + Math.sin(drift * .3 + sideA) * dist * Math.cos(ang), target.y + Math.sin(ang) * dist, target.z + Math.cos(drift * .3 + sideA) * Math.cos(ang) * dist);
@@ -374,6 +395,9 @@ export function play(opts) {
       // v5r24: the skiff rolls its top (the cockpit dome, local +y) toward the camera on the way in, so it reads as a ship, not an edge
       { const cl = ark.worldToLocal(camera.position.clone()).sub(plat.position), up = cl.addScaledVector(dTop, -cl.dot(dTop)); if (up.lengthSq() > 1e-6) { up.normalize(); const Z = dTop.clone().negate(), X = new THREE.Vector3().crossVectors(up, Z); rq.setFromRotationMatrix(rm.makeBasis(X, up, Z)); dq.slerp(rq, .8 * (1 - seg(t, 1.0, 1.4))) } }
       plat.quaternion.copy(dq); plat.visible = t < 1.4;
+      { const on = (1 - seg(t, 1.3, 1.5)) * (RL ? 1 : .8), pw = plat.getWorldPosition(sTmp), cd = sTmp2.copy(camera.position).sub(pw).normalize();   // v5r26: the skiff's fill (from the camera side and below) and rim (from behind)
+        sFill.intensity = 2.6 * on; sRim.intensity = 2.2 * on; sFill.target.position.copy(pw); sRim.target.position.copy(pw); sFill.target.updateMatrixWorld(); sRim.target.updateMatrixWorld();
+        sFill.position.copy(pw).addScaledVector(cd, 4).add(sDown); sRim.position.copy(pw).addScaledVector(cd, -5).add(sUp) }
       const op = outC(seg(t, .3, .8)) * (1 - ease(seg(t, 1.45, 1.9)));
       for (const l of leaves) l.position.x = Math.sign(l.position.x) * (BW / 4 + BW / 2 * op);
       bayLit.color.setScalar(.25 + .75 * op); wellMat.color.setScalar(.3 + .7 * op); doorLight.intensity = 3.2 * op; doorGlow.material.opacity = .28 * op; doorGlow.scale.setScalar(.3 + .6 * op);   // v5r23: the bay glow capped (it blew out to white)
