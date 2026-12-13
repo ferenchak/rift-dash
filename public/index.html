@@ -2154,7 +2154,7 @@ function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need
   if(f>0){c.save();c.beginPath();c.roundRect(x,y,w,h,rr);c.clip();c.fillStyle=col+(full?'66':'38');c.fillRect(x,y,w*f,h);c.restore()}
   if(full&&!RM){c.save();c.globalCompositeOperation='lighter';c.shadowColor=col;c.shadowBlur=12;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,rr);c.stroke();c.restore()}
   c.save();c.globalAlpha=f?1:.7;c.strokeStyle=full?'#fff6dc':col;c.lineWidth=1.5;c.beginPath();c.roundRect(x+.75,y+.75,w-1.5,h-1.5,rr);c.stroke();c.globalAlpha=1;
-  const lb=m+'/'+n,fs=w<50?11:12.5;c.font='800 '+fs+'px Sora,sans-serif';const tw=c.measureText(lb).width,ir=Math.max(7,Math.min(h*.34,(w-tw-12)/2)),ix=x+ir+4;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.save();c.globalAlpha=.85;c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
+  const lb=m+'/'+n,fs=w<50?10.5:12.5;c.font='800 '+fs+'px Sora,sans-serif';const tw=c.measureText(lb).width,ir=Math.max(8.5,Math.min(h*.36,(w-tw-9)/2)),ix=x+ir+3;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.save();c.globalAlpha=.85;c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
   c.fillStyle=full?'#fff6dc':f?'#ece4d4':'#cfd7ea';c.textAlign='right';c.textBaseline='middle';c.fillText(lb,x+w-5,cy+1);c.textAlign='left';c.restore()}
 // v5r16: three clear states. Charging: a lit wash of its colour, the ring filling, and a count badge (caught/needed). Full: the whole
 // slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
