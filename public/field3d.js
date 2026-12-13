@@ -623,8 +623,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
 
   function spawnShards(k, cx, cy, c0, c1, RM, big, chip) {
     const tt = tierOfK(k), r = tt ? TIERLOOK[k.k === 'v' || k.k === 'p' || k.k === 'c' ? k.k : tt] : k.rk || ROCK0, metal = k.hp === Infinity;
-    if (!chip) breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0;
-    const n = chip ? (RM ? 2 : 4) : RM ? 3 : (big ? 16 : 7 + ((k.w | 0) % 3));
+    if (!chip) { breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0 }   // v5r14: only the break lights the field (a chip used to restart the light too)
+    const n = chip ? (RM ? 1 : 2) : RM ? 4 : (big ? 16 : 11 + ((k.w | 0) % 3));   // v5r14: a crack stage chips quietly, the break throws more
+    const own = k._spr && k._sc ? C(k._sc) : null;   // v5r14: sprite rocks throw shards in their own (the stop's) colour
     for (let j = 0; j < n; j++) {
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
       const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : (45 + Math.random() * 85) * (big ? 1.4 : 1);
@@ -632,13 +633,13 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
       S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 12);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
-      const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .55 : 1), sq = .7 + Math.random() * .5;
+      const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .45 : 1.15), sq = .7 + Math.random() * .5;
       S.s[i * 3] = 3.2 * sz; S.s[i * 3 + 1] = 3.2 * sz * sq; S.s[i * 3 + 2] = 3.2 * sz * (1.6 - sq);
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .6;
-      S.c[i].copy(C(r.c)); if (j % 3 === 0) S.c[i].lerp(C(tt ? r.v : c0), .35); S.k[i] = r;
+      S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35); S.k[i] = r;
     }
     // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter
-    const nd = chip ? (RM ? 3 : 9) : RM ? 6 : big ? 60 : 22, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(C(r.c)).lerp(white, bright ? .55 : .25);
+    const nd = chip ? (RM ? 2 : 4) : RM ? 6 : big ? 60 : 30, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(own || C(r.c)).lerp(white, bright ? .55 : .25);
     for (let j = 0; j < nd; j++) {
       const i = D.n < DUST ? D.n++ : (Math.random() * DUST) | 0, a = Math.random() * Math.PI * 2, sp = (RM ? 6 : 18 + Math.random() * 46) * (big ? 1.6 : 1);
       D.p[i * 3] = cx + (Math.random() - .5) * k.w * .5; D.p[i * 3 + 1] = cy + (Math.random() - .5) * k.h * .5; D.p[i * 3 + 2] = 6 + Math.random() * 6;

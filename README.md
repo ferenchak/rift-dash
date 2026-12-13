@@ -35,6 +35,7 @@ Story and rock list: `docs/story-v3-meteors.md`.
 
 ## Builds
 - Default (App Store, Google Play, Steam, web): the store build. No wallet, no receipts, no wallet skiff, no crypto wording anywhere.
+- Store build check (v5r14): without `?web3` the page never requests `web3.js`, the service worker's precache list (`SHELL` in `sw.js`) leaves it out, and the page carries no wallet, Solana, devnet or receipt wording (the code that opens the web3 layer only exists as the `STORE` switch). `server.mjs` now adds `window.RIFT_RPC` to `web3.js` only, never to the page. Check with `node tools/tests/store.cjs $(npm root -g)` against a server on 8766: it prints `web3Fetched:false`, no crypto words, `swPrecachesWeb3:false`, `rpcInPage:false`, then confirms `?web3` does load it.
 - Web3 build: open with `?web3` or set `window.RIFT_WEB3=true` to show the optional Solana devnet wallet sign-in (a signed message, no transactions), the cosmetic wallet skiff and free receipts after bosses. Save keys (`bit`, `eth`, `sol`) stay as they were; old sol drops move into blueprints (1 for 3).
 
 Environment variables (optional): `PORT`, `DATA_DIR` (leaderboard file), `SOLANA_RPC` (devnet RPC URL; empty uses the public devnet endpoint). No mainnet.

@@ -106,11 +106,12 @@ http.createServer(async (req, res) => {
     await stat(file);
     let body = await readFile(file);
     const type = TYPES[extname(file)] || 'application/octet-stream';
-    if (file.endsWith('.html') && RPC) body = Buffer.from(body.toString().replace('<head>', `<head><script>window.RIFT_RPC=${JSON.stringify(RPC)}</script>`));
+    // v5r14: the RPC goes into web3.js only (the store build never loads it), never into the page the store build serves
+    if (file.endsWith('web3.js') && RPC) body = Buffer.from(`window.RIFT_RPC=${JSON.stringify(RPC)};\n` + body.toString());
     const fresh = type.startsWith('text/html') || file.endsWith('sw.js');
     const head = { 'content-type': type, 'cache-control': fresh ? 'no-cache' : 'public, max-age=86400', vary: 'accept-encoding' };
     if (ZIP.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '') && body.length > 1024) {
-      const st = await stat(file), key = file + ':' + st.mtimeMs + ':' + (RPC ? 1 : 0);
+      const st = await stat(file), key = file + ':' + st.mtimeMs + ':' + (RPC && file.endsWith('web3.js') ? 1 : 0);
       let z = GZ.get(key); if (!z) { z = gzipSync(body, { level: 9 }); GZ.set(key, z); }
       head['content-encoding'] = 'gzip'; res.writeHead(200, head); res.end(z); return;
     }

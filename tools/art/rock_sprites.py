@@ -1,3 +1,5 @@
+# v5r14: one tier language on every stop (bare / banded / banded + a crystal cluster); special kinds carry one marker, a lit gem in a
+# steel bezel, coloured by kind (ore gold, power-up green, volatile red); warm rim lights on every rock. Jobs: tools/art/rock_jobs.py.
 # v5r13: pre-rendered play rocks. blender python: python rocks.py <out_dir> <jobs.json>
 import bpy, bmesh, math, random, sys, json, os
 from mathutils import Vector, Matrix, noise
@@ -53,12 +55,6 @@ def mat_rock(body,spec):
     bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.45;bp.inputs['Distance'].default_value=.05
     ns2=N.new('ShaderNodeTexNoise');ns2.inputs['Scale'].default_value=9;ns2.inputs['Detail'].default_value=10;L.new(tc.outputs['Object'],ns2.inputs['Vector'])
     L.new(ns2.outputs['Fac'],bp.inputs['Height']);L.new(bp.outputs['Normal'],P.inputs['Normal'])
-    if spec=='c':   # volatile: glowing magma seams
-        vs=N.new('ShaderNodeTexVoronoi');vs.feature='DISTANCE_TO_EDGE';vs.inputs['Scale'].default_value=2.2;L.new(tc.outputs['Object'],vs.inputs['Vector'])
-        er=N.new('ShaderNodeValToRGB');er.color_ramp.elements[0].position=.0;er.color_ramp.elements[1].position=.06;er.color_ramp.elements[0].color=(1,1,1,1);er.color_ramp.elements[1].color=(0,0,0,1)
-        L.new(vs.outputs['Distance'],er.inputs['Fac'])
-        P.inputs['Emission Color'].default_value=hexc('#ff5a1e');L.new(er.outputs['Color'],P.inputs['Emission Strength'])
-        sc=N.new('ShaderNodeMath');sc.operation='MULTIPLY';sc.inputs[1].default_value=9;L.new(er.outputs['Color'],sc.inputs[0]);L.new(sc.outputs[0],P.inputs['Emission Strength'])
     m.metallic=0;return m
 def mat_metal(col):
     m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=.3;return m
@@ -118,14 +114,26 @@ def nugget(rock,d,s,mat):
     p,nm=raycast(rock,d*6,-d)
     if p is None:return None
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=s,location=p);o=bpy.context.active_object;o.scale=(1,.8,.7);o.rotation_euler=nm.to_track_quat('Z','Y').to_euler();o.data.materials.append(mat);return o
+SPEC={'v':'#ffc14a','p':'#4cf0a6','c':'#ff3b30'}
+def mat_gem(col):
+    m=bpy.data.materials.new('gem');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];c=hexc(col);P.inputs['Base Color'].default_value=c;P.inputs['Roughness'].default_value=.08;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=c;P.inputs['Emission Strength'].default_value=2.4;return m
+def gem(rock,d,r,mring,mgem):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return []
+    q=nm.to_track_quat('Z','Y').to_euler()
+    bpy.ops.mesh.primitive_torus_add(major_radius=r,minor_radius=r*.26,major_segments=40,minor_segments=12,location=p+nm*.02);t=bpy.context.active_object;t.rotation_euler=q;t.data.materials.append(mring)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r*.92,segments=32,ring_count=16,location=p-nm*.06);g=bpy.context.active_object;g.scale=(1,1,.62);g.rotation_euler=q;g.data.materials.append(mgem)
+    for o in (t,g):
+        for f in o.data.polygons:f.use_smooth=True
+    return [t,g]
 def lights(rimc,keyc='#ffe2bc'):
     def area(name,loc,col,en,size):
         L=bpy.data.lights.new(name,'AREA');L.color=hexc(col)[:3];L.energy=en;L.size=size;o=bpy.data.objects.new(name,L);o.location=loc;bpy.context.scene.collection.objects.link(o)
         d=Vector((0,0,0))-Vector(loc);o.rotation_euler=d.to_track_quat('-Z','Y').to_euler();return o
     area('key',(-4,-5,5),keyc,950,3)
     area('fill',(5,-4,-1),'#8fa6d0',220,4)
-    area('rimL',(-4.5,5,2.5),rimc,1800,2.5)
-    area('rimR',(4.8,4,1),rimc,1500,2.5)
+    area('rimL',(-4.5,5,2.5),'#ffc27a',2100,2.5)   # v5r14: a warm rim on every rock
+    area('rimR',(4.8,4,1),rimc,1100,2.5)
     area('top',(0,2,6),'#ffffff',260,3)
 def camera():
     c=bpy.data.cameras.new('cam');c.type='ORTHO';c.ortho_scale=4.6;o=bpy.data.objects.new('cam',c);bpy.context.scene.collection.objects.link(o)
@@ -134,7 +142,7 @@ def build(job,mask=None):
     sc=reset();rnd=random.Random(job['seed']*13+7)
     rock=rock_mesh(job['seed']);rock.rotation_euler=(0,0,job.get('rz',0))
     pal=job['pal'];t=job['tier'];spec=job.get('spec','')
-    objs={'rock':[rock],'band':[],'cry':[],'nug':[]}
+    objs={'rock':[rock],'band':[],'cry':[],'mark':[]}
     global ICE;ICE=pal.get('ice',0)
     mr=mat_rock(pal['body'],spec);rock.data.materials.append(mr)
     bpy.context.view_layer.update()
@@ -146,19 +154,11 @@ def build(job,mask=None):
             objs['band']+=rivets(b,ang,tilt,4,mm)
     if t>=3:
         cm=mat_crys(pal['crys'])
-        for d,l,r in [((-.35,-.55,.9),1.5,.2),((.25,-.5,1),1.15,.17),((.75,-.3,.65),.95,.15),((-.8,-.35,.45),.9,.14),((.05,-.9,.55),.75,.13)]:
+        for d,l,r in [((-.12,-.45,1),.95,.21),((.2,-.4,1),.72,.17),((-.42,-.38,.9),.66,.16),((.05,-.75,.75),.52,.14)]:   # v5r14: a short cluster on the crown, not a ring of spikes
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
-    if spec=='v':
-        gm=mat_metal('#ffc34a');gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.22
-        for d in [(-.5,-.8,.3),(.3,-.9,.1),(.0,-.7,.6),(.7,-.6,.4),(-.2,-.9,-.3),(.55,-.8,-.25)]:
-            o=nugget(rock,Vector(d).normalized(),.19,gm)
-            if o:objs['nug'].append(o)
-    if spec=='p':
-        pm=mat_crys('#5ae8b0')
-        for d,l,r in [((0,-.8,.6),1.0,.22),((-.35,-.7,.5),.75,.16),((.35,-.7,.45),.7,.15)]:
-            o=crystal(rock,Vector(d).normalized(),l,r,pm,rnd)
-            if o:objs['cry'].append(o)
+    if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
+        objs['mark']=gem(rock,Vector((-.42,-.9,.08)).normalized(),.34,mat_metal('#c8d0dc'),mat_gem(SPEC[spec]))
     camera();lights(pal['rim'])
     if mask:
         H=mat_hold();W=mat_emit('#ffffff',1)
