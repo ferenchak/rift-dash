@@ -18,6 +18,12 @@ const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 const outC = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
 const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 
+function glowConeMat(hot, tail, pw) {
+  return new THREE.ShaderMaterial({ uniforms: { op: { value: 0 }, hot: { value: new THREE.Color(...hot) }, tail: { value: new THREE.Color(...tail) } },
+    vertexShader: 'varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+    fragmentShader: 'uniform float op;uniform vec3 hot;uniform vec3 tail;varying vec2 vUv;varying vec3 vN;varying vec3 vV;void main(){float f=abs(dot(normalize(vN),normalize(vV)));float v=clamp(vUv.y,0.,1.);float a=pow(f,' + pw.toFixed(1) + ')*pow(v,1.4)*op;vec3 c=mix(tail,hot,smoothstep(.45,1.,v)*(.4+.6*f));gl_FragColor=vec4(c*a,0.);}',
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+}
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -72,11 +78,24 @@ export function preload() {
 
 // opts: { kind:'launch'|'return', host: element to put the canvas in, onPhase(name), ark: {flip}, test }
 // returns { done: Promise, stop() }
+// v5r19: one camera per return stop: the ark's angle (pitch, yaw, roll), the camera's height (elev, radians) and its swing round
+// the ark (side), how close (zoom: .66 is about 1.5x the v5r18 size), how low in the frame (low) and a sideways shift (dx)
+const RET_SHOT = {
+  earth:   { pitch: .06, yaw: -.68, roll: 0,    elev: .3,  side: 0,    zoom: .66, low: 1,   dx: 0 },
+  moon:    { pitch: .1,  yaw: -.35, roll: .08,  elev: .18, side: .35,  zoom: .7,  low: .8,  dx: .04 },
+  mars:    { pitch: 0,   yaw: -1.0, roll: -.1,  elev: .45, side: -.25, zoom: .66, low: 1.1, dx: -.03 },
+  belt:    { pitch: .14, yaw: -.5,  roll: .16,  elev: .12, side: .2,   zoom: .62, low: .9,  dx: 0 },
+  jupiter: { pitch: .04, yaw: -.85, roll: -.06, elev: .38, side: -.4,  zoom: .68, low: 1.2, dx: .04 },
+  saturn:  { pitch: .08, yaw: -.55, roll: .1,   elev: .24, side: .3,   zoom: .66, low: 1.15, dx: -.02 },
+  neptune: { pitch: -.04, yaw: -.9, roll: -.12, elev: .5, side: -.15, zoom: .7,  low: 1,   dx: .03 },
+  kuiper:  { pitch: .12, yaw: -.42, roll: .2,   elev: .15, side: .45,  zoom: .64, low: .85, dx: -.04 },
+};
 export function play(opts) {
   if (!R) R = init();
   const { renderer, canvas } = R;
   const host = opts.host; host.prepend(canvas); canvas.className = 'cine3d';
   const kind = opts.kind === 'return' ? 'return' : 'launch';
+  const RS = RET_SHOT[opts.stop] || RET_SHOT.earth;
   let stopped = false, raf = 0, resolveDone;
   const done = new Promise(r => { resolveDone = r });
   const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
@@ -99,14 +118,19 @@ export function play(opts) {
   const doorLight = new THREE.PointLight(0xffc890, 0, 6, 1.6);
   // engines: additive cones (flame) + a core sprite each, behind the ark's tail
   const engines = [];
-  const flameMat = new THREE.MeshBasicMaterial({ map: R.flame, color: 0xffffff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  // v5r19: the flame is a glowing cone, not a flat wedge: a shader fades it by the angle to the view (soft at the silhouette,
+  // bright down its axis) and along its length (white-hot at the nozzle, orange, gone at the tip); an inner hot core and a
+  // wider, longer outer plume; pure light added to what is behind (the canvas alpha is left alone, as for the streaks)
+  const flameMat = glowConeMat([1, .97, .9], [1, .5, .18], 1.6);
+  const plumeMat = glowConeMat([1, .8, .55], [1, .38, .12], 2.4);
+  const mkCone = (r, l, m) => { const c = new THREE.Mesh(new THREE.ConeGeometry(r, l, 32, 8, true), m);
+    c.geometry.translate(0, l / 2, 0); c.geometry.rotateZ(Math.PI / 2);   // wide at the nozzle (origin), tip along -x
+    { const P = c.geometry.attributes.position, uv = c.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / l))) }
+    c.renderOrder = 6; return c };
   for (let i = 0; i < 2; i++) {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, 1.6, 24, 1, true), flameMat);
-    cone.geometry.translate(0, .8, 0); cone.geometry.rotateZ(Math.PI / 2);   // wide at the nozzle (origin), tip along -x
-    // the gradient runs along the flame; the canvas texture is flipped (flipY), so v=1 (row 0, white-hot) sits at the nozzle and v=0 at the tip
-    { const P = cone.geometry.attributes.position, uv = cone.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / 1.6))) }
+    const cone = mkCone(.16, 1.5, flameMat), plume = mkCone(.3, 2.3, plumeMat);
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffe2b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const g = new THREE.Group(); g.add(cone, core); engines.push({ g, cone, core }); fx.add(g);
+    const g = new THREE.Group(); g.add(plume, cone, core); engines.push({ g, cone, plume, core }); fx.add(g);
   }
   const engLight = new THREE.PointLight(0xff9a4a, 0, 8, 1.4); fx.add(engLight);
   // flash: a big sprite in front of the camera
@@ -129,7 +153,7 @@ export function play(opts) {
     g.add(arm, jaw, lamp); g.visible = false; clamps.push({ g, arm, jaw, lamp });   // v5r15: not added: seen end-on they were two flat grey slabs behind the skiff
   }
   // v5r13: the skiff's own thruster: a flame cone like the ark's, lit at the release and held as it leaves
-  const pfMat = flameMat.clone();
+  const pfMat = new THREE.MeshBasicMaterial({ map: R.flame, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const pFlame = new THREE.Mesh(new THREE.ConeGeometry(.13, 1.1, 20, 1, true), pfMat);
   pFlame.geometry.translate(0, .55, 0); pFlame.geometry.rotateZ(Math.PI / 2);
   { const P = pFlame.geometry.attributes.position, uv = pFlame.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / 1.1))) }
@@ -158,8 +182,9 @@ export function play(opts) {
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
     ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
-    // a 3/4 hero angle: nose to the right and slightly toward the camera
+    // a 3/4 hero angle: nose to the right and slightly toward the camera (v5r19: each return stop has its own angle)
     ark.rotation.set(.06, -.68, 0);
+    if (kind === 'return') ark.rotation.set(RS.pitch, RS.yaw, RS.roll);
     ark.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(ark), sz = new THREE.Vector3(); box.getSize(sz);
     // engine nozzles at the tail (-x end of the long axis, in the ark's own frame)
@@ -192,7 +217,7 @@ export function play(opts) {
     // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
     const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
     let dist = Math.max(ARK_LEN * .53 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
-    const ang = .3;   // camera slightly above
+    const ang = kind === 'return' ? RS.elev : .3;   // camera slightly above
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {
       // v5r10: the departure is its own beat: push in on the platform as it clears (1.75-2.4), hold on it while it waits,
@@ -206,13 +231,15 @@ export function play(opts) {
       const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
       dist *= 1.1 - .06 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4)));   // v5r9: a slight push as the platform docks, the whole ark (bow too) stays in frame
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
+      dist *= RS.zoom * (camera.aspect > 1.1 ? 1.28 : 1);   // v5r19: the ark about 1.5x larger in the return (a little less on wide screens, where it already spans the width)
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
-    if (kind === 'return') { const k = camera.aspect < .8 ? .2 : .1; camera.setViewOffset(w, h, 0, -h * k, w, h) }
+    if (kind === 'return') { const k = (camera.aspect < .8 ? .2 : .1) * RS.low; camera.setViewOffset(w, h, -w * RS.dx * (camera.aspect < .8 ? .5 : 1), -h * k, w, h) }
     else { const k = camera.aspect < .8 ? .07 : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
-    camera.position.set(target.x + Math.sin(drift) * dist * .2, target.y + Math.sin(ang) * dist, target.z + Math.cos(ang) * dist);
+    const sideA = kind === 'return' ? RS.side : 0;   // v5r19: the return orbits the camera round the ark per stop
+    camera.position.set(target.x + Math.sin(drift * .3 + sideA) * dist * Math.cos(ang), target.y + Math.sin(ang) * dist, target.z + Math.cos(drift * .3 + sideA) * Math.cos(ang) * dist);
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -233,8 +260,8 @@ export function play(opts) {
     // engines: flare (launch) or spool (return)
     const e = L ? outC(seg(t, 1.5, 2.1)) : ease(seg(t, 1.5, 2.3));
     const flick = 1 + .08 * Math.sin(t * 61) + .05 * Math.sin(t * 37);
-    for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
-    flameMat.opacity = .95 * e; engLight.intensity = 10 * e;
+    for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.plume.scale.set(.3 + 1.4 * e * (2 - flick), .6 + .7 * e, .6 + .7 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
+    flameMat.uniforms.op.value = 1.1 * e; plumeMat.uniforms.op.value = .55 * e; engLight.intensity = 10 * e;
     // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
     ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
     ark.rotation.z = .02 * Math.sin(t * .9);
@@ -299,7 +326,7 @@ export function play(opts) {
   function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }
   function cleanup() {
     scene.traverse(o => { if (o.geometry && o !== ark && !(ark && isIn(o, ark)) && !(plat && isIn(o, plat))) o.geometry.dispose() });
-    flameMat.dispose(); doorMat.dispose(); streakMat.dispose(); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
+    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
     renderer.setAnimationLoop(null); renderer.clear();
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
   }
