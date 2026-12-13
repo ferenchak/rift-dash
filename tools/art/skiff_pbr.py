@@ -6,8 +6,12 @@
 # shader in the normal bake), edge wear on convex edges (light worn metal, from Cycles pointiness), deeper panel seams with
 # small decals (nose chevrons and a vent grille on the deck, hazard stripes and ID plates
 # on the wings) and a teal emissive trim strip along the body's sides. Bakes at 2048, packed at 2048 (webp).
+# v5r28: the hero pass finished (the review still saw flat wing slabs and plain black thrusters): wider three-segment bevels;
+# on each wing top two panel grooves with a rivet row, plates in slightly different tones, a vent grille (recessed slots in a light
+# frame) and an orange arrow decal; the thrusters get real geometry: raised gunmetal rib rings along each pod and its nozzle
+# housing, and a glowing teal-white nozzle lip ring round each exhaust.
 # The source is the original toy model: git show 1c9c560:public/models/ships/skiff.glb, decompressed with gltf-transform.
-# /tmp/bpyenv/bin/python tools/art/skiff_pbr.py <decompressed skiff.glb> <out.glb>
+# /tmp/bpyenv/bin/python tools/art/skiff_pbr.py <decompressed skiff.glb> <out.glb>   (maps saved to /tmp/r28k/; then Q=84 node tools/art/glb_pack.mjs out.glb public/models/ships/skiff.glb 1536)
 import bpy, sys, math, numpy as np
 src, dst = sys.argv[-2], sys.argv[-1]
 RES = 2048
@@ -18,10 +22,32 @@ ob = [o for o in sc.objects if o.type == 'MESH'][0]; me = ob.data
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 # v5r27: bevel every hard edge (two segments, a few mm at game scale), so the close-ups catch a highlight on each edge
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')   # the import splits every hard edge: weld them so they can bevel
-bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = .009; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(32)
+bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = .013; bv.segments = 3; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(32)   # v5r28: wider, three segments (the wing edges read as soft highlights)
 bv.harden_normals = True; bv.miter_outer = 'MITER_ARC'; bv.use_clamp_overlap = True
 bpy.ops.object.modifier_apply(modifier='bevel')
 me = ob.data; me.calc_loop_triangles(); print('tris after bevel', len(me.loop_triangles), flush=True)
+# v5r28: thruster detail as geometry, in the mesh's own frame (pods along X at y = +-.894, z = -.0465; tube radius .097 from x -.04 to
+# .46, the nozzle housing tapering .101 -> .088 over x -.04 .. -.22, the exhaust ring at x -.226, r ~.08)
+import bmesh
+def ring_mat(name, col, metal, rough, emit=None, es=0.0):
+    m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+    b.inputs['Base Color'].default_value = col; b.inputs['Metallic'].default_value = metal; b.inputs['Roughness'].default_value = rough
+    if emit: b.inputs['Emission Color'].default_value = emit; b.inputs['Emission Strength'].default_value = es
+    me.materials.append(m); return len(me.materials) - 1
+RIB = ring_mat('rib', (.62, .64, .68, 1), .55, .3); LIP = ring_mat('lip', (.4, 1, .85, 1), 0, .3, (.3, 1, .82, 1), 2.2)   # the lip under the bake's emission ceiling, so it stays teal (not clipped to white)
+bm = bmesh.new(); bm.from_mesh(me)
+def torus(x, yc, zc, R, r, mi, nu=28, nv=6):
+    vs = [[bm.verts.new((x + r * math.sin(b), yc + (R + r * math.cos(b)) * math.cos(a), zc + (R + r * math.cos(b)) * math.sin(a))) for b in [j * 2 * math.pi / nv for j in range(nv)]] for a in [i * 2 * math.pi / nu for i in range(nu)]]
+    for i in range(nu):
+        for j in range(nv):
+            f = bm.faces.new((vs[i][j], vs[(i + 1) % nu][j], vs[(i + 1) % nu][(j + 1) % nv], vs[i][(j + 1) % nv])); f.material_index = mi; f.smooth = True
+for yc in (.894, -.894):
+    for x in (.03, .12, .21):   # ribs along the pod, behind its front ring (light gunmetal on the black tube)
+        torus(x, yc, -.0465, .097, .009, RIB)
+    for x, R in ((-.08, .1005), (-.18, .0905)):   # ribs on the nozzle housing (it tapers)
+        torus(x, yc, -.0465, R, .008, RIB)
+    torus(-.229, yc, -.0465, .083, .012, LIP, 32, 8)   # the nozzle lip
+bm.to_mesh(me); bm.free(); me.update(); me.calc_loop_triangles(); print('tris with rings', len(me.loop_triangles), flush=True)
 # a second UV set for the bake (the first one points into the 64x4 palette)
 bake_uv = me.uv_layers.new(name='bake'); me.uv_layers.active = bake_uv
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
@@ -65,10 +91,20 @@ for mi, m in enumerate(me.materials):
             face = math_(nt, 'SUBTRACT', 1, math_(nt, 'MULTIPLY', math_(nt, 'ABSOLUTE', nax), math_(nt, 'ABSOLUTE', nax)))
             l = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', ln.outputs[0], face), A)
             lines = l if lines is None else math_(nt, 'MAXIMUM', lines, l)
+    WING = None
+    if name == 'PaletteMaterial001':
+        # v5r28: the wing plates (tops |y| .45-.8, x -.05-.45): two chordwise grooves and one spanwise, deep; a vent grille's slots
+        ay0 = math_(nt, 'ABSOLUTE', Y); WING = math_(nt, 'MULTIPLY', band(nt, ay0, .44, .81, .01), band(nt, X, -.07, .47, .01))
+        wl = None
+        for c0, w0, axv in ((.25, .006, X), (.385, .005, X), (.71, .005, ay0)):
+            g0 = math_(nt, 'MULTIPLY', band(nt, axv, c0 - w0, c0 + w0, .0025), WING); wl = g0 if wl is None else math_(nt, 'MAXIMUM', wl, g0)
+        VENT = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, X, .275, .365, .002), band(nt, ay0, .585, .675, .002)), WING)
+        slot = math_(nt, 'MULTIPLY', band(nt, math_(nt, 'FRACT', math_(nt, 'MULTIPLY', X, 110)), .28, .72, .06), math_(nt, 'MULTIPLY', band(nt, X, .282, .358, .002), band(nt, ay0, .595, .665, .002)))
+        lines = math_(nt, 'MAXIMUM', lines, math_(nt, 'MAXIMUM', wl, math_(nt, 'MULTIPLY', slot, WING)))
     noi = add(nt, 'ShaderNodeTexNoise'); noi.inputs['Scale'].default_value = 7; noi.inputs['Detail'].default_value = 8; nt.links.new(tc.outputs['Object'], noi.inputs['Vector'])
     scr = add(nt, 'ShaderNodeTexNoise'); scr.inputs['Scale'].default_value = 60; scr.inputs['Detail'].default_value = 2; nt.links.new(tc.outputs['Object'], scr.inputs['Vector'])
     emissive = b.inputs['Emission Strength'].default_value > 1.01 or (src_of(nt, b.inputs['Emission Color']) is not None and name in ('PaletteMaterial002', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009'))
-    glow = name in ('PaletteMaterial002', 'PaletteMaterial003', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009')
+    glow = name in ('PaletteMaterial002', 'PaletteMaterial003', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009', 'lip')
     bc = src_of(nt, b.inputs['Base Color'])
     if not glow:
         # colour: seams dark, a little grime
@@ -109,6 +145,19 @@ for mi, m in enumerate(me.materials):
             put(pm, (.82, .84, .86, 1))
             for y0, y1 in ((.585, .605), (.625, .655)):
                 put(math_(nt, 'MULTIPLY', pm, math_(nt, 'MULTIPLY', band(nt, ay, y0, y1, .002), band(nt, X, .05, .17, .002))), (.08, .09, .11, 1))
+            # v5r28 wing decals: plates in slightly different tones (a cell noise on a coarse grid), a rivet row each side of the
+            # x .25 groove, the vent's light frame and dark slots, and an orange arrow toward the nose by the tip
+            wn = add(nt, 'ShaderNodeTexWhiteNoise'); wn.noise_dimensions = '2D'
+            cel = add(nt, 'ShaderNodeCombineXYZ'); nt.links.new(math_(nt, 'FLOOR', math_(nt, 'MULTIPLY', math_(nt, 'SUBTRACT', X, .25), 7.4)), cel.inputs[0]); nt.links.new(math_(nt, 'FLOOR', math_(nt, 'MULTIPLY', math_(nt, 'SUBTRACT', ay, .71), 7.4)), cel.inputs[1]); nt.links.new(cel.outputs[0], wn.inputs['Vector'])
+            tone = add(nt, 'ShaderNodeMixRGB', blend_type='MULTIPLY'); nt.links.new(math_(nt, 'MULTIPLY', WING, up), tone.inputs['Fac']); nt.links.new(cur[0], tone.inputs[1])
+            tv = add(nt, 'ShaderNodeMapRange'); nt.links.new(wn.outputs['Value'], tv.inputs[0]); tv.inputs[3].default_value = .84; tv.inputs[4].default_value = 1.08
+            tc3 = add(nt, 'ShaderNodeCombineColor'); [nt.links.new(tv.outputs[0], tc3.inputs[i]) for i in range(3)]; nt.links.new(tc3.outputs[0], tone.inputs[2]); cur[0] = tone.outputs[0]
+            rv0 = math_(nt, 'MULTIPLY', band(nt, math_(nt, 'FRACT', math_(nt, 'MULTIPLY', ay, 36)), .38, .62, .05), math_(nt, 'MAXIMUM', band(nt, X, .231, .238, .0015), band(nt, X, .262, .269, .0015)))
+            RIV = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', rv0, WING), up); put(RIV, (.78, .8, .84, 1))
+            put(math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', VENT, up), math_(nt, 'SUBTRACT', 1, slot)), (.62, .65, .7, 1))
+            put(math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', slot, WING), up), (.025, .03, .035, 1))
+            arr = math_(nt, 'ADD', X, math_(nt, 'MULTIPLY', math_(nt, 'ABSOLUTE', math_(nt, 'SUBTRACT', ay, .755)), 1.3))   # apex toward the nose
+            AR = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, arr, .425, .45, .003), band(nt, ay, .725, .785, .003)), math_(nt, 'MULTIPLY', WING, up)); put(AR, (.98, .45, .08, 1))
             col = cur[0]
             # v5r27: the teal trim strip along the body's sides (emissive), a thin line at mid-height on the side walls
             trim = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, Z, -.014, .002, .003), math_(nt, 'GREATER_THAN', side, .55)), band(nt, ay, 0, .5, .01))
@@ -131,6 +180,8 @@ for mi, m in enumerate(me.materials):
         nt.links.new(r, b.inputs['Roughness'])
     # bump: seams as grooves, scratches as fine relief
     h = math_(nt, 'SUBTRACT', math_(nt, 'SUBTRACT', 1, lines), math_(nt, 'MULTIPLY', scr.outputs['Fac'], .06))
+    if WING is not None:   # v5r28: the rivets stand up, the vent is set into the plate
+        h = math_(nt, 'ADD', math_(nt, 'SUBTRACT', h, math_(nt, 'MULTIPLY', VENT, .35)), math_(nt, 'MULTIPLY', RIV, .5))
     bm = add(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = 0 if glow else .9; bm.inputs['Distance'].default_value = .006; nt.links.new(h, bm.inputs['Height']); nt.links.new(bm.outputs[0], b.inputs['Normal'])
     bvn = add(nt, 'ShaderNodeBevel'); bvn.samples = 8; bvn.inputs['Radius'].default_value = .014; nt.links.new(bvn.outputs[0], bm.inputs['Normal'])   # v5r27: rounded edges in the normal bake too
     # emissive engine rings: the nozzle ring turns orange-hot, and a second ring glows on each pod's rear section
@@ -188,6 +239,6 @@ me.materials.clear(); me.materials.append(M)
 for p in me.polygons: p.material_index = 0
 me.uv_layers.remove(me.uv_layers[0]); me.uv_layers['bake'].name = 'UVMap'
 for k, im in list(IM.items()) + [('orm', IMorm)]:
-    im.filepath_raw = '/tmp/r27s/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
+    im.filepath_raw = '/tmp/r28k/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='WEBP', export_materials='EXPORT', use_selection=False, export_yup=True)
 print('done', es)
