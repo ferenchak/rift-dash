@@ -43,13 +43,16 @@ module.exports.rally=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu(
  await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=150;b.y=360;b.vx=160;b.vy=-320}});await W(900);
  await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');const a=L.find(k=>k.max>1)||L[0],b=L.find(k=>k!==a&&k.max===1)||L[1];if(a)__rb.hit(a,1);if(b)__rb.hit(b,9);const c=L.find(k=>k!==a&&k!==b&&k.max>1);if(c)__rb.hit(c,1)});await W(60)};
 // v5r8: the win toast (stars and the chest line) while a story scene is open: it sits above the planet on a solid panel
-module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
- const d=document.createElement('div');d.id='fakeT';d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
+module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
+ __rb.toast('70 stars','#ffc84a','A chest is waiting under Tasks.',1)});await W(1500)};   // v5r18: the real toast, queued while the scene is open: the frame shows the dialog alone
+// v5r18: the same toast once the scene closes
+module.exports.story_toast_after=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
+ __rb.toast('70 stars','#ffc84a','A chest is waiting under Tasks.',1);setTimeout(()=>__rb.endTalk(),300)});await W(1250);await p.evaluate(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'))};
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
-module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};
+module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w3_out',()=>{},1);__rb.nextLine();__rb.nextLine();__rb.nextLine();__rb.nextLine()});await W(2600)};   // v5r18: Earth control's six-hour-old line in the Long Dark (w3_out, third line), not the same frame as story_hold
 // v5r15: the story unlock (the Harvest skiff) in the gold reward card, over a story scene
 module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.rb.skins=(__rb.rb.skins||[]).filter(s=>s!=='ledger');__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(900);
  // v5r17: the unlock card waits for the scene: it opens only once the dialogue has ended
- await p.evaluate(()=>{__rb.endTalk();setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),700)});await W(1500)};
+ await p.evaluate(()=>{__rb.endTalk();});await W(3200)};   // v5r18: the unlock card stays until tapped; the wait lets any card still queued from the frame before go first
 // v5r15: the return into Jupiter (the stop whose lower disc the review found soft)
 module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75)};   // late in the return, once the old stop has faded (both cuts are Jupiter here)
