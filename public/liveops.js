@@ -41,7 +41,7 @@ window.RiftLive = function (X) {
     { id: 'rb.nova.80', n: 'Handful', usd: '$0.99', g: { q: 80 }, pack: 1 },
     { id: 'rb.nova.500', n: 'Pouch', usd: '$4.99', g: { q: 500 }, pack: 2, tag: 'Popular' },
     { id: 'rb.nova.1200', n: 'Crate', usd: '$9.99', g: { q: 1200 }, pack: 3, bonus: '+20%' },
-    { id: 'rb.nova.2600', n: 'Vault', usd: '$19.99', g: { q: 2600 }, pack: 4, bonus: '+30%' },
+    { id: 'rb.nova.2600', n: 'Strongbox', usd: '$19.99', g: { q: 2600 }, pack: 4, bonus: '+30%' },
     { id: 'rb.nova.6800', n: 'Hoard', usd: '$49.99', g: { q: 6800 }, pack: 5, bonus: '+36%' },
     { id: 'rb.nova.14500', n: 'Galaxy', usd: '$99.99', g: { q: 14500 }, pack: 6, bonus: '+45%', tag: 'Best value' }];
   const PROD = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));

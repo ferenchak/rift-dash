@@ -56,6 +56,11 @@ def mat_rock(body,spec):
     ns2=N.new('ShaderNodeTexNoise');ns2.inputs['Scale'].default_value=9;ns2.inputs['Detail'].default_value=10;L.new(tc.outputs['Object'],ns2.inputs['Vector'])
     L.new(ns2.outputs['Fac'],bp.inputs['Height']);L.new(bp.outputs['Normal'],P.inputs['Normal'])
     m.metallic=0;return m
+def _dark(m,k):
+    # scales the rock's colour ramp (v5r20: damage stages)
+    for n in m.node_tree.nodes:
+        if n.type=='VALTORGB' and len(n.color_ramp.elements)==2 and abs(n.color_ramp.elements[0].position-.35)<1e-3:
+            for e in n.color_ramp.elements:e.color=[e.color[0]*k,e.color[1]*k,e.color[2]*k,1]
 def mat_metal(col):
     m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=.3;return m
 def mat_crys(col):
@@ -204,6 +209,28 @@ def build(job,mask=None):
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
         objs['mark']=hotcore(rock,Vector((-.2,-1,.12)).normalized(),.5,rnd) if spec=='c' else gem(rock,Vector((-.2,-1,.12)).normalized(),.51,spec,mat_gem(SPEC[spec]))
+    dmg=job.get('dmg',0)
+    if dmg:   # v5r20: a hit knocks a chunk out of the silhouette (upper right; a second one lower left on the second hit) and darkens the rock ~15% per hit
+        crnd=random.Random(job['seed']*31+dmg);mi=mat_rock(pal['body'],spec);_dark(mi,.22)
+        cuts=[((1.2,-.35,.42),.6+.08*(dmg-1))]+([((-1.25,-.4,.28),.5)] if dmg>=2 else [])
+        for (x,y,z),r in cuts:
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2,radius=r,location=(x,y,z));cut=bpy.context.active_object
+            for v in cut.data.vertices:v.co*=crnd.uniform(.78,1.18)
+            cut.scale=(1,1.6,.85);cut.data.materials.append(mi);cut.hide_render=True
+            for o in objs['rock']+[b for b in objs['band'] if b.name.startswith('band')]:
+                md=o.modifiers.new('chunk','BOOLEAN');md.operation='DIFFERENCE';md.object=cut;md.solver='EXACT'
+                try:md.material_mode='TRANSFER'
+                except Exception:pass
+                bpy.context.view_layer.objects.active=o;bpy.ops.object.modifier_apply(modifier='chunk')
+            # rivets and crystals inside a chunk go with it
+            for k in ('band','cry'):
+                keep=[]
+                for o in objs[k]:
+                    if (o.location-Vector((x,y,z))).length<r*1.05 and not o.name.startswith('band'):bpy.data.objects.remove(o)
+                    else:keep.append(o)
+                objs[k]=keep
+            bpy.data.objects.remove(cut)
+        _dark(mr,.7**dmg)   # ~15% darker on screen per hit (linear .7 ~ sRGB .85)
     camera();lights(pal['rim'])
     if mask:
         H=mat_hold();W=mat_emit('#ffffff',1)

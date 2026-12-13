@@ -26,6 +26,8 @@ for k in PAL:
         for t in (1, 2, 3): J.append({'name': '%s-v%d-t%d' % (k, v, t), 'seed': seed, 'tier': t, 'pal': pal(k)})
     for sp in 'vpc':
         for t in (1, 2, 3): J.append({'name': '%s-v0-t%d-%s' % (k, t, sp), 'seed': 1, 'tier': t, 'pal': pal(k), 'spec': sp})
+# v5r20: damage renders: each hit stage of a 2- or 3-hit rock is its own Cycles render (a chunk knocked out, ~15% darker per hit)
+J += [dict(j, name=j['name'] + '-d%d' % d, dmg=d) for j in list(J) if not j.get('only') for d in range(1, j['tier'])]
 os.makedirs(O, exist_ok=True)
 json.dump(J, open(os.path.join(O, 'jobs.json'), 'w')); json.dump(PAL, open(os.path.join(O, '..', 'pal.json'), 'w'))
 if len(sys.argv) > 2:   # a short test set
