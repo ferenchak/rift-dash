@@ -8,6 +8,7 @@
 // need 'flag:value' that keeps the option shut unless a story flag allows it, out the line shown after).
 // key: a story event, picked before echoes and fillers so it is never crowded out.
 // from (v5r19): the event waits until this cluster of its stage (0-9).
+// fv (v5r24): per-flag overrides, e.g. { 'apple:0': { p, o } } swaps the prompt and options while that story flag is set.
 // nfl (v5r14): story flags that keep an event away, e.g. { apple: 0 } (fires only while the apples are aboard).
 // v (optional): per-stage overrides, e.g. { 4: { who, p } } swaps the speaker and prompt at stage 5.
 // fx keys: mo months of food margin at Landfall (starts at `margin`, only time costs lower it), bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), boon (v5r12: story choices never cost energy; costs are ship-side: vault, months, stargold), boon a help for the next cluster,
@@ -39,7 +40,7 @@ window.RB_VOYAGE = {
     { id: 'jupiter', w: [1, 2], art: 'jupiter', who: 'quill', t: 'Jupiter',
       p: 'We’re still slow, still on the laser. Jupiter could fling us faster. Its radiation would test the vault.',
       o: [{ t: 'Slingshot past Jupiter', fx: { mo: 1, vault: -5 }, out: 'Short lane through Jupiter’s radiation belts. A month saved. Five trays cooked in the radiation.' },
-          { t: 'Take the long way', fx: { mo: -1 }, out: 'Wide of the belts. Slower, and Landfall waited a month longer.' }] },
+          { t: 'Take the long way', fx: { mo: -1 }, out: 'Wide of the belts. Slower: Landfall waits a month longer.' }] },
     { id: 'gully', w: [1, 3], art: 'gully', who: 'gully', t: 'Gully’s offer',
       p: '“Genuine cryo seal, pilot. Ten per cent colder or your stargold back. Ish.”',
       o: [{ t: 'Buy the seal', fx: { bit: -30, vault: 4 }, out: 'It’s fitted. Four warm trays are cold again. Bo is still reading the label.' },
@@ -55,7 +56,11 @@ window.RB_VOYAGE = {
     { id: 'letter', w: [2, 3], art: 'letter', who: 'forge', t: 'A letter from Landfall',
       p: 'Ama writes again. Four years old, like all her letters. She asks if we carry apples. She has never seen one.',
       o: [{ t: 'Promise her apples', fx: { flag: { ama: 1 } }, tag: 'A promise to keep', out: 'Ten kinds of apple, all in tray 212. We promised her a tree by her window.' },
-          { t: 'Tell her the truth', fx: { flag: { ama: 0 } }, tag: 'The truth', out: 'Apples, if the cold holds. She says she’ll wait.' }] },
+          { t: 'Tell her the truth', fx: { flag: { ama: 0 } }, tag: 'The truth', out: 'Apples, if the cold holds. She says she’ll wait.' }],
+      // v5r24: after "Save the grain" (apple:0) the apples have thawed, so the letter can't promise tray 212
+      fv: { 'apple:0': { p: 'Ama writes again. Four years old, like all her letters. She asks if we carry apples. Ours thawed when the pump died.',
+        o: [{ t: 'Promise her apples anyway', fx: { flag: { ama: 1 } }, tag: 'A promise to keep', out: 'We promised her a tree. We have no seeds for one.' },
+            { t: 'Tell her the truth', fx: { flag: { ama: 0 } }, tag: 'The truth', out: 'The apples thawed. She says she’ll wait anyway.' }] } } },
     { id: 'tidal', w: [4], art: 'tidal', who: 'rook', t: 'The dead star',
       p: 'A dead star of five suns’ mass. Our course bends round it either way.',
       o: [{ t: 'Burn wide of it', fx: { mo: -1 }, out: 'Wide and slow: Landfall waits a month longer, but the tides never touched the stern.' },

@@ -39,7 +39,7 @@ def crack_paths(seed, mask, stage):
     # v5r16: three uneven rays from the first hit (no even spacing, so the first crack never reads as a plus or a star)
     a0 = rnd.uniform(0, 6.28)
     for a, f in [(a0, 1.0), (a0 + rnd.uniform(1.9, 2.6), rnd.uniform(.55, .8)), (a0 + rnd.uniform(3.6, 4.4), rnd.uniform(.4, .7))]:
-        ray(hits[0][0], hits[0][1], a, (w * .3 if stage == 1 else w * .7) * f, 1 if stage == 1 else 2, 10 * k)
+        ray(hits[0][0], hits[0][1], a, (w * .42 if stage == 1 else w * .7) * f, 1 if stage == 1 else 2, 10 * k)
     if stage >= 2:
         for a in [rnd.uniform(0, 6.28) + i * 1.3 for i in range(5)]: ray(hits[1][0], hits[1][1], a, w * .42 * rnd.uniform(.85, 1.2), 2, 9 * k)
     return paths, hits[:stage]
@@ -50,11 +50,11 @@ def draw_cracks(size, paths, hits, stage, glowc):
         for (x0, y0, w0), (x1, y1, w1) in zip(pts, pts[1:]):
             wd = (w0 + w1) / 2
             dd.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(2, int(wd * 1.8 * S)))
-            dc.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(1, int(wd * 1.15 * S)))   # v5r21: a wide light core, a thin dark lip
+            dc.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(1, int(wd * .62 * S)))   # v5r24: a thin hot core inside a broad dark line   # v5r21: a wide light core, a thin dark lip
             for (x, y, ww) in ((x0, y0, w0), (x1, y1, w1)):
-                r = ww * .9 * S; dd.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255); r = ww * .58 * S; dc.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255)
+                r = ww * .9 * S; dd.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255); r = ww * .31 * S; dc.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255)
     dark = dark.resize(size, Image.LANCZOS); core = core.resize(size, Image.LANCZOS)
-    glow = core.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6 if stage == 1 else 8))   # v5r21: a tight glow, so the crack stays a line at 40 px
+    glow = core.filter(ImageFilter.GaussianBlur(3 if stage == 1 else 4))   # v5r24: the glow stays inside the line (a wide orange glow read as rust)   # v5r21: a tight glow, so the crack stays a line at 40 px
     return dark, core, glow
 def frame(stop, name, mname, stage, seed):
     pal = PAL[stop]; crys = hexrgb(pal[2]); body = hexrgb(pal[0])
@@ -87,10 +87,11 @@ def frame(stop, name, mname, stage, seed):
         rgb = np.array(im).astype(np.float32)
         d = np.array(dark)[..., None] / 255.; c = np.array(core)[..., None] / 255.; g = np.array(glow)[..., None] / 255.
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
-        dk = .7 if stage >= 2 else .6   # v5r21: the crack is a light, glowing line (the review could not see the dark hit-1 crack at 40 px); a thin dark lip keeps its edge   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
-        rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
-        c = c * 1.0; g = g * (.5 if stage >= 2 else .6)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
-        hot = np.array(mix(crys, (255, 252, 240), .72)) if stage == 1 else np.array((255, 176, 84)); gc = np.array(mix(crys, (255, 240, 200), .25)) if stage == 1 else np.array((255, 110, 40))   # v5r23: hit 2 burns orange (hit 1 stays the crystal's white-hot)
+        dk = .94   # v5r24: dark crack lines (near-black) with a glowing core, on both stages; was .6/.7
+        # v5r21: the crack is a light, glowing line (the review could not see the dark hit-1 crack at 40 px); a thin dark lip keeps its edge   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
+        rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([12, 6, 8]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
+        c = c * 1.0; g = g * .35   # v5r19: the first crack glows (it was a faint line on the pale rocks)
+        hot = np.array(mix(crys, (255, 252, 240), .6)) if stage == 1 else np.array((255, 196, 96)); gc = np.array(mix(crys, (255, 240, 200), .25)) if stage == 1 else np.array((255, 130, 50))   # v5r23: hit 2 burns orange (hit 1 stays the crystal's white-hot)
         rgb[..., :3] = rgb[..., :3] * (1 - (0 if os.path.exists(dn) else (.12 if stage == 1 else .26)) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # v5r20: the darkening per hit is in the render now   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
         im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')

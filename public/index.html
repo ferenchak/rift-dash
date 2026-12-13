@@ -976,11 +976,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .lo-rows li.av4 .av.ini{background:linear-gradient(180deg,#ffb24a,#e07a2a);color:#2a1204;font:800 13px var(--ui)}
 .lo-rows li.av4 img.av{box-shadow:0 0 0 2px #4fd6c8;background:#0d1530}
 /* v5r16: desktop menus sit in space, not on a bare gradient: a starfield (three tiled star layers) over the stream's dark nebula */
-@media (min-width:900px){.layer.page,#base.page{background:radial-gradient(70% 55% at 50% 0%,#20306acc,#0b132600 70%),
-  radial-gradient(1.2px 1.2px at 23px 41px,#fff,#0000),radial-gradient(1px 1px at 141px 17px,#cfe0ff,#0000),radial-gradient(1.5px 1.5px at 97px 133px,#fff8e0,#0000),radial-gradient(1px 1px at 181px 101px,#fff,#0000),radial-gradient(1px 1px at 61px 177px,#bcd4ff,#0000),
-  radial-gradient(1.6px 1.6px at 211px 263px,#fff,#0000),radial-gradient(1.1px 1.1px at 37px 301px,#ffe6c0,#0000),radial-gradient(2px 2px at 303px 61px,#e8f0ff,#0000),
-  radial-gradient(90% 70% at 50% 110%,#0b1326 30%,#0b132600),url(art/bg/stream-far.webp) center/cover,#0b1326;
-  background-size:auto,200px 200px,200px 200px,200px 200px,200px 200px,200px 200px,340px 340px,340px 340px,340px 340px,auto,cover,auto;background-attachment:fixed}}
+@media (min-width:900px){.layer.page,#base.page{background:linear-gradient(90deg,#0b132640 0%,#0b1326a0 calc(50% - 470px),#0b1326f6 calc(50% - 390px),#0b1326f6 calc(50% + 390px),#0b1326a0 calc(50% + 470px),#0b132640 100%),
+  var(--pgL,url(art/route/route-jupiter.webp)) left calc(50% - 560px) bottom/auto 100% no-repeat,var(--pgR,url(art/route/route-saturn.webp)) right calc(50% - 560px) bottom/auto 100% no-repeat,#0b1326;background-attachment:fixed}}   /* v5r24: desktop menus stand between two painted stops, where the ship is (left) and where it goes next (right); the column stays dark for reading (it was an empty starfield) */
 /* v5r18: one name plate for every speaker: a gold plate with a clear gap to the portrait, the role (or the relay note) always in the same dark chip */
 /* v5r19: the plate is anchored to the portrait for every speaker: it tucks under the portrait's frame as one tab (no gap), so a short name never floats */
 .tplate{gap:0!important}.tplate .tpor{position:relative;z-index:1}.tname,.tbox.rl .tname{position:relative;z-index:0;margin:0 0 14px -12px!important;border-radius:0 12px 12px 0!important;padding:7px 12px 7px 22px!important}.tbox.r .tname,.tbox.rl.r .tname{margin:0 -12px 14px 0!important;border-radius:12px 0 0 12px!important;padding:7px 22px 7px 12px!important}
@@ -1006,6 +1003,14 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .sw.seg .segs button[aria-checked=true]{background:#4fd6c8;color:#06251f;box-shadow:0 2px 0 #070b18}
 .sw.seg .segs button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 #sets .set{gap:8px}#sets .sw{min-height:48px}
+/* v5r24: settings rows carry a small gunmetal icon well; an off switch is a clear dark track with a ring knob and an "Off" read (it was low contrast) */
+#sets .sw .si{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(160deg,#3a4458,#1c2230);box-shadow:inset 0 0 0 1.5px #8b9bc455,0 1px 0 #070b18}
+#sets .sw .si svg{width:19px;height:19px;fill:#dfe7f6;stroke:#dfe7f6;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#sets .sw[aria-checked=true] .si svg{fill:#7ff0e2;stroke:#7ff0e2}
+#sets .sw .sll{flex:1;text-align:left}#sets .sw.seg .sll{flex:1 1 auto}
+#sets .sw[role=switch][aria-checked=false] em{background:#0b1020;border-color:#aab6d6;border-width:2.5px}
+#sets .sw[role=switch][aria-checked=false] em::after{background:none;border:3px solid #e6ebf5;width:14px;height:14px;top:5px;left:5px}
+
 #sets #steerB{margin:0!important}   /* v5r19: the steering row keeps the same 8px rhythm as the others (its extra margin left a gap where the touch row hides on desktop) */
 @media (max-width:600px){#sets #steerB .segs{flex:1 1 100%;display:flex}#sets #steerB .segs button{flex:1 1 0}}   /* v5r19: on phones the steering choice spans the row, three equal targets */
 @media (min-width:900px){#sets.sheet{justify-content:flex-end;align-items:center;padding:24px}#sets.sheet>.panel{height:auto;max-height:calc(100% - 48px);border-radius:20px;border:2px solid var(--ink)}}
@@ -1018,6 +1023,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* v5r20: victory: the three stars one size (the missed one an outline of the same weight), the haul row split at the card's centre;
    sheet titles at sheet size, not display size */
 .stars.v3 i,.stars.v3 .mid i{width:50px;height:50px}.stars.v3 i:not(.on)::after{inset:4px}
+.stars.v3 i:not(.on){background:#d6def8}.stars.v3 i:not(.on)::after{inset:4px;background:radial-gradient(circle at 50% 40%,#3a4c8e,#1c2752 75%)}   /* v5r24: the missed star is a bright outline round a lit navy face (it was too faint) */
+#msgP .vcard.win.haul .rsub,#msgP .vcard.win.haul~.rsub{top:calc(100% + 10px)}#msgP .vcard.win.haul{margin-bottom:42px}   /* v5r24: the stop name sits clear below the ribbon, not squeezed under it */
 .vhaul{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;justify-content:stretch}.vhaul .vh:first-child{justify-self:end}.vhaul .vh:last-child{justify-self:start}.vhaul .vh:only-child{grid-column:1/-1;justify-self:center}
 .sheet .panel h2{font-size:24px;line-height:1.15;margin-bottom:10px}
 /* v5r21: one orange button style: Launch carries dark text like Fly on, Next and the prices */
@@ -1144,12 +1151,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st" id="sH">Settings</h2>
     <div class="set">
-      <button class="sw" id="sndB" role="switch" aria-checked="true">Sound<em id="sndE" aria-hidden="true">On</em></button>
-      <button class="sw" id="rfxB" role="switch" aria-checked="false">Reduced effects<em id="rfxE" aria-hidden="true">Off</em></button>
-      <button class="sw" id="hapB" role="switch" aria-checked="false" hidden>Vibration<em id="hapE" aria-hidden="true">Off</em></button>
-      <div class="sw seg" id="steerB"><span id="steerL">Steering speed</span><span class="segs" role="radiogroup" aria-labelledby="steerL"><button role="radio" data-st="0">Gentle</button><button role="radio" data-st="1">Normal</button><button role="radio" data-st="2">Quick</button></span><em id="steerE" hidden>Normal</em></div>
-      <button class="sw" id="touchB" role="switch" aria-checked="false">Skiff follows your finger<em id="touchE" aria-hidden="true">Off</em></button>
-      <button class="sw" id="autoB" role="switch" aria-checked="true">Auto-continue to the next level<em id="autoE" aria-hidden="true">On</em></button>
+      <button class="sw" id="sndB" role="switch" aria-checked="true"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h3l4-3.5v13L7 15H4z"/><path d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8" fill="none"/></svg></span><span class="sll">Sound</span><em id="sndE" aria-hidden="true">On</em></button>
+      <button class="sw" id="rfxB" role="switch" aria-checked="false"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" fill="none"/><circle cx="12" cy="12" r="2.6"/></svg></span><span class="sll">Reduced effects</span><em id="rfxE" aria-hidden="true">Off</em></button>
+      <button class="sw" id="hapB" role="switch" aria-checked="false" hidden><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3" fill="none"/></svg></span><span class="sll">Vibration</span><em id="hapE" aria-hidden="true">Off</em></button>
+      <div class="sw seg" id="steerB"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none"/><circle cx="12" cy="12" r="2.4"/><path d="M12 4v5.6M4.6 14.6l5.2-1.4M19.4 14.6l-5.2-1.4" fill="none"/></svg></span><span id="steerL" class="sll">Steering speed</span><span class="segs" role="radiogroup" aria-labelledby="steerL"><button role="radio" data-st="0">Gentle</button><button role="radio" data-st="1">Normal</button><button role="radio" data-st="2">Quick</button></span><em id="steerE" hidden>Normal</em></div>
+      <button class="sw" id="touchB" role="switch" aria-checked="false"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11l3.6.8a2 2 0 0 1 1.5 2.3l-.9 4.6a2 2 0 0 1-2 1.6H11a2 2 0 0 1-1.6-.8l-3-4a1.4 1.4 0 0 1 2-2L9 14" fill="none"/></svg></span><span class="sll">Skiff follows your finger</span><em id="touchE" aria-hidden="true">Off</em></button>
+      <button class="sw" id="autoB" role="switch" aria-checked="true"><span class="si" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6l7 6-7 6zM13 6l7 6-7 6z"/></svg></span><span class="sll">Auto-continue to the next level</span><em id="autoE" aria-hidden="true">On</em></button>
       <button class="btn full" id="watchB">Watch the launch</button>
       <button class="btn full" id="recalB">Reset controls</button>
     </div>
@@ -1439,7 +1446,7 @@ const LEVELS=[];for(let w=0;w<5;w++)for(let i=0;i<10;i++)LEVELS.push({w,i,boss:i
 // rising rows from stage 2 (levels 3, 6 and 9 of a stage), and one gravity body on two levels of each stage
 const BODY={hole:{id:'blackhole',n:'Black hole',d:'Bends the core towards it and swallows anything falling into it.',col:'#b58cff',R:122,r:15},
   sun:{id:'star-sun',n:'Yellow star',d:'Its heat speeds the core up and its light pushes it away.',col:'#ffc84a',R:100,r:17},
-  blue:{id:'star-blue',n:'Blue giant',d:'A hard push and a lot of heat. The core leaves it fast.',col:'#7fb8ff',R:112,r:19},
+  blue:{id:'ice-comet',n:'Ice comet',d:'Its cold jet pushes the core away hard. The core leaves it fast.',col:'#7fb8ff',R:112,r:19},   // v5r24: a faceted blue shard with a frost trail (the round blue star read as a second core)
   red:{id:'star-red',n:'Red dwarf',d:'A weak pull, and a flare every few seconds that heats the core.',col:'#ff7a5a',R:92,r:12},
   pulsar:{id:'pulsar',n:'Pulsar',d:'A beam sweeps round it and kicks the core aside.',col:'#9fe8ff',R:128,r:9}};
 const BODYAT={0:{7:'sun'},1:{3:'sun',7:'hole'},2:{3:'blue',7:'pulsar'},3:{3:'hole',7:'pulsar'},4:{3:'red',7:'hole'}};
@@ -1945,10 +1952,25 @@ function bodyStep(b,B,dt){const dx=B.x-b.x,dy=B.y-b.y,d=Math.hypot(dx,dy);if(d>B
   else if(B.k==='pulsar'&&!(b.pk>0)){let da=Math.atan2(-dy,-dx)-B.a;da=Math.atan2(Math.sin(da),Math.cos(da));for(const off of [0,Math.PI]){let e=da-off;e=Math.atan2(Math.sin(e),Math.cos(e));if(Math.abs(e)<.14){turnTo(b,-dy,dx,.55);b.pk=.5;b.heat=Math.max(b.heat||0,.8);sfx(1400,.08,'sine',.03,700);break}}}}
 function bodiesTick(dt){for(const B of G.bodies){B.t+=dt;if(B.k==='pulsar')B.a+=dt*1.15;if(B.k==='red'){B.fc=(B.fc||0)+dt;if(B.fc>6){B.fc=0;B.fl=1.1}if(B.fl>0)B.fl-=dt}
   if(B.k==='hole')for(let i=G.drops.length-1;i>=0;i--){const d=G.drops[i],dx=B.x-d.x,dy=B.y-d.y,q=Math.hypot(dx,dy);if(q<B.R*.55)d.x+=dx*Math.min(1,dt*1.6);if(q<B.r+6){G.drops.splice(i,1);burst(B.x,B.y,'#b58cff',6)}}}}
+// v5r24: the ice comet: a faceted blue shard (no round silhouette, so it never reads as a core) trailing frost up and away
+function iceShard(B,t){const L=B.r*1.55,W=B.r*.62,ang=-.5+Math.sin(t*.4)*.06,tx=Math.cos(ang-Math.PI/2*1.6),ty=Math.sin(ang-Math.PI/2*1.6);
+  cx.save();cx.globalCompositeOperation='lighter';   // the frost trail: a soft cold wake and flecks drifting back along it
+  const tl=B.r*4.2,gx=B.x+tx*tl,gy=B.y+ty*tl,gr=cx.createLinearGradient(B.x,B.y,gx,gy);gr.addColorStop(0,'rgba(170,220,255,.38)');gr.addColorStop(1,'rgba(120,180,255,0)');
+  cx.fillStyle=gr;cx.beginPath();const nx=-ty,ny=tx;cx.moveTo(B.x+nx*W*.9,B.y+ny*W*.9);cx.lineTo(gx+nx*W*1.8,gy+ny*W*1.8);cx.lineTo(gx-nx*W*1.8,gy-ny*W*1.8);cx.lineTo(B.x-nx*W*.9,B.y-ny*W*.9);cx.closePath();cx.fill();
+  for(let i=0;i<9;i++){const u=((i*.137+t*.35)%1),o=Math.sin(i*2.7)*W*(.4+u*1.3),px=B.x+tx*tl*u+nx*o,py=B.y+ty*tl*u+ny*o;cx.globalAlpha=(1-u)*.85;cx.fillStyle='#e6f6ff';cx.beginPath();cx.arc(px,py,1.6+(1-u)*1.4,0,7);cx.fill()}
+  cx.restore();
+  cx.save();cx.translate(B.x,B.y);cx.rotate(ang);   // the shard: a long six-sided crystal, four lit facets, a light edge and a dark ink line
+  const P=[[0,-L],[W,-L*.38],[W*.82,L*.5],[0,L*.78],[-W*.82,L*.5],[-W,-L*.38]],C=[0,0];
+  cx.lineJoin='round';cx.strokeStyle='#0a1a3c';cx.lineWidth=3.2;cx.beginPath();P.forEach((q,i)=>i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]));cx.closePath();cx.stroke();
+  const F=[[0,1,'#dff4ff'],[1,2,'#6fb4ff'],[2,3,'#2f6fd8'],[3,4,'#1d4ea8'],[4,5,'#4a90f0'],[5,0,'#a8dcff']];
+  for(const [a,b,c] of F){cx.fillStyle=c;cx.beginPath();cx.moveTo(C[0],C[1]-L*.05);cx.lineTo(P[a][0],P[a][1]);cx.lineTo(P[b][0],P[b][1]);cx.closePath();cx.fill()}
+  cx.strokeStyle='#f4fbff';cx.lineWidth=1.3;cx.globalAlpha=.9;cx.beginPath();cx.moveTo(P[5][0],P[5][1]);cx.lineTo(P[0][0],P[0][1]);cx.lineTo(P[1][0],P[1][1]);cx.moveTo(0,-L);cx.lineTo(0,-L*.05);cx.stroke();
+  cx.globalAlpha=.55;cx.strokeStyle='#bfe6ff';cx.lineWidth=1;cx.beginPath();for(const q of P){cx.moveTo(0,-L*.05);cx.lineTo(q[0],q[1])}cx.stroke();cx.restore()}
 function drawBodies(t,D3){const RMt=RM?0:t;for(const B of G.bodies){cx.save();   // v5r9: far back: a faint halo, the body small, dark and soft; no rings over the field
   const g=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.R);g.addColorStop(0,B.col+'00');g.addColorStop(.2,B.col+'1c');g.addColorStop(.6,B.col+'08');g.addColorStop(1,B.col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(B.x,B.y,B.R,0,7);cx.fill();
   if(B.k==='pulsar'){cx.save();cx.translate(B.x,B.y);cx.rotate(B.a);const bg=cx.createRadialGradient(0,0,0,0,0,B.R);bg.addColorStop(0,'#e8fbff66');bg.addColorStop(1,'#9fe8ff00');cx.fillStyle=bg;for(const s of [1,-1]){cx.beginPath();cx.moveTo(0,0);cx.lineTo(s*B.R,-6);cx.lineTo(s*B.R,6);cx.closePath();cx.fill()}cx.restore()}
   if(B.k==='red'&&B.fl>0){cx.globalAlpha=Math.min(1,B.fl)*.3;cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(B.x,B.y,B.R*(1-B.fl/1.1*.4),0,7);cx.fill();cx.globalAlpha=1}
+  if(B.k==='blue'){iceShard(B,RMt);cx.restore();continue}
   const im=bodyImg(B.id),s=B.r*2.1;if(B.k!=='hole'){cx.save();cx.globalCompositeOperation='lighter';const gg=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.r*2.2);gg.addColorStop(0,B.col+'77');gg.addColorStop(.4,B.col+'22');gg.addColorStop(1,B.col+'00');cx.fillStyle=gg;cx.beginPath();cx.arc(B.x,B.y,B.r*2.2,0,7);cx.fill();cx.restore()}cx.globalAlpha=.95;   // v5r23: the body is a crisp lit star with its own glow (the blurred, darkened sprite read as a grey see-through disc over Jupiter's bands)
   if(im&&im.complete&&im.naturalWidth){cx.translate(B.x,B.y);if(!RM)cx.rotate(RMt*.05);cx.drawImage(im,-s/2,-s/2,s,s)}else{cx.fillStyle=B.k==='hole'?'#000':B.col;cx.beginPath();cx.arc(B.x,B.y,B.r*.9,0,7);cx.fill()}
   cx.filter='none';cx.restore()}}
@@ -2077,7 +2099,7 @@ let TK=null;
 // v5r9: the Harvest skiff comes with the Belt (its boss, level 20); saves already past it get it on the next look
 function storySkins(){if(rb.lvl>=20&&!rb.skins.includes('ledger')){rb.skins.push('ledger');persist();return 1}return 0}
 // v5r19: the credits name Gully, Ama and Kit; Ama's and Kit's lines follow the player's choices
-function crAma(){const f=(rb.voy&&rb.voy.fl)||{};return f.price===1?'Ama, whose apples wait in the ring.':f.ama===1?'Ama, who drew the apple tree.':f.ama===0?'Ama, who asked for the truth.':'Ama, who wrote from Landfall.'}
+function crAma(){const f=(rb.voy&&rb.voy.fl)||{};return f.price===1?'Ama, whose apples wait in the ring.':f.ama===1?'Ama, who drew the apple tree.':f.ama===0?'Ama, who got the truth.':'Ama, who wrote from Landfall.'}
 function crKit(){const c=(rb.voy&&rb.voy.ch)||{},f=(rb.voy&&rb.voy.fl)||{};if(c.stowaway===undefined)return '';return '<p>'+(c.stowaway===1?'Kit, who went home with a ration bar.':f.kit==='apples'?'Kit, who carried tray 212.':f.kit==='wheat'?'Kit, whose first loaf it was.':'Kit, who sealed the vault door.')+'</p>'}
 function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.skins.includes('reach'))rb.skins.push('reach');rb.bit+=SOLBP*BPX;persist();
   const st=Object.values(rb.stars).reduce((a,b)=>a+b,0),rn=Object.keys(rb.relics||{}).length,F=k=>'<div class="face" style="background-image:url(art/'+k+'.webp)"></div>';
@@ -2154,7 +2176,7 @@ const VIG={};function vignette(W,H){const k=W+'x'+H;if(VIG.k!==k){const r=Math.h
 const RTI={};function routeImg(k,c,nw){const wd=!nw&&VW>VH*1.05,id=k+(wd?'-wide':c?'-c':'');let im=RTI[id];if(!im){im=RTI[id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+id+'.webp'}return im.ok?im:wd?routeImg(k,c,1):c?routeImg(k,0,1):null}
 // v5r21: in a story scene on a phone the stops whose body sits high in the backdrop are drawn larger and lower, so the planet stands
 // just above the dialogue (no ~300 px of empty sky between them): [the body's centre as a fraction of the image height, zoom]
-const STFOC={saturn:[.37,1.75,.34],kuiper:[.43,2.2,.2,.37],blackhole:[.38,1.6,.34]};   // v5r23: [centre, zoom, where the centre lands as a fraction of the screen]: the body fills the upper two-thirds above the dialogue, like the vault hall (no empty soft sky)
+const STFOC={moon:[.726,1,.47],mars:[.731,1,.48],jupiter:[.759,1,.49],saturn:[.675,1,.42],neptune:[.764,1,.51],kuiper:[.765,1,.49],blackhole:[.711,1,.37],colony:[.753,1,.49]};   /* v5r24: the painted backdrops (planet low, ~1.1 screen widths across): the body's centre lifted to just above the dialogue, so it fills the top of the frame */   // v5r23: [centre, zoom, where the centre lands as a fraction of the screen]: the body fills the upper two-thirds above the dialogue, like the vault hall (no empty soft sky)
 // which stop the sky shows now: the level in play, the drive's target, or the player's next level on the bridge; -1 = the old stage skies (galaxy, deep route)
 function stopNow(wi){if(wi>=STOPS.length/2)return -1;const sc=TK&&/^w(\d)_(in|mid|boss|out)$/.exec(TK.id);if(sc&&+sc[1]===wi)return Math.min(STOPS.length-1,wi*2+(sc[2]==='in'?0:1));if(TK&&TK.id==='landfall')return STOPS.length-1;   // v5r5: a scene shows its own stop (Bo's ice-line lines at Jupiter/Saturn), whatever the save's progress
   if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
@@ -2221,12 +2243,12 @@ function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need
 // slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
 // tinted slot with a solid thin ring (the dashed grey rings read as disabled). Shared by the tray and the desktop side panel.
 const SILH={};function silh(k,r){const key=k+'|'+Math.round(r*4);if(SILH[key])return SILH[key];const d=Math.ceil(r*2.6),o=document.createElement('canvas');o.width=o.height=d*2;const g=o.getContext('2d');g.scale(2,2);if('filter' in g)g.filter='saturate(.35) brightness(.8)';drawTok(g,k,d/2,d/2,r);if(!(ART.coin[k]&&ART.coin[k].ok))return {c:o,d};return SILH[key]={c:o,d}}   // v5r23: empty is the badge itself, desaturated (a solid disc of colour once the badges are round)
-function chargeSlot(c,k,sx,cy,sr,badge){const f=Math.min(1,(G.meter[k]||0)/need(k)),full=f>=1;
+function chargeSlot(c,k,sx,cy,sr,badge,lit){const f=Math.min(1,(G.meter[k]||0)/need(k)),full=f>=1;
     const m=G.meter[k]||0,n=need(k),col=TOK[k].c;
     c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=6;c.fillStyle=full?col+'55':f>0?'#121a36':'#0d1430';c.beginPath();c.arc(sx,cy,sr,0,7);c.fill();c.restore();
     if(full){c.save();c.globalCompositeOperation='lighter';const gg=c.createRadialGradient(sx,cy,sr*.5,sx,cy,sr*1.8);gg.addColorStop(0,col+'99');gg.addColorStop(1,col+'00');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr*1.8,0,7);c.fill();c.restore()}
     else if(f>0){const gg=c.createRadialGradient(sx,cy,1,sx,cy,sr);gg.addColorStop(0,col+'40');gg.addColorStop(1,col+'14');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.fill()}
-    if(f>0)drawTok(c,k,sx,cy,sr*.52);else{const S=silh(k,sr*.52);c.save();c.globalAlpha=.72;c.drawImage(S.c,sx-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
+    if(f>0||lit)drawTok(c,k,sx,cy,sr*(lit&&!f?.62:.52));else{const S=silh(k,sr*.52);c.save();c.globalAlpha=.72;c.drawImage(S.c,sx-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
     if(f>0){c.strokeStyle=col+'40';c.lineWidth=3;c.beginPath();c.arc(sx,cy,sr-1.5,0,7);c.stroke();c.strokeStyle=full?'#fff6dc':col;c.lineCap='round';c.beginPath();c.arc(sx,cy,sr-1.5,-Math.PI/2,-Math.PI/2+6.283*f);c.stroke();c.lineCap='butt'}
     else{const gg=c.createRadialGradient(sx,cy,1,sx,cy,sr);gg.addColorStop(0,col+'30');gg.addColorStop(1,col+'10');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.fill();c.strokeStyle=col+'66';c.lineWidth=1.5;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.stroke()}
     if(badge&&f>0){const lb=full?'Ready':m+'/'+n;c.font='800 10px Sora,sans-serif';const bw=c.measureText(lb).width+8,by=cy+sr-3;c.fillStyle=full?'#fff1c0':'#0b1226';c.strokeStyle=full?'#070b18':col;c.lineWidth=1.2;c.beginPath();c.roundRect(sx-bw/2,by-6,bw,12,6);c.fill();c.stroke();c.fillStyle=full?'#2a1a06':'#ffffff';c.textAlign='center';c.textBaseline='middle';c.fillText(lb,sx,by+.5);c.textAlign='left'}}
@@ -2369,7 +2391,7 @@ function marginMo(){const ch=(rb.voy&&rb.voy.ch)||{};let m=VOY.margin||12;for(co
 function marginTxt(){const m=marginMo();return m?m+' month'+(m===1?'':'s')+' to spare':'no months to spare'}
 function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<lc)return 'Not enough energy';if(fx.bit<0&&rb.bit+fx.bit<0)return 'Not enough stargold';return ''}
 let VOYE=null;
-function voyEvent(li,then){let e=voyPick(li);if(e&&e.v&&e.v[LEVELS[li].w])e=Object.assign({},e,e.v[LEVELS[li].w]);rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
+function voyEvent(li,then){let e=voyPick(li);if(e&&e.v&&e.v[LEVELS[li].w])e=Object.assign({},e,e.v[LEVELS[li].w]);if(e&&e.fv){const fl=rb.voy.fl||{};for(const k in e.fv){const [fk,fv]=k.split(':');if(String(fl[fk])===fv){e=Object.assign({},e,e.fv[k]);break}}}rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
   $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;{const [nm,role]=WHO[e.who].split(', ');$('voyW').innerHTML='<img src="'+portrait(e.who)+'" alt=""><span class="tname"><b>'+nm+'</b>'+(role?'<small>'+role+'</small>':'')+'</span>'}$('voyT').textContent=e.t;$('voyP').textContent=e.p;
   const allFree=e.o.every(o=>!(o.fx.mo||o.fx.vault||o.fx.risk));let zeroShown=0;
   $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):/apple:1/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).apple===0?(((rb.voy&&rb.voy.fl)||{}).t212==='hole'?'Tray 212 fell into the hole.':'The apples thawed.'):/price:0/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).price===1?'Tray 212 stayed in the ring.':'Not open';const fx=o.fx,warm=!no&&(fx.bit>0||fx.vault>0||fx.en>0||fx.boon)&&!(fx.bit<0||fx.vault<0||fx.en<0||fx.risk||fx.mo<0);return '<button class="btn vopt'+(warm?' warm':'')+'" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note,o.icon,allFree?(zeroShown++?2:1):0))+'</span></button>'}).join('');
@@ -2804,6 +2826,7 @@ function spaceDraw(wi,dt,speed,alpha){const W=VW,H=VH,Wd=WORLDS[wi],st=Wd.st,sp=
   if(G&&ri){cx.save();cx.globalAlpha=1;cx.fillStyle=vignette(W,H);   // v5r11: a vignette, not a flat grey veil: colour in the middle, dark at the edges
   cx.fillRect(0,0,W,H);const pv=PVEIL[STOPS[rs].k];if(pv){const g=cx.createLinearGradient(0,H*.25,0,H);g.addColorStop(0,'rgba(3,5,12,0)');g.addColorStop(.3,'rgba(3,5,12,'+pv+')');g.addColorStop(1,'rgba(3,5,12,'+pv+')');cx.fillStyle=g;cx.fillRect(0,0,W,H)}cx.restore()}   // v5r23: the bright planets (Jupiter's cream bands most) get a dark veil behind the rows and the skiff, so the rocks and the core keep their contrast
   if(alpha==null||alpha>=1){FLY.y1=(FLY.y1+dt*16*sp)%1024;FLY.y2+=dt*sp}
+  if(!G&&rs>=0&&spaceDraw.pk!==STOPS[rs].k){spaceDraw.pk=STOPS[rs].k;const ds=document.documentElement.style;ds.setProperty('--pgL','url(art/route/route-'+spaceDraw.pk+'.webp)');ds.setProperty('--pgR','url(art/route/route-'+STOPS[Math.min(STOPS.length-1,rs+1)].k+'.webp)')}   // v5r24: the desktop menus' side art follows the stop
   const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&(!G||TK)){}else{if(ri)cx.globalAlpha*=.4;const L=mi&&!(inG&&ri)?(inG?layerSoft(mi):mi):midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
   if(st==='stream'&&!RM){const r=seeded('per'+Math.floor(FLY.y2*1.5));if(r()<.5){const x=r()*W,y=H*(.45+r()*.3),u=(FLY.y2*1.5)%1;if(u<.4)streak(cx,x,y+u*60,30+r()*50,'#ffe6b0',(1-u/.4)*.8)}}
   const ni0=(TK||inG)&&ri?null:bgImg(st,'near'),ni=ni0&&inG?layerSoft(ni0):ni0;if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
@@ -2842,17 +2865,22 @@ const RULE=['Catch the ore that falls. Never the cracked rock.','Binary rocks br
 function SIDE(){if(!G||DUO)return false;const fb=frameBox();return VW-(fb.r-fb.l)>=480}
 // v5r15: with the bridge on, the panels sit outside the window frame (not just outside the field), so the frame never clips them
 function frameBox(){return brOn()&&BR?{l:BR.x+BR.w*.02,r:BR.x+BR.w*.98}:{l:FX,r:FX+FW*SC}}
+// v5r24: the side cards wear the game's panel (the story box's navy and gold bevel), opaque, so no backdrop shows through the title
+function gamePanel(c,x,y,w,h){c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=18;c.shadowOffsetY=6;const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#1e2b5c');g.addColorStop(1,'#101a3c');c.fillStyle=g;c.beginPath();c.roundRect(x,y,w,h,16);c.fill();c.restore();
+  c.save();c.lineWidth=2.5;const r=c.createLinearGradient(0,y,0,y+h);r.addColorStop(0,'#f6d27a');r.addColorStop(1,'#a8762a');c.strokeStyle=r;c.beginPath();c.roundRect(x+1.25,y+1.25,w-2.5,h-2.5,15);c.stroke();
+  c.lineWidth=1;c.strokeStyle='#ffffff22';c.beginPath();c.roundRect(x+5,y+5,w-10,h-10,12);c.stroke();c.strokeStyle='#070b18';c.lineWidth=1.5;c.beginPath();c.roundRect(x-.5,y-.5,w+1,h+1,16.5);c.stroke();c.restore()}
 function sidePanels(){const pb=$('pauseB');if(!SIDE()){if(pb.style.left)pb.style.left='';return}const fb=frameBox();{const L=Math.round(fb.l+(brOn()?BR.w*.05:14))+'px';if(pb.style.left!==L)pb.style.left=L}   /* v5r18: on wide screens the pause button docks to the field frame's top-left corner */
   const pw=Math.max(150,Math.min(260,fb.l-48)),lx=Math.max(16,fb.l-pw-20),rx=Math.min(VW-pw-16,fb.r+20),y=FY+10,W=G.W;
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
   // left: hero, world, rule
-  const im=FACEI[W.hero];cx.fillStyle='#0b0e13aa';cx.strokeStyle=W.crack+'44';cx.lineWidth=1;cx.beginPath();cx.roundRect(lx,y,pw,pw*.62+114,16);cx.fill();cx.stroke();
+  const im=FACEI[W.hero];gamePanel(cx,lx,y,pw,pw*.62+114);
   if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const bw=pw-28,bh=pw*.62,iw=bw*.84,ih=iw*im.naturalHeight/im.naturalWidth,bg=cx.createLinearGradient(0,y+14,0,y+14+bh);bg.addColorStop(0,'#1a2547');bg.addColorStop(1,'#0d1430');cx.fillStyle=bg;cx.fillRect(lx+14,y+14,bw,bh);cx.drawImage(im,lx+14+(bw-iw)/2,y+14+bh*.1,iw,ih)/* v5r18: the portrait sits a little smaller with air above the head, so no head (Bo's) touches the top edge */;cx.restore()}
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.textBaseline='alphabetic';cx.textAlign='left';cx.fillText(G.mode==='solo'&&G.li<50&&!G.L.boss?placeName(G.li):W.n,lx+16,y+pw*.62+58);   /* v5r23: the title sits clear under the portrait frame */   /* v5r20: the stop the level is at (Jupiter on Jupiter 4), not the stage name */
   cx.fillStyle='#c9d2ea';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+84;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
-  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#c9d2ea';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
-  ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0);   // v5r17: the same charge slots as the phone tray
+  const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);gamePanel(cx,rx,y,pw,54+ks.length*46);cx.fillStyle='#c9d2ea';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
+  ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0,1);   // v5r24: lit badges (the empty-slot silhouettes read as greyed out)
+      // v5r17: the same charge slots as the phone tray
     cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#c4cce0';cx.font='500 12px Sora,sans-serif';cx.fillText(m>=n?'Ready':Math.min(m,n)+' of '+n,rx+58,yy+15)});
   cx.restore()}
 function fissure(r,w,y0,amp){const pts=[];for(let i=0;i<14;i++)pts.push([w*.03+w*.94*i/13,y0+(r()-.5)*2*amp]);const br=[];for(let b=0;b<2;b++){const a=pts[3+Math.floor(r()*8)];let x=a[0],y=a[1];const p=[[x,y]];const dy=r()<.5?-1:1;for(let k=0;k<4;k++){x+=(r()-.3)*22;y+=dy*(8+r()*12);p.push([x,y])}br.push(p)}return [pts,...br]}
@@ -2870,7 +2898,7 @@ function bossSprite(w){const c=document.createElement('canvas');c.width=300;c.he
 BOSSCOL.push(['#a89070','#4a3424','#120a06'],['#e8a8cc','#8a4a72','#24101c'],['#c8c0f0','#5a5090','#14102a']);ART.boss=[0,1,2,3,4,5,6,7].map(bossSprite);
 const SFR={w0_in:'ark-depart',w4_in:'ark-pull',gate_open:'ark-arrive'},SFI={};
 // v5r6: calm scenes aboard play in the cargo hold (art/story/hold.webp, hold-wide.webp); Bo's Jupiter/Saturn lines (w2) keep their route sky
-const HOLDSC=new Set(['w0_out','w1_out','g5_out','g6_out','g7_out','relight']);
+const HOLDSC=new Set([]);   // v5r24: the hold render read soft and upscaled; calm scenes now play over their stop's painted backdrop (art/story/hold*.webp kept, unused)
 function holdFrame(){const k=VW>VH*1.05?'hold-wide':'hold';let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return 0;
   const s=Math.max(VW/im.width,VH/im.height),w=im.width*s,h=im.height*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2,w,h);return 1}
 function storyFrame(id){if(HOLDSC.has(id)){holdFrame();return}const k=SFR[id];if(!k)return;let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return;
@@ -2960,7 +2988,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
       if(k.lock){cx.strokeStyle='#e3b95c';cx.lineWidth=2;cx.strokeRect(k.x+2,k.y+2,k.w-4,k.h-4);cx.beginPath();cx.moveTo(k.x,k.y+k.h/2);cx.lineTo(k.x+k.w,k.y+k.h/2);cx.stroke()}cx.restore()}
     if(k.k==='B'){const hy=bi?Math.min(k.y+k.h*1.45+6,FH-40):k.y+k.h-8;cx.fillStyle='#12161d99';cx.fillRect(k.x+6,hy,k.w-12,4);cx.fillStyle='#4fd6c8';cx.fillRect(k.x+6,hy,(k.w-12)*k.hp/k.max,4)}
 }
-  for(const d of G.drops){if(d.warn){cx.strokeStyle='#9aa1ad';cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,14,0,7);cx.stroke()}if(D3c&&D3c[d.k]){}else if(TOK[d.k]||d.k==='rug'){if(d.k!=='rug'){cx.globalAlpha=.25;cx.fillStyle=TOK[d.k].c;cx.beginPath();cx.arc(d.x,d.y,13,0,7);cx.fill();cx.globalAlpha=1}drawTok(cx,d.k,d.x,d.y,9,RM||d.k==='rug'?null:d.spin)}
+  for(const d of G.drops){if(d.warn){cx.strokeStyle='#9aa1ad';cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,14,0,7);cx.stroke()}if(D3c&&D3c[d.k]){}else if(TOK[d.k]||d.k==='rug'){if(d.k!=='rug'){cx.globalAlpha=.3;cx.fillStyle=TOK[d.k].c;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle=TOK[d.k].c;cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.stroke();cx.globalAlpha=1}drawTok(cx,d.k,d.x,d.y,11,null)}   /* v5r24: a falling charge is the tray's own badge, flat (no spin: edge-on it read as a pin marker over the HUD), a step larger, in a ring of its colour */
     else if(d.k==='hush'){cx.fillStyle='#2c3442';cx.beginPath();cx.arc(d.x,d.y,6,0,7);cx.fill();cx.strokeStyle='#9aa1ad';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+(RM?0:G.t*3),j=RM?0:Math.random()*2;cx.moveTo(d.x+Math.cos(a)*(7+j),d.y+Math.sin(a)*(7+j));cx.lineTo(d.x+Math.cos(a)*(10+j),d.y+Math.sin(a)*(10+j))}cx.stroke()}
     else{const u=UIS();cx.save();cx.translate(d.x,d.y);cx.scale(u,u);cx.translate(-d.x,-d.y);capsule(cx,d.x,d.y,PCOL[d.k]);cx.fillStyle='#12161d';cx.font='600 12px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText({wide:'Wide',multi:'x3',fire:'Fire',laser:'Laser',slow:'Slow',shield:'Shield',magnet:'Catch'}[d.k],d.x,d.y+.5);cx.restore()}}
   for(const q of G.parts){const k=Math.max(0,q.l/.7);cx.globalAlpha=k;if(q.gl){cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=q.c;cx.beginPath();cx.arc(q.x,q.y,2.5*k,0,7);cx.fill();cx.restore();continue}if(D3)continue;cx.save();cx.translate(q.x,q.y);cx.rotate(q.a);cx.scale(.5+.5*k,.5+.5*k);cx.fillStyle=q.c;cx.beginPath();cx.moveTo(0,-4);cx.lineTo(3.5,3);cx.lineTo(-3.5,3);cx.fill();cx.restore()}cx.globalAlpha=1;

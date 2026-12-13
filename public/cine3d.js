@@ -96,16 +96,17 @@ const CAMS = {
 const RET_SHOT = {
   earth:   { cam: 'pass',  pitch: .06, yaw: -.6,  roll: 0,    rz: .45, de: 0,    ds: 0 },
   moon:    { cam: 'flyby', pitch: .04, yaw: .35,  roll: .05,  rz: .1,  de: 0,    ds: .1 },
-  mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0 },
-  belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15 },
+  mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0, zm: .42 },   // v5r24: zm < 1 brings the camera in (the ark filled under 25% of the frame)
+  belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15, zm: .72 },
   jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15 },   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
-  saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2 },
+  saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2, zm: .42 },
   neptune: { cam: 'pass',  pitch: -.04, yaw: -.8,  roll: -.12, rz: .5, de: .04,  ds: -.2 },
   kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
 };
 
 // v5r23: the planet's disc in the return backdrops (route-<k>-ret[-wide].webp): centre x, y and radius as fractions of the image width/height/width
-const RET_DISC = { saturn: { p: [.463, .726, .278], w: [.615, .70, .129] } };
+// v5r24: the painted Gemini backdrops (tools/art/gemini/route_bg.py): every stop with a body; Saturn's from its -ret cuts
+const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.506,  0.976,  0.346] }, moon: { p: [0.536,  0.726,  0.627], w: [0.512,  0.659,  0.202] }, mars: { p: [0.526,  0.731,  0.648], w: [0.508,  0.668,  0.207] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.507,  0.765,  0.668], w: [0.502,  0.697,  0.224] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
 
 export function play(opts) {
   if (!R) R = init();
@@ -230,7 +231,17 @@ export function play(opts) {
   const leaves = [-1, 1].map(sg => { const lg = new THREE.BoxGeometry(BW / 2, .04, BD); if (sg > 0) { const uv = lg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)) } const m = new THREE.Mesh(lg, leafMat);   // v5r23: the hazard band on each leaf's meeting edge
   m.position.set(sg * BW / 4, -.035, 0); bay.add(m); return m });
   const guides = []; for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const k = i % 6, sg = i < 6 ? 1 : -1; sp.position.set(-BW / 2 - .5 + k * .3, -.06, sg * (BD / 2 + .09)); sp.scale.setScalar(.16); sp.userData.k = k; bay.add(sp); guides.push(sp) }
-  const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const arm = new THREE.Mesh(new THREE.BoxGeometry(.07, 1, .09), bayMet); arm.geometry.translate(0, -.5, 0); const jaw = new THREE.Mesh(new THREE.BoxGeometry(.2, .07, .16), leafMat); const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffa640, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); lamp.scale.setScalar(.2); g.add(arm, jaw, lamp); g.position.set(sg * .2, 0, 0); bay.add(g); return { g, arm, jaw, lamp, sg } });
+  // v5r24: the clamp arms are textured: gunmetal plate with a piston line, rivet rows and hazard chevrons at both ends, a lit amber strip
+  const armTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), e = document.createElement('canvas'); e.width = 64; e.height = 256; const q = e.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, '#5a6372'); gr.addColorStop(.5, '#9aa4b4'); gr.addColorStop(1, '#4a525e'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+    g.fillStyle = '#2c323c'; g.fillRect(28, 40, 8, 176); g.fillStyle = '#d0d8e4'; g.fillRect(30, 40, 2, 176);
+    g.fillStyle = '#e4e9f0'; for (let y = 16; y < 256; y += 20) for (const x of [8, 56]) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill() }
+    for (const y0 of [0, 224]) for (let i = -1; i < 6; i++) { g.fillStyle = i % 2 ? '#141414' : '#f0b429'; g.beginPath(); g.moveTo(i * 14, y0); g.lineTo(i * 14 + 12, y0); g.lineTo(i * 14 + 26, y0 + 32); g.lineTo(i * 14 + 14, y0 + 32); g.fill() }
+    q.fillStyle = '#000'; q.fillRect(0, 0, 64, 256); q.fillStyle = '#ff9a30'; q.fillRect(0, 34, 4, 188); q.fillRect(60, 34, 4, 188);
+    const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(e); t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; return [t, te] })();
+  const armMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: armTex[0], emissive: 0xffffff, emissiveMap: armTex[1], emissiveIntensity: .8, metalness: .5, roughness: .45 });
+  const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const arm = new THREE.Mesh(new THREE.BoxGeometry(.1, 1, .12), armMat); arm.geometry.translate(0, -.5, 0); const jaw = new THREE.Mesh(new THREE.BoxGeometry(.2, .07, .16), leafMat); const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffa640, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); lamp.scale.setScalar(.2); g.add(arm, jaw, lamp); g.position.set(sg * .2, 0, 0); bay.add(g); return { g, arm, jaw, lamp, sg } });
+  const rq = new THREE.Quaternion(), rm = new THREE.Matrix4();
   const bayP = new THREE.Vector3(), dP0 = new THREE.Vector3(), dC = new THREE.Vector3(), dP1 = new THREE.Vector3(), dP2 = new THREE.Vector3(), dq = new THREE.Quaternion(), NOSE = new THREE.Vector3(0, 0, -1), dTop = new THREE.Vector3(), dTmp = new THREE.Vector3();
   // the skiff's path in the ark's frame: in from behind and below on a curve that ends nose-up under the bay (0-.8 s), held while
   // the clamps reach it (.8-.95), then drawn straight up into the bay (.95-1.4)
@@ -339,7 +350,10 @@ export function play(opts) {
       // v5r21: nose first along its path (the nose turns up as it comes under the bay), its burn behind it
       dockPos(t, plat.position); dockPos(Math.max(0, t - .03), dTmp); dTop.subVectors(plat.position, dTmp);
       if (dTop.lengthSq() < 1e-6) dTop.set(0, 1, 0); dTop.normalize().lerp(new THREE.Vector3(0, 1, 0), seg(t, .6, .85)).normalize();
-      dq.setFromUnitVectors(NOSE, dTop); plat.quaternion.copy(dq); plat.visible = t < 1.4;
+      dq.setFromUnitVectors(NOSE, dTop);
+      // v5r24: the skiff rolls its top (the cockpit dome, local +y) toward the camera on the way in, so it reads as a ship, not an edge
+      { const cl = ark.worldToLocal(camera.position.clone()).sub(plat.position), up = cl.addScaledVector(dTop, -cl.dot(dTop)); if (up.lengthSq() > 1e-6) { up.normalize(); const Z = dTop.clone().negate(), X = new THREE.Vector3().crossVectors(up, Z); rq.setFromRotationMatrix(rm.makeBasis(X, up, Z)); dq.slerp(rq, .8 * (1 - seg(t, 1.0, 1.4))) } }
+      plat.quaternion.copy(dq); plat.visible = t < 1.4;
       const op = outC(seg(t, .3, .8)) * (1 - ease(seg(t, 1.45, 1.9)));
       for (const l of leaves) l.position.x = Math.sign(l.position.x) * (BW / 4 + BW / 2 * op);
       bayLit.opacity = .8 * op; doorLight.intensity = 3.2 * op; doorGlow.material.opacity = .28 * op; doorGlow.scale.setScalar(.3 + .6 * op);   // v5r23: the bay glow capped (it blew out to white)

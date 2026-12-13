@@ -188,21 +188,20 @@
    "icon": "art/cosmic/star-red.webp"
   },
   {
-   "id": "star-blue",
+   "id": "ice-comet",
    "name": {
-    "en": "Blue giant",
-    "uk": "Блакитний гігант"
+    "en": "Ice comet",
+    "uk": "Крижана комета"
    },
    "idea": {
-    "en": "Strong pull and a hot wind that pushes the core away.",
-    "uk": "Сильне тяжіння й гарячий вітер, що відштовхує ядро."
+    "en": "A cold jet that pushes the core away hard.",
+    "uk": "Холодний струмінь, що сильно відштовхує ядро."
    },
    "fact": {
-    "en": "Blue giants burn so hot that they live only a few million years, a thousand times shorter than the Sun.",
-    "uk": "Блакитні гіганти горять так гаряче, що живуть лише кілька мільйонів років, у тисячу разів менше за Сонце."
+    "en": "A comet’s tail always points away from the Sun: sunlight and the solar wind push it, whichever way the comet flies.",
+    "uk": "Хвіст комети завжди спрямований від Сонця: його відштовхують світло й сонячний вітер, куди б комета не летіла."
    },
-   "model": "models/cosmic/star-blue.glb",
-   "icon": "art/cosmic/star-blue.webp"
+   "icon": "art/cosmic/ice-comet.webp"
   },
   {
    "id": "pulsar",
