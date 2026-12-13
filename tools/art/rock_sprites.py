@@ -76,7 +76,8 @@ def mat_crys(col):
     mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=0;mr.inputs['From Max'].default_value=1;mr.inputs['To Min'].default_value=.05;mr.inputs['To Max'].default_value=.6
     L.new(sep.outputs['Z'],mr.inputs['Value'])
     lw=N.new('ShaderNodeLayerWeight');lw.inputs['Blend'].default_value=.3
-    mr2=N.new('ShaderNodeMapRange');mr2.inputs['To Min'].default_value=0;mr2.inputs['To Max'].default_value=1.8;L.new(lw.outputs['Facing'],mr2.inputs['Value'])
+    mr2=N.new('ShaderNodeMapRange');mr2.inputs['To Min'].default_value=0;mr2.inputs['To Max'].default_value=3.4;   # v5r23: brighter facet rims
+    L.new(lw.outputs['Facing'],mr2.inputs['Value'])
     ad=N.new('ShaderNodeMath');ad.operation='ADD';L.new(mr.outputs['Result'],ad.inputs[0]);L.new(mr2.outputs['Result'],ad.inputs[1])
     L.new(ad.outputs['Value'],P.inputs['Emission Strength']);return m
 def mat_emit(col,s=1):
@@ -224,7 +225,7 @@ def lights(rimc,keyc='#ffe2bc'):
     area('rimL',(-4.5,5,2.5),'#ffc27a',2100,2.5)   # v5r14: a warm rim on every rock
     area('rimR',(4.8,4,1),rimc,1100,2.5)
     area('top',(0,2,6),'#ffffff',260,3)
-    area('cryrim',(1.5,6,4.5),'#e8fbff',900,1.5)   # v5r17: a high back light that rims the crystal facets
+    area('cryrim',(1.5,6,4.5),'#e8fbff',2000,1.5)   # v5r23: twice the crystal rim light   # v5r17: a high back light that rims the crystal facets
 def camera():
     c=bpy.data.cameras.new('cam');c.type='ORTHO';c.ortho_scale=4.6;o=bpy.data.objects.new('cam',c);bpy.context.scene.collection.objects.link(o)
     el=math.radians(18);o.location=(0,-10*math.cos(el),10*math.sin(el)+.25);o.rotation_euler=(math.pi/2-el,0,0);bpy.context.scene.camera=o
@@ -239,10 +240,11 @@ def build(job,mask=None):
     if t>=2:
         mm=mat_steel(pal['band'])
         for ang,tilt in [(math.radians(-24),math.radians(-28))]:   # v5r17: one strap, running one way round the rock on a slant (two read as a parcel's cross)
-            b=band(rock,ang,tilt,.5,1.08);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
-            r2=band(rock,ang,tilt,.12,1.115);r2.name='band-ridge';r2.data.materials.clear();r2.data.materials.append(mat_steel('#f4f8ff'));objs['band'].append(r2)
+            b=band(rock,ang,tilt,.76,1.1);   # v5r23: a thicker strap (it smudged at 40 px)
+            b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
+            r2=band(rock,ang,tilt,.2,1.135);r2.name='band-ridge';r2.data.materials.clear();r2.data.materials.append(mat_steel('#f4f8ff'));objs['band'].append(r2)
             bpy.context.view_layer.update()
-            objs['band']+=rivets(b,ang,tilt,5,mm)
+            objs['band']+=rivets(b,ang,tilt,5,mm,.1)
     if t>=3:
         cm=mat_crys(pal['crys'])
         for d,l,r in [((-.1,-.9,.62),.66,.19),((.26,-.85,.55),.5,.15),((-.42,-.8,.5),.46,.14),((.06,-1,.3),.38,.12)]:   # v5r21: shorter and leaning toward the camera, so the cluster stays inside the tile   # v5r14: a short cluster on the crown, not a ring of spikes

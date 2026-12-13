@@ -12,7 +12,7 @@ PAL = {'earth':     ['#a48262', '#aab4c4', '#4ff0d0', '#ffb24a', 0],
        'mars':      ['#a4593a', '#b8c2d0', '#5ce8ff', '#ff9a6a', 0],
        'belt':      ['#957650', '#aab4c4', '#6fe8ff', '#6fe8ff', 0],
        'jupiter':   ['#dcb886', '#b4bfd0', '#2fe6e0', '#ffb060', 1],
-       'saturn':    ['#c9d6e0', '#8796b0', '#2f9cff', '#bfe4ff', 1],   # v5r21: Saturn's ring ice: pale blue-white, its own stop (it read as Jupiter's cream)
+       'saturn':    ['#7a8ea8', '#8796b0', '#2f9cff', '#bfe4ff', 1],   # v5r23: darker (t1 read nearly white); v5r21: Saturn's ring ice: pale blue-white, its own stop (it read as Jupiter's cream)
        'neptune':   ['#5f86b8', '#d4a050', '#ffd36a', '#8ad0ff', 0],
        'kuiper':    ['#a6c2d8', '#b4bfd0', '#4ff0d8', '#9fe8ff', 1],
        'blackhole': ['#7c6aa0', '#d4a050', '#ffc84a', '#b89aff', 0],

@@ -33,13 +33,15 @@ def crack_paths(seed, mask, stage):
             pts.append((x, y, w0 * (1 - .75 * (i + 1) / n)))
             if depth and i > 1 and rnd.random() < .2: ray(x, y, a0 + rnd.choice([-1, 1]) * rnd.uniform(.5, .9), L * .4, depth - 1, w0 * .6)
         if len(pts) > 1: paths.append(pts)
-    k = 1.75 if stage >= 2 else 2.9   # v5r18: the first crack is thicker, so it reads at 40 px; v5r19: thicker again (t2 Jupiter/Saturn)
+    # v5r23: the two hit stages read apart at 40 px: hit 1 is one short starburst (three rays, a third of the rock); hit 2 is a fracture
+    # right across the rock from two impacts, longer and branching, drawn in a hotter orange (draw_cracks/frame)
+    k = 1.9 if stage >= 2 else 2.6   # v5r18: the first crack is thicker, so it reads at 40 px; v5r19: thicker again (t2 Jupiter/Saturn)
     # v5r16: three uneven rays from the first hit (no even spacing, so the first crack never reads as a plus or a star)
     a0 = rnd.uniform(0, 6.28)
     for a, f in [(a0, 1.0), (a0 + rnd.uniform(1.9, 2.6), rnd.uniform(.55, .8)), (a0 + rnd.uniform(3.6, 4.4), rnd.uniform(.4, .7))]:
-        ray(hits[0][0], hits[0][1], a, (w * .36 if stage == 1 else w * .55) * f, 1, 10 * k)
+        ray(hits[0][0], hits[0][1], a, (w * .3 if stage == 1 else w * .7) * f, 1 if stage == 1 else 2, 10 * k)
     if stage >= 2:
-        for a in [rnd.uniform(0, 6.28) + i * 1.6 for i in range(4)]: ray(hits[1][0], hits[1][1], a, w * .34 * rnd.uniform(.85, 1.2), 1, 8.5 * k)
+        for a in [rnd.uniform(0, 6.28) + i * 1.3 for i in range(5)]: ray(hits[1][0], hits[1][1], a, w * .42 * rnd.uniform(.85, 1.2), 2, 9 * k)
     return paths, hits[:stage]
 def draw_cracks(size, paths, hits, stage, glowc):
     S = 2; W, H = size[0] * S, size[1] * S   # drawn at 2x then reduced, so the lines stay clean; each segment tapers
@@ -88,7 +90,7 @@ def frame(stop, name, mname, stage, seed):
         dk = .7 if stage >= 2 else .6   # v5r21: the crack is a light, glowing line (the review could not see the dark hit-1 crack at 40 px); a thin dark lip keeps its edge   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
         rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
         c = c * 1.0; g = g * (.5 if stage >= 2 else .6)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
-        hot = np.array(mix(crys, (255, 252, 240), .72)); gc = np.array(mix(crys, (255, 240, 200), .25))
+        hot = np.array(mix(crys, (255, 252, 240), .72)) if stage == 1 else np.array((255, 176, 84)); gc = np.array(mix(crys, (255, 240, 200), .25)) if stage == 1 else np.array((255, 110, 40))   # v5r23: hit 2 burns orange (hit 1 stays the crystal's white-hot)
         rgb[..., :3] = rgb[..., :3] * (1 - (0 if os.path.exists(dn) else (.12 if stage == 1 else .26)) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # v5r20: the darkening per hit is in the render now   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
         im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
@@ -104,6 +106,15 @@ def frame(stop, name, mname, stage, seed):
         # a soft light from the gem onto the rock round it (added on top, inside the silhouette)
         hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .22
         rgb = np.array(im).astype(np.float32); rgb[..., :3] = rgb[..., :3] + np.array(kc) * hal * (rgb[..., 3:] / 255.); im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
+    # v5r23: rim-lit crystals: a bright cool line on each crystal's lit edge and a dark ink line under it, so the cluster reads as
+    # separate lit spikes at 40 px (it smudged into one cyan patch)
+    if cm.getbbox():
+        cs = cm.point(lambda v: 255 if v > 120 else 0)
+        ce = ImageChops.multiply(ImageChops.subtract(cs, ImageChops.offset(cs, 4, 5)).filter(ImageFilter.GaussianBlur(1.1)), A.point(lambda v: 255 if v > 100 else 0))
+        cd = ImageChops.subtract(cs, ImageChops.offset(cs, -4, -5)).filter(ImageFilter.GaussianBlur(1.2))
+        rgb = np.array(im).astype(np.float32); e_ = np.array(ce)[..., None] / 255. * .9; d_ = np.array(cd)[..., None] / 255. * .55
+        rgb[..., :3] = rgb[..., :3] * (1 - d_) + np.array([6, 10, 22]) * d_
+        rgb[..., :3] = rgb[..., :3] * (1 - e_) + np.array(mix(crys, (255, 255, 255), .75)) * e_; im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     # thin warm rim: the lit (upper-left) edge of the silhouette, about 1 px at play size
     sol = A.point(lambda v: 255 if v > 100 else 0)
     edge = ImageChops.subtract(sol, ImageChops.offset(sol, 5, 6)).filter(ImageFilter.GaussianBlur(1.6))

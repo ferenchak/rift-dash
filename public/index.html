@@ -1036,6 +1036,28 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .toast.hi.chest .tcue{margin-top:10px}.toast.hi.chest:focus-visible{outline:2px solid #ffd27a;outline-offset:3px}
 /* v5r21: the haul spills from the chest mouth in front of the open lid, never up through it */
 .vchest .cpop{top:55%}
+/* v5r23 modal frame: the victory card, the voyage choice and the settings sheet (every #msg card) wear the story box's gold-rim bevel:
+   an ink outline, an inset gold rim, a lit top edge and a gold line across the top, on the same navy ramp */
+#msgP,.voy .panel,#sets>.panel{border:3px solid var(--ink)!important;background:linear-gradient(180deg,#22305c 0%,#1a2547 46%,#141d3c 100%);
+  box-shadow:inset 0 2px 0 #ffffff22,inset 0 0 0 2px #e3b95c,0 0 22px -6px #e3b95c,0 6px 0 var(--ink),0 22px 40px -10px #000c}
+#sets.sheet>.panel{border-bottom:0!important}
+#msgP::before,.voy .panel::before,#sets>.panel::before{content:'';position:absolute;left:26px;right:26px;top:5px;height:3px;border-radius:2px;background:linear-gradient(90deg,#ffd27a00,#ffd27a 20%,#ffd27a 80%,#ffd27a00);pointer-events:none;z-index:3}
+.voy .vart{margin:3px 3px 0;border-radius:15px 15px 0 0;overflow:hidden}
+/* v5r23 victory: play again and home are 60 px squares with a word under the icon (they read as small icons) */
+#msgP .icrow{gap:14px}#msgP .icrow .btn.ic{width:64px;height:64px;min-height:64px;border-radius:18px}#msgP .icrow .btn.ic svg{width:30px;height:30px}
+/* v5r23 home side buttons: one medallion set (art/ui/side-*.webp, art-src/gemini/home-side.png): the round badge is the button, no tile behind it */
+#menu .side .sb .ib{width:60px;height:60px;border:0;border-radius:50%;background:none!important;box-shadow:0 4px 0 #05070e99,0 6px 12px #0007;overflow:visible}
+#menu .side .sb .ib img{width:60px;height:60px;filter:none}
+#menu .side .sb:not(:has(img[src*="side-"])) .ib{background:radial-gradient(circle at 50% 40%,#2a3a6a,#121a34 70%)!important;box-shadow:inset 0 0 0 4px #5f6b80,inset 0 0 0 6px #2a3142,0 0 0 2.5px #e3b95c,0 0 0 4px #05070e,0 4px 0 4px #05070e99}
+#menu .side .sb:not(:has(img[src*="side-"])) .ib img{width:70%;height:70%}
+#menu .side .sb:active .ib{transform:translateY(2px);box-shadow:0 2px 0 #05070e99}
+#menu .side .sb .sl{font-size:12px;padding:3px 7px}
+@media (min-width:900px){#menu .side .sb{width:96px}#menu .side .sb .ib,#menu .side .sb .ib img{width:76px;height:76px}#menu .side .sb .sl{font-size:13px;padding:4px 8px}}
+@media (max-height:700px){#menu .side .sb .ib,#menu .side .sb .ib img{width:52px;height:52px}#menu .side .sb .sl{font-size:11.5px}}
+/* v5r23: the Earth control line on a choice card carries her face (art/forge.webp), not a dot */
+.cforge i{width:26px;height:26px;align-self:center;background:#0b1226 url(art/forge.webp) center 18%/cover;border:2px solid var(--ink);box-shadow:0 0 0 1.5px #e3b95c}
+/* v5r23 workshop: the list fades out above the nav (the last card was cut flat under it) */
+#forge:not([hidden])::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tbh,84px) - 2px);height:56px;background:linear-gradient(180deg,#0b132600,#0b1326);pointer-events:none;z-index:3}
 </style>
 </head>
 <body>
@@ -1066,11 +1088,11 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <div class="home">
       <div class="side l">
         <button class="sb" id="msnB"><span class="ib"><img src="art/icons/task-weekly.webp" alt=""></span><span class="sl">Station tasks</span><b class="bdg" id="msnN" hidden></b></button>
-        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/ui-meteor.svg" alt=""></span><span class="sl">Meteor shower</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
+        <button class="sb" id="dayB"><span class="ib"><img src="art/ui/side-shower.webp" alt=""></span><span class="sl">Meteor shower</span><small class="tm" id="dayS"></small><b class="bdg" id="dayN" hidden></b></button>
         <button class="sb" id="raidB"><span class="ib"><img src="art/ui/ui-raids.webp" alt=""></span><span class="sl">Runs</span><small class="tm" id="raidS"></small><b class="bdg" id="raidN" hidden></b></button>
       </div>
       <div class="side r">
-        <button class="sb" id="chestB"><span class="ib"><img src="art/ui/ui-tasks.svg" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
+        <button class="sb" id="chestB"><span class="ib"><img src="art/ui/side-tasks.webp" alt=""></span><span class="sl">Tasks</span><b class="bdg" id="chestN" hidden></b></button>
         <button class="sb" id="duoB"><span class="ib"><img src="art/icons/rank-trophy.webp" alt=""></span><span class="sl">Two players</span></button>
         
       </div>
@@ -1213,6 +1235,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
+addEventListener('DOMContentLoaded',()=>{const tb=$('tabbar');if(tb&&window.ResizeObserver)new ResizeObserver(()=>{if(tb.offsetHeight)document.documentElement.style.setProperty('--tbh',tb.offsetHeight+'px')}).observe(tb)});   // v5r23: the nav's height for the workshop fade
 const cv=$('cv');let cx=cv.getContext('2d');const cxB=cx,cvF=$('cvF'),cxF=cvF.getContext('2d'),RMQ=matchMedia('(prefers-reduced-motion: reduce)').matches;let RM=RMQ;
 const TOUCH=matchMedia('(pointer: coarse)').matches;
 // focus rings only for keyboard users: script focus after a tap or click shows none, the first key press brings them back
@@ -1464,7 +1487,7 @@ function capsule(c,x,y,col){c.save();c.shadowColor=col;c.shadowBlur=RM?0:8;c.fil
   c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.roundRect(x-14,y-7,28,2.6,1.3);c.fill();c.restore()}
 function drawTok(c,k,x,y,r,spin){c.save();c.translate(x,y);const sx=spin==null?1:Math.max(.15,Math.abs(Math.cos(spin)));c.scale(sx,1);
   const im=ART.coin[k];if(im&&im.ok){const R=r*1.18;c.drawImage(im,-R,-R,R*2,R*2);
-    if(k==='rug'){c.strokeStyle='#ff5d73';c.lineWidth=Math.max(1.5,r*.2);c.beginPath();c.arc(0,0,R*.96,0,7);c.stroke();c.font='800 '+(r*1.25)+'px Sora,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=Math.max(2,r*.3);c.strokeStyle='#12161d';c.strokeText('!',0,r*.06);c.fillStyle='#ff5d73';c.fillText('!',0,r*.06)}
+    /* v5r23: slag is its own red-rimmed badge now (the extra ring and ! are gone) */
     c.restore();return}
   if(im&&c.canvas.width<=80)ART.q.push({c,k,x,y,r});
   // until the art loads: a lit orb in the object's colour
@@ -1926,7 +1949,7 @@ function drawBodies(t,D3){const RMt=RM?0:t;for(const B of G.bodies){cx.save();  
   const g=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.R);g.addColorStop(0,B.col+'00');g.addColorStop(.2,B.col+'1c');g.addColorStop(.6,B.col+'08');g.addColorStop(1,B.col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(B.x,B.y,B.R,0,7);cx.fill();
   if(B.k==='pulsar'){cx.save();cx.translate(B.x,B.y);cx.rotate(B.a);const bg=cx.createRadialGradient(0,0,0,0,0,B.R);bg.addColorStop(0,'#e8fbff66');bg.addColorStop(1,'#9fe8ff00');cx.fillStyle=bg;for(const s of [1,-1]){cx.beginPath();cx.moveTo(0,0);cx.lineTo(s*B.R,-6);cx.lineTo(s*B.R,6);cx.closePath();cx.fill()}cx.restore()}
   if(B.k==='red'&&B.fl>0){cx.globalAlpha=Math.min(1,B.fl)*.3;cx.fillStyle='#ff8a5a';cx.beginPath();cx.arc(B.x,B.y,B.R*(1-B.fl/1.1*.4),0,7);cx.fill();cx.globalAlpha=1}
-  const im=bodyImg(B.id),s=B.r*2.3;cx.filter='blur('+(2.2*SC).toFixed(1)+'px) brightness(.5) saturate(.7)';cx.globalAlpha=.6;
+  const im=bodyImg(B.id),s=B.r*2.1;if(B.k!=='hole'){cx.save();cx.globalCompositeOperation='lighter';const gg=cx.createRadialGradient(B.x,B.y,0,B.x,B.y,B.r*2.2);gg.addColorStop(0,B.col+'77');gg.addColorStop(.4,B.col+'22');gg.addColorStop(1,B.col+'00');cx.fillStyle=gg;cx.beginPath();cx.arc(B.x,B.y,B.r*2.2,0,7);cx.fill();cx.restore()}cx.globalAlpha=.95;   // v5r23: the body is a crisp lit star with its own glow (the blurred, darkened sprite read as a grey see-through disc over Jupiter's bands)
   if(im&&im.complete&&im.naturalWidth){cx.translate(B.x,B.y);if(!RM)cx.rotate(RMt*.05);cx.drawImage(im,-s/2,-s/2,s,s)}else{cx.fillStyle=B.k==='hole'?'#000':B.col;cx.beginPath();cx.arc(B.x,B.y,B.r*.9,0,7);cx.fill()}
   cx.filter='none';cx.restore()}}
 const BIMG={};const bodyImg=id=>BIMG[id]||(BIMG[id]=Object.assign(new Image(),{src:'art/cosmic/'+id+'.webp'}));
@@ -2021,13 +2044,13 @@ const STORY={
  w3_in:[['rook','Light from Earth takes hours now. Help takes years.'],['rook','Neptune, then the Kuiper belt. Past it, only the dark between the stars.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
  w3_mid:[['rook','Rule one: cracked rock is slag. Let it fall.'],['rook','The signal again. Four years old, and it still knows your name.']],
  w3_boss:[['rook','A comet from another star, waking up. It vents ice as it warms.'],['rook','Rule two: its crust seals when hurt. Break the beacons it drops first.']],
- w3_out:[['rook','It broke. Behind it, Alpha Centauri: a gold sun and an orange one.'],['rook','Doors sealed. Landfall cut rations again. Faster, Spark.'],['forge','Six hours ago: You’re a copy, Spark. The first one flew ahead forty years ago.',{dim:1,relay:1}],['spark','A copy. The seeds don’t care. Neither do I.'],['landfall','Ama drew the apple tree. It’s on the colony wall.',{fl:'ama:1',relay:1}],['forge','Six hours ago: Landfall, {mo}.',{relay:1}],['rook','Rule three: when something waits for you, arrive ready.']],
- w4_in:[['card','Year twenty. The Sun is one star among many.',{card:1}],['nyx','Flew ahead. Beat you by a day.'],['nyx','Black hole on our line. Five suns, no light. We pass it in six days.'],['nyx','Past it, a year on: a ring at Proxima c. Cold and dark until the right voice wakes it.']],
+ w3_out:[['rook','It broke. Behind it, Alpha Centauri: a gold sun and an orange one.'],['rook','Doors sealed. Landfall cut rations again. Faster, Spark.'],['forge','Six hours ago: You’re a copy, Spark. The first one flew ahead forty years ago.',{dim:1,relay:1}],['spark','A copy. The seeds don’t care. Neither do I.'],['forge','Six hours ago: Landfall, {mo}.',{relay:1}],['rook','Rule three: when something waits for you, arrive ready.']],
+ w4_in:[['card','Year twenty. The Sun is one star among many.',{card:1}],['landfall','Ama drew the apple tree. It’s on the colony wall.',{fl:'ama:1',relay:1}],['nyx','Flew ahead. Beat you by a day.'],['nyx','Black hole on our line. Five suns, no light. We pass it in six days.'],['nyx','Past it, a year on: a ring at Proxima c. Cold and dark until the right voice wakes it.']],
  w4_mid:[['nyx','Hear that signal? Every forty minutes. Your voice, Spark. Older.'],['hush','I flew a sail and a printer. I built the ring from rock I mined at Proxima.'],['nyx','The ring. Forty years it’s waited for whoever speaks its call sign.'],['gully','Followed your wake. Cheaper than fuel. Ish.'],['gully','I sold the first Spark’s leftover rock for years. Never asked who mined it.'],['nyx','Ask now, Gully. You’ve got a day. Quit selling slag.']],
  w4_boss:[['hush','Stay in the dark. The ring stays shut until you’re ready.'],['spark','I’m ready. I flew the whole way.'],['nyx','Warden in ninety seconds. Break it, ring opens. For both of you.']],
  depth_in:[['nyx','Landfall has its seeds. The ring keeps humming, and it points further out.'],['nyx','Past here, the rocks are older than the Sun. Five billion years, give or take.'],['spark','Then let’s see how deep the dark goes.']],
  landfall:[['nyx','Landfall, under us. Touchdown in forty minutes. They can see our burn from the ground.'],['bo','Vault door open. Cold air. Seeds.'],['landfall','The vault is on the ground. We plant tonight.'],['spark','Four light years. Not one tray dropped.',{vaultln:1}],['forge','We copied you from the first Spark. We should have told you. You’d have flown anyway.',{relay:1,rec:1}],['forge','The apples were your idea. The first Spark’s, forty years before you.',{relay:1,rec:1}]],
- gate_open:[['nyx','Ring woke at 04:12. Hums on the Long Shot’s call sign.'],['hush','Welcome back, Spark. I kept the light on.',{dim:1}],['spark','You’re me. Sixty years ahead of me.'],['hush','You brought my old memory. Now I remember the trip.',{fl:'sail:1'}],['hush','It opens only for a ship that can come back.'],['spark','Where does it go?'],['hush','To the middle of everything. Then further.'],['nyx','It folds the distance.'],['gully','I closed the stall. Honest ore weighs more. Who knew.'],['quill','Footnote: nobody has a map of where we’re going. I’ll draw one.'],['forge','Sent four years ago: we will hear from you in four years. Go.',{relay:1}]],
+ gate_open:[['nyx','Ring woke at 04:12. Hums on the Long Shot’s call sign.'],['hush','Welcome back, Spark. I kept the light on.',{dim:1}],['spark','You’re me. Forty years further on.'],['hush','You brought my old memory. Now I remember the trip.',{fl:'sail:1'}],['hush','It opens only for a ship that can come back.'],['spark','Where does it go?'],['hush','To the middle of everything. Then further.'],['nyx','It folds the distance.'],['gully','I closed the stall. Honest ore weighs more. Who knew.'],['quill','Footnote: nobody has a map of where we’re going. I’ll draw one.'],['forge','Sent four years ago: we will hear from you in four years. Go.',{relay:1}]],
  g5_in:[['spark','Proxima’s flares killed Landfall’s soil microbes. Seeds won’t grow in dead soil.'],['nyx','Eleven hours ago the ring logged a cold hold at the galactic centre. An ark’s hold, sealed. Landfall’s first ark.'],['quill','The Milky Way’s centre. Twenty-six thousand light years from home.'],['quill','That dark point is Sagittarius A*. Four million suns, folded into nothing.'],['spark','My core will bend towards it.'],['quill','Use the bend. Footnote: don’t fall in.']],
  g5_boss:[['quill','A knot of rock, orbiting the hole. It drags the well along with it.'],['spark','Then I hit it while the well looks away.']],
  g5_out:[['spark','The first Spark parked the first ark’s hold out here, out of the flares’ reach, and kept it cold until a ship came that could carry it home.'],['bo','Soil microbes, cold and alive. Landfall’s fields will wake.'],['quill','The knot broke. My map of the galactic centre has a middle now.'],['nyx','Next jump through the ring in six hours: Large Magellanic Cloud. Small galaxy. Close.'],['spark','Close by. A hundred and sixty thousand light years.']],
@@ -2125,12 +2148,13 @@ const placeName=li=>{const t=STOPS[stopOf(li)].nm;return t[0].toUpperCase()+t.sl
 const RTS=new Map();function routeSoft(im){let c=RTS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if('filter' in g)g.filter='blur(1.2px) saturate(1.25) brightness(1.12)';g.drawImage(im,0,0);RTS.set(im,c)}return c}   // v5r13: softer behind the play rocks (the planet stays a colour field, the rocks own the detail); v5r14: ~25% lighter (the rocks now carry a warm rim)
 // v5r11: drift layers behind the field (satellites, near rocks) go soft and dark, so nothing reads as a rock in play
 const LYS=new Map();function layerSoft(im){let c=LYS.get(im);if(!c){c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');if('filter' in g)g.filter='blur(2.5px) brightness(.5) saturate(.7)';g.drawImage(im,0,0);LYS.set(im,c)}return c}
+const PVEIL={earth:.2,mars:.1,jupiter:.32,colony:.16};   // v5r23: extra veil per bright route backdrop (by its mid-band luminance)
 const VIG={};function vignette(W,H){const k=W+'x'+H;if(VIG.k!==k){const r=Math.hypot(W,H)/2,g=cx.createRadialGradient(W/2,H*.45,Math.min(W,H)*.18,W/2,H*.45,r);g.addColorStop(0,'rgba(3,5,12,.12)');g.addColorStop(.55,'rgba(3,5,12,.34)');g.addColorStop(1,'rgba(3,5,12,.82)');VIG.k=k;VIG.g=g}return VIG.g}
 // v5r6: wide screens take route-<id>-wide.webp (16:9) for both cuts, so a tall image is never cropped to a strip; falls back to the tall one
 const RTI={};function routeImg(k,c,nw){const wd=!nw&&VW>VH*1.05,id=k+(wd?'-wide':c?'-c':'');let im=RTI[id];if(!im){im=RTI[id]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.onerror=()=>{im.bad=1};im.src='art/route/route-'+id+'.webp'}return im.ok?im:wd?routeImg(k,c,1):c?routeImg(k,0,1):null}
 // v5r21: in a story scene on a phone the stops whose body sits high in the backdrop are drawn larger and lower, so the planet stands
 // just above the dialogue (no ~300 px of empty sky between them): [the body's centre as a fraction of the image height, zoom]
-const STFOC={saturn:[.37,1.3],kuiper:[.43,1.45],blackhole:[.38,1.25]};
+const STFOC={saturn:[.37,1.75,.34],kuiper:[.43,2.2,.2,.37],blackhole:[.38,1.6,.34]};   // v5r23: [centre, zoom, where the centre lands as a fraction of the screen]: the body fills the upper two-thirds above the dialogue, like the vault hall (no empty soft sky)
 // which stop the sky shows now: the level in play, the drive's target, or the player's next level on the bridge; -1 = the old stage skies (galaxy, deep route)
 function stopNow(wi){if(wi>=STOPS.length/2)return -1;const sc=TK&&/^w(\d)_(in|mid|boss|out)$/.exec(TK.id);if(sc&&+sc[1]===wi)return Math.min(STOPS.length-1,wi*2+(sc[2]==='in'?0:1));if(TK&&TK.id==='landfall')return STOPS.length-1;   // v5r5: a scene shows its own stop (Bo's ice-line lines at Jupiter/Saturn), whatever the save's progress
   if(DRV&&DRV.stop!=null)return DRV.stop;if(G){if(G.mode==='solo')return stopOf(G.li);if(G.mode==='galaxy'||G.mode==='depth')return -1;return wi*2}
@@ -2166,27 +2190,37 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
    if(done>0){const g=c.createLinearGradient(px,0,px+rw,0);g.addColorStop(0,'#ffb24a');g.addColorStop(1,'#ffe39a');c.save();c.shadowColor='#ffc86a';c.shadowBlur=6;c.fillStyle=g;c.beginPath();c.roundRect(px,ry,Math.max(6,rw*done),6,3);c.fill();c.restore()}
    const mx=px+pw-6,my=ry+3,gl=Math.max(0,(done-.5)*2);if(gl>0&&!RM||done>=1){c.save();c.globalCompositeOperation='lighter';const gg=c.createRadialGradient(mx,my,1,mx,my,14);gg.addColorStop(0,'rgba(255,214,130,'+(.25+.6*Math.min(1,gl))+')');gg.addColorStop(1,'rgba(255,214,130,0)');c.fillStyle=gg;c.beginPath();c.arc(mx,my,14,0,7);c.fill();c.restore()}
    c.fillStyle=done>=1?'#fff1c0':gl>0?'#ffc86a':'#3a4a7a';c.strokeStyle=done>0?'#ffe39a':'#6a7aa8';c.lineWidth=1.2;c.beginPath();c.moveTo(mx,my-6);c.lineTo(mx+6,my);c.lineTo(mx,my+6);c.lineTo(mx-6,my);c.closePath();c.fill();c.stroke()}
-  const cy=Math.round(top+8+(h-8-INS.b)/2),lh=Math.min(40,ph-6),lt=n?'×'+n:'Last core';BR.py=cy;c.font='800 15px Sora,sans-serif';const tw=c.measureText(lt).width,lw=(n?lh+2:12)+tw+12;
-  c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.shadowOffsetY=2;c.fillStyle='#0b1226';c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.fill();c.restore();
-  c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=1.5;c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.stroke();
-  if(n)lifeShip(c,px+lh/2+2,cy,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+2:12),cy+1);
+  // v5r23: the tray is a cockpit panel: a bevelled frame (the window's grey-blue metal, rivets, a teal inner line) round an inset screen
+  // that fills the band, and every slot stacks its icon (the round badge set) over its count, so nothing presses against the icon
+  const fy=top+12,fh=Math.max(40,VH-INS.b-10-fy),fx=px-4,fw=pw+8;
+  {c.save();c.shadowColor='rgba(0,0,0,.6)';c.shadowBlur=10;c.shadowOffsetY=3;const mg=c.createLinearGradient(0,fy,0,fy+fh);mg.addColorStop(0,'#7c8aa2');mg.addColorStop(.12,'#4a566c');mg.addColorStop(.88,'#2c3446');mg.addColorStop(1,'#1a202e');c.fillStyle=mg;c.beginPath();c.roundRect(fx,fy,fw,fh,14);c.fill();c.restore();
+   c.strokeStyle='#05070e';c.lineWidth=1.5;c.beginPath();c.roundRect(fx+.75,fy+.75,fw-1.5,fh-1.5,14);c.stroke();
+   const sg=c.createLinearGradient(0,fy+5,0,fy+fh-5);sg.addColorStop(0,'#060a16');sg.addColorStop(1,'#0c1428');c.fillStyle=sg;c.beginPath();c.roundRect(fx+5,fy+5,fw-10,fh-10,10);c.fill();
+   c.strokeStyle='#4fd6c855';c.lineWidth=1;c.beginPath();c.roundRect(fx+5.5,fy+5.5,fw-11,fh-11,9.5);c.stroke();
+   c.fillStyle='#c4cfdf';for(const [rx,ry2] of [[fx+9,fy+9],[fx+fw-9,fy+9],[fx+9,fy+fh-9],[fx+fw-9,fy+fh-9]]){c.beginPath();c.arc(rx,ry2,1.6,0,7);c.fill()}}
+  const cy=Math.round(fy+fh/2),lh=Math.max(36,Math.min(70,fh-22)),lt=n?'×'+n:'Last';BR.py=cy;
+  const lw=Math.round(Math.min(64,Math.max(46,lh*.86))),lx=px+6;
+  {c.fillStyle='#0b1226';c.beginPath();c.roundRect(lx,cy-lh/2,lw,lh,12);c.fill();c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=1.5;c.beginPath();c.roundRect(lx+.75,cy-lh/2+.75,lw-1.5,lh-1.5,11.5);c.stroke();
+   const ir=Math.min(lw*.36,lh*.26);if(n)lifeShip(c,lx+lw/2,cy-lh*.16,ir*.95);else{c.fillStyle='#ff8a5a';c.font='800 '+Math.round(ir*1.5)+'px Sora,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('!',lx+lw/2,cy-lh*.16)}
+   c.font='800 '+(lh<50?12:14)+'px Sora,sans-serif';c.fillStyle=n?'#ece4d4':'#ffb08a';c.textAlign='center';c.textBaseline='middle';c.fillText(lt,lx+lw/2,cy+lh*.3);c.textAlign='left'}
   if(!G||!G.meter||SIDE())return;
-  const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+8,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
-  ks.forEach((k,i)=>chargePill(c,k,x1+cw*i+1.5,cy,cw-3,lh))}
+  const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=lx+lw+8,x2=px+pw-6,cw=(x2-x1)/ks.length;
+  ks.forEach((k,i)=>chargePill(c,k,x1+cw*i+2,cy,cw-4,lh))}
 // v5r18: the phone tray's charges are pills of the same shape as the cores pill: the icon on the left and the count (caught/needed)
 // on the right of every charge, empty ones dimmed, the pill filling with its colour from the left as ore comes in; full is lit
 // v5r20: icons about twice the size (32+ device px on a phone), the count beside it; empty is readable (solid slot, full-strength text, the silhouette at 85%)
-function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need(k),f=n?m/n:0,full=f>=1,col=TOK[k].c,y=cy-h/2,rr=h/2;
-  c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.shadowOffsetY=2;c.fillStyle='#0b1226';c.beginPath();c.roundRect(x,y,w,h,rr);c.fill();c.restore();
-  if(f>0){c.save();c.beginPath();c.roundRect(x,y,w,h,rr);c.clip();c.fillStyle=col+(full?'66':'38');c.fillRect(x,y,w*f,h);c.restore()}
+function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need(k),f=n?m/n:0,full=f>=1,col=TOK[k].c,y=cy-h/2,rr=12;   // v5r23: a slot: the badge on top, the count under it, the slot filling with its colour from the bottom
+  c.fillStyle='#0b1226';c.beginPath();c.roundRect(x,y,w,h,rr);c.fill();
+  if(f>0){c.save();c.beginPath();c.roundRect(x,y,w,h,rr);c.clip();c.fillStyle=col+(full?'5c':'30');c.fillRect(x,y+h*(1-f),w,h*f);c.restore()}
   if(full&&!RM){c.save();c.globalCompositeOperation='lighter';c.shadowColor=col;c.shadowBlur=12;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,rr);c.stroke();c.restore()}
-  c.save();c.globalAlpha=f?1:.7;c.strokeStyle=full?'#fff6dc':col;c.lineWidth=1.5;c.beginPath();c.roundRect(x+.75,y+.75,w-1.5,h-1.5,rr);c.stroke();c.globalAlpha=1;
-  const lb=m+'/'+n,fs=w<50?10.5:12.5;c.font='800 '+fs+'px Sora,sans-serif';const tw=c.measureText(lb).width,ir=Math.max(8.5,Math.min(h*.36,(w-tw-9)/2)),ix=x+ir+3;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.save();c.globalAlpha=.85;c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
-  c.fillStyle=full?'#fff6dc':f?'#ece4d4':'#cfd7ea';c.textAlign='right';c.textBaseline='middle';c.fillText(lb,x+w-5,cy+1);c.textAlign='left';c.restore()}
+  c.save();c.globalAlpha=f?1:.75;c.strokeStyle=full?'#fff6dc':col;c.lineWidth=1.5;c.beginPath();c.roundRect(x+.75,y+.75,w-1.5,h-1.5,rr-.75);c.stroke();c.restore();
+  const fs=h<50?11.5:13,ir=Math.max(9,Math.min(w*.4,(h-fs-10)/2)),iy=y+5+ir;
+  if(f>0)drawTok(c,k,x+w/2,iy,ir/1.18);else{c.save();c.globalAlpha=.85;if('filter' in c)c.filter='saturate(.5) brightness(.85)';drawTok(c,k,x+w/2,iy,ir/1.18);c.restore()}
+  c.font='800 '+fs+'px Sora,sans-serif';c.fillStyle=full?'#fff6dc':f?'#ece4d4':'#cfd7ea';c.textAlign='center';c.textBaseline='middle';c.fillText(full?'Ready':m+'/'+n,x+w/2,y+h-fs*.5-5);c.textAlign='left'}
 // v5r16: three clear states. Charging: a lit wash of its colour, the ring filling, and a count badge (caught/needed). Full: the whole
 // slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
 // tinted slot with a solid thin ring (the dashed grey rings read as disabled). Shared by the tray and the desktop side panel.
-const SILH={};function silh(k,r){const key=k+'|'+Math.round(r*4);if(SILH[key])return SILH[key];const d=Math.ceil(r*2.6),o=document.createElement('canvas');o.width=o.height=d*2;const g=o.getContext('2d');g.scale(2,2);drawTok(g,k,d/2,d/2,r);g.globalCompositeOperation='source-in';g.fillStyle=TOK[k].c;g.fillRect(0,0,d,d);return SILH[key]={c:o,d}}
+const SILH={};function silh(k,r){const key=k+'|'+Math.round(r*4);if(SILH[key])return SILH[key];const d=Math.ceil(r*2.6),o=document.createElement('canvas');o.width=o.height=d*2;const g=o.getContext('2d');g.scale(2,2);if('filter' in g)g.filter='saturate(.35) brightness(.8)';drawTok(g,k,d/2,d/2,r);if(!(ART.coin[k]&&ART.coin[k].ok))return {c:o,d};return SILH[key]={c:o,d}}   // v5r23: empty is the badge itself, desaturated (a solid disc of colour once the badges are round)
 function chargeSlot(c,k,sx,cy,sr,badge){const f=Math.min(1,(G.meter[k]||0)/need(k)),full=f>=1;
     const m=G.meter[k]||0,n=need(k),col=TOK[k].c;
     c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=6;c.fillStyle=full?col+'55':f>0?'#121a36':'#0d1430';c.beginPath();c.arc(sx,cy,sr,0,7);c.fill();c.restore();
@@ -2446,7 +2480,7 @@ const ENF=()=>location.hash!=='#test'||!!rb.enForce;
 function enGate(mode,li){if(!ENF()||enOk(mode,li))return true;G=null;DUO=false;renderMenu();show('menu');enOut();return false}
 const againTxt=()=>{const c=G?enCost(G.mode,G.li):0;return c&&ENF()?'Try again, '+c+' energy':'Try again'};
 function enOut(){const n=enNext();track('energy_empty',{});
-  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily missions and level-ups refill it. The meteor shower, rising rows and two-player games don’t use energy.</p>',
+  msg('<h2 class="st">Out of energy</h2><div class="enbig"><img src="art/base/icon-energy.webp" alt=""><b>'+enState().n+'/'+EN.max+'</b></div><p>The next point comes in '+clockTxt(n)+'. Daily tasks and level-ups refill it. The meteor shower, rising rows and two-player games don’t use energy.</p>',
     (rb.lvl>=2&&dayState().tries<3&&!dayState().done?'<button class="btn go" data-a="daytry">Play the meteor shower</button>':'')+(BASE&&BASE.unlocked()?'<button class="btn'+(rb.lvl>=2&&dayState().tries<3&&!dayState().done?'':' go')+'" data-a="basehome">Open the base</button>':'')+(LIVE?LIVE.enBuyBtn():'')+'<button class="btn" data-a="menu">Back</button>')}
 // player level from XP: level L to L+1 needs 60 + 40(L-1)
 const xpNeed=L=>60+40*(L-1);
@@ -2472,7 +2506,7 @@ function chestRoll(k){const r=Math.random,R=(a,b)=>a+Math.floor(r()*(b-a+1)),com
   if(LIVE)LIVE.chestExtra(k,out);return out}
 function chestApply(o){if(LIVE)LIVE.chestApply(o);rb.bit+=o.cr;let lost={};if(BASE&&BASE.gift)lost=BASE.gift(o.mat);else{rb.mat=rb.mat||{};for(const k in o.mat)rb.mat[k]=(rb.mat[k]|0)+o.mat[k]}persist();return lost}
 let CH=null,CHB=null;
-function openChests(){CHB=$('loRew')&&!$('loRew').hidden?'rew':$('loShop')&&!$('loShop').hidden?'shop':CHB;const k=CHK.slice().reverse().find(x=>chests()[x]>0);if(!k){msg('<h2 class="st">No chests yet</h2><p>Chests come from bosses, every 10 stars, level-ups and missions.</p>','<button class="btn go" data-a="menu">Back</button>');return}
+function openChests(){CHB=$('loRew')&&!$('loRew').hidden?'rew':$('loShop')&&!$('loShop').hidden?'shop':CHB;const k=CHK.slice().reverse().find(x=>chests()[x]>0);if(!k){msg('<h2 class="st">No chests yet</h2><p>Chests come from bosses, every 10 stars, level-ups and tasks.</p>','<button class="btn go" data-a="menu">Back</button>');return}
   CH={k,st:0};const el=$('chest');el.className='layer chestl '+k;$('chH').textContent=CHEST[k].n;$('chImg').src='art/chests/chest-'+CHEST[k].img+'.webp';$('chGot').innerHTML='';
   const n=chests()[k];$('chQ').textContent=n>1?n+' of this kind waiting':'Tap the chest to open it';$('chGo').textContent='Open';$('chGo').hidden=false;$('chX').textContent='Later';show('chest');$('chGo').focus()}
 function chestOpen(){if(!CH||CH.st)return;const k=CH.k;if(!(chests()[k]>0))return;CH.st=1;chests()[k]--;const o=chestRoll(k),lost=chestApply(o);track('chest_opened',{kind:k});if(LIVE)LIVE.note('chest');
@@ -2545,7 +2579,7 @@ function oneBadge(){let kept=false;for(const id of BADGEPRI){let b=$(id);if(b&&!
 {const mo=new MutationObserver(()=>{clearTimeout(oneBadge.t);oneBadge.t=setTimeout(oneBadge,30)});for(const id of ['menu','tabbar'])mo.observe($(id),{subtree:true,attributes:true,attributeFilter:['hidden']})}
 $('enB').onclick=()=>{renderEn();show('ens')};
 function renderEn(){const e=enState(),nx=enNext();$('enBig').textContent=e.n+'/'+EN.max;$('enP').textContent=e.n>=EN.max?'Full. A point comes back every 12 minutes, also while the game is closed.':'Next point in '+clockTxt(nx)+', full in '+clockTxt(enFull())+'. A point comes back every 12 minutes, also while the game is closed.';
-  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three levels are free.','Each daily mission adds 5, the weekly one 10.','A new player level refills 20.','The meteor shower, rising rows and two-player games don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
+  $('enL').innerHTML=['A story level costs '+EN.cost+'. Lose it and '+EN.refund+' come back. The first three levels are free.','Each daily task adds 5, the weekly one 10.','A new player level refills 20.','The meteor shower, rising rows and two-player games don’t use energy.'].map(t=>'<li>'+t+'</li>').join('');$('enX').innerHTML=LIVE&&e.n<EN.max?LIVE.enBuyBtn():''}
 $('enX').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&LIVE){LIVE.act(b.dataset.a.slice(3));renderEn()}});
 // tabs: Workshop, Map, Play, Base, Collection; the tab bar stays under every tab page
 const TABS=['menu','forge','levels','base','codex'];
@@ -2765,15 +2799,15 @@ function streak(g,x,y,len,c,a){const gr=g.createLinearGradient(x,y-len,x,y);gr.a
 const FLY={t:0,y1:0,y2:0};
 function spaceDraw(wi,dt,speed,alpha){const W=VW,H=VH,Wd=WORLDS[wi],st=Wd.st,sp=RM?0:speed;cx.save();cx.globalAlpha=alpha==null?1:alpha;if(window.__flatSky){cx.fillStyle='#0b1020';cx.fillRect(0,0,W,H);cx.restore();return}   /* v5r19: tools/shots/thumbs.js shoots the rock tiers on a flat sky, so the crops show the sprite's own alpha */
   const inG=!!(G&&!DUO),rs=stopNow(wi),ri=rs>=0?routeImg(STOPS[rs].k,0):null;if(rs>=0)STOPS.forEach((S,i)=>{if(Math.abs(i-rs)===1)routeImg(S.k,0)});   // v5r19: the full-size cut behind the field too (sharper)
-  const fi=(inG&&ri?routeSoft(ri):ri)||bgImg(st,'far');if(fi){let s=Math.max(W/fi.width,H/fi.height),y=(H-fi.height*s)/2;const fo=TK&&!G&&W<H&&rs>=0&&fi===ri&&STFOC[STOPS[rs].k];if(fo){s*=fo[1];y=H*.47-fo[0]*fi.height*s}cx.drawImage(fi,(W-fi.width*s)/2,y,fi.width*s,fi.height*s)}else cx.drawImage(farLayer(wi,W,H),0,0,W,H);
+  const fi=(inG&&ri?routeSoft(ri):ri)||bgImg(st,'far');if(fi){let s=Math.max(W/fi.width,H/fi.height),y=(H-fi.height*s)/2;const fo=TK&&!G&&W<H&&rs>=0&&fi===ri&&STFOC[STOPS[rs].k];let x=(W-fi.width*s)/2;if(fo){s*=fo[1];y=H*(fo[2]||.47)-fo[0]*fi.height*s;x=fo[3]!=null?Math.min(0,Math.max(W-fi.width*s,W*.5-fo[3]*fi.width*s)):(W-fi.width*s)/2}cx.drawImage(fi,x,y,fi.width*s,fi.height*s)}else cx.drawImage(farLayer(wi,W,H),0,0,W,H);
   // behind the field the sky stays under 40% luminance, so the rocks own the contrast
   if(G&&ri){cx.save();cx.globalAlpha=1;cx.fillStyle=vignette(W,H);   // v5r11: a vignette, not a flat grey veil: colour in the middle, dark at the edges
-  cx.fillRect(0,0,W,H);cx.restore()}
+  cx.fillRect(0,0,W,H);const pv=PVEIL[STOPS[rs].k];if(pv){const g=cx.createLinearGradient(0,H*.25,0,H);g.addColorStop(0,'rgba(3,5,12,0)');g.addColorStop(.3,'rgba(3,5,12,'+pv+')');g.addColorStop(1,'rgba(3,5,12,'+pv+')');cx.fillStyle=g;cx.fillRect(0,0,W,H)}cx.restore()}   // v5r23: the bright planets (Jupiter's cream bands most) get a dark veil behind the rows and the skiff, so the rocks and the core keep their contrast
   if(alpha==null||alpha>=1){FLY.y1=(FLY.y1+dt*16*sp)%1024;FLY.y2+=dt*sp}
-  const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&(!G||TK)){}else{if(ri)cx.globalAlpha*=.4;const L=mi?(inG?layerSoft(mi):mi):midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
+  const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&(!G||TK)){}else{if(ri)cx.globalAlpha*=.4;const L=mi&&!(inG&&ri)?(inG?layerSoft(mi):mi):midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
   if(st==='stream'&&!RM){const r=seeded('per'+Math.floor(FLY.y2*1.5));if(r()<.5){const x=r()*W,y=H*(.45+r()*.3),u=(FLY.y2*1.5)%1;if(u<.4)streak(cx,x,y+u*60,30+r()*50,'#ffe6b0',(1-u/.4)*.8)}}
-  const ni0=TK&&ri?null:bgImg(st,'near'),ni=ni0&&inG?layerSoft(ni0):ni0;if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
-  else if(!TK){if(NEAR.w!==wi||NEAR.W!==W){   /* v5r19: no dark drifting rocks during a story scene (one read as a black pit in the Kuiper moon) */NEAR.w=wi;NEAR.W=W;NEAR.list=Array.from({length:Math.round(4+W/180)},(_,i)=>nearRock(wi,i,W,H,false))}
+  const ni0=(TK||inG)&&ri?null:bgImg(st,'near'),ni=ni0&&inG?layerSoft(ni0):ni0;if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
+  else if(!TK&&!(inG&&ri)){   /* v5r23: no dark drifting rocks behind the field over a route backdrop (they read as dirt) */if(NEAR.w!==wi||NEAR.W!==W){   /* v5r19: no dark drifting rocks during a story scene (one read as a black pit in the Kuiper moon) */NEAR.w=wi;NEAR.W=W;NEAR.list=Array.from({length:Math.round(4+W/180)},(_,i)=>nearRock(wi,i,W,H,false))}
     NEAR.list.forEach((n,i)=>{if(alpha==null||alpha>=1){n.y+=dt*sp*(14+n.z*n.z*110);n.x+=dt*sp*n.vx;n.rot+=dt*(RM?0:n.vr)}if(n.y-n.R*2>H)NEAR.list[i]=nearRock(wi,i,W,H,true);
       cx.save();cx.translate(n.x,n.y);cx.rotate(n.rot);const s=n.sp;cx.globalAlpha*=(.55+n.z*.45)*(speed<.5?.6:1);cx.drawImage(s,-s.width/2,-s.height/2);cx.restore()})}
   cx.restore()}
@@ -2812,10 +2846,10 @@ function sidePanels(){const pb=$('pauseB');if(!SIDE()){if(pb.style.left)pb.style
   const pw=Math.max(150,Math.min(260,fb.l-48)),lx=Math.max(16,fb.l-pw-20),rx=Math.min(VW-pw-16,fb.r+20),y=FY+10,W=G.W;
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
   // left: hero, world, rule
-  const im=FACEI[W.hero];cx.fillStyle='#0b0e13aa';cx.strokeStyle=W.crack+'44';cx.lineWidth=1;cx.beginPath();cx.roundRect(lx,y,pw,pw*.62+104,16);cx.fill();cx.stroke();
+  const im=FACEI[W.hero];cx.fillStyle='#0b0e13aa';cx.strokeStyle=W.crack+'44';cx.lineWidth=1;cx.beginPath();cx.roundRect(lx,y,pw,pw*.62+114,16);cx.fill();cx.stroke();
   if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const bw=pw-28,bh=pw*.62,iw=bw*.84,ih=iw*im.naturalHeight/im.naturalWidth,bg=cx.createLinearGradient(0,y+14,0,y+14+bh);bg.addColorStop(0,'#1a2547');bg.addColorStop(1,'#0d1430');cx.fillStyle=bg;cx.fillRect(lx+14,y+14,bw,bh);cx.drawImage(im,lx+14+(bw-iw)/2,y+14+bh*.1,iw,ih)/* v5r18: the portrait sits a little smaller with air above the head, so no head (Bo's) touches the top edge */;cx.restore()}
-  cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.fillText(G.mode==='solo'&&G.li<50&&!G.L.boss?placeName(G.li):W.n,lx+16,y+pw*.62+48);   /* v5r20: the stop the level is at (Jupiter on Jupiter 4), not the stage name */
-  cx.fillStyle='#c9d2ea';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
+  cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.textBaseline='alphabetic';cx.textAlign='left';cx.fillText(G.mode==='solo'&&G.li<50&&!G.L.boss?placeName(G.li):W.n,lx+16,y+pw*.62+58);   /* v5r23: the title sits clear under the portrait frame */   /* v5r20: the stop the level is at (Jupiter on Jupiter 4), not the stage name */
+  cx.fillStyle='#c9d2ea';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+84;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
   cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#c9d2ea';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
   ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0);   // v5r17: the same charge slots as the phone tray

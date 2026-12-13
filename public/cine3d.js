@@ -98,11 +98,14 @@ const RET_SHOT = {
   moon:    { cam: 'flyby', pitch: .04, yaw: .35,  roll: .05,  rz: .1,  de: 0,    ds: .1 },
   mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0 },
   belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15 },
-  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1 },
+  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15 },   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
   saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2 },
   neptune: { cam: 'pass',  pitch: -.04, yaw: -.8,  roll: -.12, rz: .5, de: .04,  ds: -.2 },
   kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
 };
+
+// v5r23: the planet's disc in the return backdrops (route-<k>-ret[-wide].webp): centre x, y and radius as fractions of the image width/height/width
+const RET_DISC = { saturn: { p: [.463, .726, .278], w: [.615, .70, .129] } };
 
 export function play(opts) {
   if (!R) R = init();
@@ -191,9 +194,11 @@ export function play(opts) {
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3)); sg.setAttribute('uv', new THREE.BufferAttribute(suv, 2)); sg.setIndex(sidx);
   // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
   // v5r21: each streak is soft: a gaussian falloff across its width and a long fade from the head to the tail (no hard wedge)
-  const streakMat = new THREE.ShaderMaterial({ uniforms: { op: { value: 0 } },
+  // v5r23: the streaks pass behind the planet: a screen-space disc (the planet's body in the backdrop, mapped through its cover fit)
+  // where they fade out, so no streak is drawn across Saturn's face
+  const streakMat = new THREE.ShaderMaterial({ uniforms: { op: { value: 0 }, uP: { value: new THREE.Vector4(0, 0, 0, 0) } },
     vertexShader: 'attribute vec3 color;varying vec3 vC;varying vec2 vU;void main(){vC=color;vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'uniform float op;varying vec3 vC;varying vec2 vU;void main(){float a=exp(-vU.y*vU.y*3.2)*pow(1.-clamp(vU.x,0.,1.),1.8)*smoothstep(0.,.08,vU.x+.02);gl_FragColor=vec4(vC*a*op,0.);}',
+    fragmentShader: 'uniform float op;uniform vec4 uP;varying vec3 vC;varying vec2 vU;void main(){float a=exp(-vU.y*vU.y*3.2)*pow(1.-clamp(vU.x,0.,1.),1.8)*smoothstep(0.,.08,vU.x+.02);if(uP.w>0.){float d=length(gl_FragCoord.xy-uP.xy);a*=smoothstep(uP.z*.97,uP.z*1.05,d);}gl_FragColor=vec4(vC*a*op,0.);}',
     transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   Object.defineProperty(streakMat, 'opacity', { get() { return this.uniforms.op.value }, set(v) { if (this.uniforms) this.uniforms.op.value = v }, configurable: true });
   const streaks = new THREE.Mesh(sg, streakMat); streaks.frustumCulled = false; streaks.renderOrder = 7; scene.add(streaks); scene.add(camera);   // v5r20: in world space, along the ark's heading
@@ -202,13 +207,28 @@ export function play(opts) {
   // v5r21: the docking bay on the ark's belly (return): a dark frame, two door leaves that slide apart, a warm lit interior,
   // guide lights that chase toward the bay, and two clamp arms that reach down, take the skiff and draw it up inside
   const bay = new THREE.Group(); bay.visible = false;
-  const bayMet = new THREE.MeshStandardMaterial({ color: 0x2c323e, metalness: .7, roughness: .45 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x5d6676, metalness: .6, roughness: .45 });
-  const bayLit = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const bayMet = new THREE.MeshStandardMaterial({ color: 0x6a7484, metalness: .45, roughness: .5 });   // v5r23: lighter trim metal (the dark frame read as a black bar)
+  // v5r23: the door leaves are textured plate (panel seams, rivets, a hazard band on the meeting edge) with lit amber edge strips
+  // in their emissive map; the frame carries a teal light line; the interior is a ribbed warm bay, capped well below white
+  const bayTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d'), e = document.createElement('canvas'); e.width = 256; e.height = 160; const q = e.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 160); gr.addColorStop(0, '#9aa5b6'); gr.addColorStop(1, '#6d7788'); g.fillStyle = gr; g.fillRect(0, 0, 256, 160);
+    g.strokeStyle = '#3c4452'; g.lineWidth = 3; for (const x of [64, 128, 192]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 160); g.stroke() } g.beginPath(); g.moveTo(0, 80); g.lineTo(256, 80); g.stroke();
+    g.strokeStyle = '#c4ccd8'; g.lineWidth = 1; for (const x of [66, 130, 194]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 160); g.stroke() }
+    g.fillStyle = '#e0e6ee'; for (let x = 10; x < 256; x += 22) for (const y of [8, 72, 88, 152]) { g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill() }
+    for (let i = -2; i < 18; i++) { g.fillStyle = i % 2 ? '#1a1a1a' : '#e8b030'; g.beginPath(); g.moveTo(232 + 0, i * 14); g.lineTo(256, i * 14 - 10); g.lineTo(256, i * 14 + 4); g.lineTo(232, i * 14 + 14); g.fill() }
+    q.fillStyle = '#000'; q.fillRect(0, 0, 256, 160); q.fillStyle = '#ffb040'; q.fillRect(0, 0, 256, 5); q.fillRect(0, 155, 256, 5); q.fillStyle = '#ffd27a'; q.fillRect(226, 0, 4, 160);
+    const t = new THREE.CanvasTexture(c), te = new THREE.CanvasTexture(e); t.colorSpace = te.colorSpace = THREE.SRGBColorSpace; return [t, te] })();
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: bayTex[0], emissive: 0xffffff, emissiveMap: bayTex[1], emissiveIntensity: .9, metalness: .45, roughness: .5 });
+  const inTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 6, 64, 64, 90); gr.addColorStop(0, '#d89a58'); gr.addColorStop(.6, '#8a5a30'); gr.addColorStop(1, '#3a2614'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = '#2a1a0e88'; for (let x = 8; x < 128; x += 20) g.fillRect(x, 0, 5, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
+  const bayLit = new THREE.MeshBasicMaterial({ color: 0xffffff, map: inTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const edgeMat = new THREE.MeshBasicMaterial({ color: 0x4fd6c8, transparent: true, opacity: .85, toneMapped: false });
   const BW = .9, BD = .56;
   for (const [w, d, x, z] of [[BW + .16, .08, 0, BD / 2 + .04], [BW + .16, .08, 0, -BD / 2 - .04], [.08, BD, BW / 2 + .04, 0], [.08, BD, -BW / 2 - .04, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .07, d), bayMet); m.position.set(x, -.02, z); bay.add(m) }
+  for (const [w, d, x, z] of [[BW + .02, .016, 0, BD / 2 + .005], [BW + .02, .016, 0, -BD / 2 - .005], [.016, BD, BW / 2 + .005, 0], [.016, BD, -BW / 2 - .005, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .012, d), edgeMat); m.position.set(x, -.058, z); bay.add(m) }   // v5r23: the frame's teal light line
   const bayIn = new THREE.Mesh(new THREE.PlaneGeometry(BW, BD), bayLit); bayIn.rotation.x = Math.PI / 2; bayIn.position.y = .03; bay.add(bayIn);
-  const leaves = [-1, 1].map(sg => { const m = new THREE.Mesh(new THREE.BoxGeometry(BW / 2, .04, BD), leafMat); m.position.set(sg * BW / 4, -.035, 0); bay.add(m); return m });
+  const leaves = [-1, 1].map(sg => { const lg = new THREE.BoxGeometry(BW / 2, .04, BD); if (sg > 0) { const uv = lg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)) } const m = new THREE.Mesh(lg, leafMat);   // v5r23: the hazard band on each leaf's meeting edge
+  m.position.set(sg * BW / 4, -.035, 0); bay.add(m); return m });
   const guides = []; for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const k = i % 6, sg = i < 6 ? 1 : -1; sp.position.set(-BW / 2 - .5 + k * .3, -.06, sg * (BD / 2 + .09)); sp.scale.setScalar(.16); sp.userData.k = k; bay.add(sp); guides.push(sp) }
   const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const arm = new THREE.Mesh(new THREE.BoxGeometry(.07, 1, .09), bayMet); arm.geometry.translate(0, -.5, 0); const jaw = new THREE.Mesh(new THREE.BoxGeometry(.2, .07, .16), leafMat); const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffa640, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); lamp.scale.setScalar(.2); g.add(arm, jaw, lamp); g.position.set(sg * .2, 0, 0); bay.add(g); return { g, arm, jaw, lamp, sg } });
   const bayP = new THREE.Vector3(), dP0 = new THREE.Vector3(), dC = new THREE.Vector3(), dP1 = new THREE.Vector3(), dP2 = new THREE.Vector3(), dq = new THREE.Quaternion(), NOSE = new THREE.Vector3(0, 0, -1), dTop = new THREE.Vector3(), dTmp = new THREE.Vector3();
@@ -289,10 +309,10 @@ export function play(opts) {
       const a = ease(seg(t, 1.05, 1.85)), sk = ark ? ark.localToWorld(dockPos(Math.min(t, 1.4), dTmp).clone()) : new THREE.Vector3();
       const bowW = ark ? ark.localToWorld(new THREE.Vector3(ARK_LEN * .32, 0, 0)) : new THREE.Vector3();
       const bw = ark ? ark.localToWorld(bayP.clone()) : sk; sk.lerp(bw, .45);   // frame the skiff and the bay above it together
-      target.lerpVectors(sk, new THREE.Vector3(0, 0, 0).lerp(bowW, CS.bow), a);
+      target.lerpVectors(sk, new THREE.Vector3(0, 0, 0).lerp(bowW, RS.bw != null ? RS.bw : CS.bow), a);
       dist *= (.5 + .5 * a) * (1 - .05 * ease(seg(t, .2, 1.2)));
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + CS.wd * w2; fov = 34 + CS.wf * w2;
-      dist *= (a < 1 ? .62 + (CS.zoom - .62) * a : CS.zoom) * (camera.aspect > 1.1 ? 1.25 : 1);
+      const cz = CS.zoom * (RS.zm || 1); dist *= (a < 1 ? .62 + (cz - .62) * a : cz) * (camera.aspect > 1.1 ? 1.25 : 1);
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
@@ -322,7 +342,8 @@ export function play(opts) {
       dq.setFromUnitVectors(NOSE, dTop); plat.quaternion.copy(dq); plat.visible = t < 1.4;
       const op = outC(seg(t, .3, .8)) * (1 - ease(seg(t, 1.45, 1.9)));
       for (const l of leaves) l.position.x = Math.sign(l.position.x) * (BW / 4 + BW / 2 * op);
-      bayLit.opacity = .95 * op; doorLight.intensity = 7 * op; doorGlow.material.opacity = .55 * op; doorGlow.scale.setScalar(.4 + .9 * op);
+      bayLit.opacity = .8 * op; doorLight.intensity = 3.2 * op; doorGlow.material.opacity = .28 * op; doorGlow.scale.setScalar(.3 + .6 * op);   // v5r23: the bay glow capped (it blew out to white)
+      bay.visible = t < 1.95;   // v5r23: once the doors have shut the bay leaves the shot (from the side and below it read as a black plate on the hull)
       const docked = t > 1.4;
       for (const g of guides) { const ph = (t * 3 - g.userData.k / 6) % 1; g.material.color.setHex(docked ? 0x6dff9a : 0xffb040); g.material.opacity = op * (docked ? .8 : .25 + .75 * Math.max(0, 1 - ph * 3)) }
       const reach = outC(seg(t, .72, .95)), pull = ease(seg(t, .95, 1.4)), L = Math.max(.02, (bayP.y - (dP1.y + (dP2.y - dP1.y) * pull) - .2) * reach);   // the jaws hold the skiff's nose all the way in
@@ -377,6 +398,8 @@ export function play(opts) {
     // warp streaks (return)
     const w = L ? 0 : seg(t, 1.9, 3.0);
     streakMat.opacity = w > 0 ? Math.min(1, w * 2.2) : 0;
+    { const D = RET_DISC[opts.stop]; if (D && kind === 'return') { const cw = host.clientWidth || innerWidth, ch = host.clientHeight || innerHeight, wd = cw > ch * 1.05, d = wd ? D.w : D.p, iw = wd ? 1920 : 1080, ih = wd ? 1080 : 2340, sc = Math.max(cw / iw, ch / ih) * 1.02, ox = (cw - iw * sc) / 2, oy = (ch - ih * sc) / 2, pr = renderer.getPixelRatio();
+      streakMat.uniforms.uP.value.set((ox + d[0] * iw * sc) * pr, (ch - (oy + d[1] * ih * sc)) * pr, d[2] * iw * sc * pr, 1) } }
     if (w > 0) {
       // the ark's nose direction in the world; streaks lie parallel to it in a tube round the ark and stream from bow to stern
       fwd.set(1, 0, 0).applyQuaternion(ark.getWorldQuaternion(new THREE.Quaternion())).normalize();
@@ -408,7 +431,7 @@ export function play(opts) {
   function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }
   function cleanup() {
     scene.traverse(o => { if (o.geometry && o !== ark && !(ark && isIn(o, ark)) && !(plat && isIn(o, plat))) o.geometry.dispose() });
-    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); bayMet.dispose(); leafMat.dispose(); bayLit.dispose(); bay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose() }); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
+    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); bayMet.dispose(); leafMat.dispose(); bayLit.dispose(); edgeMat.dispose(); bayTex[0].dispose(); bayTex[1].dispose(); inTex.dispose(); bay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose() }); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
     renderer.setAnimationLoop(null); renderer.clear();
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
   }
