@@ -142,17 +142,18 @@ export function play(opts) {
   const tv = new THREE.Vector3();
   // light sweep (return): a thin bright bar that crosses the hangar mouth
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  // warp streaks (return): line segments flying past the camera
-  const NS = 140, sp = new Float32Array(NS * 6), sv = [];
-  // v5r5: each streak its own length, warm-tinted (a few cool), bright at the head and gone at the tail; streaks near the centre of view stay faint
-  const scol = new Float32Array(NS * 6);
-  for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .6 + Math.random() * 5, k = .35 + Math.random() * 1.3, warm = Math.random() < .75;
-    const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), c = warm ? [1, .78, .52] : [.75, .88, 1], b = e * e * (.55 + Math.random() * .45);
-    sv.push({ a, r, k, z: -Math.random() * 40, s: 18 + Math.random() * 26 }); scol.set([c[0] * b, c[1] * b, c[2] * b, 0, 0, 0], i * 6) }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
+  // warp streaks (return): v5r17: one radial set from one vanishing point (the view's centre, where the ark sits), each a thin
+  // wedge with its own width, length and tint (gold, white, a few cyan), bright at the head and gone at the tail
+  const NS = 150, sp = new Float32Array(NS * 12), sv = [], scol = new Float32Array(NS * 12), sidx = [];
+  const TINT = [[1, .8, .5], [1, .92, .78], [.7, .9, 1], [1, .72, .42]];
+  for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .7 + Math.pow(Math.random(), .7) * 4.6, k = .35 + Math.random() * 1.3, c = TINT[Math.random() < .14 ? 2 : Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : 3];
+    const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), b = (.25 + .75 * e * e) * (.5 + Math.random() * .5);
+    sv.push({ a, r, k, z: -2 - Math.random() * 38, s: 18 + Math.random() * 26, wd: .003 + Math.pow(Math.random(), 2.4) * .018 });
+    scol.set([c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b, 0, 0, 0, 0, 0, 0], i * 12); const o = i * 4; sidx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3)); sg.setIndex(sidx);
   // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
-  const streakMat = new THREE.LineBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false });
-  const streaks = new THREE.LineSegments(sg, streakMat); streaks.frustumCulled = false; camera.add(streaks); scene.add(camera);
+  const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  const streaks = new THREE.Mesh(sg, streakMat); streaks.frustumCulled = false; streaks.renderOrder = 7; camera.add(streaks); scene.add(camera);
 
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
@@ -208,7 +209,8 @@ export function play(opts) {
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
-    if (kind === 'return') { const k = camera.aspect < .8 ? .2 : .1; camera.setViewOffset(w, h, 0, -h * k, w, h) } else camera.clearViewOffset();
+    if (kind === 'return') { const k = camera.aspect < .8 ? .2 : .1; camera.setViewOffset(w, h, 0, -h * k, w, h) }
+    else { const k = camera.aspect < .8 ? .07 : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     camera.position.set(target.x + Math.sin(drift) * dist * .2, target.y + Math.sin(ang) * dist, target.z + Math.cos(ang) * dist);
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
@@ -276,9 +278,9 @@ export function play(opts) {
     const w = L ? 0 : seg(t, 1.9, 3.0);
     streakMat.opacity = w > 0 ? Math.min(1, w * 2.2) : 0;
     if (w > 0) for (let i = 0; i < NS; i++) {
-      const s = sv[i]; s.z += s.s * (.25 + 2.2 * w) / 60; if (s.z > -1) s.z -= 40;
-      const x = Math.cos(s.a) * s.r, y = Math.sin(s.a) * s.r, len = (.3 + 6 * w * w) * s.k;
-      sp.set([x, y, s.z, x, y, s.z - len], i * 6);
+      const s = sv[i]; s.z += s.s * (.25 + 2.2 * w) / 60; if (s.z > -3) s.z -= 37;
+      const ca = Math.cos(s.a), sa = Math.sin(s.a), x = ca * s.r, y = sa * s.r, len = (.3 + 6 * w * w) * s.k, dx = -sa * s.wd * (.6 + w), dy = ca * s.wd * (.6 + w);
+      sp.set([x - dx, y - dy, s.z, x + dx, y + dy, s.z, x, y, s.z - len, x, y, s.z - len], i * 12);
     }
     sg.attributes.position.needsUpdate = true;
     if (opts.onPhase) opts.onPhase(t);

@@ -22,9 +22,9 @@ def load_maps():
     # lift the deep ocean towards the game's blue a touch, so the sea reads as sea next to the navy UI
     sea = np.clip((d[..., 2] - d[..., 0]) * 3, 0, 1)[..., None] * np.clip(1 - d.mean(-1) * 2.2, 0, 1)[..., None]
     d = d * (1 - .45 * sea) + np.array([.07, .2, .42]) * .45 * sea
-    cl = Image.open(os.path.join(MAPS, 'earth_clouds_1024.png')).convert('RGBA').getchannel('A').resize((4096, 2048), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2.5))
+    cl = Image.open(os.path.join(MAPS, 'earth_clouds_1024.png')).convert('RGBA').getchannel('A').resize((4096, 2048), Image.BICUBIC).filter(ImageFilter.GaussianBlur(6))
     c = np.asarray(cl, np.float32) / 255
-    c = np.clip(c * 1.3, 0, 1) ** 1.25 * .85
+    c = np.clip(c * 1.3, 0, 1) ** 1.4 * .72
     return np.clip(d, 0, 1), c
 
 
