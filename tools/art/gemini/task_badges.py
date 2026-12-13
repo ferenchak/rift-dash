@@ -30,7 +30,7 @@ def place(base, art, scale=.6, dy=0):
     lay = Image.new('RGBA', (N, N), (0, 0, 0, 0)); lay.alpha_composite(sh, (x + 5, y + 7)); lay = lay.filter(ImageFilter.GaussianBlur(5))
     lay.alpha_composite(im, (x, y)); return clip(base, lay)
 def clip(base, lay):
-    yy, xx = np.mgrid[0:N, 0:N]; m = (np.hypot(yy - N / 2, xx - N / 2) < N * .37).astype(np.float32)
+    yy, xx = np.mgrid[0:N, 0:N]; m = np.clip((N * .372 - np.hypot(yy - N / 2, xx - N / 2)) / 2, 0, 1).astype(np.float32)
     la = np.asarray(lay).copy().astype(np.float32); la[..., 3] *= m
     out = base.copy(); out.alpha_composite(Image.fromarray(la.astype(np.uint8), 'RGBA')); return out
 def calendar(base, num):
@@ -46,7 +46,8 @@ def calendar(base, num):
 def save(im, k): f = os.path.join(PUB, 'art/icons/badge-%s.webp' % k); im.resize((160, 160), Image.LANCZOS).save(f, 'WEBP', quality=88, method=6, alpha_quality=92); print(f)
 if __name__ == '__main__':
     R = rim()
-    for k, art, sc, dy in [('clear', 'art/icons/task-clear.webp', .58, .01), ('rocks', 'art/icons/task-rocks.webp', .5, 0), ('stars3', 'art/icons/rank-trophy.webp', .5, 0),
-                           ('surv', 'art/icons/rank-survival.webp', .52, 0), ('shower', 'art/ui/ui-meteors.webp', .56, 0), ('chest', 'art/chests/chest-common.webp', .52, .01)]:
+    # v5r27: the glyphs fill about 60% of the badge (they were ~30% by area), like the shop and upgrade icons; the wide skiff a little more
+    for k, art, sc, dy in [('clear', 'art/icons/task-clear.webp', .72, .01), ('rocks', 'art/icons/task-rocks.webp', .64, 0), ('stars3', 'art/icons/rank-trophy.webp', .62, 0),
+                           ('surv', 'art/icons/rank-survival.webp', .62, 0), ('shower', 'art/ui/ui-meteors.webp', .64, 0), ('chest', 'art/chests/chest-common.webp', .64, .01)]:
         save(place(R, art, sc, dy), k)
     for k, n in [('daily', '1'), ('weekly', '7'), ('monthly', '30')]: save(calendar(R, n), k)

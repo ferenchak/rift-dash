@@ -1020,7 +1020,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #sets .sw[role=switch][aria-checked=false] em::after{background:#e6ebf5;border:0;width:20px;height:20px;top:3px;left:3px;box-shadow:0 2px 0 #0008}
 
 #sets #steerB{margin:0!important}   /* v5r19: the steering row keeps the same 8px rhythm as the others (its extra margin left a gap where the touch row hides on desktop) */
-@media (max-width:600px){#sets #steerB .segs{flex:1 1 100%;display:flex}#sets #steerB .segs button{flex:1 1 0}}   /* v5r19: on phones the steering choice spans the row, three equal targets */
+#sets #steerB .segs{flex:1 1 100%;display:flex}#sets #steerB .segs button{flex:1 1 0}   /* v5r19: the steering choice spans the row, three equal targets (v5r27: on every screen, it was half width on desktop) */
 @media (min-width:900px){#sets.sheet{justify-content:flex-end;align-items:center;padding:24px}#sets.sheet>.panel{height:auto;max-height:calc(100% - 48px);border-radius:20px;border:2px solid var(--ink)}}
 #sets.sheet{background:#05070dcc}
 /* v5r18: desktop shop offers use their width: art, then the name, then the price on the right; the reward chips on one row under them, each chip stretching */
@@ -1097,6 +1097,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @media (max-width:760px){#hud:not(.duo){padding-left:calc(max(10px,env(safe-area-inset-left)) + 80px);padding-right:calc(max(10px,env(safe-area-inset-right)) + 80px)}
 #hud:not(.duo) #hScore{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));min-width:70px!important;padding:0 14px!important;--hr:#4fd6c8aa}}
 #hud:not(.duo) #pauseB{min-width:52px}
+/* v5r27: the phone score chip keeps its label, stacked small above the number (a bare number read as a mystery count) */
+@media (max-width:760px){#hud:not(.duo) #hScore{flex-direction:column!important;justify-content:center;gap:2px!important}#hud:not(.duo) #hScore small{display:block!important;font:700 10px/1 var(--ui)!important;color:#9fb0cf}#hud:not(.duo) #hScore b{font:800 16px/1 var(--ui)!important}}
 /* v5r26 victory: the crate opens into its own open render (vic-<tier>-open: the lid up and the cargo inside), so the lid reads as
    open; no light slab across the body: the beam is a soft fan behind the crate, rising from above the open lid */
 .vchest .co{opacity:0;transform:scale(.96);transition:opacity .25s ease-out,transform .45s cubic-bezier(.3,1.5,.5,1)}
@@ -2069,19 +2071,22 @@ function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(m
 // ---- launch and return: live three.js sequences (cine3d.js: the textured ark and platform before the route backdrop), about 3 s.
 // A tap or a key skips; reduced motion gets a short crossfade of the backdrops; if WebGL or the models fail, the poster holds for a moment.
 let CLIP=null;const RETLOW={saturn:1,moon:1};
+const CLIPI={};function clipPre(u){if(!CLIPI[u])CLIPI[u]=new Promise(r=>{const i=new Image();i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(()=>r(1))};i.onerror=()=>r(0);i.src=u});return CLIPI[u]}   // v5r27: one load per backdrop (kept, so the CSS layer paints at once)
 function clipStops(k,li){if(k==='launch'&&!clipFirstDone())return {a:'earth',b:'earth'};const cur=li!=null?li:G&&G.mode==='solo'?G.li:Math.max(0,Math.min(rb.lvl,LEVELS.length)-(k==='return'?1:0)),a=STOPS[stopOf(cur)].k;return {a,b:a}}   // v5r18: the return plays over the planet of the level just cleared, start to end (the next stop arrives with its own field intro)
 // v5r9: the first launch leaves Earth orbit (the story's opening); saves already past the Moon count as launched
 function clipFirstDone(){rb.seen=rb.seen||{};if(rb.seen.clip1==null&&rb.lvl>=5)rb.seen.clip1=1;return !!rb.seen.clip1}
 function playClip(k,then,li){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
   const el=$('clipL'),st=clipStops(k,li);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
-  {const sx=VW>VH*1.05?'-wide':'',rv=s=>k==='return'&&RETLOW[s]?'-ret':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+rv(st.a)+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+rv(st.b)+sx+'.webp)'}   // v5r16: the return frames the ark low, so stops whose planet sits mid-frame use a variant with it low (route-<k>-ret)
+  let bgP;{const sx=VW>VH*1.05?'-wide':'',rv=s=>k==='return'&&RETLOW[s]?'-ret':'',neb='url(art/bg/stream-far'+(sx?'':'-phone')+'.webp)',u=[st.a,st.b].map(s=>'art/route/route-'+s+rv(s)+sx+'.webp');
+   $('clipB1').style.backgroundImage='url('+u[0]+'),'+neb;$('clipB2').style.backgroundImage='url('+u[1]+'),'+neb;   // v5r27: the nebula plate sits under the stop backdrop (shown while it loads, or if it fails)
+   bgP=Promise.race([Promise.all(u.map(clipPre)),new Promise(r=>setTimeout(r,2500))])}   // v5r27: the stop backdrop is loaded (decoded) before the clip runs, at most 2.5 s   // v5r16: the return frames the ark low, so stops whose planet sits mid-frame use a variant with it low (route-<k>-ret)
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+' to-'+st.b+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
   if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
   const poster=()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('poster');c.to=setTimeout(()=>endClip(),1400)};
   c.to=setTimeout(()=>{if(CLIP===c&&!c.c)poster()},4000);
   if(/[?&]flat\b/.test(location.search)){poster();return}   // ?flat: no WebGL at all, the poster stands in
-  import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,stop:st.a,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);el.classList.add('run');c.to=setTimeout(()=>endClip(),6000)}})}catch(e){poster();return}
+  import('./cine3d.js').then(m=>{if(CLIP!==c)return;let q;try{q=m.play({kind:k,stop:st.a,host:$('clipC'),onReady:()=>{if(CLIP!==c)return;clearTimeout(c.to);return bgP.then(()=>{if(CLIP!==c)return;el.classList.add('run');c.to=setTimeout(()=>endClip(),6000)})}})}catch(e){poster();return}
     c.c=q;q.done.then(f=>{if(CLIP!==c)return;if(f)poster();else endClip()})}).catch(poster)}
 function endClip(failed){if(!CLIP)return;const c=CLIP;CLIP=null;clearTimeout(c.to);if(c.c)c.c.stop();const el=$('clipL');el.hidden=true;el.className='clip';document.body.classList.remove('lch');$('menu').classList.remove('lch');c.then(!!failed)}
 $('clipL').addEventListener('click',e=>{e.stopPropagation();endClip()});addEventListener('keydown',e=>{if(CLIP&&/Escape|Enter|Space/.test(e.code)){e.preventDefault();e.stopImmediatePropagation();endClip()}},true);
@@ -2182,7 +2187,12 @@ function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){co
   if(w!=='card'&&w!==TK.cast.L&&w!==TK.cast.R){TK.cast.R=w;castFace($('cR'),w)}$('cL').classList.toggle('off',w!==TK.cast.L);$('cR').classList.toggle('off',w!==TK.cast.R);
   document.querySelector('.tbox').classList.toggle('hush',w==='hush');$('talk').style.setProperty('--tb',document.querySelector('.tbox').offsetHeight+16+'px');$('tSr').textContent=(w==='card'?'':WHO[w])+(TK.cue.late?' ('+TK.cue.late+')':TK.cue.rec?' (recorded before launch)':TK.cue.relay?' (relayed)':'')+': '+t;cv.style.filter=w==='hush'?'grayscale(.8)':'';const f=$('tFace');f.className='face'+(FACE[w]?'':' forge '+w);f.style.backgroundImage=FACE[w]?'url(art/'+w+'.webp)':'';
   {const [nm,role]=(WHO[w]||'').split(', '),tb=document.querySelector('.tbox'),P=$('tPor');$('tWho').textContent=nm;$('tRole').textContent=TK.cue.late?TK.cue.late:TK.cue.rec?'recorded before launch':TK.cue.relay?(w==='ama'?'relayed, 4 years old':'relayed'):(role||'');tb.classList.toggle('r',w!==TK.cast.L);tb.classList.toggle('rl',!!TK.cue.relay);P.className='tpor'+(FACE[w]?'':' forge')+(w==='hush'?' hush':'');P.style.backgroundImage=FACE[w]?'url('+portrait(w)+')':''}$('tNext').textContent=TK.i===TK.lines.length-1?'Continue':'Next';
-  clearInterval(TK.tw);const tb=document.querySelector('.tbox');tb.classList.remove('done');if(RM){$('tTxt').textContent=t;tb.classList.add('done');return}let n=0;TK.full=t;TK.tw=setInterval(()=>{n+=1;$('tTxt').textContent=t.slice(0,n);if(n>=t.length){clearInterval(TK.tw);tb.classList.add('done')}},22);if(TK.i)sfx(420,.03,'sine',.02)}
+  clearInterval(TK.tw);const tb=document.querySelector('.tbox');fitTxt(t);$('talk').style.setProperty('--tb',tb.offsetHeight+16+'px');tb.classList.remove('done');if(RM){$('tTxt').textContent=t;tb.classList.add('done');return}let n=0;TK.full=t;const tw=TK.tw=setInterval(()=>{if(!TK||TK.tw!==tw){clearInterval(tw);return}n+=1;$('tTxt').textContent=t.slice(0,n);if(n>=t.length){clearInterval(tw);tb.classList.add('done')}},22);if(TK.i)sfx(420,.03,'sine',.02)}
+// v5r27: the dialogue box is sized to the whole line before it types (no jump, no empty band above the buttons): the text slot is
+// the line's own height, at least the stylesheet's minimum (two lines on phones), with a short line centred in it
+function fitTxt(t){const el=$('tTxt'),tb=el.closest('.tbox');el.style.minHeight=el.style.paddingTop=el.style.paddingBottom='';const mn=parseFloat(getComputedStyle(el).minHeight)||0;
+  tb.classList.add('done');el.textContent=t;el.style.minHeight='0px';const h=el.offsetHeight;tb.classList.remove('done');el.textContent='';
+  const pad=Math.max(0,(mn-h)/2);el.style.minHeight=Math.max(h,mn)+'px';el.style.paddingTop=el.style.paddingBottom=pad+'px'}
 function nextLine(){if(!TK)return;if($('tTxt').textContent!==TK.lines[TK.i][1]){clearInterval(TK.tw);$('tTxt').textContent=TK.lines[TK.i][1];document.querySelector('.tbox').classList.add('done');return}
   TK.i++;if(TK.i>=TK.lines.length)endTalk();else showLine()}
 function endTalk(){cv.style.filter='';clearInterval(TK&&TK.tw);$('talk').hidden=true;if(G&&!G.over&&$('msg').hidden)$('hud').hidden=false;duck(0);const t=TK&&TK.then;TK=null;t&&t();for(const f of AFTER.splice(0))setTimeout(f,350)}

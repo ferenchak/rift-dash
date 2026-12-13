@@ -715,6 +715,7 @@ window.RiftLive = function (X) {
 .lo-offer .lo-rcs:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.lo-offer .lo-rc{white-space:nowrap}.lo-node .lo-qn{top:-12px;right:-12px}
 .lo-track{overflow:visible}
 .lo-task>img{box-sizing:border-box;width:52px;height:52px;padding:7px;border-radius:14px;background:radial-gradient(circle at 50% 35%,#2e3f7c,#121b3a 75%);box-shadow:inset 0 0 0 2px #ffffff1a,0 2px 0 var(--ink);filter:none}
+.lo-task>img[src*="/badge-"]{padding:2px}   /* v5r27: the gunmetal task badges fill their tile (the glyph read at ~30% of it) */
 .lo-task{grid-template-columns:52px minmax(0,1fr) auto}
 /* shop: the offer shows its chest alone; reward chips in an even row; the weekly timer is a chip */
 .lo-oart .c{width:96px;height:96px;left:0;top:0}
