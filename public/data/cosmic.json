@@ -9,7 +9,7 @@
     "uk": "Нейтронна зоря"
    },
    "does": {
-    "en": "Heavy core: triple damage, cracks the rocks next to it.",
+    "en": "Neutron star: triple damage, cracks the rocks next to it.",
     "uk": "Важке ядро: потрійна шкода, тріскає сусідні камені."
    },
    "fact": {
@@ -28,7 +28,7 @@
     "uk": "Спектральна призма"
    },
    "does": {
-    "en": "The next rock you hit breaks every rock of the same make-up.",
+    "en": "The next rock you hit breaks every rock of the same type.",
     "uk": "Наступний камінь, у який влучиш, розбиває всі камені того ж складу."
    },
    "fact": {
