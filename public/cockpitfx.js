@@ -226,7 +226,7 @@
     if (im.ok) {
       // looks left, ahead, right, ahead: a glance every few seconds, a nod when the signal spikes
       const ph = (t * .35 + s.i * .3) % 4, look = ph < 1 ? 0 : ph < 1.6 ? -1 : ph < 2.4 ? 0 : ph < 3 ? 1 : 0, sh = Math.sin(t * 1.7) * .01;
-      const size = Math.max(w, ch) * 1.25, x = (w - size) / 2 + look * w * .06, y = -size * .08 + sh * h;
+      const size = Math.max(w * .62, ch * 1.5), x = (w - size) / 2 + look * w * .06, y = ch * .46 - size * .33 + sh * h;   // v5r22: the eyes on the monitor's middle (head top at 9 %, eyes near 33 % of the portrait)
       c.save(); c.beginPath(); c.rect(0, 0, w, ch); c.clip(); c.drawImage(im, x, y, size, size);
       c.globalCompositeOperation = 'color'; c.fillStyle = A + '70'; c.fillRect(0, 0, w, ch); c.globalCompositeOperation = 'source-over';
       if (((t * 3.1) % 7) < .12) { for (let k = 0; k < 5; k++) { const yy = Math.random() * ch; c.drawImage(c.canvas, 0, yy * 2, w * 2, 6, (Math.random() - .5) * 14, yy, w, 3) } }   // a glitch now and then
