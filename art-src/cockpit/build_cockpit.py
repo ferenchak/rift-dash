@@ -13,7 +13,7 @@ import numpy as np
 from mathutils import Vector, Matrix
 
 a = sys.argv[sys.argv.index("--") + 1:]
-OUT = a[0]; PREV = "preview" in a                                # (build_bridge.py imports the parts from here)
+OUT = a[0]; PREV = "preview" in a; MAP = "map" in a          # map: write cockpit-<layout>.json (screen quads, key lights) instead of rendering                                # (build_bridge.py imports the parts from here)
 LAYOUTS = [s for s in a[1:] if s in ("phone", "wide")] or ["phone", "wide"]
 HERE = os.path.dirname(os.path.abspath(__file__))
 SIZES = {"phone": (1080, 2340), "wide": (2560, 1440)}
@@ -97,7 +97,7 @@ def cyl(mw, r, t, m, r2=None, bevel=.003, seg=40):
 def picture(mw, w, h, pic, lift, es=1.5):
     me = bpy.data.meshes.new("p"); me.from_pydata([(-w / 2, -h / 2, lift), (w / 2, -h / 2, lift), (w / 2, h / 2, lift), (-w / 2, h / 2, lift)], [], [(0, 1, 2, 3)])
     uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", c) for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
-    return link(me, screen_mat(pic, es), mw)
+    o = link(me, screen_mat(pic, es), mw); o.name = "pic:" + pic; return o
 
 
 def beam(p0, p1, w, d, m, bevel=.01):
@@ -191,7 +191,8 @@ def build(layout):
         for i in range(n):
             x_ = x0 + (x1 - x0) * (i + .5) / n; q = rnd.random(); m_ = s.at(x_, v)
             box(m_, size * 1.25, size * 1.25, .006, black, .002, size * .2); box(m_, size, size, .014, hull2, .003, size * .2)
-            box(m_ @ Matrix.Translation((0, size * .18, .014)), size * .5, size * .16, .0012, g_teal if q < .5 else g_amb if q < .78 else g_ice if q < .94 else g_red, 0, size * .07)
+            k_ = box(m_ @ Matrix.Translation((0, size * .18, .014)), size * .5, size * .16, .0012, g_teal if q < .5 else g_amb if q < .78 else g_ice if q < .94 else g_red, 0, size * .07)
+            k_.name = "key:" + ("t" if q < .5 else "a" if q < .78 else "i" if q < .94 else "r")
     if ph:
         h2 = front.len * .60
         for x_, pic in ((.155, "ark"), (.845, "vault")): module(front, x_, .48, h2 * 1.5, h2, "screen", pic, 1.35)
@@ -268,6 +269,20 @@ def build(layout):
     sc.cycles.samples = 48 if PREV else 256; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 4
     sc.view_settings.view_transform = "Standard"
     sc.use_nodes = False
+    if MAP:                                                          # no render: where every instrument picture and key light lands
+        from bpy_extras.object_utils import world_to_camera_view as w2c
+        bpy.context.view_layer.update(); out = {"w": W, "h": H, "screens": [], "keys": []}
+        for o in sc.objects:
+            if o.type != "MESH" or ":" not in o.name: continue
+            kind, what = o.name.split(":")[0], o.name.split(":")[1].split(".")[0]
+            if kind == "pic":                                        # the picture quad's corners: bottom-left, bottom-right, top-right, top-left
+                q = [w2c(sc, cam, o.matrix_world @ v.co) for v in o.data.vertices]
+                out["screens"].append({"pic": what, "quad": [[round(c.x, 5), round(1 - c.y, 5)] for c in q]})
+            else:
+                c = w2c(sc, cam, o.matrix_world @ (sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)))
+                out["keys"].append([round(c.x, 5), round(1 - c.y, 5), what])
+        out["keys"].sort(key=lambda k: (round(k[1], 2), k[0]))
+        import json; json.dump(out, open(os.path.join(OUT, "cockpit-" + layout + ".json"), "w"), separators=(",", ":")); print("MAP", layout, len(out["screens"]), len(out["keys"]), flush=True); return
     r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"; r.filepath = os.path.join(OUT, "cockpit-" + layout + ".png")
     bpy.ops.render.render(write_still=True); print("COCKPIT", layout, flush=True)
 
