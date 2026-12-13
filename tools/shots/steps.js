@@ -51,3 +51,5 @@ module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.e
 module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1);
  __rb.toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,__rb.skinShot('ledger'),'unlock');
  setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),300)});await W(1200)};
+// v5r15: the return into Jupiter (the stop whose lower disc the review found soft)
+module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75)};   // late in the return, once the old stop has faded (both cuts are Jupiter here)

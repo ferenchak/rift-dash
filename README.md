@@ -2,7 +2,7 @@
 
 A story-driven brick-breaker on a real route through space. You are Spark, the pilot AI of the skiff *Long Shot*, flying from Earth to Proxima b at Alpha Centauri, 4.24 light years out, where a signal keeps calling you by name. Every belt of rock on the way has to be broken through: the Perseid stream in Earth orbit, the main asteroid belt, the Kuiper belt's ice, the Oort cloud and the dark between stars, then the approach to Alpha Centauri. Each stage adds its own rule: binary rocks, drifting ice lanes, iron walls opened by old beacons, flares that hide the field. Catch the power-ups that fall (neutron stars, solar flares, moonlets and more) to fill rings and fire superpowers. Reach Proxima b, then fly the deep route. Stargold, blueprints and mined materials are earned in play; Nova are earned in play too and can also be bought in the app. Nothing can be sold or cashed out.
 
-- Five stages of ten levels, each ending in one giant body: a comet fragment, a metal world, a contact binary, a rogue nucleus, the gate warden
+- Five stages of ten levels, each ending in one giant body: a comet fragment, a metal world, a contact binary, a rogue nucleus, the ring’s warden
 - Forty kinds of meteoroid, ten per layer, each with its own look and a compact card the first time you meet it (name and one line; tap it for a real fact, all facts are in Collection)
 - The main screen is the flight: the sky behind the skiff changes with the stage you have reached
 - A short story between levels, with three twists about who flew this way first
