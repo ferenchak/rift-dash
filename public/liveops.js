@@ -760,6 +760,11 @@ window.RiftLive = function (X) {
 .lo-offer.wk .lo-oart .c{width:150px;height:150px;left:-6px;top:-30px;filter:drop-shadow(0 6px 0 var(--ink)) drop-shadow(0 0 18px #ffd27a88)}
 .lo-offer.wk .lo-rcs{grid-column:1/-1;display:flex!important;flex-wrap:nowrap;gap:6px;margin-top:8px}.lo-offer.wk .lo-rc{flex:1 1 auto;justify-content:center;gap:4px;padding:0 8px 0 5px;white-space:nowrap!important}
 .lo-offer.wk .lo-usd{grid-column:1/-1;justify-self:center;min-width:60%}
+/* v5r15 workshop: "Lv 5 → 6" is its own small row and the gain sits under it, wrapping inside its column, so it never runs
+   under the level number or the price button */
+.lo-delta .lo-v{display:flex!important;flex-direction:column;align-items:flex-start;gap:1px;white-space:normal!important;min-width:0}
+.lo-delta .lo-v b{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;font-size:15px!important}
+.lo-dtx{min-width:0}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');

@@ -23,7 +23,8 @@ module.exports={
  upgrades:async p=>{await p.evaluate(()=>{const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.rb.lo=__rb.rb.lo||{};__rb.rb.lo.sbest=171.4;__rb.rb.lo.swb={w:__rb.LIVE.test.weekKey(),s:171.4};__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
-module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
+// v5r15: the More drawer left the home in v5r4; its items (sound, effects, controls, the launch replay) live behind the gear, so "more" is that sheet
+module.exports.more=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk&&__rb.endTalk();__rb.toMenu()});await W(500);await p.click('#setB');await p.waitForFunction(()=>!document.getElementById('sets').hidden,null,{timeout:5000});await W(500)};
 // v5r7: a close-up of the three hit tiers, each intact (top row) and after one hit (bottom row); crop with tools/shots/crop.py
 module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(1500);await skipIntro(p);   // v5r12: on Mars (the darkest stone), with the stop's kinds and 9-column cells
  await p.evaluate(()=>{const G=__rb.G,cw=360/(G.cols||9),bw=cw-2,bh=33;G.bricks.length=0;   // columns: 1-hit, 2-hit, 3-hit; rows: intact, one hit, two hits

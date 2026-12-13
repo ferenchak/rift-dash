@@ -1,6 +1,7 @@
 // v5r10: bake the victory chest as two whole images per tier, closed and open (art/chests/vic-<tier>[-open].webp), from the
 // chest GLBs: the mesh is split at its rim plane, the lid hinges back on its rear edge, the mouth glows. The victory card
 // crossfades closed -> open, so there is never a cut through a flat sprite.
+// v5r15: worn painted steel and brushed trim under the rocks' light rig; webp: python3 -c PIL resize 384, quality 86
 // node tools/art/chest_open.cjs $(npm root -g) [seam fraction]   (static server on 8766, three in /tmp/t4 like tools/shots)
 const {chromium}=require(process.argv[2]+'/playwright');const fs=require('fs');const L='/tmp/t4/node_modules/three/';
 const OUT=process.env.OUT||(__dirname+'/../../public/art/chests/');const ONLY=process.env.ONLY;
@@ -12,10 +13,24 @@ const R=new THREE.WebGLRenderer({canvas:document.getElementById('c'),alpha:true,
 const pm=new THREE.PMREMGenerator(R);const env=pm.fromScene(new RoomEnvironment(),.04).texture;
 const SRC={common:'rare'},MATC={common:{'ch-body-rare':[.012,.05,.2],'ch-gem-rare':[.08,.4,1],'ch-glow-rare':[.08,.4,1]}};
 window.bake=async(tier,open,seamF,ang)=>{const sc=new THREE.Scene();sc.environment=env;
- sc.add(new THREE.HemisphereLight(0xdfe8ff,0x2a2030,1.1));const d=new THREE.DirectionalLight(0xfff0dc,2.6);d.position.set(3,6,5);sc.add(d);const d2=new THREE.DirectionalLight(0x9fd8ff,1.2);d2.position.set(-5,2,-3);sc.add(d2);
+ // v5r15: the rocks' and the ship's light: a low ambient, a warm key from the upper left, a warm rim behind right and a cool rim behind left
+ sc.environmentIntensity=.55;sc.add(new THREE.HemisphereLight(0xbfd0ff,0x1a1420,.45));const d=new THREE.DirectionalLight(0xffe2c0,3.4);d.position.set(-3,6,6);sc.add(d);
+ const d2=new THREE.DirectionalLight(0x7cc8ff,2.2);d2.position.set(-6,3,-4);sc.add(d2);const d3=new THREE.DirectionalLight(0xffb070,2.8);d3.position.set(6,2.5,-4);sc.add(d3);
  const gl=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/chests/chest-'+(SRC[tier]||tier)+'.glb');
  // v5r13: the common victory chest is the rare chest's shell (gold trim, gems) in the common colours
- gl.scene.traverse(o=>{const c=o.isMesh&&MATC[tier]&&MATC[tier][o.material.name];if(c){o.material=o.material.clone();o.material.color.setRGB(c[0],c[1],c[2]);if(o.material.emissive&&/glow|gem/.test(o.material.name))o.material.emissive.setRGB(c[0]*.6,c[1]*.6,c[2]*.6)}});const flt=g0=>{let g=g0.index?g0.toNonIndexed():g0;const o=new THREE.BufferGeometry();const F=['getX','getY','getZ','getW'];for(const nm in g.attributes){const a=g.attributes[nm],arr=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let c=0;c<a.itemSize;c++)arr[i*a.itemSize+c]=a[F[c]](i);o.setAttribute(nm,new THREE.BufferAttribute(arr,a.itemSize))}return o};
+ gl.scene.traverse(o=>{const c=o.isMesh&&MATC[tier]&&MATC[tier][o.material.name];if(c){o.material=o.material.clone();o.material.color.setRGB(c[0],c[1],c[2]);if(o.material.emissive&&/glow|gem/.test(o.material.name))o.material.emissive.setRGB(c[0]*.6,c[1]*.6,c[2]*.6)}});// v5r15: worn materials like the rocks and the hull: a hammered, scratched surface (bump + roughness map), painted steel for the
+ // body, brushed metal for the trim, all from one canvas noise; UVs are box-projected per triangle below
+ if(!window.WEAR){const cv=document.createElement('canvas');cv.width=cv.height=512;const g=cv.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,512,512);
+  let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let i=0;i<2600;i++){const x=rnd()*512,y=rnd()*512,r=2+rnd()*9,v=100+rnd()*60|0;g.fillStyle='rgba('+v+','+v+','+v+',.35)';g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+  for(let i=0;i<420;i++){const x=rnd()*512,y=rnd()*512,a=rnd()*Math.PI,l=8+rnd()*46,v=rnd()<.5?200:40;g.strokeStyle='rgba('+v+','+v+','+v+','+(.25+rnd()*.4)+')';g.lineWidth=.6+rnd()*1.2;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+  for(let y=0;y<512;y+=64){g.fillStyle='rgba(30,30,30,.35)';g.fillRect(0,y,512,2)}for(let x=0;x<512;x+=128){g.fillStyle='rgba(30,30,30,.35)';g.fillRect(x,0,2,512)}
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1.6,1.6);window.WEAR=t}
+ gl.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material=o.material.clone(),nm=m.name||'';
+  if(/gem|glow/.test(nm)&&!/Palette/.test(nm))return;
+  const trim=/trim/.test(nm)||(m.metalness>.9);m.bumpMap=window.WEAR;m.bumpScale=trim?.6:1.4;m.roughnessMap=window.WEAR;
+  if(trim){m.roughness=.55;m.metalness=1}else{m.roughness=.74;m.metalness=.5;if(!m.map){const l=m.color.r*.3+m.color.g*.55+m.color.b*.15;m.color.lerp(new THREE.Color(l,l,l),.3).multiplyScalar(.8)}}m.envMapIntensity=.9});
+ const flt=g0=>{let g=g0.index?g0.toNonIndexed():g0;const o=new THREE.BufferGeometry();const F=['getX','getY','getZ','getW'];for(const nm in g.attributes){const a=g.attributes[nm],arr=new Float32Array(a.count*a.itemSize);for(let i=0;i<a.count;i++)for(let c=0;c<a.itemSize;c++)arr[i*a.itemSize+c]=a[F[c]](i);o.setAttribute(nm,new THREE.BufferAttribute(arr,a.itemSize))}return o};
  const ms=[];gl.scene.updateMatrixWorld(true);gl.scene.traverse(o=>{if(o.isMesh)ms.push(o)});
  const box=new THREE.Box3();for(const m of ms){const g=flt(m.geometry);g.computeBoundingBox();box.union(g.boundingBox.clone().applyMatrix4(m.matrixWorld))}const ctr=new THREE.Vector3(),sz=new THREE.Vector3();box.getCenter(ctr);box.getSize(sz);const k=2/Math.max(sz.x,sz.y,sz.z);
  const T=new THREE.Matrix4().makeScale(k,k,k).multiply(new THREE.Matrix4().makeTranslation(-ctr.x,-box.min.y,-ctr.z));
@@ -23,6 +38,10 @@ window.bake=async(tier,open,seamF,ang)=>{const sc=new THREE.Scene();sc.environme
  if(window.HIST){const out=[];for(const m of ms){let g=flt(m.geometry).applyMatrix4(m.matrixWorld).applyMatrix4(T);const P=g.attributes.position;for(let i=0;i<P.count;i++)out.push([P.getX(i),P.getY(i),P.getZ(i)])}return JSON.stringify({H,sz:[sz.x*k,sz.y*k,sz.z*k],mats:ms.map(m=>m.material.name),pts:out.filter((_,i)=>i%3==0)})}
  const root=new THREE.Group();sc.add(root);const piv=new THREE.Group(),hz=B.min.z+.02;piv.position.set(0,seam,hz);root.add(piv);
  for(const m of ms){let geo=flt(m.geometry).applyMatrix4(m.matrixWorld).applyMatrix4(T);
+ if(!m.material.map){const Q=geo.attributes.position,uv=new Float32Array(Q.count*2),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),nn=new THREE.Vector3();   // v5r15: box-projected UVs for the wear map
+  for(let t=0;t<Q.count/3;t++){a.fromBufferAttribute(Q,3*t);b.fromBufferAttribute(Q,3*t+1);c.fromBufferAttribute(Q,3*t+2);nn.subVectors(c,b).cross(b.clone().sub(a)).set(Math.abs(nn.x),Math.abs(nn.y),Math.abs(nn.z));
+   for(let v=0;v<3;v++){const q=[a,b,c][v],U=nn.x>=nn.y&&nn.x>=nn.z?[q.z,q.y]:nn.y>=nn.z?[q.x,q.z]:[q.x,q.y];uv[(3*t+v)*2]=U[0]*.9;uv[(3*t+v)*2+1]=U[1]*.9}}
+  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2))}
  const P=geo.attributes.position,n=P.count/3,lidT=[],bodyT=[];
   // small parts (clasp, gems, studs) stay whole: triangles joined by shared corners form a part; a part shorter than a third
   // of the chest goes to the side of its centre, the big shells are cut at the rim plane

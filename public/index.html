@@ -354,6 +354,7 @@ body{background:var(--bg)}
 .ava .fr img{width:100%;height:100%;object-fit:cover;display:block}
 .ava>b{position:absolute;left:30px;bottom:-6px;min-width:24px;height:24px;border-radius:12px;background:#4fd6c8;color:#04211e;border:2px solid var(--ink);font:800 13px/20px var(--ui);text-align:center}
 .xpw{display:grid;gap:3px;text-align:left;padding-left:4px}.xpw .nm{font:800 14px/1 var(--ui);color:#fff;text-shadow:0 2px 0 var(--ink)}
+@media (min-width:441px){.xpw .nm{padding:4px 8px;border-radius:8px;background:#0a0f1ee0;box-shadow:0 0 0 1.5px #070b18}}   /* v5r15: the name sits on its own plate, never over the frame's lights */
 .xp{display:block;width:62px;height:11px;border-radius:6px;background:#0b1326;border:2px solid var(--ink);overflow:hidden}.xp i{display:block;height:100%;background:linear-gradient(90deg,#4fd6c8,#9ff7ec);width:0;min-width:6px}
 .cp{position:relative;display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 10px 0 4px;border-radius:20px;background:#070b18cc;border:2px solid var(--ink);box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;font:800 14px var(--ui);cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cp img{width:30px;height:30px;margin:-4px 0;filter:drop-shadow(0 2px 0 var(--ink))}
@@ -2046,7 +2047,7 @@ const CK={phone:{src:'art/cockpit/cockpit-phone.webp',w:1080,h:2340,bay:.81,dash
 let CKV=null,CKR={x:0,y:0,w:0,h:0,dash:0};const CKI={};
 function ckImg(k){if(!CKI[k]){const im=new Image();im.decoding='async';im.onload=()=>{im.ok=1;ckLayout()};im.src=CK[k].src;CKI[k]=im}return CKI[k]}
 function ckLayout(){const k=VW/VH>1.05?'wide':'phone',C=CK[k],el=$('ckImg');if(!el)return;if(CKV!==k){CKV=k;el.classList.remove('ok');el.onload=()=>el.classList.add('ok');el.src=C.src;if(el.complete&&el.naturalWidth)el.classList.add('ok');ckImg(k)}
-  const s=Math.max(VW/C.w,VH/C.h),w=C.w*s,h=C.h*s;let y=VH-h;const tb=$('tabbar'),tbh=tb&&!tb.hidden&&tabCount()>1?tb.getBoundingClientRect().height||84:0,lim=VH-Math.max(tbh,INS.b+8)-50;
+  const s=Math.max(VW/C.w,VH/C.h),w=C.w*s,h=C.h*s;let y=VH-h;const tb=$('tabbar'),tbh=tb&&tabCount()>1?(!tb.hidden&&tb.getBoundingClientRect().height)||84:0/* v5r15: the bar counts even while it is hidden (it shows right after), so Launch never lands under it */,lim=VH-Math.max(tbh,INS.b+8)-50;
   let bay=y+C.bay*h;if(bay>lim){y-=bay-lim;bay=lim}
   // short screens: keep the window at least half the screen tall, the console may slide under the tab bar
   CKR={x:(VW-w)/2,y,w,h,dash:y+C.dash*h};el.style.cssText='width:'+w+'px;height:'+h+'px;left:'+CKR.x+'px;top:'+y+'px';
