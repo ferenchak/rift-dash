@@ -91,16 +91,17 @@ def render(src, dst, old, new, ss_=2):
     by = v * cosi - nz * sini; bz = v * sini + nz * cosi
     lat = np.arcsin(np.clip(-by, -1, 1)); lon = np.arctan2(u, bz)
     base = bands(lat, lon)
-    L = np.array([-.55, -.45, .7]); L /= np.linalg.norm(L)                        # screen light: upper left, toward viewer (y down)
+    L = np.array([-.72, -.42, .55]); L /= np.linalg.norm(L)   # v5r20: more side light, so the disc has a real terminator and night side                        # screen light: upper left, toward viewer (y down)
     Lu = L[0] * ct + L[1] * st_; Lv = -L[0] * st_ + L[1] * ct; Lz = L[2]
     ndl = u * Lu + v * Lv + nz * Lz
-    lit = .12 + .45 * ss(-.12, .14, ndl) + .43 * ss(.12, .62, ndl)
+    lit = .07 + .43 * ss(-.14, .12, ndl) + .5 * ss(.12, .62, ndl)
     # the ring's shadow on the disc: project each surface point along the light onto the ring plane
     # ring plane in view space: normal n = (0, cosi, sini)? the plane holds the u axis and the direction (0, sini, -cosi)... use body frame
     Lby = Lv * cosi - Lz * sini; Lbx = Lu; Lbz = Lv * sini + Lz * cosi
     tpar = -by / np.where(np.abs(Lby) < 1e-4, 1e-4, Lby)
     hx = u + Lbx * tpar; hz = bz + Lbz * tpar; hr = np.sqrt(hx * hx + hz * hz)
-    _, ra = ring_col(hr); shad = ra * (tpar > 0) * 0   # (kept off: the band read as a dirty smear at this size)
+    vs = v + .16; rrs = np.sqrt(u * u + (vs / sini) ** 2)   # v5r20: the ring's shadow on the disc: the ring's own ellipse moved up the disc (away from the upper-left light), one soft band (the ring's fine texture read as a smear)
+    shad = ss(1.3, 1.45, rrs) * (1 - ss(2.1, 2.28, rrs)) * .55 * inside * (vs > 0)
     planet = base * (lit * (1 - shad))[..., None]
     fr = ss(.55, .98, 1 - nz); rim = ss(.88, .99, np.sqrt(rr2)) * inside
     planet = planet * (1 - .25 * fr[..., None]) + np.array([1, .9, .72]) * (rim * ss(-.1, .5, ndl) * .5)[..., None] + np.array([.3, .8, .75]) * (rim * ss(0, -.5, ndl) * .35)[..., None]

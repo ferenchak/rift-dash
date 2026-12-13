@@ -80,15 +80,18 @@ export function preload() {
 // returns { done: Promise, stop() }
 // v5r19: one camera per return stop: the ark's angle (pitch, yaw, roll), the camera's height (elev, radians) and its swing round
 // the ark (side), how close (zoom: .66 is about 1.5x the v5r18 size), how low in the frame (low) and a sideways shift (dx)
+// v5r20: three camera setups across the stops, not one diagonal: 'track' (the 3/4 side view, the ark on the diagonal), 'bow'
+// (low and ahead: the nose comes at the camera, the ark level across the frame) and 'over' (high above, looking down the ark's
+// back onto the planet). rz is the ark's climb on tall screens (the old fixed .62).
 const RET_SHOT = {
-  earth:   { pitch: .06, yaw: -.68, roll: 0,    elev: .3,  side: 0,    zoom: .66, low: 1,   dx: 0 },
-  moon:    { pitch: .1,  yaw: -.35, roll: .08,  elev: .18, side: .35,  zoom: .7,  low: .8,  dx: .04 },
-  mars:    { pitch: 0,   yaw: -1.0, roll: -.1,  elev: .45, side: -.25, zoom: .66, low: 1.1, dx: -.03 },
-  belt:    { pitch: .14, yaw: -.5,  roll: .16,  elev: .12, side: .2,   zoom: .62, low: .9,  dx: 0 },
-  jupiter: { pitch: .04, yaw: -.85, roll: -.06, elev: .38, side: -.4,  zoom: .68, low: 1.2, dx: .04 },
-  saturn:  { pitch: .08, yaw: -.55, roll: .1,   elev: .24, side: .3,   zoom: .66, low: 1.15, dx: -.02 },
-  neptune: { pitch: -.04, yaw: -.9, roll: -.12, elev: .5, side: -.15, zoom: .7,  low: 1,   dx: .03 },
-  kuiper:  { pitch: .12, yaw: -.42, roll: .2,   elev: .15, side: .45,  zoom: .64, low: .85, dx: -.04 },
+  earth:   { cam: 'track', pitch: .06, yaw: -.68, roll: 0,    elev: .3,  side: 0,    zoom: .66, low: 1,   dx: 0,    rz: .62 },
+  moon:    { cam: 'bow',   pitch: .04, yaw: .55,  roll: .05,  elev: -.12, side: .2,  zoom: .74, low: .7,  dx: .02,  rz: .12 },
+  mars:    { cam: 'over',  pitch: -.5, yaw: -.3,  roll: -.1,  elev: 1.0, side: -.2,  zoom: .7,  low: 1.1, dx: -.03, rz: .35 },
+  belt:    { cam: 'track', pitch: .14, yaw: -.5,  roll: .16,  elev: .12, side: .2,   zoom: .62, low: .9,  dx: 0,    rz: .62 },
+  jupiter: { cam: 'bow',   pitch: .02, yaw: .7,   roll: -.06, elev: -.1, side: -.25, zoom: .74, low: 1.1, dx: .04,  rz: .1 },
+  saturn:  { cam: 'over',  pitch: -.45, yaw: -.4, roll: .1,   elev: .95, side: .3,   zoom: .7,  low: 1.1, dx: -.02, rz: .3 },
+  neptune: { cam: 'track', pitch: -.04, yaw: -.9, roll: -.12, elev: .5,  side: -.15, zoom: .7,  low: 1,   dx: .03,  rz: .62 },
+  kuiper:  { cam: 'bow',   pitch: .1,  yaw: .5,   roll: .15,  elev: -.08, side: .4,  zoom: .72, low: .85, dx: -.04, rz: .15 },
 };
 export function play(opts) {
   if (!R) R = init();
@@ -172,12 +175,13 @@ export function play(opts) {
   const TINT = [[1, .8, .5], [1, .92, .78], [.7, .9, 1], [1, .72, .42]];
   for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .7 + Math.pow(Math.random(), .7) * 4.6, k = .35 + Math.random() * 1.3, c = TINT[Math.random() < .14 ? 2 : Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : 3];
     const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), b = (.25 + .75 * e * e) * (.5 + Math.random() * .5);
-    sv.push({ a, r, k, z: -2 - Math.random() * 38, s: 18 + Math.random() * 26, wd: .003 + Math.pow(Math.random(), 2.4) * .018 });
+    sv.push({ a, r, k, z: Math.random() * 44 - 22, s: 18 + Math.random() * 26, wd: .003 + Math.pow(Math.random(), 2.4) * .018 });
     scol.set([c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b, 0, 0, 0, 0, 0, 0], i * 12); const o = i * 4; sidx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) }
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3)); sg.setIndex(sidx);
   // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
   const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
-  const streaks = new THREE.Mesh(sg, streakMat); streaks.frustumCulled = false; streaks.renderOrder = 7; camera.add(streaks); scene.add(camera);
+  const streaks = new THREE.Mesh(sg, streakMat); streaks.frustumCulled = false; streaks.renderOrder = 7; scene.add(streaks); scene.add(camera);   // v5r20: in world space, along the ark's heading
+  const fwd = new THREE.Vector3(), up1 = new THREE.Vector3(), up2 = new THREE.Vector3(), cpos = new THREE.Vector3(), sd = new THREE.Vector3(), hp0 = new THREE.Vector3(), hp1 = new THREE.Vector3();
 
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
@@ -212,7 +216,7 @@ export function play(opts) {
     const dpr = Math.min(2, devicePixelRatio || 1);   // v5r11: full 2x, the hull detail and the planet edges stay crisp
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); canvas.style.width = w + 'px'; canvas.style.height = h + 'px' }
     camera.aspect = w / h;
-    world.rotation.z = camera.aspect < .8 ? .62 : camera.aspect < 1.1 ? .25 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
+    const rz = kind === 'return' ? RS.rz : .62; world.rotation.z = camera.aspect < .8 ? rz : camera.aspect < 1.1 ? rz * .4 : 0;   // tall screens: the ark climbs on a diagonal to fill the height
     world.updateMatrixWorld(true);
     // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
     const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
@@ -228,8 +232,11 @@ export function play(opts) {
       const fo = ease(seg(t, 2.6, 3.5));
       dist *= 1 - .62 * push + .18 * fo; fov = 34 + 8 * push + 6 * fo;
     } else {
-      const a = ease(seg(t, 0, 1.4)); target.lerpVectors(world.localToWorld(platOut.clone()).multiplyScalar(.4), new THREE.Vector3(0, 0, 0), a);
-      dist *= 1.1 - .06 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4)));   // v5r9: a slight push as the platform docks, the whole ark (bow too) stays in frame
+      // v5r20: the docking is its own beat: the camera starts close on the skiff and rides it into the bay (0-1.2 s), then pulls
+      // back to the whole ark as the clamps take it and the door closes
+      const a = ease(seg(t, .75, 1.6)), sk = world.localToWorld(platOut.clone().lerp(platIn, ease(seg(t, 0, 1.35))));
+      target.lerpVectors(sk, new THREE.Vector3(0, 0, 0), a);
+      dist *= (.42 + .58 * a) * (1.1 - .06 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4))));   // v5r9: a slight push as the platform docks, the whole ark (bow too) stays in frame
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
       dist *= RS.zoom * (camera.aspect > 1.1 ? 1.28 : 1);   // v5r19: the ark about 1.5x larger in the return (a little less on wide screens, where it already spans the width)
     }
@@ -304,10 +311,19 @@ export function play(opts) {
     // warp streaks (return)
     const w = L ? 0 : seg(t, 1.9, 3.0);
     streakMat.opacity = w > 0 ? Math.min(1, w * 2.2) : 0;
-    if (w > 0) for (let i = 0; i < NS; i++) {
-      const s = sv[i]; s.z += s.s * (.25 + 2.2 * w) / 60; if (s.z > -3) s.z -= 37;
-      const ca = Math.cos(s.a), sa = Math.sin(s.a), x = ca * s.r, y = sa * s.r, len = (.3 + 6 * w * w) * s.k, dx = -sa * s.wd * (.6 + w), dy = ca * s.wd * (.6 + w);
-      sp.set([x - dx, y - dy, s.z, x + dx, y + dy, s.z, x, y, s.z - len, x, y, s.z - len], i * 12);
+    if (w > 0) {
+      // the ark's nose direction in the world; streaks lie parallel to it in a tube round the ark and stream from bow to stern
+      fwd.set(1, 0, 0).applyQuaternion(ark.getWorldQuaternion(new THREE.Quaternion())).normalize();
+      up1.set(0, 1, 0).cross(fwd); if (up1.lengthSq() < 1e-4) up1.set(0, 0, 1).cross(fwd); up1.normalize(); up2.crossVectors(fwd, up1).normalize();
+      const c0 = ark.getWorldPosition(new THREE.Vector3()); camera.getWorldPosition(cpos);
+      for (let i = 0; i < NS; i++) {
+        const s = sv[i]; s.z -= s.s * (.25 + 2.2 * w) / 60 * .9; if (s.z < -22) s.z += 44;
+        const R0 = 1.6 + s.r * 1.5, len = (.4 + 7 * w * w) * s.k;
+        hp0.copy(c0).addScaledVector(up1, Math.cos(s.a) * R0).addScaledVector(up2, Math.sin(s.a) * R0).addScaledVector(fwd, s.z);
+        hp1.copy(hp0).addScaledVector(fwd, -len);
+        sd.subVectors(cpos, hp0).cross(fwd).normalize().multiplyScalar(s.wd * 2.6 * (.6 + w));
+        sp.set([hp0.x - sd.x, hp0.y - sd.y, hp0.z - sd.z, hp0.x + sd.x, hp0.y + sd.y, hp0.z + sd.z, hp1.x, hp1.y, hp1.z, hp1.x, hp1.y, hp1.z], i * 12);
+      }
     }
     sg.attributes.position.needsUpdate = true;
     if (opts.onPhase) opts.onPhase(t);

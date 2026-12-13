@@ -914,7 +914,7 @@ window.RiftLive = function (X) {
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
     if (c) h.push('<section class="lo-claim"><img src="art/icons/cur-nova.webp" alt=""><div><b>Last week: #' + c.rank + ' of ' + c.n + '</b><small>Your weekly rising rows reward</small></div><button class="btn go" data-lbclaim>Claim ' + c.q + '</button></section>');
-    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>Hold the line</h3><p>No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Start a run</button></section>');
+    h.push('<section class="lo-hero"><img class="lo-art" src="art/icons/rank-survival.webp" alt=""><h3>How long can you last?</h3><p>No energy needed.</p><div class="lo-hi">' + (rb.lo.sbest ? '<div><small>Your best</small><b>' + clock(rb.lo.sbest) + '</b></div><div><small>This week</small><b>' + (wb ? clock(wb) : '–') + '</b></div>' : '<span class="lo-none">Play to set a record</span>') + '</div><button class="btn go" data-surv>Start a run</button></section>');
     h.push('<div class="seg" role="tablist" aria-label="Leaderboards"><button class="btn' + (sTab === 'w' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'w') + '" data-st="w"><img class="lo-si" src="art/icons/rank-survival.webp" alt="">This week</button><button class="btn' + (sTab === 'f' ? ' on' : '') + '" role="tab" aria-selected="' + (sTab === 'f') + '" data-st="f"><img class="lo-si" src="art/icons/rank-speed.webp" alt="">Fastest clears</button></div>');
     if (sTab === 'w') {
       h.push('<div id="loBoard"><ol class="lo-rows"><li class="empty">Loading the board…</li></ol></div>');
@@ -968,7 +968,7 @@ window.RiftLive = function (X) {
   // ================= home entry points: buttons appear only when open =================
   function sideBtn(id, cls, img, label) { const b = document.createElement('button'); b.className = 'sb lo-sb ' + cls; b.id = id; b.innerHTML = '<span class="ib"><img src="' + img + '" alt=""></span><span class="sl">' + label + '</span><b class="bdg" hidden></b>';  return b }
   const sides = { loShopS: ['shop', 'art/icons/cur-nova.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
-    loSurvS: ['surv', 'art/ui/ui-rows.svg', 'Rows', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
+    loSurvS: ['surv', 'art/ui/ui-rows.svg', 'Rising rows', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
   function sideRender() {
     for (const [id, [cls, img, label, side, fn, ok]] of Object.entries(sides)) {
       let b = $(id); const host = document.querySelector('.side.' + side);

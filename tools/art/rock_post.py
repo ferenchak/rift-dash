@@ -84,11 +84,11 @@ def frame(stop, name, mname, stage, seed):
         cg = cm.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .55))
         out.paste(Image.new('RGBA', im.size, crys + (255,)), (0, 0), cg)
     if mk and spc:   # the marker: a glow in the kind's colour round the gem, and the kind's glyph on it
-        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v * 1.1)))
+        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9)).point(lambda v: min(255, int(v * .55)))   # v5r20: a soft light round the 3D canister, not a halo disc
         out.paste(Image.new('RGBA', im.size, kc + (255,)), (0, 0), mg)
         # v5r18: the gem itself is cut in the kind's glyph (rock_sprites.py), so no glyph is painted on top
         # a soft light from the gem onto the rock round it (added on top, inside the silhouette)
-        hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .42
+        hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .22
         rgb = np.array(im).astype(np.float32); rgb[..., :3] = rgb[..., :3] + np.array(kc) * hal * (rgb[..., 3:] / 255.); im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     # thin warm rim: the lit (upper-left) edge of the silhouette, about 1 px at play size
     sol = A.point(lambda v: 255 if v > 100 else 0)

@@ -175,6 +175,42 @@ def hotcore(rock,d,r,rnd):
         bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=r*rnd.uniform(.16,.24),radius2=0,depth=L,location=base+ax*L*.38);o=bpy.context.active_object
         o.rotation_euler=ax.to_track_quat('Z','Y').to_euler();o.rotation_euler.rotate_axis('Z',rnd.uniform(0,6.28));o.data.materials.append(ms);out.append(o)
     return out
+# v5r20: the special marker is a small 3D object on the rock's face instead of a flat lit gem (it read as a sticker): a power-up rock
+# carries a charge canister (glass in the kind's colour between steel caps and rings, a hot core inside), a volatile rock a red
+# canister with amber hazard caps, an ore rock a cluster of cut stargold crystals. Each sits half sunk, along the face.
+def _cyl(r,d,loc,q,mat,v=24):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d,location=loc);o=bpy.context.active_object;o.rotation_euler=q.to_euler();o.data.materials.append(mat)
+    bv=o.modifiers.new('bv','BEVEL');bv.width=min(r,d)*.18;bv.segments=3;bv.limit_method='ANGLE'
+    for f in o.data.polygons:f.use_smooth=True
+    return o
+def canister(rock,d,r,kind):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return []
+    up=Vector((0,0,1));t1=nm.cross(up);t1=t1.normalized() if t1.length>1e-3 else Vector((1,0,0))
+    t1=(t1*math.cos(.35)+up*math.sin(.35)).normalized()   # a slight tilt, so it reads as a 3D object, not a badge
+    q=t1.to_track_quat('Z','Y');rc=r*.5;L=r*2.1;c=p+nm*rc*.35;out=[]
+    col={'p':'#5ae8b0','c':'#ff3b30'}[kind];capc={'p':'#c9d2e0','c':'#ffb020'}[kind]
+    gl=bpy.data.materials.new('glass');gl.use_nodes=True;P=gl.node_tree.nodes['Principled BSDF'];k=hexc(col);P.inputs['Base Color'].default_value=[k[0]*.5,k[1]*.5,k[2]*.5,1];P.inputs['Roughness'].default_value=.1;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=k;P.inputs['Emission Strength'].default_value=1.1
+    hot=mat_emit(mix_hex(col,'#ffffff',.55),5.0);cap=mat_metal(capc);dark=mat_metal('#2a2f3a')
+    out.append(_cyl(rc,L*.72,c,q,gl))
+    out.append(_cyl(rc*.42,L*.6,c,q,hot,12))
+    for s in (-1,1):
+        out.append(_cyl(rc*1.14,L*.17,c+t1*s*L*.42,q,cap))
+        out.append(_cyl(rc*.6,L*.08,c+t1*s*L*.54,q,dark,12))
+        out.append(_cyl(rc*1.06,L*.05,c+t1*s*L*.2,q,cap if kind=='p' else dark))
+    return out
+def mix_hex(a,b,t):
+    A=[int(a.lstrip('#')[i:i+2],16) for i in (0,2,4)];B=[int(b.lstrip('#')[i:i+2],16) for i in (0,2,4)];return '#%02x%02x%02x'%tuple(round(A[i]*(1-t)+B[i]*t) for i in range(3))
+def nuggets(rock,d,r):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return []
+    g=bpy.data.materials.new('gold');g.use_nodes=True;P=g.node_tree.nodes['Principled BSDF'];k=hexc('#ffc14a');P.inputs['Base Color'].default_value=k;P.inputs['Metallic'].default_value=.6;P.inputs['Roughness'].default_value=.14;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=k;P.inputs['Emission Strength'].default_value=.55
+    t1=nm.orthogonal().normalized();t2=nm.cross(t1).normalized();out=[]
+    for (a,b,s,tl) in [(0,0,1.0,.15),(.62,-.25,.72,-.5),(-.55,-.2,.66,.55),(.1,.55,.58,-.2)]:
+        loc=p+t1*a*r+t2*b*r+nm*r*.12;ax=(nm+t1*tl+t2*tl*.4).normalized()
+        bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=r*.34*s,radius2=r*.2*s,depth=r*.55*s,location=loc+ax*r*.28*s);o=bpy.context.active_object;o.rotation_euler=ax.to_track_quat('Z','Y').to_euler();o.data.materials.append(g);out.append(o)
+        bpy.ops.mesh.primitive_cone_add(vertices=6,radius1=r*.2*s,radius2=0,depth=r*.3*s,location=loc+ax*r*.7*s);o=bpy.context.active_object;o.rotation_euler=ax.to_track_quat('Z','Y').to_euler();o.data.materials.append(g);out.append(o)
+    return out
 def lights(rimc,keyc='#ffe2bc'):
     def area(name,loc,col,en,size):
         L=bpy.data.lights.new(name,'AREA');L.color=hexc(col)[:3];L.energy=en;L.size=size;o=bpy.data.objects.new(name,L);o.location=loc;bpy.context.scene.collection.objects.link(o)
@@ -208,7 +244,8 @@ def build(job,mask=None):
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
-        objs['mark']=hotcore(rock,Vector((-.2,-1,.12)).normalized(),.5,rnd) if spec=='c' else gem(rock,Vector((-.2,-1,.12)).normalized(),.51,spec,mat_gem(SPEC[spec]))
+        dm=Vector((-.2,-1,.12)).normalized()
+        objs['mark']=nuggets(rock,dm,.78) if spec=='v' else canister(rock,dm,.5,spec)   # v5r20 (was the glyph gem / hot core)
     dmg=job.get('dmg',0)
     if dmg:   # v5r20: a hit knocks a chunk out of the silhouette (upper right; a second one lower left on the second hit) and darkens the rock ~15% per hit
         crnd=random.Random(job['seed']*31+dmg);mi=mat_rock(pal['body'],spec);_dark(mi,.22)
