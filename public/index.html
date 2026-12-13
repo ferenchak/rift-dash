@@ -1869,13 +1869,13 @@ function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(m
   const li=Math.min(rb.lvl,LEVELS.length-1);if(rb.lvl<LEVELS.length&&voyDue(li)){voyEvent(li,()=>{show('menu');launchGo(mainGo0)});show(null);return}launchGo(mainGo0)}
 // ---- launch and return: live three.js sequences (cine3d.js: the textured ark and platform before the route backdrop), about 3 s.
 // A tap or a key skips; reduced motion gets a short crossfade of the backdrops; if WebGL or the models fail, the poster holds for a moment.
-let CLIP=null;
+let CLIP=null;const RETLOW={saturn:1};
 function clipStops(k){if(k==='launch'&&!clipFirstDone())return {a:'earth',b:'earth'};const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
 // v5r9: the first launch leaves Earth orbit (the story's opening); saves already past the Moon count as launched
 function clipFirstDone(){rb.seen=rb.seen||{};if(rb.seen.clip1==null&&rb.lvl>=5)rb.seen.clip1=1;return !!rb.seen.clip1}
 function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
   const el=$('clipL'),st=clipStops(k);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
-  {const sx=VW>VH*1.05?'-wide':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+sx+'.webp)'}
+  {const sx=VW>VH*1.05?'-wide':'',rv=s=>k==='return'&&RETLOW[s]?'-ret':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+rv(st.a)+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+rv(st.b)+sx+'.webp)'}   // v5r16: the return frames the ark low, so stops whose planet sits mid-frame use a variant with it low (route-<k>-ret)
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+' to-'+st.b+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
   if(RM){requestAnimationFrame(()=>el.classList.add('run'));c.to=setTimeout(()=>endClip(),k==='return'?1100:700);return}
