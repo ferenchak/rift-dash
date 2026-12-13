@@ -12,6 +12,8 @@
 # v5r27: moon.webp and kuiper.webp are new toon paintings (Gemini; Moon cream and lavender with clean craters, Pluto peach with
 #        the heart), already painted, so neither gets a toon pass; their planet is wider than the frame (like Earth's), fitted
 #        to the top limb (cx 513, cy 1605, r 755), and the wide cuts carry the disc on past the painting's sides.
+# v5r28: mars.webp is a toon painting (Gemini: polar cap, two small moons, cartoon sun), wider than the frame like the Moon's
+#        (limb fit cx 513, cy 1606, r 755), so no toon pass; kuiper.webp is the same Pluto with a toon Charon.
 # usage: python3 tools/art/gemini/route_bg.py [ids...]   (prints the RET_DISC values for cine3d.js)
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,18 +22,18 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as nd
 SRC = 'art-src/gemini/bg/'; OUT = 'public/art/route/'
 # planet circle in the painting (cx, cy, r) in source px (fitted to the limb)
-DISC = {'earth': (530, 1785, 930), 'moon': (513, 1605, 755), 'mars': (525, 1423, 593), 'belt': (514, 1192, 375), 'jupiter': (535, 1382, 568),
+DISC = {'earth': (530, 1785, 930), 'moon': (513, 1605, 755), 'mars': (513, 1606, 755), 'belt': (514, 1192, 375), 'jupiter': (535, 1382, 568),
         'saturn': (538, 1230, 406), 'neptune': (537, 1392, 599), 'kuiper': (513, 1605, 755), 'blackhole': (518, 1296, 314), 'colony': (534, 1372, 572)}
 RING = {'saturn', 'blackhole'}   # a ring or disc runs off the painting: it fades into the sky at the sides
-LIMB = {'earth': (110, 170, 255), 'colony': (120, 200, 210), 'neptune': (110, 160, 255), 'mars': (230, 150, 110), 'moon': (240, 226, 205), 'jupiter': (230, 200, 160), 'kuiper': (255, 196, 150)}
+LIMB = {'earth': (110, 170, 255), 'colony': (120, 200, 210), 'neptune': (110, 160, 255), 'mars': (245, 170, 160), 'moon': (240, 226, 205), 'jupiter': (230, 200, 160), 'kuiper': (255, 196, 150)}
 PULL = {'jupiter': .9}   # v5r25: Jupiter's painting is oblate: sample its surface well inside the fitted circle
 NIGHT = {'earth'}
 COVER = {'earth'}   # v5r26: Earth's wide cut is a cover crop of the painting (its planet is wider than the frame: no extended night-side disc)
 WIDE_SRC = {'saturn': 'saturn-wide.webp'}   # v5r26: Saturn's wide cut is its own 16:9 painting with the whole ring (Gemini)   # the wide cut's disc past the painting is the night side (Earth's mirrored continents read as a pattern)
-PAINT = {'mars': (4, .0015, 8, .45)}   # v5r27: the Moon's new painting needs no toon pass   # toon(r, eps, levels, mix) inside the disc
-TOP = {'earth': .36, 'moon': .42, 'mars': .3, 'belt': .2, 'jupiter': .3, 'saturn': .26, 'neptune': .3, 'kuiper': .42, 'blackhole': .3, 'colony': .3}
+PAINT = {}   # v5r28: Mars is a toon painting now too (no pass)   # v5r27: the Moon's new painting needs no toon pass   # toon(r, eps, levels, mix) inside the disc
+TOP = {'earth': .36, 'moon': .42, 'mars': .42, 'belt': .2, 'jupiter': .3, 'saturn': .26, 'neptune': .3, 'kuiper': .42, 'blackhole': .3, 'colony': .3}
 RETLOW = {'saturn': (.06, .44), 'moon': (0, .44)}   # v5r25: the Moon's wide return keeps its sun in frame   # phone: extra drop of the planet as a fraction of the frame; wide: where the planet's top sits
-SOFTX = {'moon', 'kuiper'}   # v5r27: past the painting's sides the disc is the painting's surface blurred and shaded off (no mirrored craters)
+SOFTX = {'moon', 'kuiper', 'mars'}   # v5r27: past the painting's sides the disc is the painting's surface blurred and shaded off (no mirrored craters)
 def load(k):
     a = np.asarray(Image.open(SRC + k + '.webp').convert('RGB')).astype(np.float32)
     a[:, -3:] = a[:, -4:-3]   # v5r27: every painting's last columns carry a dark border (it showed as a vertical seam on the wide cuts' planets)
@@ -170,5 +172,8 @@ if __name__ == '__main__':
             ww = wide(k, a, wt, 'route-%s-ret-wide.webp' % k)
             H, W, _ = a.shape; cx, cy, r = DISC[k]; s = 2340 / H; Wn = 1080 / s
             disc[k] = {'p': [round((cx - (W - Wn) / 2) / Wn, 3), round((cy + dr * H) / H, 3), round(r / Wn, 3)], 'w': ww}
+        elif w:   # v5r28: every stop's disc goes into RET_DISC (the phone cut is a centre crop of the painting)
+            H, W, _ = a.shape; cx, cy, r = DISC[k]; Wn = 1080 / (2340 / H)
+            disc[k] = {'p': [round((cx - (W - Wn) / 2) / Wn, 3), round(cy / H, 3), round(r / Wn, 3)], 'w': w}
         print(k, 'wide disc', w)
     print('RET_DISC', json.dumps(disc))
