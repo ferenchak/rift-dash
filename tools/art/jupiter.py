@@ -66,6 +66,8 @@ def texture(W=6144, H=3072):   # v5r15: 1.5x
     for lo, lt, s in [(20, -33, 2.4), (70, -33.5, 2.0), (140, -34, 2.2), (-120, -33, 1.8)]:
         q = np.exp(-(((lon - lo) / (s * 1.6)) ** 2 + ((la - lt) / s) ** 2))
         col = col * (1 - .8 * q[..., None]) + hexc('#f8f1e6') * (.8 * q[..., None])
+    # v5r17: more contrast between the belts and the zones (the bands read soft at phone size)
+    mu = col.mean((0, 1), keepdims=True); col = mu + (col - mu) * 1.18
     return np.clip(col, 0, 1)
 
 def sample(tex, u, v):
@@ -94,15 +96,22 @@ def render(name, cx, cy, r, tex, ss=2, tilt=-9, pitch=-20, lon_off=0):
     shade = (.06 + .94 * lit) * limb
     rim = np.clip(1 - nz, 0, 1) ** 6 * np.clip(ndl + .3, 0, 1) * .55
     out = col * shade[..., None] + np.array([.75, .85, 1.0]) * rim[..., None]
+    # v5r17: a fresnel atmosphere: warm haze thickening into the limb (stronger on the lit side), and a halo outside it below
+    fr = (1 - nz) ** 2.4; air = np.array([1.0, .86, .66])
+    out = out * (1 - .4 * fr[..., None]) + air * (fr * (.12 + .7 * lit))[..., None]
     out = np.clip(out, 0, 1)
     big = np.asarray(src.resize((Ws, Hs), Image.BICUBIC), np.float32) / 255
     m = inside[..., None].astype(np.float32)
     comp = big * (1 - m) + out * m
-    img = Image.fromarray((comp * 255 + .5).astype(np.uint8)).resize((W, H), Image.LANCZOS)
+    dist = np.sqrt(rr); ex = np.clip(dist - 1, 0, None)
+    side = np.clip((nx / np.maximum(dist, 1e-3) * L[0] + ny / np.maximum(dist, 1e-3) * L[1]) * .9 + .45, 0, 1)
+    halo = (np.exp(-ex / .01) * .7 + np.exp(-ex / .045) * .22) * side * (dist >= 1)
+    comp = comp + air * halo[..., None] * (1 - comp)
+    img = Image.fromarray((np.clip(comp, 0, 1) * 255 + .5).astype(np.uint8)).resize((W, H), Image.LANCZOS)
     # v5r16: a light unsharp mask on the disc only (crisp band edges at phone resolution, the sky untouched)
     from PIL import ImageFilter
     dm = Image.fromarray((inside * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)
-    img = Image.composite(img.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=1)), img, dm)
+    img = Image.composite(img.filter(ImageFilter.UnsharpMask(radius=1.6, percent=120, threshold=1)), img, dm)   # v5r17: sharper bands
     img.save(os.path.join(OUT, name), quality=90, method=6)
     print(name, W, H)
 

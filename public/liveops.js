@@ -687,6 +687,13 @@ window.RiftLive = function (X) {
 .lo-pd.p1{border-color:#ffd27a;box-shadow:0 4px 0 var(--ink),0 0 18px #ffb24a55}.lo-pd.p1 i{padding:16px 0;background:linear-gradient(180deg,#ffe08a,#ffb13b);color:#2a1204}.lo-pd.p1 img{width:52px;height:52px}
 .lo-pd.p2 i{padding:10px 0;background:linear-gradient(180deg,#f4f7fb,#a8b4c8);color:#1b212b}.lo-pd.p3 i{background:linear-gradient(180deg,#e8a86a,#b06a30);color:#2a1204}
 .lo-pd.me{box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
+/* v5r17: the podium shows each racer's avatar, with the medal pinned to it */
+.lo-pd .pav{position:relative;display:block;width:48px;height:48px;margin-top:2px}.lo-pd.p1 .pav{width:60px;height:60px}
+.lo-pd .pav .av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;box-sizing:border-box;object-fit:cover;background:radial-gradient(circle at 40% 35%,#2a3a6e,#121a3a);box-shadow:0 0 0 2px var(--ink),0 0 0 4px #a8b4c8}
+.lo-pd.p1 .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #ffd27a}.lo-pd.p3 .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #e8a86a}.lo-pd.me .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #4fd6c8}
+.lo-pd .pav .av svg{width:62%;height:62%}.lo-pd .pav .av.ini{background:linear-gradient(180deg,#ffb24a,#e07a2a);color:#2a1204;font:800 16px var(--ui)}
+.lo-pd .pav img.md{position:absolute;right:-8px;bottom:-6px;width:24px;height:24px}.lo-pd.p1 .pav img.md{width:28px;height:28px}
+.lo-pd b{margin-top:6px}
 .lo-mecard{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#1f5a64,#173a4a);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
 .lo-mecard .rk{font:800 22px var(--ui);color:#bff5ee;text-align:center}.lo-mecard b{display:block;font:800 15px var(--ui);color:#fff}.lo-mecard small{font:600 12.5px var(--ui);color:#c9f0ea}.lo-mecard img{width:44px;height:44px}
 .lo-bot{width:16px;height:16px;vertical-align:-3px;margin-left:5px;flex:none}.lo-rows .nm{display:flex;align-items:center;min-width:0}
@@ -748,7 +755,14 @@ window.RiftLive = function (X) {
 .lo-upb[aria-disabled=true] .lo-no{color:inherit!important;background:none!important;padding:0!important}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.7)!important;opacity:.8}
 /* v5r14 tasks: each milestone chip hangs right under its node on the bar (a short stem ties them), not in a loose row below */
 .lo-road{margin-bottom:22px!important}.lo-node .lo-np{top:calc(100% + 1px)!important}.lo-node .lo-np::before{content:'';position:absolute;left:50%;top:-5px;width:2px;height:5px;margin-left:-1px;background:#070b18}
-.lo-track .lo-road{margin-top:46px}   /* v5r16: one icon size on the track, and the timer line clear of the first chest */
+.lo-track .lo-road{margin-top:46px}
+.lo-more{margin-top:14px}.lo-more h3{margin:0 4px 8px;font:800 16px var(--ui);color:#fff}
+.lo-mini{display:grid;grid-template-columns:40px minmax(0,1fr) 56px;align-items:center;gap:12px;width:100%;margin-bottom:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#22305c,#1a2547);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);color:#fff;text-align:left;cursor:pointer}
+.lo-mini .lo-ti{width:36px;height:36px}.lo-mini .lo-mt{display:grid;gap:5px;min-width:0}.lo-mini b{font:800 15px var(--ui)}.lo-mini .lo-bar{height:10px}.lo-mini .lo-bar i{background:linear-gradient(180deg,#ffe08a,#ffb13b)}
+.lo-mini small{font:600 12.5px var(--ui);color:var(--muted)}.lo-mini em{font-style:normal;color:#ffc84a;font-weight:800}.lo-mini .lo-mx{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 0 var(--ink))}
+.lo-mini:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#loRew .lo-task{padding:10px 10px 10px 8px}.lo-more{margin-top:10px}.lo-more h3{margin-bottom:6px;font-size:15px}
+.lo-mini{grid-template-columns:30px minmax(0,1fr) 44px;gap:10px;padding:7px 12px;margin-bottom:8px}.lo-mini .lo-ti{width:30px;height:30px}.lo-mini .lo-mt{gap:4px}.lo-mini b{font-size:14px}.lo-mini .lo-mx{width:44px;height:44px}   /* v5r16: one icon size on the track, and the timer line clear of the first chest */
 /* v5r14 leaderboard: the player's row in the list carries the avatar, name and place (the separate "#4 Spark" banner is gone) */
 .lo-rows li.me.big{display:grid!important;grid-template-columns:40px 40px minmax(0,1fr) auto!important;align-items:center;min-height:64px;gap:10px;background:linear-gradient(180deg,#1f5a64,#173a4a)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 0 14px #ffb24a44!important}
 .lo-rows li.me.big .nm{display:grid;gap:1px;line-height:1.15;text-align:left;justify-items:start}.lo-rows li.me.big .nm b{font:800 16px var(--ui);color:#fff}.lo-rows li.me.big .nm small{font:600 12.5px var(--ui);color:#c9f0ea}
@@ -811,6 +825,9 @@ window.RiftLive = function (X) {
       if (rTab === 'd') h.push('<div class="lo-sec">' + D.list.map((t, i) => { const T = TASKS[t.k], done = t.p >= t.n, pct = Math.round(t.p / t.n * 100);
         return '<article class="lo-task' + (t.got ? ' got' : done ? ' done' : '') + '"><img src="' + T.icon + '" alt=""><div><div class="lo-tt"><b>' + taskTxt(t) + '</b><span class="lo-pts">+' + ECON.daily.pts + '</span></div><span class="lo-bar" role="progressbar" aria-label="' + esc(taskTxt(t)) + '" aria-valuemin="0" aria-valuemax="' + t.n + '" aria-valuenow="' + t.p + '"><i style="width:' + pct + '%"></i></span><small>' + Math.min(t.p, t.n) + ' / ' + t.n + '</small></div>' +
           (t.got ? '<span class="lo-ok">Done</span>' : done ? '<button class="btn go" data-task="' + i + '">Claim</button>' : '<button class="btn" data-go="' + T.go + '">Go</button>') + '</article>' }).join('') + '</div>');
+      // v5r17: under today's tasks, the week and the month as two short rows (progress and next reward), so the screen shows all three tracks
+      if (rTab === 'd') h.push('<div class="lo-more"><h3>Longer tracks</h3>' + ['w', 'm'].map(k => { const [S, E] = trackOf(k), max = E.nodes[E.nodes.length - 1][0], pct = Math.min(100, S.pts / max * 100), nx = E.nodes.find((n, i) => !S.got.includes(i)), rdy = E.nodes.filter((n, i) => S.pts >= n[0] && !S.got.includes(i)).length, g = nx && nx[1], ch = g && g.chest ? (typeof g.chest === 'string' ? g.chest : Object.keys(g.chest)[0]) : null, nm = k === 'w' ? 'This week' : new Date(S.k + '-15').toLocaleDateString('en', { month: 'long' });
+        return '<button class="lo-mini" data-rt="' + k + '" aria-label="' + nm + ': ' + S.pts + ' of ' + max + ' points' + (rdy ? ', ' + rdy + ' ready to claim' : nx ? ', next: ' + esc(txtOf(g)) + ' at ' + nx[0] : '') + '"><img class="lo-ti" src="art/icons/task-' + (k === 'w' ? 'weekly' : 'monthly') + '.webp" alt=""><span class="lo-mt"><b>' + nm + '</b><span class="lo-bar"><i style="width:' + pct + '%"></i></span><small>' + S.pts + ' / ' + (+max).toLocaleString('en') + ' points' + (rdy ? ', <em>' + rdy + ' ready</em>' : '') + '</small></span>' + (nx ? '<img class="lo-mx" src="' + (ch ? 'art/chests/chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : 'art/icons/cur-stargold.webp') + '" alt="">' : '') + '</button>' }).join('') + '</div>');
     }
     el.innerHTML = h.join('');
     if (focusSel) { const f = el.querySelector(focusSel); if (f) f.focus({ preventScroll: true }) }
@@ -867,7 +884,7 @@ window.RiftLive = function (X) {
   }
   function podiumHTML(all) {
     const p = all.slice(0, 3); if (p.length < 3) return '';
-    return '<div class="lo-pod" aria-label="Top three">' + [1, 0, 2].map(i => { const x = p[i]; return '<div class="lo-pd p' + (i + 1) + (x.me ? ' me' : '') + '"><img src="art/icons/league-' + ['gold', 'silver', 'bronze'][i] + '.webp" alt=""><b>' + who(x) + '</b><span>' + clock(x.s) + '</span><i aria-hidden="true">' + (i + 1) + '</i></div>' }).join('') + '</div>';
+    return '<div class="lo-pod" aria-label="Top three">' + [1, 0, 2].map(i => { const x = p[i]; return '<div class="lo-pd p' + (i + 1) + (x.me ? ' me' : '') + '"><span class="pav">' + (x.me ? myAva() : rowAva(x)) + '<img class="md" src="art/icons/league-' + ['gold', 'silver', 'bronze'][i] + '.webp" alt="' + ['First', 'Second', 'Third'][i] + '"></span><b>' + who(x) + '</b><span>' + clock(x.s) + '</span><i aria-hidden="true">' + (i + 1) + '</i></div>' }).join('') + '</div>';
   }
   function meCard(all, hi) {
     const me = all.find(x => x.me), n = all.length;

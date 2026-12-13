@@ -48,8 +48,8 @@ module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.r
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
 module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};
 // v5r15: the story unlock (the Harvest skiff) in the gold reward card, over a story scene
-module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1);
- __rb.toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,__rb.skinShot('ledger'),'unlock');
- setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),300)});await W(1200)};
+module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.rb.skins=(__rb.rb.skins||[]).filter(s=>s!=='ledger');__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(900);
+ // v5r17: the unlock card waits for the scene: it opens only once the dialogue has ended
+ await p.evaluate(()=>{__rb.endTalk();setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),700)});await W(1500)};
 // v5r15: the return into Jupiter (the stop whose lower disc the review found soft)
 module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75)};   // late in the return, once the old stop has faded (both cuts are Jupiter here)

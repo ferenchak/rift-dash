@@ -60,10 +60,16 @@ def mat_metal(col):
     m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=.3;return m
 def mat_crys(col):
     m=bpy.data.materials.new('crys');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
-    c=hexc(col);P.inputs['Base Color'].default_value=c;P.inputs['Roughness'].default_value=.12;P.inputs['Coat Weight'].default_value=.6;P.inputs['Emission Color'].default_value=c
+    # v5r17: faceted and rim-lit: a darker body so the flat facets read, the glow strongest on the edges (layer weight facing) and
+    # towards the tips, so each crystal is a lit point at 40 px, not one cyan blob
+    c=hexc(col);P.inputs['Base Color'].default_value=[c[0]*.3,c[1]*.3,c[2]*.3,1];P.inputs['Roughness'].default_value=.06;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=c
     tc=N.new('ShaderNodeTexCoord');sep=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Generated'],sep.inputs[0])
-    mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=0;mr.inputs['From Max'].default_value=1;mr.inputs['To Min'].default_value=.15;mr.inputs['To Max'].default_value=2.2
-    L.new(sep.outputs['Z'],mr.inputs['Value']);L.new(mr.outputs['Result'],P.inputs['Emission Strength']);return m
+    mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=0;mr.inputs['From Max'].default_value=1;mr.inputs['To Min'].default_value=.05;mr.inputs['To Max'].default_value=.6
+    L.new(sep.outputs['Z'],mr.inputs['Value'])
+    lw=N.new('ShaderNodeLayerWeight');lw.inputs['Blend'].default_value=.3
+    mr2=N.new('ShaderNodeMapRange');mr2.inputs['To Min'].default_value=0;mr2.inputs['To Max'].default_value=1.8;L.new(lw.outputs['Facing'],mr2.inputs['Value'])
+    ad=N.new('ShaderNodeMath');ad.operation='ADD';L.new(mr.outputs['Result'],ad.inputs[0]);L.new(mr2.outputs['Result'],ad.inputs[1])
+    L.new(ad.outputs['Value'],P.inputs['Emission Strength']);return m
 def mat_emit(col,s=1):
     m=bpy.data.materials.new('em');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;o=N['Material Output'];[N.remove(n) for n in list(N) if n.type!='OUTPUT_MATERIAL']
     e=N.new('ShaderNodeEmission');e.inputs[0].default_value=hexc(col);e.inputs[1].default_value=s;L.new(e.outputs[0],o.inputs[0]);return m
@@ -135,6 +141,7 @@ def lights(rimc,keyc='#ffe2bc'):
     area('rimL',(-4.5,5,2.5),'#ffc27a',2100,2.5)   # v5r14: a warm rim on every rock
     area('rimR',(4.8,4,1),rimc,1100,2.5)
     area('top',(0,2,6),'#ffffff',260,3)
+    area('cryrim',(1.5,6,4.5),'#e8fbff',900,1.5)   # v5r17: a high back light that rims the crystal facets
 def camera():
     c=bpy.data.cameras.new('cam');c.type='ORTHO';c.ortho_scale=4.6;o=bpy.data.objects.new('cam',c);bpy.context.scene.collection.objects.link(o)
     el=math.radians(18);o.location=(0,-10*math.cos(el),10*math.sin(el)+.25);o.rotation_euler=(math.pi/2-el,0,0);bpy.context.scene.camera=o
@@ -148,13 +155,13 @@ def build(job,mask=None):
     bpy.context.view_layer.update()
     if t>=2:
         mm=mat_metal(pal['band'])
-        for ang,tilt in [(math.radians(-20),0),(0,math.radians(90-10))]:
-            b=band(rock,ang,tilt,.36,1.07);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
+        for ang,tilt in [(math.radians(-24),math.radians(-28))]:   # v5r17: one strap, running one way round the rock on a slant (two read as a parcel's cross)
+            b=band(rock,ang,tilt,.42,1.07);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
             bpy.context.view_layer.update()
-            objs['band']+=rivets(b,ang,tilt,4,mm)
+            objs['band']+=rivets(b,ang,tilt,5,mm)
     if t>=3:
         cm=mat_crys(pal['crys'])
-        for d,l,r in [((-.12,-.45,1),.95,.21),((.2,-.4,1),.72,.17),((-.42,-.38,.9),.66,.16),((.05,-.75,.75),.52,.14)]:   # v5r14: a short cluster on the crown, not a ring of spikes
+        for d,l,r in [((-.12,-.45,1),1.08,.2),((.24,-.4,1),.8,.16),((-.44,-.36,.9),.72,.15),((.06,-.78,.72),.56,.13)]:   # v5r14: a short cluster on the crown, not a ring of spikes
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
