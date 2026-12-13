@@ -9,8 +9,8 @@ module.exports={
  launch:async p=>{await cine(p,'launch',1.7)},
  launch_a:async p=>{await cine(p,'launch',.6)},
  launch_c:async p=>{await cine(p,'launch',2.65)},
- play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
- victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
+ play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
+ victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
  __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
@@ -19,11 +19,12 @@ module.exports={
  story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500)},
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
  tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
- shop:async p=>{await p.evaluate(()=>{__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
- upgrades:async p=>{await p.evaluate(()=>{const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
+ shop:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
+ upgrades:async p=>{await p.evaluate(()=>{__rb.endTalk();const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=200;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.rb.lo=__rb.rb.lo||{};__rb.rb.lo.sbest=171.4;__rb.rb.lo.swb={w:__rb.LIVE.test.weekKey(),s:171.4};__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
 };
-module.exports.more=async p=>{await p.evaluate(()=>{__rb.toMenu()});await W(500);const v=await p.isVisible('#moreB');if(v){await p.click('#moreB');await W(400)}};
+// v5r15: the More drawer left the home in v5r4; its items (sound, effects, controls, the launch replay) live behind the gear, so "more" is that sheet
+module.exports.more=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk&&__rb.endTalk();__rb.toMenu()});await W(500);await p.click('#setB');await p.waitForFunction(()=>!document.getElementById('sets').hidden,null,{timeout:5000});await W(500)};
 // v5r7: a close-up of the three hit tiers, each intact (top row) and after one hit (bottom row); crop with tools/shots/crop.py
 module.exports.tiers=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(1500);await skipIntro(p);   // v5r12: on Mars (the darkest stone), with the stop's kinds and 9-column cells
  await p.evaluate(()=>{const G=__rb.G,cw=360/(G.cols||9),bw=cw-2,bh=33;G.bricks.length=0;   // columns: 1-hit, 2-hit, 3-hit; rows: intact, one hit, two hits
@@ -46,3 +47,9 @@ module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.r
  const d=document.createElement('div');d.id='fakeT';d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
 module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};
+// v5r15: the story unlock (the Harvest skiff) in the gold reward card, over a story scene
+module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1);
+ __rb.toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,__rb.skinShot('ledger'),'unlock');
+ setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),300)});await W(1200)};
+// v5r15: the return into Jupiter (the stop whose lower disc the review found soft)
+module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75)};   // late in the return, once the old stop has faded (both cuts are Jupiter here)

@@ -89,7 +89,7 @@ window.RiftBase = function (X) {
     { k: 'interceptor', n: 'Interceptor', d: (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ? 'Narrow and fast. Double-tap to dash.' : 'Narrow and fast. Shift or double-tap to dash.', w: .82, thr: 1.3, dash: 1, lv: 2, cost: { metal: 40, osteel: 2 } },
     { k: 'miner', n: 'Miner', d: 'Drills through one iron rock a level for 3 metal. One shield fewer.', w: 1, thr: .95, drill: 1, shd: -1, lv: 2, cost: { metal: 60, comp: 1 } },
     { k: 'cutter', n: 'Ice cutter', d: 'Heated hull. Ice rocks take one extra hit of damage.', w: .95, thr: 1.05, ice: 1, lv: 3, cost: { ice: 40, cryo: 2 } },
-    { k: 'long', n: 'Long-range', d: 'Light hull, big fuel tanks. The only ship that can fly through the relay gate.', w: .9, thr: 1.1, lv: 1, cost: { cr: 400 + 6 * BPX, metal: 40 }, story: 1 }];
+    { k: 'long', n: 'Long-range', d: 'Light hull, big fuel tanks. The only ship that can fly through the ring.', w: .9, thr: 1.1, lv: 1, cost: { cr: 400 + 6 * BPX, metal: 40 }, story: 1 }];
   const CORES = [
     { k: 'plasma', n: 'Plasma core', d: 'Balanced. Good against stone.', tint: null, lv: 1, cost: null },
     { k: 'iron', n: 'Iron slug', d: 'Heavy and slow: 2 damage a hit, 3 against metal rocks.', tint: '#9aa4b0', speed: .86, lv: 1, cost: { metal: 50 } },
