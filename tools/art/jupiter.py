@@ -47,9 +47,11 @@ def texture(W=6144, H=3072):   # v5r15: 1.5x
     # fine, low-contrast cloud texture
     fine = fbm(W, H, 80, 160, 41, 3)
     col *= (1 + .10 * fine[..., None])
+    # v5r16: a finer cloud grain still (the return pushes in on the disc; without it the bands read as an upscaled blur)
+    col *= (1 + .07 * fbm(W, H, 240, 520, 61, 2)[..., None])
     # v5r15: thin streaks drawn out along the bands (the cinematic pushes in on the lower half, where the old map read as soft)
     streak = fbm(W, H, 48, 300, 51, 3)
-    col *= (1 + .07 * streak[..., None])
+    col *= (1 + .1 * streak[..., None])
     # the Great Red Spot: an ellipse at 22 S with a pale collar and a little swirl
     lon0, lat0, a, b = -30.0, -22.0, 13.0, 6.4
     dx = (lon - lon0) / a; dy = (la - lat0) / b; d = np.sqrt(dx * dx + dy * dy)
@@ -97,6 +99,10 @@ def render(name, cx, cy, r, tex, ss=2, tilt=-9, pitch=-20, lon_off=0):
     m = inside[..., None].astype(np.float32)
     comp = big * (1 - m) + out * m
     img = Image.fromarray((comp * 255 + .5).astype(np.uint8)).resize((W, H), Image.LANCZOS)
+    # v5r16: a light unsharp mask on the disc only (crisp band edges at phone resolution, the sky untouched)
+    from PIL import ImageFilter
+    dm = Image.fromarray((inside * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)
+    img = Image.composite(img.filter(ImageFilter.UnsharpMask(radius=1.4, percent=70, threshold=1)), img, dm)
     img.save(os.path.join(OUT, name), quality=90, method=6)
     print(name, W, H)
 

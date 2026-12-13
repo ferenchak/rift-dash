@@ -21,19 +21,21 @@ def crack_paths(seed, mask, stage):
     def inside(x, y): xi, yi = int(x), int(y); return 0 <= yi < m.shape[0] and 0 <= xi < m.shape[1] and m[yi, xi]
     hits = [(cx - w * .1 + rnd.uniform(-8, 8), cy + w * .04 + rnd.uniform(-6, 6)), (cx + w * .22, cy + w * .02)]
     paths = []
-    def ray(x, y, a, L, depth, w0):
-        pts = [(x, y, w0)]; step = 15; n = max(2, int(L / step)); a0 = a
+    def ray(x, y, a, L, depth, w0):   # v5r16: short, kinked steps (jagged, never a straight spoke)
+        pts = [(x, y, w0)]; step = 9; n = max(3, int(L / step)); a0 = a
         for i in range(n):
-            a = a0 + rnd.uniform(-.55, .55); x += math.cos(a) * step; y += math.sin(a) * step
+            a = a0 + rnd.uniform(-.85, .85) + (rnd.choice([-1, 1]) * .9 if rnd.random() < .18 else 0); x += math.cos(a) * step * rnd.uniform(.7, 1.3); y += math.sin(a) * step * rnd.uniform(.7, 1.3)
             if not inside(x, y): break
             pts.append((x, y, w0 * (1 - .75 * (i + 1) / n)))
             if depth and i > 1 and rnd.random() < .2: ray(x, y, a0 + rnd.choice([-1, 1]) * rnd.uniform(.5, .9), L * .4, depth - 1, w0 * .6)
         if len(pts) > 1: paths.append(pts)
     k = 1.75 if stage >= 2 else 1.45
-    for a in [rnd.uniform(0, 6.28) + i * 1.57 for i in range(4)]:
-        ray(hits[0][0], hits[0][1], a, (w * .3 if stage == 1 else w * .55) * rnd.uniform(.85, 1.15), 0 if stage == 1 else 1, 22 * k)
+    # v5r16: three uneven rays from the first hit (no even spacing, so the first crack never reads as a plus or a star)
+    a0 = rnd.uniform(0, 6.28)
+    for a, f in [(a0, 1.0), (a0 + rnd.uniform(1.9, 2.6), rnd.uniform(.55, .8)), (a0 + rnd.uniform(3.6, 4.4), rnd.uniform(.4, .7))]:
+        ray(hits[0][0], hits[0][1], a, (w * .36 if stage == 1 else w * .55) * f, 1, 10 * k)
     if stage >= 2:
-        for a in [rnd.uniform(0, 6.28) + i * 1.6 for i in range(4)]: ray(hits[1][0], hits[1][1], a, w * .34 * rnd.uniform(.85, 1.2), 1, 20 * k)
+        for a in [rnd.uniform(0, 6.28) + i * 1.6 for i in range(4)]: ray(hits[1][0], hits[1][1], a, w * .34 * rnd.uniform(.85, 1.2), 1, 8.5 * k)
     return paths, hits[:stage]
 def draw_cracks(size, paths, hits, stage, glowc):
     S = 2; W, H = size[0] * S, size[1] * S   # drawn at 2x then reduced, so the lines stay clean; each segment tapers
@@ -66,7 +68,8 @@ def frame(stop, name, mname, stage, seed):
         rgb = np.array(im).astype(np.float32)
         d = np.array(dark)[..., None] / 255.; c = np.array(core)[..., None] / 255.; g = np.array(glow)[..., None] / 255.
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
-        rgb[..., :3] = rgb[..., :3] * (1 - d * .85) + np.array([22, 10, 6]) * d * .85
+        rgb[..., :3] = rgb[..., :3] * (1 - d * .92) + np.array([16, 8, 6]) * d * .92   # v5r16: the crack is a dark line first, the glow only faint inside it
+        c = c * .5; g = g * .32
         hot = np.array(mix(crys, (255, 252, 240), .7)); gc = np.array(crys)
         rgb[..., :3] = rgb[..., :3] * (1 - (.12 if stage == 1 else .26) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
