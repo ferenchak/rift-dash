@@ -60,12 +60,14 @@ def earth_maps():
     # clouds: large shapes from the map, detail from fractal noise, then a soft threshold for clean edges
     cl = Image.open(os.path.join(MAPS, 'earth_clouds_1024.png')).convert('RGBA').getchannel('A').resize((4096, 2048), Image.BICUBIC).filter(ImageFilter.GaussianBlur(5))
     c = np.asarray(cl, np.float32) / 255
-    n = np.asarray(Image.fromarray((fbm(4096, 2048) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255
-    dens = c * (.75 + .5 * n)
-    a = ss(.15, .3, dens) * .95
+    n = np.asarray(Image.fromarray((fbm(4096, 2048, seed=7, octaves=4, base=48) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.5)), np.float32) / 255
+    n = np.clip((n - .5) * 2.2 + .5, 0, 1)   # more contrast: the big shapes break into puffs
+    dens = c * (.35 + 1.1 * n)
+    a = ss(.24, .34, dens) * .95
     a = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)), np.float32) / 255
     Image.fromarray((a * 255).astype(np.uint8)).resize((2048, 1024), Image.LANCZOS).save(CLOUD_OUT, optimize=True)
-    return np.clip(d, 0, 1), a
+    thick = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14)), np.float32) / 255
+    return np.clip(d, 0, 1), np.dstack([a, thick])
 
 
 def light(nx, ny, nz):
@@ -111,7 +113,7 @@ def earth(name, cx, cy, r, day, cld, lat0=-6, lon0=20, tilt=-14, ss_=2):
     y2 = y1 * np.cos(p) + nz * np.sin(p); z2 = -y1 * np.sin(p) + nz * np.cos(p)
     lat = np.degrees(np.arcsin(np.clip(y2, -1, 1))); lon = np.degrees(np.arctan2(x1, z2)) + lon0
     u, v = (lon + 180) / 360, (90 - lat) / 180
-    col = sample(day, u, v); c = sample(cld, u, v); cs = sample(cld, u + .0022, v + .0016); cl_ = sample(cld, u - .0016, v - .0012)
+    col = sample(day, u, v); C2 = sample(cld, u, v); c = C2[..., 0]; th = C2[..., 1]; cs = sample(cld[..., 0], u + .0022, v + .0016); cl_ = sample(cld[..., 0], u - .0016, v - .0012)
     ndl, band, L = light(nx, ny, nz)
     col = col * (1 - .3 * cs[..., None])
     ground = col * band[..., None]
@@ -119,6 +121,8 @@ def earth(name, cx, cy, r, day, cld, lat0=-6, lon0=20, tilt=-14, ss_=2):
     ground = ground * (1 - .5 * (band < .3)[..., None] * 0) + night * ss(.05, -.1, ndl)[..., None] * .4
     cloud = np.where((ndl > .32)[..., None], np.array([.98, .99, 1.0]), np.array([.66, .74, .9])) * (.35 + .65 * ss(-.1, 0, ndl))[..., None]
     cloud = cloud * (1 - .3 * np.clip((c - cl_) * 4, 0, 1))[..., None] + np.array([.0, .02, .06]) * np.clip((c - cl_) * 4, 0, 1)[..., None]   # the side away from the sun is blue-grey: each cloud reads as a puff
+    cloud = cloud * (.8 + .2 * th)[..., None]   # thick middles brighter, thin edges a step darker
+    c = c * (.62 + .38 * np.clip(th * 1.6, 0, 1))   # thin edges let the ground through
     out = ground * (1 - c[..., None]) + cloud * c[..., None]
     composite(src, out, r, ss_, cx, cy, ndl, nz, L, dist, W, H, Ws, Hs, np.array([.45, .75, 1.0]), name)
 
