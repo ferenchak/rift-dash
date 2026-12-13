@@ -67,6 +67,10 @@ def mat_metal(col,rough=.3):
 # so a t2 rock reads apart from a t1 at 40 px (the old dark strap was a thin line)
 def mat_steel(col):
     m=mat_metal(col,.3);P=m.node_tree.nodes['Principled BSDF'];P.inputs['Metallic'].default_value=.6;P.inputs['Coat Weight'].default_value=.8;P.inputs['Coat Roughness'].default_value=.06;return m   # half metal: a pure metal mirrored the dark sky and read as a black strap
+# v5r25: gunmetal: a dark, low-value metal tinted by the stop, with a satin coat; mul lifts it (the ridge)
+def mat_gun(col,mul=1.0):
+    m=mat_metal(col,.38);P=m.node_tree.nodes['Principled BSDF'];c=hexc(col);P.inputs['Base Color'].default_value=[min(1,c[0]*mul),min(1,c[1]*mul),min(1,c[2]*mul),1]
+    P.inputs['Metallic'].default_value=.5;P.inputs['Coat Weight'].default_value=.45;P.inputs['Coat Roughness'].default_value=.18;return m
 def mat_crys(col):
     m=bpy.data.materials.new('crys');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
     # v5r17: faceted and rim-lit: a darker body so the flat facets read, the glow strongest on the edges (layer weight facing) and
@@ -239,13 +243,13 @@ def build(job,mask=None):
     mr=mat_rock(pal['body'],spec);rock.data.materials.append(mr)
     bpy.context.view_layer.update()
     if t>=2:
-        mm=mat_steel(pal['band'])
+        mm=mat_gun(pal['band'])   # v5r25: a dark gunmetal strap with the stop's tint (the bright steel strap outshone the core)
         for ang,tilt in [(math.radians(-24),math.radians(-28))]:   # v5r17: one strap, running one way round the rock on a slant (two read as a parcel's cross)
             b=band(rock,ang,tilt,.86,1.12);   # v5r24: a broad strap so t2 reads at 40 px; v5r23: .76
             b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
-            r2=band(rock,ang,tilt,.22,1.155);r2.name='band-ridge';r2.data.materials.clear();r2.data.materials.append(mat_steel('#f4f8ff'));objs['band'].append(r2)
+            r2=band(rock,ang,tilt,.22,1.155);r2.name='band-ridge';r2.data.materials.clear();r2.data.materials.append(mat_gun(pal['band'],1.55));objs['band'].append(r2)   # v5r25: the ridge a step lighter than the strap (a soft highlight line, not white)
             bpy.context.view_layer.update()
-            objs['band']+=rivets(b,ang,tilt,5,mat_steel('#23272f'),.16)   # v5r24: big dark gunmetal rivets on the bright strap (contrast at 40 px)
+            objs['band']+=rivets(b,ang,tilt,5,mat_steel('#b8c2d0'),.16)   # v5r25: light steel rivets on the dark strap   # v5r24: big dark gunmetal rivets on the bright strap (contrast at 40 px)
     if t>=3:
         cm=mat_crys(pal['crys'])
         for d,l,r in [((-.06,-.55,1),.9,.27),((.4,-.6,.8),.66,.23),((-.48,-.5,.75),.62,.21)]:   # v5r24: three big faceted crystals (four small ones blurred into one cyan patch)   # v5r21: shorter and leaning toward the camera, so the cluster stays inside the tile   # v5r14: a short cluster on the crown, not a ring of spikes

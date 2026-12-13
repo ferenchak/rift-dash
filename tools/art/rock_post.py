@@ -73,9 +73,9 @@ def frame(stop, name, mname, stage, seed):
             hl = ImageChops.multiply(ImageChops.subtract(bm, ImageChops.offset(bm, 7, 10)).filter(ImageFilter.GaussianBlur(2.2)), bm.filter(ImageFilter.MinFilter(3)))
             rgb = np.array(im).astype(np.float32); b_ = np.array(bm.filter(ImageFilter.GaussianBlur(1)))[..., None] / 255.
             e_ = np.array(ed)[..., None] / 255.; h_ = np.array(hl)[..., None] / 255.
-            rgb[..., :3] = rgb[..., :3] * (1 + .06 * b_)
-            rgb[..., :3] = rgb[..., :3] * (1 - .6 * e_) + np.array([10, 14, 26]) * .6 * e_
-            rgb[..., :3] = rgb[..., :3] * (1 - .9 * h_) + np.array([255, 255, 255]) * .9 * h_
+            # v5r25: the strap is dark gunmetal now: no lift, the dark edge kept, and a softer, tinted highlight (it must stay under the core)
+            rgb[..., :3] = rgb[..., :3] * (1 - .6 * e_) + np.array([6, 9, 18]) * .6 * e_
+            rgb[..., :3] = rgb[..., :3] * (1 - .45 * h_) + np.array(mix(hexrgb(pal[1]), (255, 255, 255), .55)) * .45 * h_
             im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     if stage:
         body = ImageChops.subtract(A.point(lambda v: 255 if v > 128 else 0), cm.filter(ImageFilter.MaxFilter(7)))

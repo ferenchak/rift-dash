@@ -9,7 +9,32 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops, ImageEnhance
 PUB, CKD, PLD = sys.argv[1], sys.argv[2], sys.argv[3]
 W, H = 960, 540
 A = lambda p: Image.open(os.path.join(PUB, 'art', p)).convert('RGBA')
-PL = lambda s: Image.open(os.path.join(PLD, 'planet-%s.png' % s)).convert('RGBA')
+# v5r25: the planets are discs cut from the painted Gemini stop backdrops (art-src/gemini/bg, the same set as the route, story and
+# cinematics), not the old Blender planet renders; the black hole keeps its render (its ring runs off the painting)
+PAINTED = {'stream': 'earth', 'belt': 'mars', 'ice': 'neptune', 'centauri': 'colony', 'jupiter': 'jupiter'}
+def painted_disc(k):
+    import numpy as np
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools', 'art', 'gemini'))
+    import route_bg as RB
+    a = RB.load(k); Hh, Ww, _ = a.shape; cx, cy, r = RB.DISC[k]; n = int(2 * r + 8)
+    ys, xs = np.mgrid[0:n, 0:n].astype(np.float32); X = xs - n / 2 + cx; Y = ys - n / 2 + cy; d = np.hypot(X - cx, Y - cy)
+    # outside the painting: mirrored across the cut edge, pulled in to the same radius (always planet, never sky)
+    xm = np.where(X < 0, -X, np.where(X > Ww - 1, 2 * (Ww - 1) - X, X)); ym = np.where(Y > Hh - 1, 2 * (Hh - 1) - Y, np.where(Y < 0, -Y, Y))
+    dm = np.hypot(xm - cx, ym - cy) + 1e-3; f = np.minimum(1, np.minimum(d, r * .985) / dm)
+    rgb = RB.bilinear(a, cx + (xm - cx) * f, cy + (ym - cy) * f)
+    q = np.clip(d / r, 0, 1); rgb *= (1 - .22 * np.clip((q - .82) / .18, 0, 1) ** 1.5)[..., None]
+    if k in RB.NIGHT:   # Earth: past the painting its night side (mirrored continents read as a pattern), the painted side fading into it
+        out = ((X < 0) | (X > Ww - 1) | (Y > Hh - 1)).astype(np.float32); out = RB.nd.gaussian_filter(out, 40)[..., None] if hasattr(RB, 'nd') else out[..., None]
+        out = np.clip(out * 2, 0, 1); rim = np.asarray(RB.LIMB[k], np.float32) * (.5 * np.exp(-((r - d) / (r * .02)) ** 2))[..., None]
+        rgb = rgb * (1 - out) + (np.asarray([7, 9, 16], np.float32) + rim) * out
+    al = np.clip((r - d) / 2.5, 0, 1) * 255
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), al]).astype(np.uint8), 'RGBA')
+_PLC = {}
+def PL(s):
+    if s in PAINTED:
+        if s not in _PLC: _PLC[s] = painted_disc(PAINTED[s])
+        return _PLC[s]
+    return Image.open(os.path.join(PLD, 'planet-%s.png' % s)).convert('RGBA')
 
 
 def sky(stage, tint=None):
@@ -77,7 +102,7 @@ def frame(base):
 
 def ev_flare(b):
     put(b, PL('stream'), 640, 600, 820, shadow=False); glow(b, 200, 130, 380, (255, 150, 60), 1.0); rays(b, 200, 130, (255, 190, 120), seed=3, strength=.5)
-    put(b, A('cosmic/flare.webp'), 200, 130, 230, shadow=False); streaks(b, 70, (255, 200, 140), math.radians(25), 200, 4)
+    put(b, A('cosmic/star-sun.webp'), 200, 130, 230, shadow=False); streaks(b, 70, (255, 200, 140), math.radians(25), 200, 4)   # v5r25: the sun itself (cosmic/flare.webp is the power-up badge now)
 def ev_probe(b):
     glow(b, 500, 250, 320, (90, 140, 200), .6); put(b, A('meteors/m-key-ice.webp'), 480, 260, 420, rot=-18)
     streaks(b, 14, (200, 225, 255), math.radians(100), 50, 5)
