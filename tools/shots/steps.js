@@ -3,6 +3,8 @@ const skipIntro=async p=>{await p.evaluate(()=>{const G=__rb.G;if(G&&G.intro)G.i
 const cine=async(p,k,t,li)=>{await p.evaluate(([k,li])=>{__rb.endClip();if(k==='launch'&&__rb.rb.seen)__rb.rb.seen.clip1=0;__rb.playClip(k,()=>{},li==null?undefined:li)},[k,li]);   // v5r18: li = the level just cleared (the return shows its planet)   // v5r9: launch frames show the first launch (from Earth orbit)
 await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
  await p.evaluate(t=>{const C=__rb.CLIP;if(C){clearTimeout(C.to);if(C.c)C.c.seek(t)}},t);await W(t>1.8?3200:1500)};
+// v5r27: story frames show the whole line (the box is sized to it; a half-typed line under slow swiftshader read as an empty band)
+const full=async p=>{await p.evaluate(()=>{if(!document.querySelector('.tbox').classList.contains('done'))__rb.nextLine()});await W(300)};
 module.exports={
  play12:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(2500);await skipIntro(p);await W(1500)},
  home:async p=>{await p.evaluate(()=>__rb.toMenu());await W(900)},
@@ -15,10 +17,10 @@ module.exports={
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5,14)},   // v5r18: Mars 5 cleared
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4,9)},   // v5r18: Moon 5 cleared
  ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75,19)},   // v5r18: Belt 5 cleared
- story:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1)});await W(1500)},
- story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500)},
+ story:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1)});await W(1500);await full(p)},
+ story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500);await full(p)},
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
- tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
+ tasks:async p=>{await p.evaluate(()=>{document.getElementById('voy').hidden=true;__rb.endTalk();__rb.toMenu();__rb.chestAdd('rare','shot',1);__rb.chestAdd('common','shot',1);__rb.chestAdd('epic','shot',1);__rb.LIVE.rewards()});await W(900)},
  shop:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();document.getElementById('loShopS').click()});await W(900)},
  upgrades:async p=>{await p.evaluate(()=>{__rb.endTalk();const lo=__rb.rb.lo;if(lo&&lo.dir&&!lo.dir.hull){Object.assign(lo.dir,{hull:7,thr:3,core:4,pups:1,salv:12})}__rb.rb.bit=1390;__rb.toMenu();__rb.goTab('forge')});await W(900)},   // v5r20: the shared demo balance (1,390), so every price it covers shows as affordable   // v5r8: a save with some levels, so the segments show; v5r9: 200 stargold, so two rows are out of reach (grey, price on the button)
  leaderboard:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();document.getElementById('msg').hidden=true;document.getElementById('voy').hidden=true;__rb.toMenu();__rb.rb.lo=__rb.rb.lo||{};__rb.rb.lo.sbest=171.4;__rb.rb.lo.swb={w:__rb.LIVE.test.weekKey(),s:171.4};__rb.LIVE.open('loSurv');__rb.LIVE.renderSurv()});await p.waitForFunction(()=>!document.getElementById('loSurv').hidden&&document.getElementById('clipL').hidden,null,{timeout:8000});await W(1500)},
@@ -49,7 +51,7 @@ module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.e
 module.exports.story_toast_after=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1);
  __rb.toast('70 stars','#ffc84a','A chest is waiting under Tasks.',1);setTimeout(()=>__rb.endTalk(),300)});await W(1250);await p.evaluate(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'))};
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
-module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w3_out',()=>{},1);__rb.nextLine();__rb.nextLine();__rb.nextLine();__rb.nextLine()});await W(2600)};   // v5r18: Earth control's six-hour-old line in the Long Dark (w3_out, third line), not the same frame as story_hold
+module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w3_out',()=>{},1);__rb.nextLine();__rb.nextLine();__rb.nextLine();__rb.nextLine()});await W(2600);await full(p)};   // v5r18: Earth control's six-hour-old line in the Long Dark (w3_out, third line), not the same frame as story_hold
 // v5r15: the story unlock (the Harvest skiff) in the gold reward card, over a story scene
 module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.rb.skins=(__rb.rb.skins||[]).filter(s=>s!=='ledger');__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(900);
  // v5r17: the unlock card waits for the scene: it opens only once the dialogue has ended
