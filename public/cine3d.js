@@ -461,7 +461,7 @@ export function play(opts) {
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
       plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.32, sp * .4); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
-    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .7, .9); plat.getWorldPosition(sepBurn.position); sepBurn.position.add(dTmp.copy(NOSE).applyQuaternion(plat.getWorldQuaternion(dq)).multiplyScalar(-.75)); sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.7 + .8 * bn); sepFlare.material.opacity = 0 }
+    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .7, .9); plat.getWorldPosition(sepBurn.position); sepBurn.position.add(dTmp.copy(NOSE).applyQuaternion(plat.getWorldQuaternion(dq)).multiplyScalar(-.75)); sepBurn.material.opacity = .6 * bn; sepBurn.scale.setScalar(.4 + .45 * bn); sepFlare.material.opacity = 0 }   // v5r28: smaller and softer (seen from above on the approach it washed out a third of the frame)
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
     if (L && plat) {
       const dir = platOut.clone().sub(hang), full = dir.length(); dir.normalize();
