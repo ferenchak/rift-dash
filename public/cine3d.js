@@ -135,7 +135,7 @@ export function play(opts) {
   { const P = pFlame.geometry.attributes.position, uv = pFlame.geometry.attributes.uv; for (let j = 0; j < uv.count; j++) uv.setY(j, 1 - Math.min(1, Math.max(0, -P.getX(j) / 1.1))) }
   pFlame.renderOrder = 9; pFlame.visible = false;   // v5r15: the cone read as a flat orange triangle side-on; it is no longer added
   // v5r15: the skiff's burn is soft light: a chain of additive glows behind the nozzle, white-hot to orange, no hard edge
-  const pGlow = []; for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: [0xfff4e0, 0xffdcaa, 0xffb878, 0xff9a58, 0xff8048][i], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.renderOrder = 9; s.visible = false; world.add(s); pGlow.push(s) }
+  const pGlow = []; for (let i = 0; i < 5; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: [0xffc890, 0xffb070, 0xff9a58, 0xff8048, 0xff6a38][i], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.renderOrder = 9; s.visible = false; world.add(s); pGlow.push(s) }
   let pBack = null, pQ = null;
   // v5r8: the platform's engine trail: glows laid back along its own path (computed from the timeline, so seeking works)
   const trail = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: i < 2 ? 0xdff8ff : 0x7fdcff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); s.renderOrder = 8; scene.add(s); trail.push(s) }
@@ -207,6 +207,8 @@ export function play(opts) {
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
     }
     camera.fov = fov;
+    // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
+    if (kind === 'return') { const k = camera.aspect < .8 ? .2 : .1; camera.setViewOffset(w, h, 0, -h * k, w, h) } else camera.clearViewOffset();
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     camera.position.set(target.x + Math.sin(drift) * dist * .2, target.y + Math.sin(ang) * dist, target.z + Math.cos(ang) * dist);
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
@@ -236,7 +238,7 @@ export function play(opts) {
     ark.rotation.z = .02 * Math.sin(t * .9);
     // separation flare and the platform's own burn (launch)
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
-      plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.6, sp * .6); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
+      plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.32, sp * .4); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
     else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
@@ -256,9 +258,9 @@ export function play(opts) {
       const fk = 1 + .12 * Math.sin(t * 71) + .06 * Math.sin(t * 43);
       pGlow.forEach((s, i) => { s.visible = on; if (!on) return;   // behind the skiff, along its line of flight, each glow wider and dimmer
         s.position.copy(plat.position).addScaledVector(pBack, (.5 + .26 * i * (.6 + .6 * th)) * plat.scale.x);
-        s.material.opacity = th * (.62 - .1 * i) * fk; s.scale.setScalar((.34 + .1 * i) * (.6 + .5 * th) * plat.scale.x * fk) });
+        s.material.opacity = th * (.26 - .04 * i) * fk; /* v5r16: capped and warm, the burn never blooms the hull to white */ s.scale.setScalar((.34 + .1 * i) * (.6 + .5 * th) * plat.scale.x * fk) });
     } else { for (const c of clamps) c.g.visible = false; pFlame.visible = false; for (const s of pGlow) s.visible = false }
-    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.6, sepBurn.material.opacity) }
+    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.24, sepBurn.material.opacity) }
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;
       const u = L ? outC(seg(tj, .8, 2.1)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 3.3, 3.5)) : (1 - seg(t, .9, 1.35));
@@ -267,7 +269,7 @@ export function play(opts) {
       const k = 1 - i / trail.length; s.material.opacity = .9 * on * k; s.scale.setScalar((.16 + .5 * k) * plat.scale.x) }   // v5r9: a denser streak behind the platform
     // flash
     const fl = L ? Math.max(0, 1 - Math.abs(t - 2.58) / .2) : Math.max(0, 1 - Math.abs(t - 2.55) / .3);
-    flash.material.opacity = fl * .38; flash.scale.setScalar(1.5 + 3 * fl);
+    flash.material.opacity = fl * .26; flash.scale.setScalar(1.5 + 3 * fl);
     renderer.toneMappingExposure = L ? 1 - .3 * Math.max(fl, Math.max(0, 1 - Math.abs(t - 2.55) / .3)) : 1;   // v5r11: exposure dips through the flare (no blown-out platform)
     flash.position.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(2));
     // warp streaks (return)

@@ -1,15 +1,16 @@
+# v5r16: t3 crystals contrast with the rock on every stop (teal/cyan on the tan Earth, Jupiter and Saturn rocks, readable at 40 px)
 # v5r14: the render jobs for rock_sprites.py and the palette for rock_post.py (one tone per stop, tinted harder than v5r13:
 # Mars rust, Jupiter cream and amber, Saturn pale gold, Neptune blue, Kuiper ice; straps and crystals chosen to stand off the body).
 # python3 rock_jobs.py <out dir>  ->  <out dir>/jobs.json, <out dir>/../pal.json
 import json, sys, os
 O = sys.argv[1]
 #           body       band       crystal    rim(stop)  ice
-PAL = {'earth':     ['#a48262', '#aab4c4', '#ffc84a', '#ffb24a', 0],
+PAL = {'earth':     ['#a48262', '#aab4c4', '#4ff0d0', '#ffb24a', 0],
        'moon':      ['#8e8274', '#d4a050', '#5fe0ff', '#5fe0ff', 0],
        'mars':      ['#a4593a', '#b8c2d0', '#5ce8ff', '#ff9a6a', 0],
        'belt':      ['#957650', '#aab4c4', '#6fe8ff', '#6fe8ff', 0],
-       'jupiter':   ['#dcb886', '#6c7890', '#ff8a3a', '#ffb060', 1],
-       'saturn':    ['#d8c28e', '#6c7890', '#ff7a4a', '#ffc070', 1],
+       'jupiter':   ['#dcb886', '#6c7890', '#2fe6e0', '#ffb060', 1],
+       'saturn':    ['#d8c28e', '#6c7890', '#3fc8ff', '#ffc070', 1],
        'neptune':   ['#5f86b8', '#d4a050', '#ffd36a', '#8ad0ff', 0],
        'kuiper':    ['#a6c2d8', '#6c7890', '#4ff0d8', '#9fe8ff', 1],
        'blackhole': ['#7c6aa0', '#d4a050', '#ffc84a', '#b89aff', 0],

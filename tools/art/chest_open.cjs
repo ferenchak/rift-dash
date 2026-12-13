@@ -52,13 +52,30 @@ window.bake=async(tier,open,seamF,ang)=>{const sc=new THREE.Scene();sc.environme
  const part=ts=>{const g=new THREE.BufferGeometry();for(const nm in geo.attributes){const a=geo.attributes[nm],arr=new Float32Array(ts.length*3*a.itemSize);let o=0;for(const t of ts)for(let v=0;v<3;v++)for(let c=0;c<a.itemSize;c++)arr[o++]=a.getComponent?a.getComponent(3*t+v,c):a.array[(3*t+v)*a.itemSize+c];g.setAttribute(nm,new THREE.BufferAttribute(arr,a.itemSize,false))}return g};
  const mat=m.material;root.add(new THREE.Mesh(part(bodyT),mat));const lidG=part(lidT);lidG.translate(0,-seam,-hz);piv.add(new THREE.Mesh(lidG,mat))}
  { // the lid's open underside gets a dark lining, so the inside of the shell never shows
-  const ld=new THREE.Mesh(new THREE.PlaneGeometry((B.max.x-B.min.x)*.97,(B.max.z-B.min.z)*.95),new THREE.MeshStandardMaterial({color:0x4a2c14,roughness:.8,side:THREE.DoubleSide}));ld.rotation.x=Math.PI/2;ld.position.set(0,-.004,(B.max.z-B.min.z)*.5-.02);piv.add(ld)}
+  // v5r16: the lining catches the mouth's light: a warm glow that is brightest at the hinge (nearest the coins) and fades up the lid
+  const lc=document.createElement('canvas');lc.width=lc.height=256;const lg=lc.getContext('2d'),lgr=lg.createRadialGradient(128,236,10,128,216,250);lgr.addColorStop(0,'#ffd890');lgr.addColorStop(.35,'#d88838');lgr.addColorStop(.75,'#6a3410');lgr.addColorStop(1,'#2a1406');lg.fillStyle=lgr;lg.fillRect(0,0,256,256);
+  const ltx=new THREE.CanvasTexture(lc);ltx.colorSpace=THREE.SRGBColorSpace;
+  const ld=new THREE.Mesh(new THREE.PlaneGeometry((B.max.x-B.min.x)*.97,(B.max.z-B.min.z)*.95),new THREE.MeshStandardMaterial({color:0x2a1608,roughness:.7,emissive:0xffffff,emissiveMap:ltx,emissiveIntensity:open?.85:0,side:THREE.DoubleSide}));ld.rotation.x=Math.PI/2;ld.position.set(0,-.004,(B.max.z-B.min.z)*.5-.02);piv.add(ld)}
  if(open){piv.rotation.x=-ang;
   // the mouth: a dark well under a warm light, sized to the rim
   const w=(B.max.x-B.min.x)*.9,dz=(B.max.z-B.min.z)*.86;const well=new THREE.Mesh(new THREE.PlaneGeometry(w,dz),new THREE.MeshBasicMaterial({color:0x2a1406}));well.rotation.x=-Math.PI/2;well.position.set(0,seam+.006,(B.max.z+B.min.z)/2);root.add(well);
   const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d'),rg=g.createRadialGradient(128,128,4,128,128,128);rg.addColorStop(0,'#fffbe8');rg.addColorStop(.3,'#ffe08a');rg.addColorStop(.6,'#ffb84a88');rg.addColorStop(1,'#ffb84a00');g.fillStyle=rg;g.fillRect(0,0,256,256);const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;
   const gl1=new THREE.Mesh(new THREE.PlaneGeometry(w*1.05,dz*1.1),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl1.rotation.x=-Math.PI/2;gl1.position.set(0,seam+.012,(B.max.z+B.min.z)/2);root.add(gl1);
   const pl=new THREE.PointLight(0xffc86a,6,3,1.4);pl.position.set(0,seam+.25,(B.max.z+B.min.z)/2);root.add(pl);
+  // v5r16: real coins: thick struck discs (a stamped face, a milled edge), heaped in the mouth and spilling over the front lip
+  // onto the floor; lit by the warm mouth light and the key, so each one reads as metal with an edge, not a flat disc
+  if(!window.COINF){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const rg=g.createRadialGradient(52,48,6,64,64,64);rg.addColorStop(0,'#fff2c0');rg.addColorStop(.55,'#e8b850');rg.addColorStop(1,'#9a6414');g.fillStyle=rg;g.fillRect(0,0,128,128);
+   g.strokeStyle='#7a4a0c';g.lineWidth=7;g.beginPath();g.arc(64,64,56,0,7);g.stroke();g.strokeStyle='#ffe7a0';g.lineWidth=2;g.beginPath();g.arc(64,64,49,0,7);g.stroke();
+   g.fillStyle='#b07818';g.beginPath();for(let i=0;i<10;i++){const r=i%2?13:30,a=-Math.PI/2+i*Math.PI/5;g.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}g.closePath();g.fill();g.strokeStyle='#fff0b8';g.lineWidth=1.5;g.stroke();
+   window.COINF=new THREE.CanvasTexture(c);window.COINF.colorSpace=THREE.SRGBColorSpace;
+   const e=document.createElement('canvas');e.width=64;e.height=8;const h=e.getContext('2d');for(let x=0;x<64;x++){h.fillStyle=x%2?'#8a5410':'#f0c460';h.fillRect(x,0,1,8)}window.COINE=new THREE.CanvasTexture(e);window.COINE.colorSpace=THREE.SRGBColorSpace;window.COINE.wrapS=THREE.RepeatWrapping;window.COINE.repeat.set(6,1)}
+  const face=new THREE.MeshStandardMaterial({map:window.COINF,metalness:.85,roughness:.32,color:0xffffff,emissive:0x3a2004,emissiveIntensity:.6,envMapIntensity:1.2});
+  const edge=new THREE.MeshStandardMaterial({map:window.COINE,metalness:.9,roughness:.4,color:0xffffff,emissive:0x2a1602,envMapIntensity:1.1});
+  const cr=w*.085,cg=new THREE.CylinderGeometry(cr,cr,cr*.26,28,1);let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const zc=(B.max.z+B.min.z)/2,coin=(x,y,z,rx,rz)=>{const m=new THREE.Mesh(cg,[edge,face,face]);m.position.set(x,y,z);m.rotation.set(rx,rnd()*6.28,rz);root.add(m)};
+  for(let i=0;i<46;i++){const u=rnd()*2-1,v=rnd()*2-1,x=u*w*.42,z=zc+v*dz*.4,hgt=.13*(1-.55*u*u)*(1-.45*v*v);coin(x,seam-.02+hgt*(.55+.45*rnd()),z,(rnd()-.5)*.9,(rnd()-.5)*.9)}
+  // the spill: over the front lip, down the face, and a few on the floor in front
+  const fz=B.max.z;[[-.12,seam+.03,fz-.02,.9,.2],[.05,seam-.02,fz+.02,1.25,-.3],[.2,seam*.62,fz+.05,1.45,.5],[-.02,seam*.34,fz+.1,1.5,-.2],[.32,.03,fz+.3,.12,.1],[.08,.02,fz+.42,-.08,.2],[-.22,.025,fz+.28,.2,-.15],[.5,.02,fz+.12,.05,.3]].forEach(c=>coin(c[0],c[1],c[2],c[3],c[4]));
  }
  root.rotation.y=-.55;
  const cam=new THREE.PerspectiveCamera(30,1,.1,50);cam.position.set(0,3.2,6.3);cam.lookAt(0,.86,0);
