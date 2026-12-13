@@ -134,6 +134,21 @@ def build(tier, open_):
     if tier in ("epic", "legendary"):
         cyl(.07, .03, W * .3, D * .12, hb + lh + .01, DARK, axis="Z", v=20)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=.05, location=(W * .3, D * .12, hb + lh + .03)); track(bpy.context.active_object, LED, smooth=True)
+    if open_:
+        # v5r19: the lid's inside is a real surface, not a flat slab: a recessed deep-blue panel, an orange gasket round the rim,
+        # two crossed stiffening ribs, rivets at the corners, a stencilled seed mark and a strip light in the tier's colour
+        z0 = hb - .012
+        rbox(W * .84, D * .74, .02, 0, 0, z0, DEEP, bevel=.012)
+        for (sx, sy, x, y) in ((W * .98, .035, 0, -D / 2 + .03), (W * .98, .035, 0, D / 2 - .03), (.035, D * .98, -W / 2 + .03, 0), (.035, D * .98, W / 2 - .03, 0)):
+            rbox(sx, sy, .03, x, y, z0 - .005, ORG, bevel=.01)
+        ang = math.atan2(D * .7, W * .8)
+        for sg in (-1, 1):
+            rbox(math.hypot(W * .8, D * .7) * .96, .045, .03, 0, 0, z0 - .02, TRIM, bevel=.01, rot=(0, 0, sg * ang))
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                cyl(.025, .02, sx * W * .38, sy * D * .32, z0 - .02, TRIM, axis="Z", v=12)
+        rbox(W * .46, .03, .012, 0, D * .26, z0 - .02, LED, bevel=.004)
+        lf = prism([(x * 1.4, y * 1.4) for x, y in leaf], 0, .012, ORG, bevel=.003, seg=2); lf.location = (W * .28, -D * .2, z0 - .03); lf.rotation_euler = (math.pi, 0, 0)
     lid = PART[PART_before:]
     piv = bpy.data.objects.new("hinge", None); S.collection.objects.link(piv); piv.location = (0, D / 2, hb)
     for o in lid:

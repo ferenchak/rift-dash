@@ -857,7 +857,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       c.g.visible = true;
       const out = b.y > FH ? (b.y - FH) / 20 : b.y < 0 ? -b.y / 20 : 0;   // leaving the field: shrink to nothing by the cut-off
       if (out >= 1) { c.g.visible = false; continue }
-      const R = b.r * 2.4 * (1 - out), z = b.r + 4;   // v5r13: 1.5x the v5r10 head (the hitbox is unchanged)
+      const R = b.r * 3.1 * (1 - out), z = b.r + 4;   // v5r19: about 1.3x larger again   // v5r13: 1.5x the v5r10 head (the hitbox is unchanged)
       c.g.position.set(wx(b.x), wy(b.y, z), z); c.g.scale.setScalar(R);
       const sp = Math.hypot(b.vx || 0, b.vy || 0);
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }

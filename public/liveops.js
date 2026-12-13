@@ -285,7 +285,7 @@ window.RiftLive = function (X) {
   const MSICO = '<svg class="lo-msi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5h10v7.5H3z" fill="#ffd27a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 4h12v3H2z" fill="#ffb24a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 4v10" stroke="#c2410c" stroke-width="1.6"/><path d="M8 4C6 1 4 2.4 5.4 4M8 4c2-3 4-1.6 2.6 0" fill="none" stroke="#070b18" stroke-width="1.3"/></svg>';
   function segs(L, nocap) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
     const togo = a + n - L;   // v5r13: the pips count the shown level (badge L + 1) inside its band, and say how far the milestone is
-    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + togo + ' to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f + 1 ? 'on' : i === f + 1 ? 'nx' : '') + '"></i>').join('') + MSICO + '</span>' + (nocap ? '' : '<small class="lo-segl" aria-hidden="true">' + togo + ' to next milestone</small>') + '</span>' }   // v5r10: no caption; the last pip carries a small reward mark (the milestone)
+    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + togo + ' to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + MSICO + '</span>' + (nocap ? '' : '<small class="lo-segl" aria-hidden="true">' + togo + ' to next milestone</small>') + '</span>' }   // v5r10: no caption; the last pip carries a small reward mark (the milestone)
   const PCT = { 'none': 0, '1 in 5': 20, '1 in 4': 25, '1 in 3': 33, '1 in 2': 50, 'all': 100 };
   function gain(a, b) {
     if (b[1] === 'hits double') return PCT[b[0]] + '% double hit';
@@ -313,7 +313,7 @@ window.RiftLive = function (X) {
       const cost = max || have >= c.parts ? '' : '<span class="lo-cost"><span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span></span>';
       const nw = t => can ? t : '<b class="lo-no">' + t + '</b>', price = max ? '' : (c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + nw(fmt(c.cr)) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + nw(c.q) : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
-        '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
+        '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + (rec && rec.k === d.k ? ' <small class="lo-rtag">Best next</small>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
         (max ? '<span class="lo-max">Max</span>' : '<button class="btn go lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
   }
@@ -390,7 +390,7 @@ window.RiftLive = function (X) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
     // offers
     const offers = PRODUCTS.filter(p => (p.once || p.weekly) && prodOk(p) && OPEN.offers());
-    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : ' wk') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/vic-epic.webp' : 'art/chests/cache-weekly.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
+    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : ' wk') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/shop-starter.webp' : 'art/chests/shop-weekly.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
     // daily
     const free = rb.lo.buy.free !== dayNow(), en = enBuys(), enC = S.energy.q[en];
     h.push(shopSection('loDay', 'Daily', '<div class="lo-grid2"><article class="lo-card rar-common' + (free ? ' lo-hot' : '') + '"><img src="art/chests/chest-common.webp" alt=""><h4>Free supply</h4><p>One supply chest a day</p>' + (free ? '<button class="btn go" data-buy="free">Claim</button>' : '<span class="lo-done">Back in ' + span(msToMidnight()) + '</span>') + '</article>' +
@@ -782,6 +782,17 @@ window.RiftLive = function (X) {
 .lo-dtx{min-width:0}
 @media (max-width:380px){.lo-dir{grid-template-columns:64px minmax(0,1fr) auto!important}.lo-dir .lo-upb,.lo-dir .lo-max{grid-column:auto!important;justify-self:end!important;padding:0 10px}.lo-dir .lo-upb img{width:22px;height:22px}}   /* v5r15: with the gain on its own row there is room for the price beside it again */
 .lo-offer.wk{padding-top:22px}.lo-offer.wk .lo-oart .c{width:140px!important;height:140px!important;left:2px!important;top:-18px!important}   /* v5r15: the weekly cache chests sit inside the card, under its top edge */
+/* v5r19: the Nova badge on the last chest sits at its upper left, inside the card and clear of the track */
+.lo-node .lo-qn{top:-14px!important;right:auto!important;left:-16px!important}
+/* v5r19: the hourglass stands whole inside the leaderboard hero card */
+.lo-hero .lo-art{right:8px!important;top:10px!important;width:96px!important;opacity:.95}
+/* v5r19: Best next names the gold outline (the lowest upgrade you can afford now) */
+.lo-rtag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:8px;background:#e3b95c;color:#2a1a00;font:800 11px/1.2 var(--ui);vertical-align:3px}
+/* v5r19: an out-of-reach price stays readable: light text on an outlined slab, the icon in colour */
+.lo-upb[aria-disabled=true]{background:#202a48!important;color:#dfe6f5!important;box-shadow:inset 0 0 0 1.5px #6f7fa8!important}
+.lo-upb[aria-disabled=true] img{filter:none!important;opacity:.95}
+/* v5r19: the starter pack shows the gold crate, the weekly cache its violet stack, the free daily supply a smaller common crate */
+#loDay .lo-card.rar-common>img{width:70%!important;margin-left:auto;margin-right:auto}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');

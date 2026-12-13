@@ -52,7 +52,7 @@ def spill(a, t):
     lid = (1 - above) * (ys < cym + H * .02) * near * A
     hold = np.exp(-(((xs - cxm) / (W * .22)) ** 2 + ((ys - cym - H * .02) / (H * .07)) ** 2)) * A
     R = np.asarray(rgb, np.float32)
-    k = (lid * .5 + hold * .7)[..., None]
+    k = (lid * .22 + hold * .7)[..., None]   # v5r19: the lid now has its own lit detail (build_crates.py), so less flat gold over it
     R = R * (1 - .35 * k) + warm * k + warm * (hold * .25)[..., None]
     ang = np.arctan2(ys - cym, xs - cxm); dist = np.hypot(xs - cxm, ys - cym) / W
     rays = (np.cos(ang * 9 + .4) * .5 + .5) ** 6 * np.clip((cym - ys) / (H * .12), 0, 1) * np.clip(1 - dist / .5, 0, 1) * np.clip(dist / .06, 0, 1)

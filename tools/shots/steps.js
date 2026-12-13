@@ -11,7 +11,7 @@ module.exports={
  launch_c:async p=>{await cine(p,'launch',2.65)},
  play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
  victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
- __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
+ __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('.vcard.open'),null,{timeout:9000}).catch(()=>{});await p.keyboard.press('Shift');await W(2700)},   // v5r19: (a key press keeps the card: the auto-continue stops) from the moment the crate opens, long enough for the haul and the balance chip to finish counting
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5,14)},   // v5r18: Mars 5 cleared
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4,9)},   // v5r18: Moon 5 cleared
  ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75,19)},   // v5r18: Belt 5 cleared

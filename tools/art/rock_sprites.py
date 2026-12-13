@@ -148,6 +148,28 @@ def gem(rock,d,r,kind,mgem):
     so=prism('socket',[(x*1.16,y*1.16) for x,y in pts],r,.16,1.0);so.location=p-nm*.12;so.rotation_euler=q;so.data.materials.append(mat_socket())
     g=prism('gem',pts,r,.3,.62);g.location=p-nm*.08;g.rotation_euler=q;g.data.materials.append(mgem)
     return [so,g]
+# v5r19: the volatile rock is no longer a gem cut in a cross (it read as a disabled-UI stamp): a red-hot core breaks out of the rock's
+# face in a scorched vent, with a crown of short glowing red spikes round it, so the hazard is part of the rock itself
+def hotcore(rock,d,r,rnd):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return []
+    q=nm.to_track_quat('Z','Y');out=[]
+    def rough(o,st):
+        tx=bpy.data.textures.new('n','CLOUDS');tx.noise_scale=.25;m=o.modifiers.new('d','DISPLACE');m.texture=tx;m.strength=st
+    # a scorched, uneven vent sunk in the face
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=r*.95,location=p-nm*.06);v=bpy.context.active_object;v.scale=(1.1,.9,.28);v.rotation_euler=q.to_euler();rough(v,.12);v.data.materials.append(mat_socket());out.append(v)
+    # the molten core inside it: lit, lumpy, hot orange in the middle (emission over a dark red body, so its shape still reads)
+    mc=bpy.data.materials.new('core');mc.use_nodes=True;P=mc.node_tree.nodes['Principled BSDF'];k=hexc('#ff4418');P.inputs['Base Color'].default_value=[.35,.05,.02,1];P.inputs['Roughness'].default_value=.35;P.inputs['Emission Color'].default_value=k;P.inputs['Emission Strength'].default_value=2.4
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3,radius=r*.58,location=p-nm*.04);c=bpy.context.active_object;c.scale=(1.05,.9,.7);c.rotation_euler=q.to_euler();rough(c,.14);c.data.materials.append(mc);out.append(c)
+    # jagged red spikes breaking out round the vent, each its own angle and length
+    ms=bpy.data.materials.new('spike');ms.use_nodes=True;P=ms.node_tree.nodes['Principled BSDF'];k=hexc('#ff2a1e');P.inputs['Base Color'].default_value=[k[0]*.45,k[1]*.45,k[2]*.45,1];P.inputs['Roughness'].default_value=.12;P.inputs['Coat Weight'].default_value=1;P.inputs['Emission Color'].default_value=k;P.inputs['Emission Strength'].default_value=1.6
+    t1=nm.orthogonal().normalized();t2=nm.cross(t1).normalized()
+    for i,a in enumerate([.3,1.4,2.3,3.5,4.4,5.5]):
+        a+=rnd.uniform(-.3,.3);rad=r*rnd.uniform(.7,.95);dv=(t1*math.cos(a)+t2*math.sin(a));base=p+dv*rad
+        ax=(nm*1.0+dv*rnd.uniform(.5,1.1)).normalized();L=r*rnd.uniform(.6,1.25)
+        bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=r*rnd.uniform(.16,.24),radius2=0,depth=L,location=base+ax*L*.38);o=bpy.context.active_object
+        o.rotation_euler=ax.to_track_quat('Z','Y').to_euler();o.rotation_euler.rotate_axis('Z',rnd.uniform(0,6.28));o.data.materials.append(ms);out.append(o)
+    return out
 def lights(rimc,keyc='#ffe2bc'):
     def area(name,loc,col,en,size):
         L=bpy.data.lights.new(name,'AREA');L.color=hexc(col)[:3];L.energy=en;L.size=size;o=bpy.data.objects.new(name,L);o.location=loc;bpy.context.scene.collection.objects.link(o)
@@ -181,7 +203,7 @@ def build(job,mask=None):
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
-        objs['mark']=gem(rock,Vector((-.2,-1,.12)).normalized(),.51,spec,mat_gem(SPEC[spec]))
+        objs['mark']=hotcore(rock,Vector((-.2,-1,.12)).normalized(),.5,rnd) if spec=='c' else gem(rock,Vector((-.2,-1,.12)).normalized(),.51,spec,mat_gem(SPEC[spec]))
     camera();lights(pal['rim'])
     if mask:
         H=mat_hold();W=mat_emit('#ffffff',1)
