@@ -765,6 +765,7 @@ window.RiftLive = function (X) {
 .lo-delta .lo-v{display:flex!important;flex-direction:column;align-items:flex-start;gap:1px;white-space:normal!important;min-width:0}
 .lo-delta .lo-v b{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;font-size:15px!important}
 .lo-dtx{min-width:0}
+@media (max-width:380px){.lo-dir{grid-template-columns:64px minmax(0,1fr) auto!important}.lo-dir .lo-upb,.lo-dir .lo-max{grid-column:auto!important;justify-self:end!important;padding:0 10px}.lo-dir .lo-upb img{width:22px;height:22px}}   /* v5r15: with the gain on its own row there is room for the price beside it again */
 .lo-offer.wk{padding-top:22px}.lo-offer.wk .lo-oart .c{width:136px!important;height:136px!important;left:-2px!important;top:-16px!important}   /* v5r15: the weekly cache chests sit inside the card, under its top edge */
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);

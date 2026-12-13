@@ -930,9 +930,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #msgP .vcard.haul~.stars.v3{margin-top:30px}
 #msgP .vcard.haul .rsub,#msgP .vcard.haul~.rsub{z-index:2}
 /* v5r15: every highlighted toast is the gold reward card (the unlock's frame), and the unlock's ship fills it */
-.toast.hi{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a}
+.toast.hi,.toast.hi.atop{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a}
 .toast.hi small{color:#f3e6c8}
 .toast.unlock img{width:min(230px,70vw)!important;max-height:150px;object-fit:contain;margin:-4px auto 6px!important}
+/* v5r15: the coins in the open chest are struck metal (a conic sheen, a dark rim, one highlight), lit like the chest, not flat discs */
+.vchest .cfill i{background:radial-gradient(ellipse at 34% 28%,#fffbe6 0 9%,#fff0 22%),conic-gradient(from 210deg,#7a4c0c,#f2cc72,#a8701a,#ffeab0,#8e5e10,#e2b24a,#7a4c0c)!important;box-shadow:0 0 0 1px #3e2404,inset 0 -2px 1px #5a340688,0 2px 3px #000a!important}
+.vchest .cfill::before{background:radial-gradient(ellipse at 50% 30%,#ffe7a0,#d8a038 32%,#8e5a10 64%,#3e2404)!important;box-shadow:0 0 14px 3px #ffd27a55!important}
 </style>
 </head>
 <body>
@@ -2969,7 +2972,7 @@ const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)|
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{i=FAST?t.length:i+2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(iv);setTimeout(done,FAST?120:380)}},40)};
   type($('bt1'),'Backup restored. Fly a quick test.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept.':'The Long Shot, Earth orbit. Course: Landfall, 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();const cal=BACK?()=>openCalib(()=>{$('menu').inert=false;renderMenu();show('menu')}):()=>{calAuto();play(0)};if(rb.seen.launch)cal();else playCine(cal,BACK?'back':'new')}}
-if(location.hash==='#test')window.__rb={get G(){return G},get lay(){return {FX,FY,SC,VW,VH,FW,FH}},marginTxt:()=>marginTxt(),newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},rockOf:(k,w)=>{rockOf(k,w)},want:()=>{if(G){G._mq=null;wantModels(G)}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()}};
+if(location.hash==='#test')window.__rb={get G(){return G},toast:(...a)=>toast(...a),skinShot:id=>skinShot(id),get lay(){return {FX,FY,SC,VW,VH,FW,FH}},marginTxt:()=>marginTxt(),newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},rockOf:(k,w)=>{rockOf(k,w)},want:()=>{if(G){G._mq=null;wantModels(G)}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()}};
 })();
 </script>
 </body>

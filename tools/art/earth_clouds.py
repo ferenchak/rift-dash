@@ -6,7 +6,7 @@ import sys, os
 import numpy as np
 from PIL import Image, ImageFilter
 S, O = sys.argv[1], sys.argv[2]
-for name, region in (('route-earth.webp', (0.0, .42, .85, 1.0)), ('route-earth-wide.webp', (0.0, .45, .55, 1.0))):
+for name, region in (('route-earth.webp', (0.0, .36, .9, 1.0)), ('route-earth-wide.webp', (0.0, .45, .55, 1.0))):
     im = Image.open(os.path.join(S, name)).convert('RGB'); W, H = im.size
     a = np.asarray(im, np.float32) / 255
     soft = np.asarray(im.filter(ImageFilter.GaussianBlur(2.2)), np.float32) / 255
@@ -15,7 +15,7 @@ for name, region in (('route-earth.webp', (0.0, .42, .85, 1.0)), ('route-earth-w
     cloud = np.clip((mx - .45) / .25, 0, 1) * np.clip((.42 - sat) / .25, 0, 1)
     cloud = np.asarray(Image.fromarray((cloud * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
     x0, y0, x1, y1 = region; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32); u = xs / W; v = ys / H
-    w = np.clip((x1 - u) / (x1 - x0) * 1.6, 0, 1) * np.clip((v - y0) / (y1 - y0) * 1.6, 0, 1)
+    w = np.clip((x1 - u) / (x1 - x0) * 2.4, 0, 1) * np.clip((v - y0) / (y1 - y0) * 2.4, 0, 1)
     k = (cloud * w)[..., None]
     out = a * (1 - k) + (.55 * med + .45 * soft) * k
     glare = np.clip((out.mean(-1) - .82) / .15, 0, 1)[..., None] * w[..., None]

@@ -10,7 +10,7 @@ module.exports={
  launch_a:async p=>{await cine(p,'launch',.6)},
  launch_c:async p=>{await cine(p,'launch',2.65)},
  play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
- victory:async p=>{await p.evaluate(()=>{__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
+ victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
  __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
@@ -47,3 +47,7 @@ module.exports.story_toast=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.r
  const d=document.createElement('div');d.id='fakeT';d.className='toast hi atop';d.style.color='#ffc84a';d.style.animation='none';d.textContent='70 stars';const m=document.createElement('small');m.textContent='A chest is waiting under Tasks.';d.appendChild(m);document.getElementById('toasts').appendChild(d)});await W(1500)};
 // v5r9: a relayed line (Ama's letter, 4 years old): the portrait, the name plate and the relayed tag each with room
 module.exports.story_relay=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1200)};
+// v5r15: the story unlock (the Harvest skiff) in the gold reward card, over a story scene
+module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=20;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1);
+ __rb.toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,__rb.skinShot('ledger'),'unlock');
+ setTimeout(()=>document.querySelectorAll('#toasts .toast').forEach(t=>t.style.animation='none'),300)});await W(1200)};
