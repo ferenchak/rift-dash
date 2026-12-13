@@ -93,7 +93,7 @@ window.RB_VOYAGE = {
     { id: 'eats', key: 1, w: [4], from: 6, art: 'letter', who: 'nyx', t: 'Who eats first',
       p: 'A full harvest takes eight months. Fast crops now, or the slow staples they’ll need for decades?',
       o: [{ t: 'Wake the fast greens', fx: { mo: 1, flag: { greens: 1 } }, out: 'They’ll eat by spring, and the stores last a month longer. The wheat waits.' },
-          { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'The wheat stays cold, and four trays with it. Bread for a century.' }] },
+          { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'The wheat stays cold, and four trays we’d have woken stay safe. Bread for a century.' }] },
     // v5r14: by the hole: only while tray 212 (the apples) is still aboard (not thawed, not promised to the ring)
     { id: 'horizon', key: 1, w: [4], nfl: { apple: 0, price: 1 }, art: 'tidal', who: 'bo', t: 'Tray 212',
       p: 'Tray 212 tore loose. It’s falling towards the hole.',
