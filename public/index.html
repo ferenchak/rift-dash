@@ -1020,6 +1020,17 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .stars.v3 i,.stars.v3 .mid i{width:50px;height:50px}.stars.v3 i:not(.on)::after{inset:4px}
 .vhaul{display:grid;grid-template-columns:1fr 1fr;column-gap:26px;justify-content:stretch}.vhaul .vh:first-child{justify-self:end}.vhaul .vh:last-child{justify-self:start}.vhaul .vh:only-child{grid-column:1/-1;justify-self:center}
 .sheet .panel h2{font-size:24px;line-height:1.15;margin-bottom:10px}
+/* v5r21: one orange button style: Launch carries dark text like Fly on, Next and the prices */
+.play span{color:#2a1204!important;text-shadow:0 1px 0 #ffffff66!important}
+/* v5r21: Settings: the title row clears the close button, and an off switch reads at a glance (a lit track edge, a bright knob) */
+#sets #sH{min-height:48px;display:flex;align-items:center;justify-content:center;margin:0 56px 10px!important}
+#sets .panel>.x{top:12px;right:12px}
+.sw[role=switch][aria-checked=false] em{background:#2a3658;border-color:#8b9bc4}.sw[role=switch][aria-checked=false] em::after{background:#e6ebf5}
+/* v5r21: pause, level and score are one shape: 40 px pills on the same dark slab with the same ring */
+#hud:not(.duo) #pauseB,#hud:not(.duo) .lvl,#hud:not(.duo) #hCombo,#hud:not(.duo) #hScore{height:40px!important;min-height:40px!important;border-radius:20px!important;background:#0b1226e6!important;border:0!important;box-shadow:inset 0 0 0 1.5px var(--hr,#ffffff2e),0 2px 8px #0008!important}
+#hud:not(.duo) #pauseB{width:52px;color:#e6ebf5;font:800 16px/1 var(--ui);position:absolute}
+#hud:not(.duo) #pauseB::after{content:'';position:absolute;inset:-4px}
+#hud:not(.duo) #hScore{min-width:64px!important;justify-content:center}
 </style>
 </head>
 <body>
@@ -1348,7 +1359,8 @@ function rockAtlas(stop){if(SPR3D||!stop)return null;if(!RSM){RSM={};fetch('art/
 const stopKOf=(mode,li,L)=>{const st=mode==='solo'&&li<50?STOPS[Math.floor(li/5)]:STOPS[[2,4,6,8,9][Math.abs(L.w|0)%5]];return st?st.k:null};
 // a rule brick keeps its own colour (twins, rubble, frost, linked): the stop's atlas multiplied by the rule tint, cached per stop
 function rockTint(im,stop,tint){const key=stop+tint;if(RSTI[key])return RSTI[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=.5;g.fillStyle=tint;g.fillRect(0,0,c.width,c.height);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,0,0);return RSTI[key]=c}
-const RSZ={1:.93,2:.94,3:.94};   // v5r20: each rock fits its grid cell with a 6-8% gap (the frame's opaque width is ~1.05x a.w), so rows never overlap
+const RSZ={1:1.02,2:1.03,3:1.03};   // v5r21: about 10% larger in a cell about 4% larger (the review asked for ~15% bigger rocks, tighter gutters, no overlap)
+   // v5r20: each rock fits its grid cell with a 6-8% gap (the frame's opaque width is ~1.05x a.w), so rows never overlap
 function sprRock(k){const t=tierK(k);if(!t||!G||!G.stopK||k.lock)return false;const at=rockAtlas(G.stopK);if(!at)return false;const M=RSM;
   const sp=SACC[k.k]?k.k:'',var_=sp?0:Math.abs(Math.floor((k.seed||0)*(k.seed%1?97:1)))%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
     a=M['v'+var_]||M.v0,fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.05*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
@@ -1465,7 +1477,7 @@ const FW=360,FH=620;let VW=0,VH=0,SC=1,FX=0,FY=0,STRIP=0,DUO=false,INS={t:0,b:0}
 function insets(){const s=getComputedStyle($('sap'));return {t:parseFloat(s.paddingTop)||0,b:parseFloat(s.paddingBottom)||0}}
 function layout(){const r=Math.min(DPRC,devicePixelRatio||1);INS=insets();VW=innerWidth;VH=innerHeight;cv.width=VW*r;cv.height=VH*r;cxB.setTransform(r,0,0,r,0,0);cvF.width=VW*r;cvF.height=VH*r;cxF.setTransform(r,0,0,r,0,0);
   const top=Math.max(56,INS.t+52),strip=TOUCH?Math.max(46,VH*.06)+INS.b:18,strip2=DUO&&TOUCH?strip:0;
-  STRIP=strip;const below=TOUCH&&!DUO&&VW<VH?Math.max(strip,Math.round(VH*.09)+INS.b):strip,avH=VH-top-below-strip2-4,avW=VW-(DUO?16:40);/* v5r15: the bridge's glass stands 12 px clear of the edge rocks on each side */SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;/* v5r12: phones keep ~10% of the height for the console under the window */const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+6)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);try{brLayout()}catch(e){}
+  STRIP=strip;const below=TOUCH&&!DUO&&VW<VH?Math.max(strip,Math.round(VH*.09)+INS.b):strip,avH=VH-top-below-strip2-4,avW=VW-(DUO?16:30);/* v5r15: the bridge's glass stands 12 px clear of the edge rocks on each side */SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;if(!DUO&&VW<VH){const g=Math.max(INS.t+58,60),k=(FW*SC+22)/845;FY=Math.min(FY,Math.round(g-FH*SC/2+703*k))}/* v5r21: phones: the window's glass starts right under the top pills (~60 px of bezel, not ~190), the spare height goes to the console *//* v5r12: phones keep ~10% of the height for the console under the window */const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+6)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);try{brLayout()}catch(e){}
   const pb=$('pauseB'),th=false;   // v5r5: pause lives in the top bar
   pb.classList.toggle('thumb',th);if(th)document.documentElement.style.setProperty('--pbt',Math.round(FY+FH*SC+4+(VH-INS.b-(FY+FH*SC+4))/2-26)+'px');setTimeout(rotCheck,0);try{ckLayout()}catch(e){}}
 // a phone held sideways gets a rotate card (the field would shrink to a third); tablets keep landscape
@@ -1538,7 +1550,7 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
     enPaid:ENF()?enPay(mode,li):0,pads:[mkPad(FH-46,1)],fx:{wide:0,fire:0,laser:0,slow:0,shield:0,magnet:0,pow:0,lane:0,shrink:0,contract:0,nine:0,hash:0,soft:0},meter:{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0},airT:30,shake:0,hits:0,pts:[0,0],over:false,boss:null};
   if(DUO)G.pads.push(mkPad(46,-1));
   G.ship=mode==='duel'||!BASE?SHIP0:BASE.ship();G.core=mode==='duel'||!BASE?CORE0:BASE.core();G.pads[0].w=Math.max(56,G.pads[0].w*G.ship.w);G.drill=G.ship.drill?1:0;
-  const cols=DUO?11:COLS,rows=DUO?L.pat:fitCols(L.pat),bw=FW/cols,bh=DUO?18:33,gp=DUO?4:L.creep||L.surv?8:Math.round(Math.max(8,Math.min(18,(FH*.56-rows.length*33)/Math.max(1,rows.length-1))));   /* v5r19: solo rows spread to fill more of the field (the lower field was mostly backdrop) */G.cols=cols;G.tone=DUO?null:toneOf(mode,li,L);G.stopK=DUO?null:stopKOf(mode,li,L);if(G.stopK)rockAtlas(G.stopK);const y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(FH*.12,Math.min(170,FH*.36-rows.length*(bh+gp)/2)));   /* v5r17: a full formation starts about 12% down the porthole, so the top band is not empty */   // v5r10: the formation's middle near 40% of the field, so the lower field is not empty   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
+  const cols=DUO?11:COLS,rows=DUO?L.pat:fitCols(L.pat),bw=FW/cols,bh=DUO?18:33,gp=DUO?4:L.creep||L.surv?8:Math.round(Math.max(8,Math.min(12,(FH*.5-rows.length*33)/Math.max(1,rows.length-1))));   /* v5r19: solo rows spread to fill more of the field (the lower field was mostly backdrop) */G.cols=cols;G.tone=DUO?null:toneOf(mode,li,L);G.stopK=DUO?null:stopKOf(mode,li,L);if(G.stopK)rockAtlas(G.stopK);const y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(FH*.05,Math.min(140,FH*.3-rows.length*(bh+gp)/2)));   /* v5r17: a full formation starts about 12% down the porthole, so the top band is not empty */   // v5r10: the formation's middle near 40% of the field, so the lower field is not empty   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
   const keyed=rows.some(r=>r.includes('k'));
   rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'||ch==='h'?2:1,hp=ch==='x'?Infinity:ch==='k'||ch==='n'?1:Math.min(L.crust?6:5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3))+(L.crust?1:0));
     G.bricks.push({x:ci*bw+(DUO?2:1),y:y0+ri*(bh+gp),bx:ci*bw+(DUO?2:1),by:y0+ri*(bh+gp),ci,w:bw-(DUO?4:2),h:bh,hp,max:hp,tier:base,k:ch,flash:0,lock:keyed&&ch==='x'})}));
@@ -2112,7 +2124,7 @@ function stopNow(wi){if(wi>=STOPS.length/2)return -1;const sc=TK&&/^w(\d)_(in|mi
 // The steering strip sits on the console. Duo modes keep the open field.
 const BRJ={src:'art/bridge/bridge-1080x2340.webp',w:1080,h:2340,win:{x:76,y:234,w:928,h:1544},glass:{x:117,y:317,w:845,h:1406}};let BR=null;
 const BRI=(()=>{const im=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src=BRJ.src;return im})();
-function brLayout(){const fw=FW*SC,fh=FH*SC,W=BRJ.glass,s=Math.max((fw+30)/W.w,(fh+6)/W.h);/* v5r12: the field fits inside the clear glass, so edge rocks and the ship are never under the frame */BR={s,x:FX+fw/2-(W.x+W.w/2)*s,y:FY+fh/2-(W.y+W.h/2)*s,w:BRJ.w*s,h:BRJ.h*s}}
+function brLayout(){const fw=FW*SC,fh=FH*SC,W=BRJ.glass,s=Math.max((fw+22)/W.w,(fh+6)/W.h);/* v5r12: the field fits inside the clear glass, so edge rocks and the ship are never under the frame */BR={s,x:FX+fw/2-(W.x+W.w/2)*s,y:FY+fh/2-(W.y+W.h/2)*s,w:BRJ.w*s,h:BRJ.h*s}}
 brLayout();
 const brOn=()=>!!(G&&!DUO&&BRI.ok&&BR);
 function brDraw(c){if(!brOn())return;c.save();if(BR.w<VW-2){const g=c.createLinearGradient(0,0,VW,0),a=BR.x/VW,b=(BR.x+BR.w)/VW;g.addColorStop(0,'rgba(2,4,9,.5)');g.addColorStop(Math.max(0,a-.02),'rgba(2,4,9,.22)');g.addColorStop(Math.min(1,b+.02),'rgba(2,4,9,.22)');g.addColorStop(1,'rgba(2,4,9,.5)');c.fillStyle=g;c.fillRect(0,0,BR.x,VH);c.fillRect(BR.x+BR.w,0,VW-BR.x-BR.w,VH);   // v5r4: only the sides, lighter (the window itself is never dimmed)

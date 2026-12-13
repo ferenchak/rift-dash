@@ -4,6 +4,7 @@
 # a little of the surface, a thin atmosphere glow on the lit limb (the planet's own air colour), a faint teal back rim on the
 # night limb (the rim the ships get), and an atmosphere halo just outside the lit limb. The Moon and the Kuiper body get the
 # terminator and a dust-thin rim only (no air). Saturn's return backdrop has its own script (saturn_ret.py).
+# v5r21: no teal back rim anywhere; the Moon and the Kuiper body (no air) get no rim or halo, only the terminator.
 # python3 tools/art/planet_shade.py [--check out_dir]   (run once on the v5r19 files; it reads the git copies via SRC if set)
 import sys, os
 import numpy as np
@@ -75,8 +76,7 @@ def shade(a, cx, cy, r, air, strength, night, body=None):
         nz = np.sqrt(np.clip(1 - d2, 0, 1)); L = np.array([-.62, -.5, .6]); L /= np.linalg.norm(L); ndl = X * L[0] + Y * L[1] + nz * L[2]
         lit = night + (1 - night) * ss(-.18, .32, ndl); b = body[..., None]
         out = a * (1 - (1 - lit)[..., None] * b)
-        rim = ss(.1, -.4, ndl) * body * ss(.9, .985, d) * .12
-        return np.clip(out + np.array([.3, .8, .75]) * rim[..., None], 0, 1)
+        return np.clip(out, 0, 1)   # v5r21: an airless body gets no rim at all (the teal back rim read as an atmosphere)
     nz = np.sqrt(np.clip(1 - d2, 0, 1))
     L = np.array([-.62, -.5, .6]); L /= np.linalg.norm(L)
     ndl = X * L[0] + Y * L[1] + nz * L[2]
@@ -87,11 +87,11 @@ def shade(a, cx, cy, r, air, strength, night, body=None):
     air = np.array(air, np.float32)
     limb = ss(.72, 1.0, d) * inside * edge
     day = ss(-.05, .55, (X * L[0] + Y * L[1]) / np.maximum(d, 1e-3) * .7 + ndl * .3)
-    out = out + air * (limb ** 2 * day * .55 * strength)[..., None] * (1 - out)        # air glow on the lit limb
-    out = out + np.array([.3, .8, .75]) * (ss(.9, 1.0, d) * inside * ss(.1, -.4, ndl) * .22 * strength)[..., None]   # teal back rim
+    if strength >= .5: out = out + air * (limb ** 2 * day * .55 * strength)[..., None] * (1 - out)        # air glow on the lit limb (air only)
+    if strength >= .5: out = out + air * (ss(.93, 1.0, d) * inside * ss(.1, -.4, ndl) * .1 * strength)[..., None]   # v5r21: a faint back rim in the planet's own air colour, only where there is air (no teal)
     ex = np.clip(d - 1, 0, None) * r                                           # halo outside the lit limb, in pixels
     halo = np.exp(-ex / max(2.0, r * .025)) * (d >= 1) * ss(-.1, .6, (X * L[0] + Y * L[1]) / np.maximum(d, 1e-3)) * .5 * strength
-    out = out + air * halo[..., None] * (1 - out)
+    if strength >= .5: out = out + air * halo[..., None] * (1 - out)
     return np.clip(out, 0, 1)
 if __name__ == '__main__':
     chk = sys.argv[sys.argv.index('--check') + 1] if '--check' in sys.argv else None

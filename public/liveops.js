@@ -299,7 +299,7 @@ window.RiftLive = function (X) {
     if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<span class="lo-v">' + lv + '<b>' + b + '</b></span>' + segs(L) }
     // v5r9: what the next level adds, in one phrase: "+1 s power-ups", "20% double hit", "+1 core"
     for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<span class="lo-v">' + lv + '<b>' + gain(a, b) + '</b></span>' + segs(L) }
-    const n = d.ms.find(x => x[0] > L); return '<span class="lo-v">' + lv + '<b>' + (n ? n[1].replace(/^Ultra: /, '') : '+1 level') + '</b></span>' + segs(L, 1);
+    const n = d.ms.find(x => x[0] > L); return '<span class="lo-v">' + lv + '<b>' + (n ? n[1].replace(/^Ultra: /, '') : '+1 level') + '</b></span>' + segs(L);   // v5r21: the milestone line shows on every row, Best next too
   }
   function renderUp(el) {
     if (!el) return;
@@ -788,6 +788,8 @@ window.RiftLive = function (X) {
 .lo-hero .lo-art{right:8px!important;top:10px!important;width:96px!important;opacity:.95}
 /* v5r19: Best next names the gold outline (the lowest upgrade you can afford now) */
 .lo-rtag{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:8px;background:#e3b95c;color:#2a1a00;font:800 11px/1.2 var(--ui);vertical-align:3px}
+/* v5r21: Best next sits on the title line (the row keeps the rhythm of the others) */
+.lo-dtx h3{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;min-width:0}.lo-dtx h3 .lo-rtag{flex:none;margin-left:0;padding:2px 6px;font-size:10.5px;vertical-align:0}
 /* v5r19: an out-of-reach price stays readable: light text on an outlined slab, the icon in colour */
 .lo-upb[aria-disabled=true]{background:#202a48!important;color:#dfe6f5!important;box-shadow:inset 0 0 0 1.5px #6f7fa8!important}
 .lo-upb[aria-disabled=true] img{filter:none!important;opacity:.95}
