@@ -34,7 +34,8 @@ RETLOW = {'saturn': (.06, .44), 'moon': (0, .44)}   # v5r25: the Moon's wide ret
 SOFTX = {'moon', 'kuiper'}   # v5r27: past the painting's sides the disc is the painting's surface blurred and shaded off (no mirrored craters)
 def load(k):
     a = np.asarray(Image.open(SRC + k + '.webp').convert('RGB')).astype(np.float32)
-    if k in SOFTX: a[:, -6:] = a[:, -7:-6]; a[:, :2] = a[:, 2:3]   # v5r27: the painting's outer columns carry a dark border
+    a[:, -3:] = a[:, -4:-3]   # v5r27: every painting's last columns carry a dark border (it showed as a vertical seam on the wide cuts' planets)
+    if k in SOFTX: a[:, -6:] = a[:, -7:-6]; a[:, :2] = a[:, 2:3]
     if k in PAINT:
         r, eps, lv, mix = PAINT[k]; t = toon(a, r, eps, lv, .45, mix) * .88 + a * .12
         H, W, _ = a.shape; cx, cy, R = DISC[k]; ys, xs = np.mgrid[0:H, 0:W]; d = np.hypot(xs - cx, ys - cy)
