@@ -33,12 +33,12 @@ PROF = [(-90, '#6e5a4c'), (-64, '#8e7058'), (-50, '#c6a682'), (-42, '#efe0c2'), 
         (39, '#ecdab8'), (48, '#c8a47c'), (62, '#937258'), (90, '#6e5a4c')]
 PL = np.array([p[0] for p in PROF], np.float32); PC = np.stack([hexc(p[1]) for p in PROF])
 
-def texture(W=4096, H=2048):
+def texture(W=6144, H=3072):   # v5r15: 1.5x
     lat = (np.linspace(90, -90, H, dtype=np.float32)[:, None]).repeat(W, 1)
     lon = (np.linspace(-180, 180, W, dtype=np.float32)[None, :]).repeat(H, 0)
     # smooth turbulence: long in longitude, short in latitude (soft flowing bands, no brush streaks)
     t1 = fbm(W, H, 10, 24, 11, 4); t2 = fbm(W, H, 28, 60, 23, 3)
-    warp = 2.4 * t1 + .8 * t2
+    warp = 2.4 * t1 + .8 * t2 + .55 * fbm(W, H, 60, 180, 31, 3)   # v5r15: a mid-scale layer, so the lower disc has eddies up close
     # festoons along the equatorial belt edges and small waves elsewhere
     warp += .9 * np.sin(np.radians(lon) * 14 + lat * .3) * np.exp(-((lat - 7) / 4.5) ** 2)
     warp += .6 * np.sin(np.radians(lon) * 9 + 1.3) * np.exp(-((lat + 14) / 4) ** 2)
@@ -46,7 +46,10 @@ def texture(W=4096, H=2048):
     col = np.stack([np.interp(la, PL, PC[:, c]) for c in range(3)], -1)
     # fine, low-contrast cloud texture
     fine = fbm(W, H, 80, 160, 41, 3)
-    col *= (1 + .07 * fine[..., None])
+    col *= (1 + .10 * fine[..., None])
+    # v5r15: thin streaks drawn out along the bands (the cinematic pushes in on the lower half, where the old map read as soft)
+    streak = fbm(W, H, 48, 300, 51, 3)
+    col *= (1 + .07 * streak[..., None])
     # the Great Red Spot: an ellipse at 22 S with a pale collar and a little swirl
     lon0, lat0, a, b = -30.0, -22.0, 13.0, 6.4
     dx = (lon - lon0) / a; dy = (la - lat0) / b; d = np.sqrt(dx * dx + dy * dy)

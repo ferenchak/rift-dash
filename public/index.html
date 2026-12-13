@@ -916,6 +916,23 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk.tcard #tTxt{font:700 22px/1.35 var(--ui);color:#f3ead6;letter-spacing:.01em}
 /* v5r14 home, short phones (375x667): the platform rides higher and a touch smaller, so it clears the instrument row */
 @media (max-height:700px) and (max-width:440px){#menu .startw .dockw{translate:0 -26px;scale:.92}}
+/* v5r15 one chip: every small status chip in play and on the victory card is the same object: a 34 px navy pill, a 1.5 px
+   inset outline in its own accent (teal cores, gold streak and margin, mint vault, the item's colour for a pickup), an icon
+   on the left, 800-weight numbers */
+#hud #hCombo{height:34px;border-radius:17px;border:0;background:#0b1226;box-shadow:inset 0 0 0 1.5px #e3b95c,0 2px 8px #0008;padding:0 12px;font:800 15px var(--ui)}
+#hud #hCombo b{font-weight:800}
+.toast.top{height:34px;border:0!important;background:#0b1226!important;box-shadow:inset 0 0 0 1.5px currentColor,0 2px 8px #0008!important;padding:0 12px 0 4px;font:800 14px/1 var(--ui)}
+.toast.top img{width:26px;height:26px}
+.toast.top.bark{height:auto;min-height:34px;padding:6px 12px;box-shadow:inset 0 0 0 1.5px #ffffff30,0 2px 8px #0008!important}
+.vchip,.vchip.up:not(.mo){height:34px;border-radius:17px;background:#0b1226!important;padding:0 12px 0 7px}
+.vchip b{font:800 14.5px var(--ui)}
+/* v5r15: the stop name sits above the stars with its own row; the middle star's ring never covers it */
+#msgP .vcard.haul~.stars.v3{margin-top:30px}
+#msgP .vcard.haul .rsub,#msgP .vcard.haul~.rsub{z-index:2}
+/* v5r15: every highlighted toast is the gold reward card (the unlock's frame), and the unlock's ship fills it */
+.toast.hi{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a}
+.toast.hi small{color:#f3e6c8}
+.toast.unlock img{width:min(230px,70vw)!important;max-height:150px;object-fit:contain;margin:-4px auto 6px!important}
 </style>
 </head>
 <body>
@@ -1378,7 +1395,7 @@ let G=null,BASE=null,LIVE=null;
 const SALV=[];let flyS=0;
 function flyMats(g){const L=g.matFx;if(!L||!L.length)return;if(!(BASE&&BASE.unlocked())){L.length=0;return}   // v5r5: no station materials on screen until the station opens
   const C=$('hMat');if(C.hidden){C.hidden=false;C.style.visibility='hidden';chipMats(g)}const r=C.getBoundingClientRect(),tx=r.left+18,ty=r.top+r.height/2;
-  if(!rb.seenSalv){rb.seenSalv=1;persist();toast('Parts','#b8a890',BASE&&BASE.unlocked()?'It goes to your station storage.':'Kept for the station you open after the Belt.',0)}
+  if(!rb.seenSalv){rb.seenSalv=1;persist();toast('Parts','#b8a890',BASE&&BASE.unlocked()?'It goes to your station storage.':'Kept for the station you open after the Belt.',0,'art/icons/up-hull.webp')}
   for(const e of L){if(RM){matArrive(g,e.k,e.n);continue}const x0=FX+e.x*SC,y0=FY+e.y*SC,m=Math.min(3,e.n);for(let i=0;i<m;i++)SALV.push({g,k:e.k,c:e.c,n:i===0?e.n:0,x0:x0+(i-1)*6,y0,x1:tx,y1:ty,cx:x0+(tx-x0)*.25+(i-1)*14,cy:Math.min(y0,ty)-40-i*12,t:-i*.07,d:.62+Math.random()*.12})}
   L.length=0}
 function matArrive(g,k,n){if(!n||g!==G)return;const m=g.matShown||(g.matShown={});m[k]=(m[k]||0)+n;chipMats(g);const C=$('hMat');C.style.visibility='';if(!RM){C.classList.remove('pop');void C.offsetWidth;C.classList.add('pop')}
@@ -1905,7 +1922,7 @@ const STORY={
  slag_lesson:[['gully','Bigger skiff, I said. I never said for how long.'],['forge','Slag shrinks the skiff and drains your fullest charge. Let it fall.']],
  relight:[['forge','Core rebooted. −50 stargold.'],['spark','Restored from backup. It seems I’m good at that.']]};
 // speaker portraits: art/<who>.webp, 768 px head and shoulders framed for the nameplate (v5r6)
-function portrait(w){return w==='ama'?'art/events/letter.webp':'art/'+w+'.webp'}   // v5r9: Ama's lines arrive as her letter
+function portrait(w){return 'art/'+w+'.webp'}   // v5r15: Ama has her own face (art/ama.webp, art-src/cast/build_ama.py), like the crew
 // v5r14: the dialogue frame takes the colour of the stop the scene happens at
 const STC={earth:'#6fb4ff',moon:'#c9d0dc',mars:'#ff8a5a',belt:'#e0a860',jupiter:'#ffb060',saturn:'#ead27e',neptune:'#5aa8ff',kuiper:'#7ff0e0',blackhole:'#b89aff',colony:'#7fe08a'};
 const WHO={card:'',ama:'Ama, Landfall',forge:'Earth control',spark:'Spark',quill:'Quill, cartographer',bo:'Bo, engineer',rook:'Rook, security',nyx:'Nyx, scout',gully:'Gully, trader',hush:'The signal'};
@@ -2016,9 +2033,9 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   // the left, then one slot per charge (its icon, a ring that fills as ore comes in, lit when full). Wide screens keep the side panel.
   const n=G?Math.max(0,G.lives|0):0,done=G&&G.tot?1-(G.left||0)/G.tot:0,ry=top+3;
   c.fillStyle='#24305acc';c.beginPath();c.roundRect(px,ry,pw,4,2);c.fill();if(done>0){c.fillStyle='#ffd27a';c.beginPath();c.roundRect(px,ry,pw*done,4,2);c.fill()}
-  const cy=Math.round(top+8+(h-8-INS.b)/2),lh=Math.min(34,ph-6),lt=n?'×'+n:'Last core';BR.py=cy;c.font='700 15px Sora,sans-serif';const tw=c.measureText(lt).width,lw=(n?lh+2:12)+tw+12;
+  const cy=Math.round(top+8+(h-8-INS.b)/2),lh=Math.min(34,ph-6),lt=n?'×'+n:'Last core';BR.py=cy;c.font='800 15px Sora,sans-serif';const tw=c.measureText(lt).width,lw=(n?lh+2:12)+tw+12;
   c.save();c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.shadowOffsetY=2;c.fillStyle='#0b1226';c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.fill();c.restore();
-  c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=2;c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.stroke();
+  c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=1.5;c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.stroke();
   if(n)lifeShip(c,px+lh/2+2,cy,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+2:12),cy+1);
   if(!G||!G.meter||SIDE())return;
   const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+12,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
@@ -2211,7 +2228,10 @@ const TQ=[];let tBusy=false;
 // of the field, as a compact pill; nothing stacks or sits over the rocks. Facts are never shown in play (pause and result only).
 function inPlayT(){try{return !!(G&&!G.over&&!TK&&!$('hud').hidden&&$('msg').hidden)}catch(e){return false}}
 // v5r13: a paint's render (the skiff recoloured) as an image, for unlock banners
-function skinShot(id){try{const c=document.createElement('canvas');c.width=240;c.height=136;paintShip(c,SKINS.find(s=>s.id===id)||SKINS[0]);return c.toDataURL('image/png')}catch(e){return null}}
+function skinShot(id){try{const c=document.createElement('canvas');c.width=480;c.height=272;paintShip(c,SKINS.find(s=>s.id===id)||SKINS[0]);
+  // v5r15: trimmed to the ship itself (plus a little air), so it fills the unlock card instead of floating small in an empty frame
+  const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0)return c.toDataURL('image/png');const p=8,o=document.createElement('canvas');o.width=x1-x0+1+2*p;o.height=y1-y0+1+2*p;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,p,p,x1-x0+1,y1-y0+1);return o.toDataURL('image/png')}catch(e){return null}}
 function toast(t,col,sm,hi,img,kind){if(kind==='bark'&&(tBusy||TQ.length))return;if(inPlayT()&&TQ.length>=2&&!hi){const i=TQ.findIndex(q=>!q[3]);if(i>=0)TQ.splice(i,1)}TQ.push([t,col,sm,hi,img,kind,inPlayT()]);if(TQ.length>4)TQ.splice(0,TQ.length-4);if(!tBusy)nextToast()}
 function flying(){try{return !!(DRV||ARR||LCH)}catch(e){return false}}
 function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}let q=TQ.shift();while(q&&q[6]&&!inPlayT())q=TQ.shift();if(!q){tBusy=false;return}   // v5r10: a play message never carries over onto the result card
