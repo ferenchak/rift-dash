@@ -14,6 +14,9 @@
 #        to the top limb (cx 513, cy 1605, r 755), and the wide cuts carry the disc on past the painting's sides.
 # v5r28: mars.webp is a toon painting (Gemini: polar cap, two small moons, cartoon sun), wider than the frame like the Moon's
 #        (limb fit cx 513, cy 1606, r 755), so no toon pass; kuiper.webp is the same Pluto with a toon Charon.
+# v5r29: saturn, jupiter, neptune and belt are new toon paintings (Gemini, the same swirl-nebula sky as Moon/Mars/Pluto):
+#        Saturn whole with its tilted rings inside the tall painting (its wide and wide-return cuts are the 16:9 painting
+#        saturn-wide.webp, cover-scaled), Jupiter, Neptune and Ceres (belt) horizons fitted to their limbs; no toon or crisp passes.
 # usage: python3 tools/art/gemini/route_bg.py [ids...]   (prints the RET_DISC values for cine3d.js)
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -22,29 +25,40 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as nd
 SRC = 'art-src/gemini/bg/'; OUT = 'public/art/route/'
 # planet circle in the painting (cx, cy, r) in source px (fitted to the limb)
-DISC = {'earth': (530, 1785, 930), 'moon': (513, 1605, 755), 'mars': (513, 1606, 755), 'belt': (514, 1192, 375), 'jupiter': (535, 1382, 568),
-        'saturn': (538, 1230, 406), 'neptune': (537, 1392, 599), 'kuiper': (513, 1605, 755), 'blackhole': (518, 1296, 314), 'colony': (534, 1372, 572)}
-RING = {'saturn', 'blackhole'}   # a ring or disc runs off the painting: it fades into the sky at the sides
-LIMB = {'earth': (110, 170, 255), 'colony': (120, 200, 210), 'neptune': (110, 160, 255), 'mars': (245, 170, 160), 'moon': (240, 226, 205), 'jupiter': (230, 200, 160), 'kuiper': (255, 196, 150)}
-PULL = {'jupiter': .9}   # v5r25: Jupiter's painting is oblate: sample its surface well inside the fitted circle
+DISC = {'earth': (530, 1785, 930), 'moon': (513, 1605, 755), 'mars': (513, 1606, 755), 'belt': (535, 1499, 587), 'jupiter': (531, 1518, 605),
+        'saturn': (511, 1210, 356), 'neptune': (530, 1519, 606), 'kuiper': (513, 1605, 755), 'blackhole': (518, 1296, 314), 'colony': (534, 1372, 572)}
+RING = {'blackhole'}   # a ring or disc runs off the painting: it fades into the sky at the sides
+LIMB = {'earth': (110, 170, 255), 'colony': (120, 200, 210), 'neptune': (120, 190, 235), 'belt': (215, 200, 180), 'saturn': (245, 220, 160), 'mars': (245, 170, 160), 'moon': (240, 226, 205), 'jupiter': (235, 205, 165), 'kuiper': (255, 196, 150)}
+PULL = {}   # v5r29: the new Jupiter is round (v5r25's oblate one sampled at .9)   # v5r25: Jupiter's painting is oblate: sample its surface well inside the fitted circle
 NIGHT = {'earth'}
-COVER = {'earth'}   # v5r26: Earth's wide cut is a cover crop of the painting (its planet is wider than the frame: no extended night-side disc)
-WIDE_SRC = {'saturn': 'saturn-wide.webp'}   # v5r26: Saturn's wide cut is its own 16:9 painting with the whole ring (Gemini)   # the wide cut's disc past the painting is the night side (Earth's mirrored continents read as a pattern)
+COVER = {'earth', 'jupiter', 'neptune', 'belt', 'colony'}   # v5r29: Jupiter, Neptune and Ceres too: a clean cover crop of the painting keeps its one swirl sky (an extension beside it read as a second, plain sky)
+_C0 = {'earth'}   # v5r26: Earth's wide cut is a cover crop of the painting (its planet is wider than the frame: no extended night-side disc)
+WIDE_SRC = {'saturn': 'saturn-wide.webp'}
+WDISC = {'saturn': (724.5, 519.7, 191.6)}   # v5r29: Saturn's disc in its 16:9 painting (1456x819), for RET_DISC   # v5r26: Saturn's wide cut is its own 16:9 painting with the whole ring (Gemini)   # the wide cut's disc past the painting is the night side (Earth's mirrored continents read as a pattern)
 PAINT = {}   # v5r28: Mars is a toon painting now too (no pass)   # v5r27: the Moon's new painting needs no toon pass   # toon(r, eps, levels, mix) inside the disc
-TOP = {'earth': .36, 'moon': .42, 'mars': .42, 'belt': .2, 'jupiter': .3, 'saturn': .26, 'neptune': .3, 'kuiper': .42, 'blackhole': .3, 'colony': .3}
+TOP = {'earth': .36, 'moon': .42, 'mars': .42, 'belt': .4, 'jupiter': .4, 'saturn': .26, 'neptune': .4, 'kuiper': .42, 'blackhole': .3, 'colony': .4}
 RETLOW = {'saturn': (.06, .44), 'moon': (0, .44)}   # v5r25: the Moon's wide return keeps its sun in frame   # phone: extra drop of the planet as a fraction of the frame; wide: where the planet's top sits
+SKYSWAP = {'earth': (18, 110), 'colony': (14, 90)}   # v5r29: the older soft-sky paintings get the swirl sky (sky_plate.py) past (inner, outer) px beyond the limb
 SOFTX = {'moon', 'kuiper', 'mars'}   # v5r27: past the painting's sides the disc is the painting's surface blurred and shaded off (no mirrored craters)
 def load(k):
     a = np.asarray(Image.open(SRC + k + '.webp').convert('RGB')).astype(np.float32)
     a[:, -3:] = a[:, -4:-3]   # v5r27: every painting's last columns carry a dark border (it showed as a vertical seam on the wide cuts' planets)
     if k in SOFTX: a[:, -6:] = a[:, -7:-6]; a[:, :2] = a[:, 2:3]
+    if k in SKYSWAP:   # v5r29: the body keeps its own pixels (and its glow just past the limb); the sky is the one painted swirl sky
+        g0, g1 = SKYSWAP[k]; H, W, _ = a.shape; cx, cy, R = DISC[k]; ys, xs = np.mgrid[0:H, 0:W]; d = np.hypot(xs - cx, ys - cy)
+        m = np.clip((R + g1 - d) / (g1 - g0), 0, 1); m = (m * m * (3 - 2 * m))[..., None]
+        sk = np.asarray(Image.open(SRC + 'sky-plate.webp').convert('RGB')).astype(np.float32)
+        if k == 'colony':   # Proxima: the plate's gold sun turned red-orange (the colony's sky had a red dwarf)
+            sm = (np.hypot(xs - 790, ys - 262) < 170) & (sk[..., 0] > 120) & (sk[..., 0] > sk[..., 2] + 40)
+            sm = nd.gaussian_filter(sm.astype(np.float32), 2)[..., None]; sk = sk * (1 - sm) + sk * np.asarray([1, .58, .42], np.float32) * sm
+        a = a * m + sk * (1 - m)
     if k in PAINT:
         r, eps, lv, mix = PAINT[k]; t = toon(a, r, eps, lv, .45, mix) * .88 + a * .12
         H, W, _ = a.shape; cx, cy, R = DISC[k]; ys, xs = np.mgrid[0:H, 0:W]; d = np.hypot(xs - cx, ys - cy)
         m = np.clip((R + 6 - d) / 12, 0, 1)[..., None]; a = t * m + a * (1 - m)
     return a
 def unsharp(im, r=1.4, p=55): return im.filter(ImageFilter.UnsharpMask(radius=r, percent=p, threshold=2))
-CRISP = {'saturn': (2.2, 110, 1.1)}   # v5r25: Saturn's painting is very soft (it read as a blurry upscale in the story frames): a firmer unsharp and a little contrast
+CRISP = {}   # v5r29: the new Saturn is crisp (v5r25 sharpened the soft one: (2.2, 110, 1.1))   # v5r25: Saturn's painting is very soft (it read as a blurry upscale in the story frames): a firmer unsharp and a little contrast
 def sky_rows(a, upto):
     """per-row sky colour (median of the darker half of each row above `upto`, carried down below it)"""
     H = a.shape[0]; L = a.mean(2); out = np.zeros((H, 3), np.float32); last = None
@@ -93,9 +107,7 @@ def extend(k, a, pad, F=270):
     wn = np.clip((up - ys) / 260, 0, 1)[..., None]          # the nebula's colour only well above the planet
     sky = (bilinear(neb, xm, ys) * wn + rows * (1 - wn)) * 1.12 + st
     d = np.hypot(xs - cx, ys - cy)
-    if k == 'belt':
-        ext = sky   # the rocks thin out into open space at the sides
-    elif k in RING:
+    if k in RING:
         ext = sky
     else:
         rim = np.asarray(LIMB.get(k, (120, 160, 220)), np.float32) * (.45 * np.exp(-((r - d) / (r * .016)) ** 2))[..., None]
@@ -116,7 +128,7 @@ def extend(k, a, pad, F=270):
     w = np.clip(e / F, 0, 1); w = (w * w * (3 - 2 * w))[..., None]
     
     A = np.pad(a, ((0, 0), (pad, pad), (0, 0)), mode='edge')
-    if k not in RING and k != 'belt' and k not in NIGHT:
+    if k not in RING and k not in NIGHT:
         # v5r25: where the painted planet is narrower than the fitted circle (Jupiter is oblate), the painting's dark sky
         # inside the circle showed as a notch at the limb: there the extension's surface wins
         lum = A @ np.asarray([.3, .59, .11], np.float32); dk = np.clip((70 - lum) / 40, 0, 1) * (d < r * .99)
@@ -133,9 +145,12 @@ def wide(k, a, top, name):
         x = np.abs(np.linspace(-1, 1, 1920)); f = 1 - .25 * np.clip((x - .6) / .4, 0, 1) ** 1.6
         Image.fromarray(np.clip(np.asarray(im).astype(np.float32) * f[None, :, None], 0, 255).astype(np.uint8)).save(OUT + name, quality=90, method=6)
         return [round(cx / W, 3), round((cy - yt) / wh, 3), round(r / W, 3)]
-    if k in WIDE_SRC and '-ret' not in name:
-        im = Image.open(SRC + WIDE_SRC[k]).convert('RGB'); im = im.resize((1920, 1080), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.3, percent=60, threshold=2))
-        im.save(OUT + name, quality=90, method=6); return None
+    if k in WIDE_SRC:
+        # v5r29: the 16:9 painting cover-scaled to 1920x1080 (same aspect: no crop, no stretch), for the wide and wide-return cuts
+        im = Image.open(SRC + WIDE_SRC[k]).convert('RGB'); W, H = im.size; s = max(1920 / W, 1080 / H); x0 = (W - 1920 / s) / 2; y0 = (H - 1080 / s) / 2
+        im = im.resize((1920, 1080), Image.LANCZOS, box=(x0, y0, x0 + 1920 / s, y0 + 1080 / s)).filter(ImageFilter.UnsharpMask(radius=1.3, percent=60, threshold=2))
+        im.save(OUT + name, quality=90, method=6); cx, cy, r = WDISC[k]
+        return [round((cx - x0) * s / 1920, 3), round((cy - y0) * s / 1080, 3), round(r * s / 1920, 3)]
     H, W, _ = a.shape; cx, cy, r = DISC[k]; ptop = cy - r
     # the window [yt, H] scaled to 1080 high, with the planet's top at `top` of the frame
     yt = int(round(max(0.0, (ptop - top * H) / (1 - top)))); Hs = H - yt; s = 1080 / Hs; Wn = 1920 / s
