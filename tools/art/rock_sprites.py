@@ -61,8 +61,12 @@ def _dark(m,k):
     for n in m.node_tree.nodes:
         if n.type=='VALTORGB' and len(n.color_ramp.elements)==2 and abs(n.color_ramp.elements[0].position-.35)<1e-3:
             for e in n.color_ramp.elements:e.color=[e.color[0]*k,e.color[1]*k,e.color[2]*k,1]
-def mat_metal(col):
-    m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=.3;return m
+def mat_metal(col,rough=.3):
+    m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=rough;return m
+# v5r21: the strap is bright polished steel with a raised ridge down its middle that catches the key light (a highlight line),
+# so a t2 rock reads apart from a t1 at 40 px (the old dark strap was a thin line)
+def mat_steel(col):
+    m=mat_metal(col,.3);P=m.node_tree.nodes['Principled BSDF'];P.inputs['Metallic'].default_value=.6;P.inputs['Coat Weight'].default_value=.8;P.inputs['Coat Roughness'].default_value=.06;return m   # half metal: a pure metal mirrored the dark sky and read as a black strap
 def mat_crys(col):
     m=bpy.data.materials.new('crys');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
     # v5r17: faceted and rim-lit: a darker body so the flat facets read, the glow strongest on the edges (layer weight facing) and
@@ -233,14 +237,15 @@ def build(job,mask=None):
     mr=mat_rock(pal['body'],spec);rock.data.materials.append(mr)
     bpy.context.view_layer.update()
     if t>=2:
-        mm=mat_metal(pal['band'])
+        mm=mat_steel(pal['band'])
         for ang,tilt in [(math.radians(-24),math.radians(-28))]:   # v5r17: one strap, running one way round the rock on a slant (two read as a parcel's cross)
-            b=band(rock,ang,tilt,.42,1.07);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
+            b=band(rock,ang,tilt,.5,1.08);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
+            r2=band(rock,ang,tilt,.12,1.115);r2.name='band-ridge';r2.data.materials.clear();r2.data.materials.append(mat_steel('#f4f8ff'));objs['band'].append(r2)
             bpy.context.view_layer.update()
             objs['band']+=rivets(b,ang,tilt,5,mm)
     if t>=3:
         cm=mat_crys(pal['crys'])
-        for d,l,r in [((-.12,-.45,1),1.08,.2),((.24,-.4,1),.8,.16),((-.44,-.36,.9),.72,.15),((.06,-.78,.72),.56,.13)]:   # v5r14: a short cluster on the crown, not a ring of spikes
+        for d,l,r in [((-.1,-.9,.62),.66,.19),((.26,-.85,.55),.5,.15),((-.42,-.8,.5),.46,.14),((.06,-1,.3),.38,.12)]:   # v5r21: shorter and leaning toward the camera, so the cluster stays inside the tile   # v5r14: a short cluster on the crown, not a ring of spikes
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face

@@ -1,3 +1,5 @@
+# v5r21: the strap gets a highlight and an edge from its own mask (mband); cracks are light lines with a hot core (no near-black
+# line), visible from the first hit.
 # v5r19: the volatile rock's marker is a molten core with red spikes (rock_sprites.py hotcore); the first crack is a thicker, glowing line.
 # v5r18: specials carry a glyph-cut gem (no painted glyph); the first crack stage is thicker and lighter.
 # v5r14: wider, brighter crack stages (stage 2 crosses the whole rock from two impacts, so hit 0, 1 and 2 read apart at 40 px), a thin
@@ -45,12 +47,12 @@ def draw_cracks(size, paths, hits, stage, glowc):
     for pts in paths:
         for (x0, y0, w0), (x1, y1, w1) in zip(pts, pts[1:]):
             wd = (w0 + w1) / 2
-            dd.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(2, int(wd * 2.3 * S)))
-            dc.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(1, int(wd * .8 * S)))
+            dd.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(2, int(wd * 1.8 * S)))
+            dc.line([(x0 * S, y0 * S), (x1 * S, y1 * S)], fill=255, width=max(1, int(wd * 1.15 * S)))   # v5r21: a wide light core, a thin dark lip
             for (x, y, ww) in ((x0, y0, w0), (x1, y1, w1)):
-                r = ww * .95 * S; dd.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255); r = ww * .4 * S; dc.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255)
+                r = ww * .9 * S; dd.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255); r = ww * .58 * S; dc.ellipse((x * S - r, y * S - r, x * S + r, y * S + r), fill=255)
     dark = dark.resize(size, Image.LANCZOS); core = core.resize(size, Image.LANCZOS)
-    glow = core.filter(ImageFilter.MaxFilter(7)).filter(ImageFilter.GaussianBlur(12 if stage == 1 else 18))
+    glow = core.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(6 if stage == 1 else 8))   # v5r21: a tight glow, so the crack stays a line at 40 px
     return dark, core, glow
 def frame(stop, name, mname, stage, seed):
     pal = PAL[stop]; crys = hexrgb(pal[2]); body = hexrgb(pal[0])
@@ -61,6 +63,18 @@ def frame(stop, name, mname, stage, seed):
     mp = os.path.join(SRC, mname + '-mmark.png'); mk = Image.open(mp).getchannel('A') if os.path.exists(mp) else None
     spc = SPEC.get(name.rsplit('-', 1)[-1]) if mk else None
     A = im.getchannel('A')
+    bp = os.path.join(SRC, mname + '-mband.png')
+    if os.path.exists(bp):   # v5r21: the steel strap: lifted a step, a thin dark edge and a bright highlight on its lit (upper-left) side
+        bm = ImageChops.multiply(Image.open(bp).getchannel('A').point(lambda v: 255 if v > 110 else 0), A.point(lambda v: 255 if v > 128 else 0))
+        if bm.getbbox():
+            ed = ImageChops.subtract(bm, bm.filter(ImageFilter.MinFilter(7))).filter(ImageFilter.GaussianBlur(1.2))
+            hl = ImageChops.multiply(ImageChops.subtract(bm, ImageChops.offset(bm, 7, 10)).filter(ImageFilter.GaussianBlur(2.2)), bm.filter(ImageFilter.MinFilter(3)))
+            rgb = np.array(im).astype(np.float32); b_ = np.array(bm.filter(ImageFilter.GaussianBlur(1)))[..., None] / 255.
+            e_ = np.array(ed)[..., None] / 255.; h_ = np.array(hl)[..., None] / 255.
+            rgb[..., :3] = rgb[..., :3] * (1 + .06 * b_)
+            rgb[..., :3] = rgb[..., :3] * (1 - .6 * e_) + np.array([10, 14, 26]) * .6 * e_
+            rgb[..., :3] = rgb[..., :3] * (1 - .9 * h_) + np.array([255, 255, 255]) * .9 * h_
+            im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     if stage:
         body = ImageChops.subtract(A.point(lambda v: 255 if v > 128 else 0), cm.filter(ImageFilter.MaxFilter(7)))
         if mk: body = ImageChops.subtract(body, mk.filter(ImageFilter.MaxFilter(9)))   # the rock and its straps, not the spikes
@@ -71,10 +85,10 @@ def frame(stop, name, mname, stage, seed):
         rgb = np.array(im).astype(np.float32)
         d = np.array(dark)[..., None] / 255.; c = np.array(core)[..., None] / 255.; g = np.array(glow)[..., None] / 255.
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
-        dk = 1.0 if stage >= 2 else .85   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
+        dk = .7 if stage >= 2 else .6   # v5r21: the crack is a light, glowing line (the review could not see the dark hit-1 crack at 40 px); a thin dark lip keeps its edge   # v5r20: deeper cracks (near-black lines on every stage)   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
         rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
-        c = c * (.5 if stage >= 2 else 1.0); g = g * (.32 if stage >= 2 else .95)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
-        hot = np.array(mix(crys, (255, 252, 240), .7)); gc = np.array(crys)
+        c = c * 1.0; g = g * (.5 if stage >= 2 else .6)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
+        hot = np.array(mix(crys, (255, 252, 240), .72)); gc = np.array(mix(crys, (255, 240, 200), .25))
         rgb[..., :3] = rgb[..., :3] * (1 - (0 if os.path.exists(dn) else (.12 if stage == 1 else .26)) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # v5r20: the darkening per hit is in the render now   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
         im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
