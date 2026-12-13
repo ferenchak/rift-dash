@@ -134,15 +134,15 @@ window.RiftLive = function (X) {
 
   // ================= tasks: four a day, seeded by the date; points fill the daily, weekly and monthly tracks =================
   const TASKS = {
-    clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/ships/ship-skiff.webp' },
-    rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/meteors/toy/m-chondrite.webp' },
+    clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/icons/task-clear.webp' },   // v5r14: the play ship from the home pad, in the icon set's 3/4 light
+    rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/icons/task-rocks.webp' },
     catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/icons/up-magnet.webp' },
     chest: { t: () => 'Open a chest', n: [1, 1], go: 'rewards', icon: 'art/chests/chest-common.webp' },
     upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/icons/up-engine.webp' },
     stars3: { t: () => 'Get 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
     clean: { t: () => 'Clear, no core lost', n: [1, 1], go: 'play', icon: 'art/icons/up-hull.webp' },
-    surv: { t: n => 'Survive ' + n + ' s in Rows', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/ui/ui-rows.svg' },
-    shower: { t: () => 'Fly a meteor shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteor.svg' } };
+    surv: { t: n => 'Survive ' + n + ' s in Rows', n: [60, 90], go: 'surv', ok: () => OPEN.surv(), icon: 'art/icons/rank-survival.webp' },
+    shower: { t: () => 'Fly a meteor shower', n: [1, 1], go: 'shower', ok: () => (rb.lvl | 0) >= 2, icon: 'art/ui/ui-meteors.webp' } };
   function seeded(str) { let h = 2166136261; for (const c of str) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296 } }
   function day() {
     const d = dayNow(), L = rb.lo;
@@ -295,10 +295,11 @@ window.RiftLive = function (X) {
     return b[0] + ' ' + b[1];
   }
   function delta(d, L) {
-    if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<small>Next level</small><span class="lo-v"><b>' + b + '</b></span>' + segs(L) }
+    const lv = '<small class="lo-lv">Lv ' + (L + 1) + ' → ' + (L + 2) + '</small> ';   // v5r14: one line, "Lv 8 → 9 +4.8% width" (no repeated "Next level")
+    if (EFF[d.k] && L < ECON.ultraMax) { const a = EFF[d.k](L), b = EFF[d.k](L + 1); if (a !== b) return '<span class="lo-v">' + lv + '<b>' + b + '</b></span>' + segs(L) }
     // v5r9: what the next level adds, in one phrase: "+1 s power-ups", "20% double hit", "+1 core"
-    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<small>Next level</small><span class="lo-v"><b>' + gain(a, b) + '</b></span>' + segs(L) }
-    const n = d.ms.find(x => x[0] > L); return (n ? '<small>Next level</small>' + n[1].replace(/^Ultra: /, '') : '+1 level') + segs(L, 1);
+    for (const f of [VAL[d.k], LIVES[d.k]]) { if (!f) continue; const a = f(L), b = f(L + 1); if (a[0] !== b[0]) return '<span class="lo-v">' + lv + '<b>' + gain(a, b) + '</b></span>' + segs(L) }
+    const n = d.ms.find(x => x[0] > L); return '<span class="lo-v">' + lv + '<b>' + (n ? n[1].replace(/^Ultra: /, '') : '+1 level') + '</b></span>' + segs(L, 1);
   }
   function renderUp(el) {
     if (!el) return;
@@ -314,7 +315,7 @@ window.RiftLive = function (X) {
       return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
-        (max ? '<span class="lo-max">Max</span>' : '<button class="btn go lo-upb" data-dir=""' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
+        (max ? '<span class="lo-max">Max</span>' : '<button class="btn go lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
   }
   function upClick(e) {
     const b = e.target.closest('[data-dir]'); if (!b) return; const k = b.dataset.dir;
@@ -389,7 +390,7 @@ window.RiftLive = function (X) {
     const el = $('loShopB'); if (!el) return; const S = ECON.shop, h = [];
     // offers
     const offers = PRODUCTS.filter(p => (p.once || p.weekly) && prodOk(p) && OPEN.offers());
-    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : ' wk') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/vic-epic.webp' : 'art/chests/cache-weekly.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + (p.once ? '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' : '<div class="lo-rcs">' + rewardChips(p.g) + '</div></div>') + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
+    if (offers.length) h.push(shopSection('loOff', 'Offers', offers.map(p => '<article class="lo-offer' + (p.once ? ' star' : ' wk') + '">' + (p.once ? '<span class="lo-rib">Best value</span>' : '') + '<div class="lo-oart" aria-hidden="true"><img class="c" src="' + (p.once ? 'art/chests/vic-epic.webp' : 'art/chests/cache-weekly.webp') + '" alt=""></div><div class="lo-otx"><h4>' + p.n + '</h4><p class="lo-tag">' + (p.once ? p.why : 'New every Monday</p><p class="lo-tag"><span class="lo-tchip"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>Ends in ' + span(msToMonday()) + '</span>') + '</p>' + '</div><div class="lo-rcs">' + rewardChips(p.g) + '</div>' + '<button class="btn go lo-usd" data-iap="' + p.id + '">' + priceOf(p) + '</button></article>').join('')));
     // daily
     const free = rb.lo.buy.free !== dayNow(), en = enBuys(), enC = S.energy.q[en];
     h.push(shopSection('loDay', 'Daily', '<div class="lo-grid2"><article class="lo-card rar-common' + (free ? ' lo-hot' : '') + '"><img src="art/chests/chest-common.webp" alt=""><h4>Free supply</h4><p>One supply chest a day</p>' + (free ? '<button class="btn go" data-buy="free">Claim</button>' : '<span class="lo-done">Back in ' + span(msToMidnight()) + '</span>') + '</article>' +
@@ -740,6 +741,25 @@ window.RiftLive = function (X) {
 .lo-segw .lo-segl{display:block;margin-top:3px;font:700 11px var(--ui);color:var(--muted);letter-spacing:0}
 .lo-upb[aria-disabled=true] img{filter:grayscale(.7) brightness(.8)}
 #forge .tabs.seg{padding:4px 6px;gap:2px}#forge .tabs.seg .btn{padding:0 10px}@media (max-width:400px){#forge .tabs.seg .btn{padding:0 8px;font-size:12px;flex:1 1 auto}}
+/* v5r14 workshop: "Lv 8 → 9" sits in front of the gain on one line; an upgrade out of reach is a plainly disabled button (flat slate,
+   muted price, grey coin), never red numbers on a grey button */
+.lo-delta .lo-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.lo-delta .lo-lv{font:700 13px var(--ui);color:#b8c2da;letter-spacing:0;white-space:nowrap}
+.lo-upb[aria-disabled=true]{background:#1b2238!important;color:#7f8aa6!important;box-shadow:inset 0 0 0 1.5px #343f60!important;text-shadow:none!important;cursor:not-allowed}
+.lo-upb[aria-disabled=true] .lo-no{color:inherit!important;background:none!important;padding:0!important}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.7)!important;opacity:.8}
+/* v5r14 tasks: each milestone chip hangs right under its node on the bar (a short stem ties them), not in a loose row below */
+.lo-road{margin-bottom:22px!important}.lo-node .lo-np{top:calc(100% + 1px)!important}.lo-node .lo-np::before{content:'';position:absolute;left:50%;top:-5px;width:2px;height:5px;margin-left:-1px;background:#070b18}
+/* v5r14 leaderboard: the player's row in the list carries the avatar, name and place (the separate "#4 Spark" banner is gone) */
+.lo-rows li.me.big{min-height:64px;gap:10px;background:linear-gradient(180deg,#1f5a64,#173a4a)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 0 14px #ffb24a44!important}
+.lo-rows li.me.big .nm{display:grid;gap:1px;line-height:1.15}.lo-rows li.me.big .nm b{font:800 16px var(--ui);color:#fff}.lo-rows li.me.big .nm small{font:600 12.5px var(--ui);color:#c9f0ea}
+.lo-rows li.me.big img.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#1b2550;box-shadow:0 0 0 2px #070b18,0 0 0 4px #4fd6c8aa}
+.lo-rows li.me.big .sc{font-size:18px}
+/* v5r14 shop: the weekly cache card is laid out like the starter pack: the chest at the same scale with the same glow, its
+   contents on one row, the price button centred under them */
+.lo-offer.wk{grid-template-columns:132px minmax(0,1fr);overflow:visible;padding-top:20px;box-shadow:0 0 0 2px #7fd8ff88,0 0 24px #4fb8ff55,0 6px 0 var(--ink)}
+.lo-offer.wk .lo-oart{width:132px;height:104px;grid-row:span 1}
+.lo-offer.wk .lo-oart .c{width:150px;height:150px;left:-6px;top:-30px;filter:drop-shadow(0 6px 0 var(--ink)) drop-shadow(0 0 18px #ffd27a88)}
+.lo-offer.wk .lo-rcs{grid-column:1/-1;display:flex!important;flex-wrap:nowrap;gap:6px;margin-top:8px}.lo-offer.wk .lo-rc{flex:1 1 auto;justify-content:center;gap:4px;padding:0 8px 0 5px;white-space:nowrap!important}
+.lo-offer.wk .lo-usd{grid-column:1/-1;justify-self:center;min-width:60%}
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');
@@ -845,7 +865,7 @@ window.RiftLive = function (X) {
   }
   function boardHTML(all, hi, note) {
     const ai = all.some(x => x.ai);
-    return (ai ? '<p class="lo-prac"><span class="lo-tag"><svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>' + seasonTag() + '</span></p>' : '') + podiumHTML(all) + meCard(all, hi) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => '<li class="' + (r.me ? 'me' : '') + '"><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>' + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
+    return (ai ? '<p class="lo-prac"><span class="lo-tag"><svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>' + seasonTag() + '</span></p>' : '') + podiumHTML(all) + (all.some(x => x.me && x.rank > 3 && x.rank <= 10) ? '' : meCard(all, hi)) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => r.me ? '<li class="me big"><span class="rk">' + r.rank + '</span>' + myAva() + '<span class="nm"><b>' + esc(pName()) + '</b><small>' + r.rank + ' of ' + all.length + (hi ? ' this week' : '') + '</small></span><span class="sc">' + clock(r.s) + '</span></li>' : '<li><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>'   /* v5r14: when the player is in the list, their row is the highlighted card (no separate banner above it) */ + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
