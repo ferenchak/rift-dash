@@ -986,6 +986,14 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @media (max-width:480px){#hud:not(.duo) #hScore small{display:none}#hud:not(.duo) #hScore,#hud:not(.duo) #hCombo{padding:0 11px!important}#hud:not(.duo) .lvl{padding:0 12px!important;font-size:16px!important}}
 #hud:not(.duo) #hScore{flex:none!important}
 .vbal .vbl{font:600 12.5px/1 var(--ui);color:#c9d2ea;margin-left:-1px}   /* v5r18: the balance chip says what it counts */
+/* v5r18: Settings: steering speed as a segmented control; the sheet sized to its content on every screen */
+.sw.seg{cursor:default;gap:10px;flex-wrap:wrap;padding:8px 10px 8px 14px;background:#22305c;border:1px solid #34488c}.sw.seg .segs{display:inline-flex;padding:3px;border-radius:12px;background:#0b1226;box-shadow:inset 0 0 0 1.5px #ffffff1f}
+.sw.seg .segs button{min-height:38px;min-width:64px;padding:0 10px;border:0;border-radius:9px;background:none;color:#c9d2ea;font:700 13.5px/1 var(--ui);cursor:pointer}
+.sw.seg .segs button[aria-checked=true]{background:#4fd6c8;color:#06251f;box-shadow:0 2px 0 #070b18}
+.sw.seg .segs button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
+#sets .set{gap:8px}#sets .sw{min-height:48px}
+@media (min-width:900px){#sets.sheet{justify-content:flex-end;align-items:center;padding:24px}#sets.sheet>.panel{height:auto;max-height:calc(100% - 48px);border-radius:20px;border:2px solid var(--ink)}}
+#sets.sheet{background:#05070dcc}
 </style>
 </head>
 <body>
@@ -1075,7 +1083,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
       <button class="sw" id="sndB" role="switch" aria-checked="true">Sound<em id="sndE" aria-hidden="true">On</em></button>
       <button class="sw" id="rfxB" role="switch" aria-checked="false">Reduced effects<em id="rfxE" aria-hidden="true">Off</em></button>
       <button class="sw" id="hapB" role="switch" aria-checked="false" hidden>Vibration<em id="hapE" aria-hidden="true">Off</em></button>
-      <button class="sw" id="steerB">Steering speed<em id="steerE">Normal</em></button>
+      <div class="sw seg" id="steerB"><span id="steerL">Steering speed</span><span class="segs" role="radiogroup" aria-labelledby="steerL"><button role="radio" data-st="0">Gentle</button><button role="radio" data-st="1">Normal</button><button role="radio" data-st="2">Quick</button></span><em id="steerE" hidden>Normal</em></div>
       <button class="sw" id="touchB" role="switch" aria-checked="false">Skiff follows your finger<em id="touchE" aria-hidden="true">Off</em></button>
       <button class="sw" id="autoB" role="switch" aria-checked="true">Auto-continue to the next level<em id="autoE" aria-hidden="true">On</em></button>
       <button class="btn full" id="watchB">Watch the launch</button>
@@ -2279,7 +2287,7 @@ function voyBoon(g){const b=rb.voy&&rb.voy.boon;if(!b||!['solo','galaxy'].includ
 function courseLine(li){const n=li+1;if(n>=LEVELS.length)return 'Next: '+VOY.colony+'.';return 'Next: '+placeName(n)+'.'}
 // ================= ui =================
 const LAYERS=['menu','levels','forge','codex','duo','wallet','msg','credits','bay','prof','curs','sets','base','chest','ens'];
-function show(id){for(const l of LAYERS)$(l).hidden=l!==id;document.querySelectorAll('#toasts .toast.top').forEach(t=>t.remove());if(id==='menu')requestAnimationFrame(dockPlace);setTab(id);$('hud').hidden=true;$('hSurge').hidden=true;$('rockT').hidden=true;$('rockL').hidden=true;RQ.length=0;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
+let SETI=0;function show(id){if(SETI&&id!=='sets'){SETI=0;$('menu').inert=false}for(const l of LAYERS)$(l).hidden=l!==id;document.querySelectorAll('#toasts .toast.top').forEach(t=>t.remove());if(id==='menu')requestAnimationFrame(dockPlace);setTab(id);$('hud').hidden=true;$('hSurge').hidden=true;$('rockT').hidden=true;$('rockL').hidden=true;RQ.length=0;if(id){const vis=q=>[...$(id).querySelectorAll(q)].find(b=>b.getClientRects().length),f=vis('.go')||vis('.pl.on')||vis('.btn:not(.x):not([disabled])')||vis('.btn');if(f)f.focus({preventScroll:true})}}
 function msg(html,btns){$('hSurge').hidden=true;$('msgP').innerHTML=html+'<div class="row" style="margin-top:6px">'+btns+'</div>';$('msg').hidden=false;
   $('msgP').querySelectorAll('[data-tok2]').forEach(el=>{const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='20px';el.appendChild(c);drawTok(c.getContext('2d'),el.dataset.tok2,20,20,17)});
   const b=$('msgP').querySelector('button');if(b)b.focus()}
@@ -2425,7 +2433,7 @@ setInterval(()=>{if(!$('menu').hidden||!$('ens').hidden){renderTop();if(!$('ens'
 const tabLocked=t=>plvl()<(TABLV[t]||1)&&!(t==='base'&&BASE&&BASE.unlocked());
 let MENUT=null;
 function renderMenu(lit){renderDay();renderTop();
-  $('sndB').setAttribute('aria-checked',String(!save.mute));$('sndE').textContent=save.mute?'Off':'On';$('rfxB').setAttribute('aria-checked',String(!!rb.rfx));$('rfxE').textContent=rb.rfx?'On':'Off';$('hapB').hidden=!CANBUZZ;$('hapB').setAttribute('aria-checked',String(hapOn()));$('hapE').textContent=hapOn()?'On':'Off';$('steerE').textContent=STEER[rb.steer==null?1:rb.steer].n;$('touchB').hidden=!TOUCH&&!/[?&]touch\b/.test(location.search);$('touchB').setAttribute('aria-checked',String(!!rb.touchAbs));$('touchE').textContent=rb.touchAbs?'On':'Off';$('autoB').setAttribute('aria-checked',String(autoOn()));$('autoE').textContent=autoOn()?'On':'Off';
+  $('sndB').setAttribute('aria-checked',String(!save.mute));$('sndE').textContent=save.mute?'Off':'On';$('rfxB').setAttribute('aria-checked',String(!!rb.rfx));$('rfxE').textContent=rb.rfx?'On':'Off';$('hapB').hidden=!CANBUZZ;$('hapB').setAttribute('aria-checked',String(hapOn()));$('hapE').textContent=hapOn()?'On':'Off';$('steerE').textContent=STEER[rb.steer==null?1:rb.steer].n;$('steerB').querySelectorAll('[data-st]').forEach(b=>{const on=+b.dataset.st===(rb.steer==null?1:rb.steer);b.setAttribute('aria-checked',String(on));b.tabIndex=on?0:-1});$('touchB').hidden=!TOUCH&&!/[?&]touch\b/.test(location.search);$('touchB').setAttribute('aria-checked',String(!!rb.touchAbs));$('touchE').textContent=rb.touchAbs?'On':'Off';$('autoB').setAttribute('aria-checked',String(autoOn()));$('autoE').textContent=autoOn()?'On':'Off';
   const done=rb.lvl>=LEVELS.length,gal=done&&rb.gate,gn=Math.min(rb.gal||0,GLEVELS.length-1),gdone=gal&&(rb.gal||0)>=GLEVELS.length,n=Math.min(rb.lvl,LEVELS.length-1),L=gal?GLEVELS[gn]:LEVELS[n],w=L.w,W=WORLDS[w],prog=gal?(rb.gal||0):rb.lvl,base0=gal?(w-GW0)*10:w*10,stars=gal?(rb.gstars||{}):rb.stars,glit=gal?null:lit;SKYW=w;
   const toGate=done&&!rb.gate&&hasLong(),deep=(done&&!gal&&!toGate)||gdone;
   $('mWhere').textContent=deep?'The depths':toGate?'The ring at Proxima c':gal?W.n:placeName(n);$('mNum').textContent=deep?(rb.depth||0)+1:toGate?'!':L.boss?'B':gal?L.i+1:stopN(n);
@@ -2486,12 +2494,12 @@ $('profB').onclick=()=>{const cal=rb.cal||CAL0,tot=Object.values(rb.stars).reduc
 function tok2(el){el.querySelectorAll('[data-tok2]').forEach(e=>{if(e.firstChild)return;const c=document.createElement('canvas');c.width=c.height=40;c.style.width=c.style.height='100%';e.appendChild(c);drawTok(c.getContext('2d'),e.dataset.tok2,20,20,17)})}
 $('curB').onclick=()=>{const row=(img,n,t,src)=>'<div><img src="'+img+'" alt=""><b>'+n+' '+t+'</b><small>'+src+'</small></div>';
   $('cuL').innerHTML=row('art/icons/cur-stargold.webp',rb.bit.toLocaleString('en'),'stargold','Stargold. Spend it on upgrades.')+row('art/icons/cur-nova.webp',(rb.q|0).toLocaleString('en'),curN('q',rb.q|0),'Rare. Every '+(LIVE?LIVE.ECON.rocksPerQ:150)+' rocks you break hide one; tasks, reward tracks, bosses and weekly ranks pay more. For ultra upgrades, chests, energy and ships.')+(LIVE?row('art/icons/up-hull.webp',LIVE.partsTotal(),'upgrade parts','From chests and tasks. Each Workshop branch uses its own.'):'')+'<p class="bnote">'+(BASE&&BASE.unlocked()?'Station parts stay at the base. ':'')+'Everything here can be earned in play. Nova and offers can also be bought in the app. Nothing can be sold or cashed out.</p>'+(LIVE&&LIVE.OPEN.shop()?'<button class="btn go full" data-shop>Open the shop</button>':'');show('curs')};$('curs').addEventListener('click',e=>{if(e.target.closest('[data-shop]')&&LIVE){LIVE.renderShop();LIVE.open('loShop',$('curB'))}});
-$('setB').onclick=()=>{renderMenu();show('sets')};
+$('setB').onclick=()=>{renderMenu();show('sets');$('menu').hidden=false;$('menu').inert=true;SETI=1};   // v5r18: the home stays visible (dimmed) behind the sheet
 $('hapB').onclick=()=>{rb.hap=hapOn()?0:1;persist();renderMenu();if(rb.hap)buzz(20)};
 $('watchB').onclick=()=>{initAudio();show(null);playCine(()=>{renderMenu();show('sets');$('watchB').focus()},'settings',true)};
 $('autoB').onclick=()=>{rb.auto=autoOn()?0:1;persist();renderMenu()};
 $('touchB').onclick=()=>{rb.touchAbs=rb.touchAbs?0:1;persist();renderMenu()};
-$('steerB').onclick=()=>{rb.steer=((rb.steer==null?1:rb.steer)+1)%STEER.length;persist();renderMenu()};
+$('steerB').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{rb.steer=+b.dataset.st;persist();renderMenu();b.focus()});   // v5r18: a segmented control, so the three speeds show they can be picked
 $('rfxB').onclick=()=>{rb.rfx=!rb.rfx;RM=RMQ||rb.rfx;document.documentElement.classList.toggle('rfx',!!rb.rfx);persist();renderMenu()};
 const recal=()=>{show(null);openCalib(()=>{toMenu()},true)};$('recalB').onclick=recal;$('pCal').onclick=recal;
 $('sndB').onclick=()=>{save.mute=!save.mute;persist();renderMenu();if(save.mute)musicStop();else{initAudio();musicFor(G?WORLDS.indexOf(G.W):0)}};
