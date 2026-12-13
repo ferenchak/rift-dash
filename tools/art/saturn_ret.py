@@ -104,7 +104,7 @@ def render(src, dst, old, new, ss_=2):
     shad = ss(1.3, 1.45, rrs) * (1 - ss(2.1, 2.28, rrs)) * .55 * inside * (vs > 0)
     planet = base * (lit * (1 - shad))[..., None]
     fr = ss(.55, .98, 1 - nz); rim = ss(.88, .99, np.sqrt(rr2)) * inside
-    planet = planet * (1 - .25 * fr[..., None]) + np.array([1, .9, .72]) * (rim * ss(-.1, .5, ndl) * .5)[..., None] + np.array([.3, .8, .75]) * (rim * ss(0, -.5, ndl) * .35)[..., None]
+    planet = planet * (1 - .25 * fr[..., None]) + np.array([1, .9, .72]) * (rim * ss(-.1, .5, ndl) * .5)[..., None] + np.array([.86, .88, .9]) * (rim * ss(0, -.5, ndl) * .14)[..., None]   # v5r21: a faint pale rim on the night limb (was teal)
     pm = np.clip((1 - np.sqrt(rr2)) * Pr * ss_ / 1.5, 0, 1)
     # ring: points of the screen that lie on the ring plane: in body coords the plane is by = 0
     # screen point (u, v) with depth z on the plane: by = v*cosi - z*sini = 0 -> z = v*cosi/sini; radius in plane

@@ -1,3 +1,5 @@
+# v5r21: every strap is bright steel (the dark #6c7890 straps vanished on the pale stops); Saturn pale ice blue, apart from Jupiter;
+# the masks add the strap ('band', for rock_post.py's highlight and edge)
 # v5r16: t3 crystals contrast with the rock on every stop (teal/cyan on the tan Earth, Jupiter and Saturn rocks, readable at 40 px)
 # v5r14: the render jobs for rock_sprites.py and the palette for rock_post.py (one tone per stop, tinted harder than v5r13:
 # Mars rust, Jupiter cream and amber, Saturn pale gold, Neptune blue, Kuiper ice; straps and crystals chosen to stand off the body).
@@ -9,18 +11,18 @@ PAL = {'earth':     ['#a48262', '#aab4c4', '#4ff0d0', '#ffb24a', 0],
        'moon':      ['#8e8274', '#d4a050', '#5fe0ff', '#5fe0ff', 0],
        'mars':      ['#a4593a', '#b8c2d0', '#5ce8ff', '#ff9a6a', 0],
        'belt':      ['#957650', '#aab4c4', '#6fe8ff', '#6fe8ff', 0],
-       'jupiter':   ['#dcb886', '#6c7890', '#2fe6e0', '#ffb060', 1],
-       'saturn':    ['#d8c28e', '#6c7890', '#3fc8ff', '#ffc070', 1],
+       'jupiter':   ['#dcb886', '#b4bfd0', '#2fe6e0', '#ffb060', 1],
+       'saturn':    ['#c9d6e0', '#8796b0', '#2f9cff', '#bfe4ff', 1],   # v5r21: Saturn's ring ice: pale blue-white, its own stop (it read as Jupiter's cream)
        'neptune':   ['#5f86b8', '#d4a050', '#ffd36a', '#8ad0ff', 0],
-       'kuiper':    ['#a6c2d8', '#6c7890', '#4ff0d8', '#9fe8ff', 1],
+       'kuiper':    ['#a6c2d8', '#b4bfd0', '#4ff0d8', '#9fe8ff', 1],
        'blackhole': ['#7c6aa0', '#d4a050', '#ffc84a', '#b89aff', 0],
        'colony':    ['#7e9068', '#d4a050', '#6ff0ff', '#ffb070', 0]}
 def pal(k): b, bd, c, r, i = PAL[k]; return {'body': b, 'band': bd, 'crys': c, 'rim': r, 'ice': i}
 J = []
 for v, seed in ((0, 1), (1, 4)):
-    for t in (1, 2, 3): J.append({'name': 'mask-v%d-t%d' % (v, t), 'seed': seed, 'tier': t, 'pal': pal('earth'), 'masks': ['rock', 'cry'], 'only': 1})
+    for t in (1, 2, 3): J.append({'name': 'mask-v%d-t%d' % (v, t), 'seed': seed, 'tier': t, 'pal': pal('earth'), 'masks': ['rock', 'cry', 'band'], 'only': 1})
 for sp in 'vpc':
-    for t in (1, 2, 3): J.append({'name': 'mask-v0-t%d-%s' % (t, sp), 'seed': 1, 'tier': t, 'pal': pal('earth'), 'spec': sp, 'masks': ['rock', 'cry', 'mark'], 'only': 1})
+    for t in (1, 2, 3): J.append({'name': 'mask-v0-t%d-%s' % (t, sp), 'seed': 1, 'tier': t, 'pal': pal('earth'), 'spec': sp, 'masks': ['rock', 'cry', 'mark', 'band'], 'only': 1})
 for k in PAL:
     for v, seed in ((0, 1), (1, 4)):
         for t in (1, 2, 3): J.append({'name': '%s-v%d-t%d' % (k, v, t), 'seed': seed, 'tier': t, 'pal': pal(k)})
