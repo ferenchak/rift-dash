@@ -91,11 +91,12 @@ button{font-family:inherit;color:inherit}
 /* sheets: Forge, Star map, Profile, coins and settings slide over the stage so the skiff stays in view */
 .sheet{background:#0b0e1399;backdrop-filter:none;justify-content:flex-end;padding:0}
 .sheet>.panel{width:100%;max-width:560px;max-height:90%;border-radius:20px 20px 0 0;text-align:left;padding:18px 16px max(18px,env(safe-area-inset-bottom));border-bottom:0}
-.sheet .panel h2{padding-right:52px}
+.sheet .panel h2{padding:0 52px;text-align:center}
 @media (min-width:900px){.sheet{align-items:flex-end;justify-content:stretch}.sheet>.panel{width:440px;max-width:440px;height:100%;max-height:none;border-radius:0;border:0;border-left:1px solid var(--line);padding:22px 22px 28px}}
 .bal{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 6px;font:600 14px var(--ui);color:var(--bone)}.bal span{display:inline-flex;gap:5px;align-items:center}
 .set{display:grid;gap:10px;margin-top:10px}.sw{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surf2);color:var(--bone);font:600 15px var(--ui);cursor:pointer}
 .sw em{font-style:normal;font-weight:500;font-size:14px;color:var(--muted)}.sw[aria-checked=true] em{color:var(--tide)}
+.sw[role=switch]{gap:14px;text-align:left}.sw[role=switch] em{flex:none;position:relative;width:50px;height:30px;border-radius:15px;background:#0b1020;border:2px solid var(--line2);font-size:0;color:transparent;transition:background .18s,border-color .18s}.sw[role=switch] em::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);box-shadow:0 2px 0 #0008;transition:transform .18s,background .18s}.sw[role=switch][aria-checked=true] em{background:color-mix(in srgb,var(--tide) 38%,#0b1020);border-color:var(--tide)}.sw[role=switch][aria-checked=true] em::after{transform:translateX(20px);background:#fff}.sw:focus-visible{outline:3px solid var(--tide);outline-offset:2px}@media (prefers-reduced-motion:reduce){.sw[role=switch] em,.sw[role=switch] em::after{transition:none}}
 .kv{display:grid;gap:8px;margin:8px 0 14px}.kv div{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.kv dt{color:var(--muted);font-size:14px}.kv dd{margin:0;font-weight:600;display:inline-flex;gap:6px;align-items:center;text-align:right}
 .curl{display:grid;gap:10px;margin:8px 0 12px}.curl div{display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px;align-items:center}.curl .tok{width:28px;height:28px;grid-row:span 2}.curl b{font-weight:600}.curl small{color:var(--muted);font-size:13px}
 .sheet .list .btn,.sheet .full{width:100%}
@@ -657,9 +658,10 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* choice: the event art fills its window and turns slowly (the probe tumbles); the speaker's portrait sits inside the card; one line of copy */
 .vart{overflow:hidden}
 .vart img{transform:scale(1.32);transform-origin:50% 55%;animation:vtumble 14s ease-in-out infinite alternate}
-.voy.ev-probe .vart img{transform:scale(1.12);transform-origin:50% 50%;animation-duration:11s}
+.voy.ev-probe .vart img{transform:scale(1.15);transform-origin:50% 50%;animation-duration:11s}
 @keyframes vtumble{from{transform:scale(var(--vs,1.32)) rotate(-5deg) translateY(2%)}to{transform:scale(var(--vs,1.32)) rotate(6deg) translateY(-2%)}}
-.voy.ev-probe .vart img{--vs:1.12}
+.voy.ev-probe .vart img{--vs:1.15;animation-name:vtumble2}
+@keyframes vtumble2{from{transform:scale(var(--vs,1.15)) rotate(-3deg) translateY(1%)}to{transform:scale(var(--vs,1.15)) rotate(3deg) translateY(-1%)}}
 @media (prefers-reduced-motion:reduce){.vart img{animation:none}}.rfx .vart img{animation:none}
 .vwho img{width:76px;height:76px;margin-top:-34px;border-radius:18px;box-shadow:0 3px 0 var(--ink),0 8px 18px #000a;object-fit:cover;object-position:50% 8%;background:#1a2547}.vwho{font:800 19px var(--ui);color:#fff;gap:12px}
 .vfx span img{width:20px;height:20px;object-fit:contain}
@@ -790,6 +792,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .vcard.win.haul .vtap{position:absolute;left:0;right:0;top:63%;margin:0;font:700 12.5px var(--ui);color:#ffe9b0;text-shadow:0 1px 0 var(--ink);transition:opacity .2s}
 .vcard.open .vtap{opacity:0}
 .vcard.win.haul .rib{top:78%}
+/* v5r17: the banner is a ribbon (notched ends, folded tails behind) over a soft light burst */
+.vcard.win .rib{background:none;border:0;border-radius:0;box-shadow:none;isolation:isolate;filter:drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 0 1.5px var(--ink))}
+.vcard.win .rib::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#fff0b0,#f6c24a 48%,#d8901e);clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%)}
+.vcard.win .rib::after{content:'';position:absolute;left:-7%;right:-7%;top:20%;bottom:-16%;z-index:-2;background:linear-gradient(90deg,#9a5a12 0 9%,#c47f22 9% 91%,#9a5a12 91%);clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
+.vcard .rburst{position:absolute;left:-12%;right:-12%;top:62%;height:42%;pointer-events:none;background:radial-gradient(closest-side,#fff6d0cc,#ffd27a66 40%,#ffd27a00 75%),repeating-conic-gradient(from -90deg at 50% 50%,#ffe7a044 0 5deg,#ffe7a000 5deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 25%,#0000 100%);mask:radial-gradient(closest-side,#000 25%,#0000 100%)}
+.vcard.win.haul .rburst{top:66%}.vcard.win.haul .rsub{top:96%}
 #msgP .vcard.haul:not(.open)~.vhaul{visibility:hidden}
 @keyframes vcdrop{0%{transform:translateY(-42%) scale(.7);opacity:0}45%{opacity:1}62%{transform:translateY(3%) scale(1.06,.92)}80%{transform:translateY(-2%) scale(.98,1.03)}100%{transform:none}}
 .stars.v3{gap:24px;margin:10px 0 14px}.stars.v3 .s3.mid{transform:translateY(-6px)}
@@ -1045,12 +1053,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
     <button class="btn x" data-close aria-label="Close">✕</button>
     <h2 class="st" id="sH">Settings</h2>
     <div class="set">
-      <button class="sw" id="sndB" role="switch" aria-checked="true">Sound<em id="sndE">On</em></button>
-      <button class="sw" id="rfxB" role="switch" aria-checked="false">Reduced effects<em id="rfxE">Off</em></button>
-      <button class="sw" id="hapB" role="switch" aria-checked="false" hidden>Vibration<em id="hapE">Off</em></button>
+      <button class="sw" id="sndB" role="switch" aria-checked="true">Sound<em id="sndE" aria-hidden="true">On</em></button>
+      <button class="sw" id="rfxB" role="switch" aria-checked="false">Reduced effects<em id="rfxE" aria-hidden="true">Off</em></button>
+      <button class="sw" id="hapB" role="switch" aria-checked="false" hidden>Vibration<em id="hapE" aria-hidden="true">Off</em></button>
       <button class="sw" id="steerB">Steering speed<em id="steerE">Normal</em></button>
-      <button class="sw" id="touchB" role="switch" aria-checked="false">Skiff follows your finger<em id="touchE">Off</em></button>
-      <button class="sw" id="autoB" role="switch" aria-checked="true">Auto-continue to the next level<em id="autoE">On</em></button>
+      <button class="sw" id="touchB" role="switch" aria-checked="false">Skiff follows your finger<em id="touchE" aria-hidden="true">Off</em></button>
+      <button class="sw" id="autoB" role="switch" aria-checked="true">Auto-continue to the next level<em id="autoE" aria-hidden="true">On</em></button>
       <button class="btn full" id="watchB">Watch the launch</button>
       <button class="btn full" id="recalB">Reset controls</button>
     </div>
@@ -1731,7 +1739,7 @@ function vaultRow(v){const p=Math.max(0,Math.min(100,v)),m=marginMo(),vt=p>=100?
   return '<p class="vchips"><span class="vchip '+(p<100?'dn':'up')+'" title="'+vt+'">'+VICO+'<b aria-hidden="true">'+kindsTxt(p)+' kinds</b><span class="sr">'+vt+'</span></span><span class="vchip mo'+(m>0&&d>=0?'':' dn')+'" title="Landfall: '+marginTxt()+'">'+MOICO+'<b aria-hidden="true">'+(d<0?'Landfall waits: −'+(-d)+' month'+(d<-1?'s':''):d>0?'Landfall: +'+d+' month'+(d>1?'s':''):m+' month'+(m===1?'':'s')+' to spare')+'</b>'+'<span class="sr">Landfall: '+marginTxt()+(d?(d>0?', '+d+' more than before':', '+(-d)+' fewer than before'):'')+'</span></span></p>'}   // v5r9: the vault in words (no unlabeled bar) and the food margin
 // v5r10: the chest is two whole renders (tools/art/chest_open.cjs), closed and open with the lid hinged back; opening crossfades
 // between them under one pop, so nothing is ever cut through a flat sprite
-function winCard(t,tier,sub){const s='art/chests/vic-'+(tier||'common');return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cc" src="'+s+'.webp" alt=""><img class="co" src="'+s+'-open.webp" alt=""><i class="cmouth" aria-hidden="true"></i><span class="cfill" aria-hidden="true">'+[0,1,2,3,4,5,6,7,8].map(i=>'<i style="--i:'+i+'"></i>').join('')+'</span></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><h2 class="st rib">'+t+'</h2></div>'}
+function winCard(t,tier,sub){const s='art/chests/vic-'+(tier||'common');return '<div class="vcard win haul"><i class="vglow" aria-hidden="true"></i><i class="vspk" aria-hidden="true"></i><button class="vchest" data-a="vopen" aria-label="Open the chest"><i class="cbeam" aria-hidden="true"></i><img class="cc" src="'+s+'.webp" alt=""><img class="co" src="'+s+'-open.webp" alt=""><i class="cmouth" aria-hidden="true"></i><span class="cfill" aria-hidden="true">'+[0,1,2,3,4,5,6,7,8].map(i=>'<i style="--i:'+i+'"></i>').join('')+'</span></button>'+(sub?'<p class="rsub">'+sub+'</p>':'')+'<p class="vtap" aria-hidden="true">Tap to open</p><i class="rburst" aria-hidden="true"></i><h2 class="st rib">'+t+'</h2></div>'}
 // the chest opens on a tap, or by itself after a beat (so auto-continue still flows); the haul counts up only then
 function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);chestBurst();const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
 // v5r7: after the count-up, a few stargold coins fly from the haul to a balance chip at the top of the card, which counts up to the new total
