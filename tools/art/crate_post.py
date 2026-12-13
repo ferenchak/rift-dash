@@ -42,7 +42,25 @@ def spill(a, t):
     # the mouth's light also over the lid's lower half and the cargo: an additive pass where the crate is
     add = Image.merge("RGB", [glow.point(lambda v, k=k: int(v * k / 255 * .55)) for k in c])
     rgb = ImageChops.add(base.convert("RGB"), add)
-    out = rgb.convert("RGBA"); out.putalpha(base.getchannel("A")); return out
+    # v5r18: warm light inside: the lid's underside and the hold lit gold from the mouth (it read flat blue), and a short burst of
+    # rays from the mouth behind the lid; the gold is mixed with the tier's colour
+    import numpy as np
+    warm = np.array([255, 200, 110], np.float32) * .88 + np.array(c, np.float32) * .12
+    A = np.asarray(al, np.float32) / 255; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32)
+    cxm, cym = (bb[0] + bb[2]) / 2, my
+    above = np.clip((cym - ys) / (H * .38), 0, 1); near = np.exp(-((xs - cxm) / (W * .26)) ** 2)
+    lid = (1 - above) * (ys < cym + H * .02) * near * A
+    hold = np.exp(-(((xs - cxm) / (W * .22)) ** 2 + ((ys - cym - H * .02) / (H * .07)) ** 2)) * A
+    R = np.asarray(rgb, np.float32)
+    k = (lid * .5 + hold * .7)[..., None]
+    R = R * (1 - .35 * k) + warm * k + warm * (hold * .25)[..., None]
+    ang = np.arctan2(ys - cym, xs - cxm); dist = np.hypot(xs - cxm, ys - cym) / W
+    rays = (np.cos(ang * 9 + .4) * .5 + .5) ** 6 * np.clip((cym - ys) / (H * .12), 0, 1) * np.clip(1 - dist / .5, 0, 1) * np.clip(dist / .06, 0, 1)
+    edge = np.clip(np.minimum(np.minimum(xs, W - 1 - xs), ys) / (W * .14), 0, 1)
+    bur = rays * (1 - A) * .55 * edge
+    out_a = np.maximum(A, bur)
+    Rb = (R * A[..., None] + warm * bur[..., None] * (1 - A[..., None])) / np.maximum(out_a, 1e-3)[..., None]
+    out = Image.fromarray(np.clip(np.dstack([Rb, out_a * 255]), 0, 255).astype(np.uint8), "RGBA"); return out
 
 
 def bbox(keys):

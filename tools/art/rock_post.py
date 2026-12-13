@@ -1,3 +1,4 @@
+# v5r18: specials carry a glyph-cut gem (no painted glyph); the first crack stage is thicker and lighter.
 # v5r14: wider, brighter crack stages (stage 2 crosses the whole rock from two impacts, so hit 0, 1 and 2 read apart at 40 px), a thin
 # warm rim on the lit edge of every rock, and the special marker (gem) glows in its kind's colour with a small dark glyph
 # (ore a diamond, power-up a plus, volatile a cross) so the kind does not rest on colour alone.
@@ -29,7 +30,7 @@ def crack_paths(seed, mask, stage):
             pts.append((x, y, w0 * (1 - .75 * (i + 1) / n)))
             if depth and i > 1 and rnd.random() < .2: ray(x, y, a0 + rnd.choice([-1, 1]) * rnd.uniform(.5, .9), L * .4, depth - 1, w0 * .6)
         if len(pts) > 1: paths.append(pts)
-    k = 1.75 if stage >= 2 else 1.45
+    k = 1.75 if stage >= 2 else 2.15   # v5r18: the first crack is thicker, so it reads at 40 px
     # v5r16: three uneven rays from the first hit (no even spacing, so the first crack never reads as a plus or a star)
     a0 = rnd.uniform(0, 6.28)
     for a, f in [(a0, 1.0), (a0 + rnd.uniform(1.9, 2.6), rnd.uniform(.55, .8)), (a0 + rnd.uniform(3.6, 4.4), rnd.uniform(.4, .7))]:
@@ -68,8 +69,9 @@ def frame(stop, name, mname, stage, seed):
         rgb = np.array(im).astype(np.float32)
         d = np.array(dark)[..., None] / 255.; c = np.array(core)[..., None] / 255.; g = np.array(glow)[..., None] / 255.
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
-        rgb[..., :3] = rgb[..., :3] * (1 - d * .92) + np.array([16, 8, 6]) * d * .92   # v5r16: the crack is a dark line first, the glow only faint inside it
-        c = c * .5; g = g * .32
+        dk = .92 if stage >= 2 else .55   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
+        rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
+        c = c * (.5 if stage >= 2 else .95); g = g * (.32 if stage >= 2 else .5)
         hot = np.array(mix(crys, (255, 252, 240), .7)); gc = np.array(crys)
         rgb[..., :3] = rgb[..., :3] * (1 - (.12 if stage == 1 else .26) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
@@ -80,15 +82,12 @@ def frame(stop, name, mname, stage, seed):
         cg = cm.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * .55))
         out.paste(Image.new('RGBA', im.size, crys + (255,)), (0, 0), cg)
     if mk and spc:   # the marker: a glow in the kind's colour round the gem, and the kind's glyph on it
-        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(14)).point(lambda v: int(v * .9))
+        kc = hexrgb(spc); mg = mk.filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.GaussianBlur(16)).point(lambda v: min(255, int(v * 1.1)))
         out.paste(Image.new('RGBA', im.size, kc + (255,)), (0, 0), mg)
-        ys, xs = np.nonzero(np.array(mk) > 128); gx, gy, gr = xs.mean(), ys.mean(), (xs.max() - xs.min()) * .2
-        gl = Image.new('L', im.size, 0); d = ImageDraw.Draw(gl); kind = name.rsplit('-', 1)[-1]; lw = max(3, int(gr * .42))
-        if kind == 'v': d.polygon([(gx, gy - gr), (gx + gr * .8, gy), (gx, gy + gr), (gx - gr * .8, gy)], fill=255)
-        elif kind == 'p': d.line([(gx - gr, gy), (gx + gr, gy)], fill=255, width=lw); d.line([(gx, gy - gr), (gx, gy + gr)], fill=255, width=lw)
-        else: d.line([(gx - gr * .8, gy - gr * .8), (gx + gr * .8, gy + gr * .8)], fill=255, width=lw); d.line([(gx - gr * .8, gy + gr * .8), (gx + gr * .8, gy - gr * .8)], fill=255, width=lw)
-        rgb = np.array(im).astype(np.float32); a = np.array(gl.filter(ImageFilter.GaussianBlur(1)))[..., None] / 255. * .8
-        rgb[..., :3] = rgb[..., :3] * (1 - a) + np.array([30, 14, 8]) * a; im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
+        # v5r18: the gem itself is cut in the kind's glyph (rock_sprites.py), so no glyph is painted on top
+        # a soft light from the gem onto the rock round it (added on top, inside the silhouette)
+        hal = np.array(mk.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(10)), np.float32)[..., None] / 255. * .42
+        rgb = np.array(im).astype(np.float32); rgb[..., :3] = rgb[..., :3] + np.array(kc) * hal * (rgb[..., 3:] / 255.); im = Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGBA')
     # thin warm rim: the lit (upper-left) edge of the silhouette, about 1 px at play size
     sol = A.point(lambda v: 255 if v > 100 else 0)
     edge = ImageChops.subtract(sol, ImageChops.offset(sol, 5, 6)).filter(ImageFilter.GaussianBlur(1.6))

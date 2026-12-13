@@ -691,7 +691,7 @@ window.RiftLive = function (X) {
 .lo-pd .pav{position:relative;display:block;width:48px;height:48px;margin-top:2px}.lo-pd.p1 .pav{width:60px;height:60px}
 .lo-pd .pav .av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;box-sizing:border-box;object-fit:cover;background:radial-gradient(circle at 40% 35%,#2a3a6e,#121a3a);box-shadow:0 0 0 2px var(--ink),0 0 0 4px #a8b4c8}
 .lo-pd.p1 .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #ffd27a}.lo-pd.p3 .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #e8a86a}.lo-pd.me .pav .av{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #4fd6c8}
-.lo-pd .pav .av svg{width:62%;height:62%}.lo-pd .pav .av.ini{background:linear-gradient(180deg,#ffb24a,#e07a2a);color:#2a1204;font:800 16px var(--ui)}
+.lo-pd .pav .av svg{width:62%;height:62%}.av.bot.pic{object-fit:cover;padding:0;background:radial-gradient(circle at 40% 35%,#2a3a6e,#121a3a)}.lo-pd .pav .av.ini{background:linear-gradient(180deg,#ffb24a,#e07a2a);color:#2a1204;font:800 16px var(--ui)}
 .lo-pd .pav img.md{position:absolute;right:-8px;bottom:-6px;width:24px;height:24px}.lo-pd.p1 .pav img.md{width:28px;height:28px}
 .lo-pd b{margin-top:6px}
 .lo-mecard{display:grid;grid-template-columns:56px minmax(0,1fr) 44px;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(180deg,#1f5a64,#173a4a);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #4fd6c8}
@@ -867,7 +867,8 @@ window.RiftLive = function (X) {
   const BOT = '<svg class="lo-bot" viewBox="0 0 20 20" role="img" aria-label="AI rival"><title>AI rival</title><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
   // v5r16: every row carries a face: the practice bots a small robot in a disc, real pilots their initials, the player their portrait
   const BOTF = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
-  const rowAva = x => x.ai ? '<span class="av bot">' + BOTF + '</span>' : '<span class="av ini" aria-hidden="true">' + esc(String(x.name || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase()) + '</span>';
+  const BOTP = n => 'art/bots/' + String(n).toLowerCase().replace(/[^a-z]+/g, '-') + '.webp';   // v5r18: each practice pilot has a toon portrait (art-src/cast/build_bots.py)
+  const rowAva = x => x.ai ? (AIN.includes(x.name) ? '<img class="av bot pic" src="' + BOTP(x.name) + '" alt="">' : '<span class="av bot">' + BOTF + '</span>') : '<span class="av ini" aria-hidden="true">' + esc(String(x.name || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase()) + '</span>';
   // v5r7: plain names; one line over the board says the rivals are practice pilots (no robot on every row)
   const who = x => esc(x.name) + (x.me ? ' (you)' : '') + (x.ai ? '<em class="lo-bot" title="Practice bot">bot</em>' : '');
   // v5r10: one clock on the weekly board: the time to the weekly reset (Monday 00:00 local), so it never contradicts "This week"

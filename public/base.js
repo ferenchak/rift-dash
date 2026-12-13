@@ -84,7 +84,7 @@ window.RiftBase = function (X) {
 
   // ships: a stat preset on the paddle, on top of the refit parts. w = width, thr = steer speed, cargo = salvage multiplier
   const SHIPS = [
-    { k: 'skiff', n: 'Breaker skiff', d: 'Balanced. The ship you left Earth in.', w: 1, thr: 1, lv: 1, cost: null },
+    { k: 'skiff', n: 'Breaker skiff', d: 'Balanced. The skiff you launched from the Long Shot.', w: 1, thr: 1, lv: 1, cost: null },
     { k: 'hauler', n: 'Hauler', d: 'Wide and slow. Easy catches, 25% more parts.', w: 1.25, thr: .8, cargo: 1.25, lv: 1, cost: { stone: 40, metal: 30 } },
     { k: 'interceptor', n: 'Interceptor', d: (typeof matchMedia === 'function' && matchMedia('(pointer:coarse)').matches) ? 'Narrow and fast. Double-tap to dash.' : 'Narrow and fast. Shift or double-tap to dash.', w: .82, thr: 1.3, dash: 1, lv: 2, cost: { metal: 40, osteel: 2 } },
     { k: 'miner', n: 'Miner', d: 'Drills through one iron rock a level for 3 metal. One shield fewer.', w: 1, thr: .95, drill: 1, shd: -1, lv: 2, cost: { metal: 60, comp: 1 } },
