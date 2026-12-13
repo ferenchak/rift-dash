@@ -16,7 +16,7 @@ const setHidden=(p,h)=>p.evaluate(h=>{Object.defineProperty(document,'hidden',{c
 const ctx=await b.newContext({...devices['iPhone 13']});await ctx.addInitScript(VIB);await ctx.addInitScript(v=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',v)}},SV);
 const p=await ctx.newPage();await prep(p,errs);await p.goto('http://127.0.0.1:8766/#test');await p.waitForTimeout(800);
 await p.evaluate(()=>__rb.newGame('solo',1));await p.waitForTimeout(700);
-const Lay=await p.evaluate(()=>__rb.lay);const sy=Math.round(Lay.FY+580*Lay.SC+30);const cdp=await ctx.newCDPSession(p);
+const Lay=await p.evaluate(()=>__rb.lay);const sy=Math.round(Lay.FY+(Lay.FH||580)*Lay.SC+30);const cdp=await ctx.newCDPSession(p);
 const T=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{x,y:sy}]});
 // dead zone: 4 px of slide does not steer, then a long slide steers relative (no jump)
 const x0=await p.evaluate(()=>__rb.G.pads[0].tx);await T('touchStart',195);await T('touchMove',199);await p.waitForTimeout(50);
@@ -53,7 +53,7 @@ await p.screenshot({path:O+'r34_rotate.png'});
 await p.setViewportSize({width:390,height:664});await p.waitForTimeout(400);chk('rotate card gone',await p.evaluate(()=>document.getElementById('rot').hidden));
 // safe areas: fake a notch and home indicator through the probe, the field and the strip move inside them
 await p.addStyleTag({content:'#sap{padding:47px 0 34px 0!important}'});await p.evaluate(()=>dispatchEvent(new Event('resize')));await p.waitForTimeout(200);
-const s2=await p.evaluate(()=>{const l=__rb.lay,r=document.getElementById('pauseB').getBoundingClientRect();return {FY:l.FY,bot:l.FY+580*l.SC,pb:r.bottom,VH:l.VH}});
+const s2=await p.evaluate(()=>{const l=__rb.lay,r=document.getElementById('pauseB').getBoundingClientRect();return {FY:l.FY,bot:l.FY+(l.FH||580)*l.SC,pb:r.bottom,VH:l.VH}});
 chk('field below notch HUD',s2.FY>=47+52-0.5,s2);chk('strip clears home indicator',s2.pb<=s2.VH-34&&s2.VH-s2.bot>=34+84-1,s2);
 await p.screenshot({path:O+'r34_safe.png'});
 // manifest

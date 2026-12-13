@@ -1,0 +1,176 @@
+# v5r13: pre-rendered play rocks. blender python: python rocks.py <out_dir> <jobs.json>
+import bpy, bmesh, math, random, sys, json, os
+from mathutils import Vector, Matrix, noise
+OUT=sys.argv[1]; JOBS=json.load(open(sys.argv[2])); SAMPLES=int(os.environ.get('SAMPLES','48'))
+RW,RH=640,544
+def hexc(h,a=1):
+    h=h.lstrip('#');c=[int(h[i:i+2],16)/255 for i in (0,2,4)]
+    return [ (x/12.92 if x<=0.04045 else ((x+0.055)/1.055)**2.4) for x in c]+[a]
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.device='CPU';sc.cycles.samples=SAMPLES;sc.cycles.use_denoising=True
+    sc.render.resolution_x=RW;sc.render.resolution_y=RH;sc.render.film_transparent=True;sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGBA'
+    sc.view_settings.view_transform='Standard';sc.view_settings.look='None';sc.cycles.max_bounces=4
+    w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;bg=w.node_tree.nodes['Background'];bg.inputs[0].default_value=hexc('#1a2030');bg.inputs[1].default_value=0.35
+    return sc
+def rock_mesh(seed,name='rock'):
+    rnd=random.Random(seed);bm=bmesh.new();bmesh.ops.create_icosphere(bm,subdivisions=5,radius=1.0)
+    planes=[]
+    for i in range(13):
+        n=Vector((rnd.uniform(-1,1),rnd.uniform(-1,1),rnd.uniform(-1,1))).normalized();planes.append((n,rnd.uniform(.66,.86)))
+    off=Vector((seed*1.7,seed*.3,seed*2.1))
+    for v in bm.verts:
+        p=v.co.copy();r=1+.16*noise.fractal(p*1.1+off,.6,2.0,3)
+        p=p*r
+        for n,d in planes:
+            t=p.dot(n)
+            if t>d: p-= (t-d)*.85*n
+        p+= p.normalized()*0.035*noise.noise(p*5+off)
+        v.co=p
+    for v in bm.verts: v.co=Vector((v.co.x*1.32,v.co.y*1.0,v.co.z*.98))
+    me=bpy.data.meshes.new(name);bm.to_mesh(me);bm.free()
+    for p in me.polygons:p.use_smooth=True
+    ob=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(ob);return ob
+ICE=0
+def mat_rock(body,spec):
+    m=bpy.data.materials.new('rock');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
+    P.inputs['Roughness'].default_value=.82
+    if ICE: P.inputs['Roughness'].default_value=.38;P.inputs['Coat Weight'].default_value=.5;P.inputs['Subsurface Weight'].default_value=.15
+    tc=N.new('ShaderNodeTexCoord');ns=N.new('ShaderNodeTexNoise');ns.inputs['Scale'].default_value=3.5;ns.inputs['Detail'].default_value=8
+    L.new(tc.outputs['Object'],ns.inputs['Vector'])
+    ramp=N.new('ShaderNodeValToRGB');cr=ramp.color_ramp;b=hexc(body);cr.elements[0].color=[b[0]*.55,b[1]*.55,b[2]*.55,1];cr.elements[1].color=[min(1,b[0]*1.1),min(1,b[1]*1.1),min(1,b[2]*1.1),1];cr.elements[0].position=.35;cr.elements[1].position=.7
+    L.new(ns.outputs['Fac'],ramp.inputs['Fac'])
+    geo=N.new('ShaderNodeNewGeometry');pr=N.new('ShaderNodeValToRGB');pr.color_ramp.elements[0].position=.46;pr.color_ramp.elements[1].position=.56;pr.color_ramp.elements[0].color=(.45,.45,.45,1);pr.color_ramp.elements[1].color=(1.25,1.25,1.25,1)
+    L.new(geo.outputs['Pointiness'],pr.inputs['Fac'])
+    mul=N.new('ShaderNodeMix');mul.data_type='RGBA';mul.blend_type='MULTIPLY';mul.inputs['Factor'].default_value=1
+    L.new(ramp.outputs['Color'],mul.inputs[6]);L.new(pr.outputs['Color'],mul.inputs[7])
+    # fine speckle
+    vo=N.new('ShaderNodeTexVoronoi');vo.inputs['Scale'].default_value=14;L.new(tc.outputs['Object'],vo.inputs['Vector'])
+    sp=N.new('ShaderNodeValToRGB');sp.color_ramp.elements[0].position=.0;sp.color_ramp.elements[1].position=.12;sp.color_ramp.elements[0].color=(.55,.55,.55,1);sp.color_ramp.elements[1].color=(1,1,1,1)
+    L.new(vo.outputs['Distance'],sp.inputs['Fac'])
+    mul2=N.new('ShaderNodeMix');mul2.data_type='RGBA';mul2.blend_type='MULTIPLY';mul2.inputs['Factor'].default_value=1;L.new(mul.outputs[2],mul2.inputs[6]);L.new(sp.outputs['Color'],mul2.inputs[7])
+    L.new(mul2.outputs[2],P.inputs['Base Color'])
+    bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.45;bp.inputs['Distance'].default_value=.05
+    ns2=N.new('ShaderNodeTexNoise');ns2.inputs['Scale'].default_value=9;ns2.inputs['Detail'].default_value=10;L.new(tc.outputs['Object'],ns2.inputs['Vector'])
+    L.new(ns2.outputs['Fac'],bp.inputs['Height']);L.new(bp.outputs['Normal'],P.inputs['Normal'])
+    if spec=='c':   # volatile: glowing magma seams
+        vs=N.new('ShaderNodeTexVoronoi');vs.feature='DISTANCE_TO_EDGE';vs.inputs['Scale'].default_value=2.2;L.new(tc.outputs['Object'],vs.inputs['Vector'])
+        er=N.new('ShaderNodeValToRGB');er.color_ramp.elements[0].position=.0;er.color_ramp.elements[1].position=.06;er.color_ramp.elements[0].color=(1,1,1,1);er.color_ramp.elements[1].color=(0,0,0,1)
+        L.new(vs.outputs['Distance'],er.inputs['Fac'])
+        P.inputs['Emission Color'].default_value=hexc('#ff5a1e');L.new(er.outputs['Color'],P.inputs['Emission Strength'])
+        sc=N.new('ShaderNodeMath');sc.operation='MULTIPLY';sc.inputs[1].default_value=9;L.new(er.outputs['Color'],sc.inputs[0]);L.new(sc.outputs[0],P.inputs['Emission Strength'])
+    m.metallic=0;return m
+def mat_metal(col):
+    m=bpy.data.materials.new('metal');m.use_nodes=True;P=m.node_tree.nodes['Principled BSDF'];P.inputs['Base Color'].default_value=hexc(col);P.inputs['Metallic'].default_value=1;P.inputs['Roughness'].default_value=.3;return m
+def mat_crys(col):
+    m=bpy.data.materials.new('crys');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
+    c=hexc(col);P.inputs['Base Color'].default_value=c;P.inputs['Roughness'].default_value=.12;P.inputs['Coat Weight'].default_value=.6;P.inputs['Emission Color'].default_value=c
+    tc=N.new('ShaderNodeTexCoord');sep=N.new('ShaderNodeSeparateXYZ');L.new(tc.outputs['Generated'],sep.inputs[0])
+    mr=N.new('ShaderNodeMapRange');mr.inputs['From Min'].default_value=0;mr.inputs['From Max'].default_value=1;mr.inputs['To Min'].default_value=.15;mr.inputs['To Max'].default_value=2.2
+    L.new(sep.outputs['Z'],mr.inputs['Value']);L.new(mr.outputs['Result'],P.inputs['Emission Strength']);return m
+def mat_emit(col,s=1):
+    m=bpy.data.materials.new('em');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;o=N['Material Output'];[N.remove(n) for n in list(N) if n.type!='OUTPUT_MATERIAL']
+    e=N.new('ShaderNodeEmission');e.inputs[0].default_value=hexc(col);e.inputs[1].default_value=s;L.new(e.outputs[0],o.inputs[0]);return m
+def mat_hold():
+    m=bpy.data.materials.new('hold');m.use_nodes=True;N=m.node_tree.nodes;L=m.node_tree.links;o=N['Material Output'];[N.remove(n) for n in list(N) if n.type!='OUTPUT_MATERIAL']
+    h=N.new('ShaderNodeHoldout');L.new(h.outputs[0],o.inputs[0]);return m
+def raycast(ob,origin,d):
+    inv=ob.matrix_world.inverted();ok,loc,nor,i=ob.ray_cast(inv@origin,(inv.to_3x3()@d).normalized())
+    if not ok:return None,None
+    return ob.matrix_world@loc,(ob.matrix_world.to_3x3()@nor).normalized()
+def band(rock,ang,tilt,width,sc_out):
+    # a strap: the rock's own skin scaled out, cut by a slab (slab normal: local x turned by tilt about y, then ang about z)
+    me=rock.data.copy();me.materials.clear();b=bpy.data.objects.new('band',me);bpy.context.scene.collection.objects.link(b);b.scale=(sc_out,sc_out,sc_out)
+    bpy.ops.mesh.primitive_cube_add(size=1);cut=bpy.context.active_object;cut.scale=(width,6,6);cut.rotation_euler=(0,tilt,ang);cut.hide_render=True
+    sm=b.modifiers.new('sm','SMOOTH');sm.factor=1.0;sm.iterations=25
+    bpy.context.view_layer.objects.active=b;bpy.ops.object.modifier_apply(modifier='sm')
+    md=b.modifiers.new('cut','BOOLEAN');md.operation='INTERSECT';md.object=cut;md.solver='EXACT'
+    bv=b.modifiers.new('bev','BEVEL');bv.width=.035;bv.segments=3;bv.limit_method='ANGLE';bv.angle_limit=math.radians(40)
+    bpy.context.view_layer.objects.active=b;bpy.ops.object.modifier_apply(modifier='cut');bpy.ops.object.modifier_apply(modifier='bev')
+    for p in b.data.polygons:p.use_smooth=True
+    bpy.data.objects.remove(cut);return b
+def rivets(band_ob,ang,tilt,n,mat,r=.075):
+    R=Matrix.Rotation(ang,4,'Z')@Matrix.Rotation(tilt,4,'Y');out=[]
+    for i in range(n):
+        a=-1.2+2.4*i/(n-1)   # front arc of the strap
+        d=(R@Vector((0,-math.cos(a),math.sin(a))).to_4d()).to_3d()
+        d=Vector((d.x,d.y,d.z))
+        p,nm=raycast(band_ob,d*5,-d)
+        if p is None:continue
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=r,segments=16,ring_count=8,location=p+nm*0.0);s=bpy.context.active_object;s.scale=(1,1,.6);s.rotation_euler=nm.to_track_quat('Z','Y').to_euler();s.data.materials.append(mat)
+        for f in s.data.polygons:f.use_smooth=True
+        out.append(s)
+    return out
+def crystal(rock,d,length,rad,mat,rnd):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return None
+    ax=(nm*.5+d*.5).normalized()
+    bm=bmesh.new();k=6;h0=length*.72
+    ring0=[bm.verts.new((math.cos(i/k*6.283)*rad,math.sin(i/k*6.283)*rad,-.25)) for i in range(k)]
+    ring1=[bm.verts.new((math.cos(i/k*6.283)*rad*.92,math.sin(i/k*6.283)*rad*.92,h0)) for i in range(k)]
+    tip=bm.verts.new((0,0,length))
+    for i in range(k):
+        j=(i+1)%k;bm.faces.new((ring0[i],ring0[j],ring1[j],ring1[i]));bm.faces.new((ring1[i],ring1[j],tip))
+    bm.faces.new(list(reversed(ring0)))
+    me=bpy.data.meshes.new('cry');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('cry',me);bpy.context.scene.collection.objects.link(o)
+    o.location=p;o.rotation_euler=ax.to_track_quat('Z','Y').to_euler();o.rotation_euler.rotate_axis('Z',rnd.uniform(0,1));o.data.materials.append(mat);return o
+def nugget(rock,d,s,mat):
+    p,nm=raycast(rock,d*6,-d)
+    if p is None:return None
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=s,location=p);o=bpy.context.active_object;o.scale=(1,.8,.7);o.rotation_euler=nm.to_track_quat('Z','Y').to_euler();o.data.materials.append(mat);return o
+def lights(rimc,keyc='#ffe2bc'):
+    def area(name,loc,col,en,size):
+        L=bpy.data.lights.new(name,'AREA');L.color=hexc(col)[:3];L.energy=en;L.size=size;o=bpy.data.objects.new(name,L);o.location=loc;bpy.context.scene.collection.objects.link(o)
+        d=Vector((0,0,0))-Vector(loc);o.rotation_euler=d.to_track_quat('-Z','Y').to_euler();return o
+    area('key',(-4,-5,5),keyc,950,3)
+    area('fill',(5,-4,-1),'#8fa6d0',220,4)
+    area('rimL',(-4.5,5,2.5),rimc,1800,2.5)
+    area('rimR',(4.8,4,1),rimc,1500,2.5)
+    area('top',(0,2,6),'#ffffff',260,3)
+def camera():
+    c=bpy.data.cameras.new('cam');c.type='ORTHO';c.ortho_scale=4.6;o=bpy.data.objects.new('cam',c);bpy.context.scene.collection.objects.link(o)
+    el=math.radians(18);o.location=(0,-10*math.cos(el),10*math.sin(el)+.25);o.rotation_euler=(math.pi/2-el,0,0);bpy.context.scene.camera=o
+def build(job,mask=None):
+    sc=reset();rnd=random.Random(job['seed']*13+7)
+    rock=rock_mesh(job['seed']);rock.rotation_euler=(0,0,job.get('rz',0))
+    pal=job['pal'];t=job['tier'];spec=job.get('spec','')
+    objs={'rock':[rock],'band':[],'cry':[],'nug':[]}
+    global ICE;ICE=pal.get('ice',0)
+    mr=mat_rock(pal['body'],spec);rock.data.materials.append(mr)
+    bpy.context.view_layer.update()
+    if t>=2:
+        mm=mat_metal(pal['band'])
+        for ang,tilt in [(math.radians(-20),0),(0,math.radians(90-10))]:
+            b=band(rock,ang,tilt,.36,1.07);b.data.materials.clear();b.data.materials.append(mm);objs['band'].append(b)
+            bpy.context.view_layer.update()
+            objs['band']+=rivets(b,ang,tilt,4,mm)
+    if t>=3:
+        cm=mat_crys(pal['crys'])
+        for d,l,r in [((-.35,-.55,.9),1.5,.2),((.25,-.5,1),1.15,.17),((.75,-.3,.65),.95,.15),((-.8,-.35,.45),.9,.14),((.05,-.9,.55),.75,.13)]:
+            o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
+            if o:objs['cry'].append(o)
+    if spec=='v':
+        gm=mat_metal('#ffc34a');gm.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.22
+        for d in [(-.5,-.8,.3),(.3,-.9,.1),(.0,-.7,.6),(.7,-.6,.4),(-.2,-.9,-.3),(.55,-.8,-.25)]:
+            o=nugget(rock,Vector(d).normalized(),.19,gm)
+            if o:objs['nug'].append(o)
+    if spec=='p':
+        pm=mat_crys('#5ae8b0')
+        for d,l,r in [((0,-.8,.6),1.0,.22),((-.35,-.7,.5),.75,.16),((.35,-.7,.45),.7,.15)]:
+            o=crystal(rock,Vector(d).normalized(),l,r,pm,rnd)
+            if o:objs['cry'].append(o)
+    camera();lights(pal['rim'])
+    if mask:
+        H=mat_hold();W=mat_emit('#ffffff',1)
+        for k,L in objs.items():
+            for o in L:
+                o.data.materials.clear();o.data.materials.append(W if k==mask else H)
+        sc.cycles.samples=8;sc.cycles.use_denoising=False
+        for o in bpy.data.objects:
+            if o.type=='LIGHT':o.hide_render=True
+    return sc
+for job in JOBS:
+    for mask in ([] if job.get('only') else [None])+job.get('masks',[]):
+        fn=os.path.join(OUT,job['name']+('' if not mask else '-m'+mask)+'.png')
+        if os.path.exists(fn):continue
+        sc=build(job,mask);sc.render.filepath=fn;bpy.ops.render.render(write_still=True);print('done',fn,flush=True)

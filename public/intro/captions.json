@@ -10,27 +10,27 @@
  "captions": [
   {
    "from": 0.6,
-   "to": 4.4,
-   "en": "Landfall has food for twenty-two years.",
-   "uk": "У Лендфолу їжі на двадцять два роки."
+   "to": 4.6,
+   "en": "Landfall’s first ark lost its seeds on the way.",
+   "uk": "Перший ковчег Лендфолу втратив насіння в дорозі."
   },
   {
    "from": 4.9,
-   "to": 9.0,
-   "en": "We get there in twenty-one.",
-   "uk": "Ми долетимо за двадцять один."
+   "to": 8.4,
+   "en": "Their food runs out in twenty-two years.",
+   "uk": "Їхня їжа закінчиться за двадцять два роки."
   },
   {
-   "from": 9.4,
-   "to": 11.6,
-   "en": "At a fifth of light speed, a grain of sand hits like a bomb.",
-   "uk": "На п’ятій частині швидкості світла піщинка б’є, як бомба."
+   "from": 8.8,
+   "to": 11.4,
+   "en": "We land in twenty-one.",
+   "uk": "Ми сядемо за двадцять один."
   },
   {
    "from": 11.8,
    "to": 13.9,
-   "en": "Clear the lane. Every field they’ll ever grow is in this hold.",
-   "uk": "Розчисть шлях. Кожне поле, яке вони колись виростять, — у цьому трюмі."
+   "en": "Every field they’ll ever grow is in this hold.",
+   "uk": "Кожне поле, яке вони колись виростять, — у цьому трюмі."
   }
  ],
  "why": "Seed vault first: the launch tells why the ship flies (Earth's last seed vault for the colony Landfall); the Spark mystery starts in the first scene."

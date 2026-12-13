@@ -40,7 +40,7 @@ await clk(p,'[data-mod="hangar"]');await clk(p,'[data-ship="interceptor"]');awai
 chk('picked',await p.evaluate(()=>[__rb.rb.base.ship,__rb.rb.base.core]).then(x=>x[0]==='interceptor'&&x[1]==='shard'));await p.screenshot({path:O+'r30_hangar_'+tag+'.png'});
 // play a level with them
 await p.evaluate(()=>__rb.newGame('solo',12));await settle(p,300);
-const g0=await p.evaluate(()=>({w:__rb.G.pads[0].w,ship:__rb.G.ship.k,core:__rb.G.core.k}));chk('level ship',g0.ship==='interceptor'&&g0.core==='shard'&&g0.w<70,g0);
+const g0=await p.evaluate(()=>({w:__rb.G.pads[0].w,ship:__rb.G.ship.k,core:__rb.G.core.k}));chk('level ship',g0.ship==='interceptor'&&g0.core==='shard'&&g0.w<90,g0);   // v5r13: the paddle is 20% wider since v5r12 (hull tier 2 = 102, interceptor x.82 = 84)
 await p.evaluate(()=>{__rb.G.balls[0].stuck=null;__rb.G.balls[0].vx=40;__rb.G.balls[0].vy=-280;__rb.G.launched=1});for(let i=0;i<40;i++){await p.evaluate(()=>__rb.step(1/60))}
 await p.evaluate(()=>__rb.dash(1));await p.evaluate(()=>{for(let i=0;i<10;i++)__rb.step(1/60)});chk('dash',await p.evaluate(()=>__rb.G.pads[0].dashAt!=null));
 await settle(p,400);await p.screenshot({path:O+'r30_play_'+tag+'.png'});
