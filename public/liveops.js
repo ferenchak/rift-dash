@@ -748,6 +748,7 @@ window.RiftLive = function (X) {
 .lo-upb[aria-disabled=true] .lo-no{color:inherit!important;background:none!important;padding:0!important}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.7)!important;opacity:.8}
 /* v5r14 tasks: each milestone chip hangs right under its node on the bar (a short stem ties them), not in a loose row below */
 .lo-road{margin-bottom:22px!important}.lo-node .lo-np{top:calc(100% + 1px)!important}.lo-node .lo-np::before{content:'';position:absolute;left:50%;top:-5px;width:2px;height:5px;margin-left:-1px;background:#070b18}
+.lo-track .lo-road{margin-top:46px}   /* v5r16: one icon size on the track, and the timer line clear of the first chest */
 /* v5r14 leaderboard: the player's row in the list carries the avatar, name and place (the separate "#4 Spark" banner is gone) */
 .lo-rows li.me.big{display:grid!important;grid-template-columns:40px 40px minmax(0,1fr) auto!important;align-items:center;min-height:64px;gap:10px;background:linear-gradient(180deg,#1f5a64,#173a4a)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 0 14px #ffb24a44!important}
 .lo-rows li.me.big .nm{display:grid;gap:1px;line-height:1.15;text-align:left;justify-items:start}.lo-rows li.me.big .nm b{font:800 16px var(--ui);color:#fff}.lo-rows li.me.big .nm small{font:600 12.5px var(--ui);color:#c9f0ea}
@@ -787,7 +788,7 @@ window.RiftLive = function (X) {
   function nodeHTML(k, S, E, i) {
     const n = E.nodes[i], max = E.nodes[E.nodes.length - 1][0], rdy = S.pts >= n[0] && !S.got.includes(i), got = S.got.includes(i), g = n[1], ch = g.chest ? (typeof g.chest === 'string' ? g.chest : Object.keys(g.chest)[0]) : null;
     const img = ch ? 'art/chests/chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : 'art/icons/cur-stargold.webp';
-    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="" style="scale:' + ({ common: 1.5, rare: 1.25, epic: 1.1, legendary: .9 }[ch] || (g.q ? .85 : .9)) + '">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
+    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="" style="transform-origin:50% 100%;scale:' + ({ common: 1.3, rare: 1.12, epic: 1, legendary: .84 }[ch] || (g.q ? .8 : .84)) + '">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
   }
   function txtOf(g) { const p = []; if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) p.push(v + ' ' + X.chestName(k).toLowerCase()) } if (g.q) p.push(g.q + ' Nova'); if (g.cr) p.push(fmt(g.cr) + ' stargold'); if (g.parts) p.push(g.parts + ' upgrade parts'); if (g.en) p.push(g.en + ' energy'); return p.join(', ') }
   function trackHTML(k) {
