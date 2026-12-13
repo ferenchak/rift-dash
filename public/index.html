@@ -977,6 +977,12 @@ html:not(.kbd) :focus-visible{outline:none!important}
 @keyframes tshIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%)}}
 .toast .tcue{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:999px;background:#e3b95c;color:#2a1a00;font:700 13.5px/1 var(--ui);font-style:normal;box-shadow:0 0 0 2px #070b18}
 @media (prefers-reduced-motion:reduce){.toast.hi.unlock{animation:none!important}}
+/* v5r18: level, streak and score are one shape: the same 36 px pill, navy fill and a 1.5 px inner ring (white, gold, teal) */
+#hud:not(.duo) .lvl,#hud:not(.duo) #hCombo,#hud:not(.duo) #hScore{height:36px!important;min-height:36px!important;box-sizing:border-box;border-radius:18px!important;border:0!important;background:#0b1226!important;display:inline-flex;align-items:center;padding:0 14px!important;box-shadow:inset 0 0 0 1.5px var(--hr,#ffffff2e),0 2px 8px #0008!important}
+#hud:not(.duo) .lvl{--hr:#ffffff2e;font:800 17px/1 var(--ui)!important}
+#hud:not(.duo) #hCombo{--hr:#e3b95c;font:800 15px/1 var(--ui)!important}
+#hud:not(.duo) #hScore{--hr:#4fd6c8;flex-direction:row!important;gap:7px!important;min-width:0!important}
+#hud:not(.duo) #hScore small{font:700 11px/1 var(--ui)!important;color:#9fb0cf}#hud:not(.duo) #hScore b{font:800 17px/1 var(--ui)!important}
 </style>
 </head>
 <body>
@@ -1716,7 +1722,7 @@ function mine(k){const H=G.fx.hash>0&&G.fx.pow>0,dr=H?44:0,dc=H?2:1;for(const o 
 const PNAME={wide:'Wide skiff',multi:'Three cores',fire:'Fire core',laser:'Mining lasers',slow:'Slow time',shield:'Hull shield',magnet:'Magnet catch'};
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#d8c8ff'};
 function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*320,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}
-function ring(x,y,c){if(!RM)(G.rings=G.rings||[]).push({x,y,c,t:0})}
+function ring(x,y,c){if(RM)return;const h=/^#[0-9a-f]{6}$/i.test(c||'')?c:'#ffe6b0',v=parseInt(h.slice(1),16),l=((v>>16&255)*.3+(v>>8&255)*.59+(v&255)*.11)/255;(G.rings=G.rings||[]).push({x,y,c:l>.55?h:'#ffe6b0',t:0,fl:1,r:15})}   // v5r18: a hit is a short bright flash (0.14 s), not a grey ring
 const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.k==='h'?['#fff1c0','#c89a5a','#6a3a08']:k.k==='n'?['#f4f7fb','#a8b4c8','#4a566a']:k.k==='m'?['#e0fffb','#7fb8e0','#1f4a72']:k.k==='s'?['#e8ffd8','#6aa85a','#24502a']:k.kind?k.kind.cc:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
 // ================= end of level =================
 function win(){G.over=true;G.won=1;if(LIVE)LIVE.won(G);if(BASE)BASE.note('clear',{mode:G.mode,w:G.L.w,lost:G.lost,ship:G.ship.k,core:G.core.k});if(G.mode==='raid'){winRaid();return}if(G.mode==='galaxy'){winGalaxy();return}if(G.mode==='shower'){winShower();return}if(G.mode==='daily'){winDaily();return}if(G.mode==='depth'){winDepth();return}const L=G.L,li=G.li;let stars=1;if(G.lost===0)stars++;if(G.t<60+L.pat.length*8)stars++;
@@ -1868,8 +1874,8 @@ function mirStep(){for(let i=G.mirQ.length-1;i>=0;i--){const q=G.mirQ[i];if(G.t-
 function drawCreep(t){if(G.crLim==null)return;const y=G.crLim,on=G.crW,fl=on&&!RM?.55+.45*Math.sin(t*9):on?1:.55;cx.save();cx.strokeStyle='rgba(255,59,92,'+fl+')';cx.lineWidth=on?2.5:1.5;cx.setLineDash([10,6]);cx.beginPath();cx.moveTo(4,y);cx.lineTo(FW-4,y);cx.stroke();cx.setLineDash([]);
   cx.fillStyle='rgba(255,59,92,'+fl+')';for(const x of [8,FW-8]){cx.beginPath();cx.moveTo(x-6,y-9);cx.lineTo(x+6,y-9);cx.lineTo(x,y-2);cx.closePath();cx.fill()}
   const u=Math.min(1,(G.cr||0)/(G.L.w>=3?8:9));cx.fillStyle='rgba(255,59,92,.35)';cx.fillRect(FW/2-30,y+5,60,3);cx.fillStyle='rgba(255,140,160,.9)';cx.fillRect(FW/2-30,y+5,60*u,3);cx.restore()}
-// a quiet speed meter in the bottom-left corner: five ticks fill as the core speeds up
-function drawSpeed(){const u=(G.spd||0)/SPDCAP(),n=Math.round(u*5);if(!(u>0))return;cx.save();cx.translate(10,FH-12);for(let i=0;i<5;i++){cx.fillStyle=i<n?(i>=3?'#ff7a2f':'#ffc84a'):'#ffffff22';cx.beginPath();cx.moveTo(i*9,0);cx.lineTo(i*9+6,-4);cx.lineTo(i*9,-8);cx.lineTo(i*9+3,-4);cx.closePath();cx.fill()}cx.restore()}
+// a quiet speed meter in the bottom-left corner. v5r18: no longer drawn (the faint ticks read as stray chevrons); the screen-edge speed lines carry the speed
+function drawSpeed(){return;const u=(G.spd||0)/SPDCAP(),n=Math.round(u*5);if(!(u>0))return;cx.save();cx.translate(10,FH-12);for(let i=0;i<5;i++){cx.fillStyle=i<n?(i>=3?'#ff7a2f':'#ffc84a'):'#ffffff22';cx.beginPath();cx.moveTo(i*9,0);cx.lineTo(i*9+6,-4);cx.lineTo(i*9,-8);cx.lineTo(i*9+3,-4);cx.closePath();cx.fill()}cx.restore()}
 function drawRule(t){const RMt=RM?0:t;
   if(G.well){const w=G.well;cx.save();const g=cx.createRadialGradient(w.x,w.y,0,w.x,w.y,w.R);g.addColorStop(0,'rgba(255,170,80,0)');g.addColorStop(.12,'rgba(255,170,80,.26)');g.addColorStop(.4,'rgba(255,120,60,.07)');g.addColorStop(1,'rgba(255,120,60,0)');cx.fillStyle=g;cx.beginPath();cx.arc(w.x,w.y,w.R,0,7);cx.fill();
     cx.setLineDash([3,7]);cx.strokeStyle='rgba(255,190,120,.16)';cx.lineWidth=1;cx.beginPath();cx.arc(w.x,w.y,w.R,0,7);cx.stroke();cx.setLineDash([]);
@@ -2093,7 +2099,16 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   if(n)lifeShip(c,px+lh/2+2,cy,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+2:12),cy+1);
   if(!G||!G.meter||SIDE())return;
   const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+12,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
-  ks.forEach((k,i)=>chargeSlot(c,k,x1+cw*(i+.5),cy,sr,1))}
+  ks.forEach((k,i)=>chargePill(c,k,x1+cw*i+2,cy,cw-4,lh))}
+// v5r18: the phone tray's charges are pills of the same shape as the cores pill: the icon on the left and the count (caught/needed)
+// on the right of every charge, empty ones dimmed, the pill filling with its colour from the left as ore comes in; full is lit
+function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need(k),f=n?m/n:0,full=f>=1,col=TOK[k].c,y=cy-h/2,rr=h/2;
+  c.save();if(!f)c.globalAlpha=.55;c.shadowColor='rgba(0,0,0,.55)';c.shadowBlur=8;c.shadowOffsetY=2;c.fillStyle='#0b1226';c.beginPath();c.roundRect(x,y,w,h,rr);c.fill();c.restore();
+  if(f>0){c.save();c.beginPath();c.roundRect(x,y,w,h,rr);c.clip();c.fillStyle=col+(full?'66':'38');c.fillRect(x,y,w*f,h);c.restore()}
+  if(full&&!RM){c.save();c.globalCompositeOperation='lighter';c.shadowColor=col;c.shadowBlur=12;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,rr);c.stroke();c.restore()}
+  c.save();if(!f)c.globalAlpha=.5;c.strokeStyle=full?'#fff6dc':col;c.lineWidth=1.5;c.beginPath();c.roundRect(x+.75,y+.75,w-1.5,h-1.5,rr);c.stroke();
+  const ir=Math.min(h*.3,w*.17),ix=x+ir+6;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d)}
+  const lb=m+'/'+n;c.font='800 '+(w<46?11:12)+'px Sora,sans-serif';c.fillStyle=full?'#fff6dc':'#ece4d4';c.textAlign='right';c.textBaseline='middle';c.fillText(lb,x+w-6,cy+1);c.textAlign='left';c.restore()}
 // v5r16: three clear states. Charging: a lit wash of its colour, the ring filling, and a count badge (caught/needed). Full: the whole
 // slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
 // tinted slot with a solid thin ring (the dashed grey rings read as disabled). Shared by the tray and the desktop side panel.
@@ -2314,7 +2329,7 @@ let tHold=0;function nextToast(){if(flying()&&TQ.length){tBusy=true;setTimeout(n
   const life=top?(q[5]==='bark'?2200:q[5]==='rk'?Math.max(500,(G.intro.d-G.intro.t)*1000+350):1500):(q[2]?2200:1300);/* v5r11: a chip over the field is gone after 1.5 s */if(top)d.style.animationDuration=life+'ms';$('toasts').appendChild(d);if(q[5]==='rk')setTimeout(()=>d.classList.add('out'),life-230);setTimeout(()=>{if(d._done)return;d._done=1;d.remove();setTimeout(nextToast,top?140:0)},life)}
 // v5r5: the score rolls up to its value (about a quarter second) and the chip lifts once per gain; reduced motion shows it at once
 function scoreRoll(){const s=G.score,now=performance.now();if(RM||G.sShow==null||s<G.sShow){G.sShow=s;G.sT=now;return s}const dt=Math.min(.1,(now-(G.sT||now))/1000);G.sT=now;if(s>G.sShow){if(!G.sUp){G.sUp=1;const c=$('hScore');c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}G.sShow=Math.min(s,G.sShow+Math.max(1,(s-G.sShow)*Math.min(1,dt*12)))}else G.sUp=0;return Math.round(G.sShow)}
-function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3)),hc=$('hCombo'),on=cm>=2&&G.mode!=='duel';hc.hidden=!on;if(on){const p=(G.combo%8)/8;if(hc.dataset.cm!==String(cm)){hc.dataset.cm=cm;hc.innerHTML='<b>x'+cm+'</b><i class="cmb" aria-hidden="true"><i></i></i>';hc.style.setProperty('--ct',cm);hc.setAttribute('aria-label','Streak multiplier '+cm)}hc.querySelector('.cmb i').style.width=Math.round(p*100)+'%'}else hc.dataset.cm='';$('hScoreL').textContent=G.mode==='duel'?'Points':G.mode==='surv'?'Time':'Score';$('hScoreN').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.mode==='surv'?Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0'):scoreRoll().toLocaleString('en');$('hScore').setAttribute('aria-label',G.mode==='surv'?'Time survived':'Score')}
+function hud(){if(!G)return;const cm=Math.min(8,1+Math.floor(G.combo/3)),hc=$('hCombo'),on=cm>=2&&G.mode!=='duel';hc.hidden=!on;if(on){const p=(G.combo%8)/8;if(hc.dataset.cm!==String(cm)){hc.dataset.cm=cm;hc.innerHTML='<b>×'+cm+'</b><i class="cmb" aria-hidden="true"><i></i></i>';hc.style.setProperty('--ct',cm);hc.setAttribute('aria-label','Streak multiplier '+cm)}hc.querySelector('.cmb i').style.width=Math.round(p*100)+'%'}else hc.dataset.cm='';$('hScoreL').textContent=G.mode==='duel'?'Points':G.mode==='surv'?'Time':'Score';$('hScoreN').textContent=G.mode==='duel'?G.pts[0]+' : '+G.pts[1]:G.mode==='surv'?Math.floor(G.t/60)+':'+String(Math.floor(G.t%60)).padStart(2,'0'):scoreRoll().toLocaleString('en');$('hScore').setAttribute('aria-label',G.mode==='surv'?'Time survived':'Score')}
 function toMenu(){const lit=G&&G.won&&G.mode==='solo'?G.li:null;G=null;DUO=false;layout();if(lit!=null)MFX={w:LEVELS[lit].w,n:lit%10,t0:performance.now()/1000+.15};renderMenu(lit);show('menu');if(ac)musicFor(SKYW);if(location.hash!=='#test'||/[?&]boot\b/.test(location.search))calLater()}
 let MFX=null;
 // ================= share card (1080x1350) =================
@@ -2723,9 +2738,9 @@ function sidePanels(){if(!SIDE())return;const fb=frameBox(),pw=Math.max(150,Math
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.fillText(W.n,lx+16,y+pw*.62+48);
   cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
-  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#9aa1ad';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
+  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#c9d2ea';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
   ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0);   // v5r17: the same charge slots as the phone tray
-    cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#9aa1ad';cx.font='500 12px Sora,sans-serif';cx.fillText(m>=n?'Ready':Math.min(m,n)+' of '+n,rx+58,yy+15)});
+    cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#c4cce0';cx.font='500 12px Sora,sans-serif';cx.fillText(m>=n?'Ready':Math.min(m,n)+' of '+n,rx+58,yy+15)});
   cx.restore()}
 function fissure(r,w,y0,amp){const pts=[];for(let i=0;i<14;i++)pts.push([w*.03+w*.94*i/13,y0+(r()-.5)*2*amp]);const br=[];for(let b=0;b<2;b++){const a=pts[3+Math.floor(r()*8)];let x=a[0],y=a[1];const p=[[x,y]];const dy=r()<.5?-1:1;for(let k=0;k<4;k++){x+=(r()-.3)*22;y+=dy*(8+r()*12);p.push([x,y])}br.push(p)}return [pts,...br]}
 function strokeRift(g,R){for(const p of R){g.beginPath();g.moveTo(p[0][0],p[0][1]);for(const q of p)g.lineTo(q[0],q[1]);g.stroke()}}
