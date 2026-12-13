@@ -1006,6 +1006,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .sw.seg .segs button[aria-checked=true]{background:#4fd6c8;color:#06251f;box-shadow:0 2px 0 #070b18}
 .sw.seg .segs button:focus-visible{outline:2px solid #ffd27a;outline-offset:2px}
 #sets .set{gap:8px}#sets .sw{min-height:48px}
+#sets #steerB{margin:0!important}   /* v5r19: the steering row keeps the same 8px rhythm as the others (its extra margin left a gap where the touch row hides on desktop) */
+@media (max-width:600px){#sets #steerB .segs{flex:1 1 100%;display:flex}#sets #steerB .segs button{flex:1 1 0}}   /* v5r19: on phones the steering choice spans the row, three equal targets */
 @media (min-width:900px){#sets.sheet{justify-content:flex-end;align-items:center;padding:24px}#sets.sheet>.panel{height:auto;max-height:calc(100% - 48px);border-radius:20px;border:2px solid var(--ink)}}
 #sets.sheet{background:#05070dcc}
 /* v5r18: desktop shop offers use their width: art, then the name, then the price on the right; the reward chips on one row under them, each chip stretching */
