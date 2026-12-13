@@ -258,9 +258,9 @@ export function play(opts) {
       const fk = 1 + .12 * Math.sin(t * 71) + .06 * Math.sin(t * 43);
       pGlow.forEach((s, i) => { s.visible = on; if (!on) return;   // behind the skiff, along its line of flight, each glow wider and dimmer
         s.position.copy(plat.position).addScaledVector(pBack, (.5 + .26 * i * (.6 + .6 * th)) * plat.scale.x);
-        s.material.opacity = th * (.42 - .07 * i) * fk;   // v5r16: capped and warm, the burn never blooms the hull to white s.scale.setScalar((.34 + .1 * i) * (.6 + .5 * th) * plat.scale.x * fk) });
+        s.material.opacity = th * (.26 - .04 * i) * fk; /* v5r16: capped and warm, the burn never blooms the hull to white */ s.scale.setScalar((.34 + .1 * i) * (.6 + .5 * th) * plat.scale.x * fk) });
     } else { for (const c of clamps) c.g.visible = false; pFlame.visible = false; for (const s of pGlow) s.visible = false }
-    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.38, sepBurn.material.opacity) }
+    if (L && plat) { sepBurn.scale.multiplyScalar(1.1); sepBurn.material.opacity = Math.min(.24, sepBurn.material.opacity) }
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;
       const u = L ? outC(seg(tj, .8, 2.1)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 3.3, 3.5)) : (1 - seg(t, .9, 1.35));
