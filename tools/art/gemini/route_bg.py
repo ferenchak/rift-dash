@@ -22,12 +22,32 @@ DISC = {'earth': (530, 1785, 930), 'moon': (530, 1398, 568), 'mars': (525, 1423,
 RING = {'saturn', 'blackhole'}   # a ring or disc runs off the painting: it fades into the sky at the sides
 LIMB = {'earth': (110, 170, 255), 'colony': (120, 200, 210), 'neptune': (110, 160, 255), 'mars': (230, 150, 110), 'moon': (200, 200, 200), 'jupiter': (230, 200, 160), 'kuiper': (240, 205, 190)}
 PULL = {'jupiter': .9}   # v5r25: Jupiter's painting is oblate: sample its surface well inside the fitted circle
-NIGHT = {'earth'}   # the wide cut's disc past the painting is the night side (Earth's mirrored continents read as a pattern)
+NIGHT = {'earth'}
+COVER = {'earth'}   # v5r26: Earth's wide cut is a cover crop of the painting (its planet is wider than the frame: no extended night-side disc)
+WIDE_SRC = {'saturn': 'saturn-wide.webp'}   # v5r26: Saturn's wide cut is its own 16:9 painting with the whole ring (Gemini)   # the wide cut's disc past the painting is the night side (Earth's mirrored continents read as a pattern)
 PAINT = {'moon': (4, .0015, 8, .45), 'mars': (4, .0015, 8, .45)}   # toon(r, eps, levels, mix) inside the disc
 TOP = {'earth': .36, 'moon': .3, 'mars': .3, 'belt': .2, 'jupiter': .3, 'saturn': .26, 'neptune': .3, 'kuiper': .3, 'blackhole': .3, 'colony': .3}
 RETLOW = {'saturn': (.06, .44), 'moon': (0, .44)}   # v5r25: the Moon's wide return keeps its sun in frame   # phone: extra drop of the planet as a fraction of the frame; wide: where the planet's top sits
+def moon_plate(a, cx, cy, R):
+    """v5r26: the Moon's sphere as a painted toon plate (the photo-like crater noise read as a photo next to Mars and Jupiter):
+    a wide edge-preserving flat pass on the painting's own sphere, soft luminance bands, a faint warm grey, then the sphere's
+    own light (lit from the painting's sun, upper right) and a soft bright limb"""
+    from toon import guided
+    x = a / 255.; L = x.mean(2); Ls = guided(L, L, 12, .002); Ls = nd.gaussian_filter(Ls, 1.2)
+    q = Ls * 5; f = q - np.floor(q); t = np.clip((f - .5) / .55 + .5, 0, 1); t = t * t * (3 - 2 * t); Lq = (np.floor(q) + t) / 5
+    Lo = Ls * .45 + Lq * .55
+    H, W = L.shape; ys, xs = np.mgrid[0:H, 0:W].astype(np.float32); nx = (xs - cx) / R; ny = (ys - cy) / R
+    nz = np.sqrt(np.clip(1 - nx * nx - ny * ny, 0, 1)); sun = np.asarray([.45, -.55, .7]); sun = sun / np.linalg.norm(sun)
+    lam = np.clip(nx * sun[0] + ny * sun[1] + nz * sun[2], 0, 1); light = .78 + .34 * lam
+    limb = np.exp(-((1 - np.hypot(nx, ny)) / .03) ** 2) * .12
+    Lo = Lo * light + limb
+    out = np.stack([Lo * 1.02, Lo * 1.0, Lo * .95], -1) * 255 * 1.02
+    return np.clip(out * .9 + a * .1, 0, 255)
 def load(k):
     a = np.asarray(Image.open(SRC + k + '.webp').convert('RGB')).astype(np.float32)
+    if k == 'moon':
+        H, W, _ = a.shape; cx, cy, R = DISC[k]; ys, xs = np.mgrid[0:H, 0:W]; d = np.hypot(xs - cx, ys - cy)
+        m = np.clip((R + 4 - d) / 8, 0, 1)[..., None]; return moon_plate(a, cx, cy, R) * m + a * (1 - m)
     if k in PAINT:
         r, eps, lv, mix = PAINT[k]; t = toon(a, r, eps, lv, .45, mix) * .88 + a * .12
         H, W, _ = a.shape; cx, cy, R = DISC[k]; ys, xs = np.mgrid[0:H, 0:W]; d = np.hypot(xs - cx, ys - cy)
@@ -113,6 +133,15 @@ def vignette(img, k=.62):
     y = np.linspace(0, 1, H); g = 1 - .18 * np.clip((y - .82) / .18, 0, 1)
     return img * f[None, :, None] * g[:, None, None]
 def wide(k, a, top, name):
+    if k in COVER:
+        H, W, _ = a.shape; cx, cy, r = DISC[k]; s = 1920 / W; wh = 1080 / s; yt = round(cy - r - top * wh)
+        im = unsharp(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((1920, 1080), Image.LANCZOS, box=(0, yt, W, yt + wh)), 1.6, 70)
+        x = np.abs(np.linspace(-1, 1, 1920)); f = 1 - .25 * np.clip((x - .6) / .4, 0, 1) ** 1.6
+        Image.fromarray(np.clip(np.asarray(im).astype(np.float32) * f[None, :, None], 0, 255).astype(np.uint8)).save(OUT + name, quality=90, method=6)
+        return [round(cx / W, 3), round((cy - yt) / wh, 3), round(r / W, 3)]
+    if k in WIDE_SRC and '-ret' not in name:
+        im = Image.open(SRC + WIDE_SRC[k]).convert('RGB'); im = im.resize((1920, 1080), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1.3, percent=60, threshold=2))
+        im.save(OUT + name, quality=90, method=6); return None
     H, W, _ = a.shape; cx, cy, r = DISC[k]; ptop = cy - r
     # the window [yt, H] scaled to 1080 high, with the planet's top at `top` of the frame
     yt = int(round(max(0.0, (ptop - top * H) / (1 - top)))); Hs = H - yt; s = 1080 / Hs; Wn = 1920 / s
