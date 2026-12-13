@@ -92,8 +92,8 @@ window.RB_VOYAGE = {
     // v5r19: at stage 5, late (from its 7th cluster): a year from landing
     { id: 'eats', key: 1, w: [4], from: 6, art: 'letter', who: 'nyx', t: 'Who eats first',
       p: 'A full harvest takes eight months. Fast crops now, or the slow staples they’ll need for decades?',
-      o: [{ t: 'Wake the fast greens', fx: { mo: 1, flag: { greens: 1 } }, out: 'They’ll eat by spring, and the stores last a month longer. The wheat waits.' },
-          { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'The wheat stays cold, and four trays we’d have woken stay safe. Bread for a century.' }] },
+      o: [{ t: 'Wake the fast greens', fx: { mo: 1, vault: -4, flag: { greens: 1 } }, out: 'They’ll eat by spring, and the stores last a month longer. Four trays of wheat seed went into greens.' },
+          { t: 'Keep the staples cold', fx: { flag: { greens: 0 } }, out: 'The wheat stays cold. Bread for a century.' }] },
     // v5r14: by the hole: only while tray 212 (the apples) is still aboard (not thawed, not promised to the ring)
     { id: 'horizon', key: 1, w: [4], nfl: { apple: 0, price: 1 }, art: 'tidal', who: 'bo', t: 'Tray 212',
       p: 'Tray 212 tore loose. It’s falling towards the hole.',
@@ -141,8 +141,8 @@ window.RB_VOYAGE = {
       o: [{ t: 'Buy it now', fx: { bit: -15, vault: 4 }, out: 'Gully fitted it in an hour: four trays colder. Bo checked it twice. It’s real.' },
           { t: 'Still no', fx: {}, tag: 'Stargold kept', out: '“You’re learning,” he says, and means it.' }] },
     { id: 'seal', w: [2, 3, 4], need: 'gully:0', art: 'gully', who: 'bo', t: 'The cryo seal',
-      p: 'I finished the label. The seal is slag. The gasket under it is real.',
-      o: [{ t: 'Fit the gasket', fx: { vault: 2 }, out: 'A good gasket: two trays colder. The seal is in the bin.' }] }
+      p: 'I finished the label. The seal is slag. There’s a real spare gasket in the box.',
+      o: [{ t: 'Fit the spare', fx: { vault: 2 }, out: 'A good gasket: two more trays colder. The seal is in the bin.' }] }
   ],
   // the vault is set up in the first scene (w0_in), so there is no separate cargo scene
 };

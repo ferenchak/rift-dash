@@ -1,12 +1,12 @@
 """v5r22 step 2: the cuts into public/art/<id>.webp framing: 768 px with alpha, top of the head at 9 %, face on the centre line;
 the soft edge is eroded a pixel and its colour taken from the opaque figure (no navy fringe). Crop 780 px of the 1092 source.
-  python3 -I tools/art/gemini/por.py 780   (writes $WK/out/<id>.png; save as WebP q80)
+  python3 -I tools/art/gemini/por.py 780 [ids...]   (writes $WK/out/<id>.png; save as WebP q80)
 """
 import os
 SRC=os.environ.get('SRC',os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','art-src','gemini'))
 WK=os.environ.get('WK','/tmp/wk')
 from PIL import Image, ImageFilter;import numpy as np,sys
-ids=['ama','spark','bo','rook','nyx','quill','gully']
+ids=sys.argv[2:] or ['ama','spark','bo','rook','nyx','quill','gully']   # v5r23: earth (Earth control) -> public/art/forge.webp
 S=int(sys.argv[1]) if len(sys.argv)>1 else 780
 for n in ids:
   src=np.array(Image.open(f'{SRC}/{n}.png').convert('RGB')).astype(float)

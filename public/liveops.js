@@ -59,7 +59,7 @@ window.RiftLive = function (X) {
     { k: 'pups', n: 'Power-ups', part: 'lens crystals', img: 'art/icons/up-reactor.webp', col: '#9ff7ec',
       stat: L => (9 + 2 * pupDur(L)) + ' s power-ups' + (pupRing(L) ? ', charges fill ' + pupRing(L) + ' sooner' : ''),
       ms: [[5, '+2 s power-ups'], [12, 'Charges fill 1 catch sooner'], [15, '+4 s power-ups'], [24, 'Charges fill 2 sooner'], [25, '+4 s power-ups'], [32, 'Ultra: +2 s power-ups'], [35, 'Ultra: +2 s power-ups']] },
-    { k: 'salv', n: 'Magnet', part: 'magnet coils', img: 'art/icons/up-magnet.webp', col: '#ffd24a',
+    { k: 'salv', n: 'Salvage', part: 'salvage claws', img: 'art/icons/up-magnet.webp', col: '#ffd24a',
       stat: L => '+' + salvPct(L) + '% stargold' + (salvLuck(L) ? ', ore ×' + fx1(1 + .2 * salvLuck(L)) : ''),
       ms: [[8, 'Ore ×1.2'], [16, 'Ore ×1.4'], [24, 'Ore ×1.6'], [30, '+30% stargold'], [34, 'Ultra: ore ×1.8']] }];
   const DIR = Object.fromEntries(DIRS.map(d => [d.k, d]));
@@ -136,7 +136,7 @@ window.RiftLive = function (X) {
   const TASKS = {
     clear: { t: n => 'Clear ' + n + ' levels', n: [3, 3], go: 'play', icon: 'art/icons/task-clear.webp' },   // v5r14: the play ship from the home pad, in the icon set's 3/4 light
     rocks: { t: n => 'Break ' + n + ' rocks', n: [100, 150], go: 'play', icon: 'art/icons/task-rocks.webp' },
-    catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/icons/up-magnet.webp' },
+    catch: { t: n => 'Catch ' + n + ' power-ups', n: [6, 10], go: 'play', icon: 'art/cosmic/neutron.webp' },
     chest: { t: () => 'Open a chest', n: [1, 1], go: 'rewards', icon: 'art/chests/chest-common.webp' },
     upgrade: { t: () => 'Upgrade your ship', n: [1, 1], go: 'upgrades', ok: () => OPEN.upgrades(), icon: 'art/icons/up-engine.webp' },
     stars3: { t: () => 'Get 3 stars', n: [1, 1], go: 'play', icon: 'art/icons/rank-trophy.webp' },
@@ -969,8 +969,8 @@ window.RiftLive = function (X) {
 
   // ================= home entry points: buttons appear only when open =================
   function sideBtn(id, cls, img, label) { const b = document.createElement('button'); b.className = 'sb lo-sb ' + cls; b.id = id; b.innerHTML = '<span class="ib"><img src="' + img + '" alt=""></span><span class="sl">' + label + '</span><b class="bdg" hidden></b>';  return b }
-  const sides = { loShopS: ['shop', 'art/icons/cur-nova.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
-    loSurvS: ['surv', 'art/ui/ui-rows.svg', 'Rising rows', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
+  const sides = { loShopS: ['shop', 'art/ui/side-shop.webp', 'Shop', 'r', () => { renderShop(); open('loShop') }, OPEN.shop],
+    loSurvS: ['surv', 'art/ui/side-rows.webp', 'Rising rows', 'l', () => { renderSurv(); open('loSurv') }, OPEN.surv] };
   function sideRender() {
     for (const [id, [cls, img, label, side, fn, ok]] of Object.entries(sides)) {
       let b = $(id); const host = document.querySelector('.side.' + side);
