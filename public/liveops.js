@@ -285,7 +285,7 @@ window.RiftLive = function (X) {
   const MSICO = '<svg class="lo-msi" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.5h10v7.5H3z" fill="#ffd27a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M2 4h12v3H2z" fill="#ffb24a" stroke="#070b18" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 4v10" stroke="#c2410c" stroke-width="1.6"/><path d="M8 4C6 1 4 2.4 5.4 4M8 4c2-3 4-1.6 2.6 0" fill="none" stroke="#070b18" stroke-width="1.3"/></svg>';
   function segs(L, nocap) { const ul = L >= ECON.dirMax, a = ul ? ECON.dirMax : Math.floor(L / 5) * 5, n = ul ? ECON.ultraMax - ECON.dirMax : 5, f = L - a;
     const togo = a + n - L;   // v5r13: the pips count the shown level (badge L + 1) inside its band, and say how far the milestone is
-    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + togo + ' to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + MSICO + '</span>' + (nocap ? '' : '<small class="lo-segl" aria-hidden="true">' + togo + ' to next milestone</small>') + '</span>' }   // v5r10: no caption; the last pip carries a small reward mark (the milestone)
+    return '<span class="lo-segw"><span class="lo-segs" role="img" aria-label="Level ' + (L + 1) + ', ' + togo + ' to the next milestone">' + Array.from({ length: n }, (_, i) => '<i class="' + (i < f ? 'on' : i === f ? 'nx' : '') + '"></i>').join('') + MSICO + '</span>' + (nocap ? '' : '<small class="lo-segl" aria-hidden="true">' + togo + ' to go</small>') + '</span>' }   // v5r28: the count sits at the bar's end, after the milestone mark (its own line made the card dense)   // v5r10: no caption; the last pip carries a small reward mark (the milestone)
   const PCT = { 'none': 0, '1 in 5': 20, '1 in 4': 25, '1 in 3': 33, '1 in 2': 50, 'all': 100 };
   function gain(a, b) {
     if (b[1] === 'hits double') return PCT[b[0]] + '% double hit';
@@ -747,6 +747,7 @@ window.RiftLive = function (X) {
 .lo-upb[aria-disabled=true] .lo-no{background:none;color:inherit;padding:0}
 .lo-upb[aria-disabled=true]::before{content:none!important;display:none}.lo-upb[aria-disabled=true] .lo-no{color:#ff7a6a}   /* v5r13: out of reach is the price in red, no padlock */
 .lo-segw .lo-segl{display:block;margin-top:3px;font:700 11px var(--ui);color:var(--muted);letter-spacing:0}
+.lo-segw{flex-direction:row;align-items:center;gap:7px}.lo-segw .lo-segl{margin:6px 0 0;font:700 12px/1 var(--ui);white-space:nowrap}   /* v5r28: the milestone count at the end of the pip bar */
 .lo-upb[aria-disabled=true] img{filter:grayscale(.7) brightness(.8)}
 #forge .tabs.seg{padding:4px 6px;gap:2px}#forge .tabs.seg .btn{padding:0 10px}@media (max-width:400px){#forge .tabs.seg .btn{padding:0 8px;font-size:12px;flex:1 1 auto}}
 /* v5r14 workshop: "Lv 8 → 9" sits in front of the gain on one line; an upgrade out of reach is a plainly disabled button (flat slate,

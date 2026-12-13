@@ -107,7 +107,7 @@ const RET_SHOT = {
 // v5r27: Moon and Kuiper refitted to their new paintings
 // v5r23: the planet's disc in the return backdrops (route-<k>-ret[-wide].webp): centre x, y and radius as fractions of the image width/height/width
 // v5r24: the painted Gemini backdrops (tools/art/gemini/route_bg.py): every stop with a body; Saturn's from its -ret cuts
-const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.517,  1.972,  0.906] }, moon: { p: [0.5,  0.881,  0.898], w: [0.5,  0.875,  0.245] }, mars: { p: [0.514,  0.781,  0.705], w: [0.505,  0.718,  0.235] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.5,  0.881,  0.898], w: [0.5,  0.871,  0.253] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
+const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.517,  1.972,  0.906] }, moon: { p: [0.5,  0.881,  0.898], w: [0.5,  0.875,  0.245] }, mars: { p: [0.5,  0.881,  0.898], w: [0.5,  0.871,  0.254] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.5,  0.881,  0.898], w: [0.5,  0.871,  0.253] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
 
 // v5r26: the return's light rig per stop: key, rim and second rim colours and strengths, the hemisphere sky/ground, the environment's
 // strength, and the bounce colour the planet throws up onto the skiff's belly
@@ -177,7 +177,7 @@ export function play(opts) {
   // v5r7: separation: a short white-gold flare at the platform the moment it clears the bay, and its own small engine burn
   const sepFlare = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffe6b8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   sepFlare.renderOrder = 9; scene.add(sepFlare);
-  const sepBurn = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0x9fe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const sepBurn = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));   // v5r28: pure light (plain additive raised the canvas alpha and darkened the backdrop when the burn filled the lens)
   sepBurn.renderOrder = 9; scene.add(sepBurn);
   // v5r13: docking clamps: two arms reach from the hangar mouth and grip the skiff while it waits, their lamps turn
   // from amber to green, the jaws spring open at the flash and the arms pull back into the bay
@@ -340,6 +340,7 @@ export function play(opts) {
     }
   }
 
+  const APP = 1.05;   // v5r28: how far above the docking angle the camera starts (radians): ~.25 over the skiff on the approach
   // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
   function frame(t) {
     const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight;
@@ -351,7 +352,7 @@ export function play(opts) {
     // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
     const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
     let dist = Math.max(ARK_LEN * .53 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
-    const ang = kind === 'return' ? -.8 + (CS.elev + RS.de + .8) * ease(seg(t, 1.05, 1.85)) : .3;   // camera slightly above (v5r21: the return starts below the belly)
+    let ang = kind === 'return' ? -.8 + (CS.elev + RS.de + .8) * ease(seg(t, 1.05, 1.85)) + APP * (1 - ease(seg(t, .3, .95))) : .3;   // v5r28: the approach is seen from above (a 3/4 top view on the deck), then the camera cranes down under the belly for the clamps   // camera slightly above (v5r21: the return starts below the belly)
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {
       // v5r10: the departure is its own beat: push in on the platform as it clears (1.75-2.4), hold on it while it waits,
@@ -368,11 +369,11 @@ export function play(opts) {
       // out to the stop's own setup (pass, flyby or wide) for the warp
       const a = ease(seg(t, 1.05, 1.85)), sk = ark ? ark.localToWorld(dockPos(Math.min(t, 1.4), dTmp).clone()) : new THREE.Vector3();
       const bowW = ark ? ark.localToWorld(new THREE.Vector3(ARK_LEN * .32, 0, 0)) : new THREE.Vector3();
-      const bw = ark ? ark.localToWorld(bayP.clone()) : sk; sk.lerp(bw, .45);   // frame the skiff and the bay above it together
+      const bw = ark ? ark.localToWorld(bayP.clone()) : sk; sk.lerp(bw, .2 + .25 * seg(t, .35, .9));   // v5r28: the approach centres on the skiff (the 3/4 top view), the bay comes in as it climbs   // frame the skiff and the bay above it together
       target.lerpVectors(sk, new THREE.Vector3(0, 0, 0).lerp(bowW, RS.bw != null ? RS.bw : CS.bow), a);
       dist *= (.5 + .5 * a) * (1 - .05 * ease(seg(t, .2, 1.2)));
       const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + CS.wd * w2; fov = 34 + CS.wf * w2;
-      const cz = CS.zoom * (RS.zm || 1); dist *= (a < 1 ? .62 + (cz - .62) * a : cz) * (camera.aspect > 1.1 ? 1.25 + .45 * (1 - a) : 1);   // v5r25: wide screens see the docking from further back (the hull ran off the top)
+      const cz = CS.zoom * (RS.zm || 1); dist *= (a < 1 ? .62 + (cz - .62) * a : cz) * (camera.aspect > 1.1 ? 1.25 + .45 * (1 - a) * ease(seg(t, .5, 1.0)) : 1);   // v5r28: not on the approach (from above and that far back the camera rose into the hull)   // v5r25: wide screens see the docking from further back (the hull ran off the top)
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
@@ -381,6 +382,8 @@ export function play(opts) {
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     const sideA = kind === 'return' ? .35 + (CS.side + RS.ds - .35) * ease(seg(t, 1.05, 1.85)) : 0;   // v5r19: the return orbits the camera round the ark per stop
     camera.position.set(target.x + Math.sin(drift * .3 + sideA) * dist * Math.cos(ang), target.y + Math.sin(ang) * dist, target.z + Math.cos(drift * .3 + sideA) * Math.cos(ang) * dist);
+    // v5r28: on the approach (camera above the skiff) the camera never rises past the ark's belly (far back on wide screens and Jupiter it went into the hull)
+    if (kind === 'return' && ark && bay.visible && t < 1.05) for (let k = 0; k < 24 && ark.worldToLocal(dTmp.copy(camera.position)).y > bayP.y - .35; k++) { ang -= .05; camera.position.set(target.x + Math.sin(drift * .3 + sideA) * dist * Math.cos(ang), target.y + Math.sin(ang) * dist, target.z + Math.cos(drift * .3 + sideA) * Math.cos(ang) * dist) }
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
     camera.lookAt(target);
     camera.updateProjectionMatrix();
@@ -430,7 +433,7 @@ export function play(opts) {
       if (dTop.lengthSq() < 1e-6) dTop.set(0, 1, 0); dTop.normalize().lerp(new THREE.Vector3(0, 1, 0), seg(t, .6, .85)).normalize();
       dq.setFromUnitVectors(NOSE, dTop);
       // v5r24: the skiff rolls its top (the cockpit dome, local +y) toward the camera on the way in, so it reads as a ship, not an edge
-      { const cl = ark.worldToLocal(camera.position.clone()).sub(plat.position), up = cl.addScaledVector(dTop, -cl.dot(dTop)); if (up.lengthSq() > 1e-6) { up.normalize(); const Z = dTop.clone().negate(), X = new THREE.Vector3().crossVectors(up, Z); rq.setFromRotationMatrix(rm.makeBasis(X, up, Z)); dq.slerp(rq, .8 * (1 - seg(t, 1.0, 1.4))) } }
+      { const cl = ark.worldToLocal(camera.position.clone()).sub(plat.position), up = cl.addScaledVector(dTop, -cl.dot(dTop)); if (up.lengthSq() > 1e-6) { up.normalize(); { const tw = .62 * (1 - seg(t, .55, .9)), sd = new THREE.Vector3().crossVectors(dTop, up); up.multiplyScalar(Math.cos(tw)).addScaledVector(sd, Math.sin(tw)).normalize() }   /* v5r28: on the approach the deck turns ~35 deg off the lens (a 3/4 view: the deck and one flank, not a flat plan) */ const Z = dTop.clone().negate(), X = new THREE.Vector3().crossVectors(up, Z); rq.setFromRotationMatrix(rm.makeBasis(X, up, Z)); dq.slerp(rq, .8 * (1 - seg(t, 1.0, 1.4))) } }
       plat.quaternion.copy(dq); plat.visible = t < 1.4;
       { const on = (1 - seg(t, 1.3, 1.5)) * (RL ? 1 : .8), pw = plat.getWorldPosition(sTmp), cd = sTmp2.copy(camera.position).sub(pw).normalize();   // v5r26: the skiff's fill (from the camera side and below) and rim (from behind)
         sFill.intensity = 2.6 * on; sRim.intensity = 2.2 * on; sFill.target.position.copy(pw); sRim.target.position.copy(pw); sFill.target.updateMatrixWorld(); sRim.target.updateMatrixWorld();
@@ -458,7 +461,7 @@ export function play(opts) {
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
       plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.32, sp * .4); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
-    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .7, .9); plat.getWorldPosition(sepBurn.position); sepBurn.position.add(dTmp.copy(NOSE).applyQuaternion(plat.getWorldQuaternion(dq)).multiplyScalar(-.75)); sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.7 + .8 * bn); sepFlare.material.opacity = 0 }
+    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .7, .9); plat.getWorldPosition(sepBurn.position); sepBurn.position.add(dTmp.copy(NOSE).applyQuaternion(plat.getWorldQuaternion(dq)).multiplyScalar(-.75)); sepBurn.material.opacity = .6 * bn; sepBurn.scale.setScalar(.4 + .45 * bn); sepFlare.material.opacity = 0 }   // v5r28: smaller and softer (seen from above on the approach it washed out a third of the frame)
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
     if (L && plat) {
       const dir = platOut.clone().sub(hang), full = dir.length(); dir.normalize();
