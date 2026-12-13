@@ -741,6 +741,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .ckpit .drift img{filter:drop-shadow(0 10px 18px #000a) brightness(.7) saturate(.85)}
 .side .sb .sl,.sb .sl{white-space:normal;max-width:74px;line-height:1.05;padding:3px 6px;border-radius:8px;background:#070b18d9;box-shadow:inset 0 0 0 1px #ffffff1a;text-shadow:none;font-size:11px;margin-top:2px}
 .sb .sl{white-space:normal;line-height:1.05;text-align:center}
+/* v5r19: every side label on one line, one chip height (Meteor shower no longer wraps), the chip centred under its icon */
+.side .sb .sl{white-space:nowrap;max-width:none;font-size:10.5px;letter-spacing:-.1px;padding:3px 5px}
 @media (max-height:700px){.play{width:min(212px,58vw);min-height:54px}.play span{font-size:22px}.play small{height:28px;font-size:15px}}
 .ckpit .drift img:nth-child(1){width:64px;left:30%;top:46%}
 .ckpit .drift img:nth-child(2){width:52px;right:30%;left:auto;top:34%}
@@ -925,6 +927,10 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #talk.tcard #tTxt{font:700 22px/1.35 var(--ui);color:#f3ead6;letter-spacing:.01em}
 /* v5r14 home, short phones (375x667): the platform rides higher and a touch smaller, so it clears the instrument row */
 @media (max-height:700px) and (max-width:440px){#menu .startw .dockw{translate:0 -26px;scale:.92}}
+/* v5r19: desktop: the skiff on the pad is larger (it was a speck in the wide window) */
+@media (min-width:900px) and (min-height:701px){#menu .startw .dockw{width:min(250px,20vw)}}
+/* v5r19: side labels line up with their column's outer edge (the left column's labels start at the left, the right's end at the right), so Meteor shower sits on one line inside the frame */
+.side.l .sb .sl{justify-self:start}.side.r .sb .sl{justify-self:end}
 /* v5r15 one chip: every small status chip in play and on the victory card is the same object: a 34 px navy pill, a 1.5 px
    inset outline in its own accent (teal cores, gold streak and margin, mint vault, the item's colour for a pickup), an icon
    on the left, 800-weight numbers */
@@ -2186,7 +2192,7 @@ function winRock(wi,far){const q=Math.random(),t=q<.45?1:q<.8?2:3,a=Math.random(
 function winSprite(m){return tierImg(m.t,'',0)||tierSpr(m.t,TACC[m.t],null,0)}
 // v5r13 home: three or four deliberate rocks from the stop's own sprite set (its tone), each in its own place, drifting slowly;
 // the fly-through rocks come back only for the launch boost
-const HR=[[-.62,.5,.5,1,0],[.68,.12,.34,.85,7],[.62,1.05,.22,.7,6],[.52,1.18,.3,.8,1]];   // v5r14: none behind the level and vault chips
+const HR=[[-.62,.5,.26,.92,0],[.68,.12,.19,.8,7],[.62,1.05,.13,.62,6],[.52,1.18,.17,.72,1]];   // v5r19: about half the size: the rocks drift out in the window, never larger than the skiff on the pad (depth)   // v5r14: none behind the level and vault chips
 let HRT=0,HRY=0;const HRB=()=>{const n=performance.now();if(n-HRT>500){HRT=n;let b=0;for(const id of ['rail','vaultC','mStars']){const e=$(id);if(e&&!e.hidden&&e.offsetParent){const r=e.getBoundingClientRect();if(r.height)b=Math.max(b,r.bottom)}}HRY=b}return HRY};   // v5r14: the window's top stays clear: rocks keep below the chip cluster
 function homeRocks(now){const rs=stopNow(SKYW),k=rs>=0?STOPS[rs].k:null,at=k&&rockAtlas(k),M=RSM;if(!at)return false;const vx=VW/2,vy=Math.min(CKR.dash||VH*.7,VH*.7)*.48,f=Math.min(VW,VH)*.22,n=VW>700?4:3,T=RM?0:now;
   for(let i=0;i<n;i++){const [X,Y,S,A,fi]=HR[i],a=M['v'+(fi>=6&&fi<12?1:0)],sx=(fi%M.cols)*M.fw,sy=Math.floor(fi/M.cols)*M.fh,dw=f*S*2/a.w,dh=dw*M.fh/M.fw,x=vx+X*f*1.6+Math.sin(T*.11+i*2)*6,y=Math.max(vy+Y*f+Math.cos(T*.09+i)*5,HRB()+dh*.42);
