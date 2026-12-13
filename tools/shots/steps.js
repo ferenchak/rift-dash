@@ -1,6 +1,6 @@
 const W=ms=>new Promise(r=>setTimeout(r,ms));
 const skipIntro=async p=>{await p.evaluate(()=>{const G=__rb.G;if(G&&G.intro)G.intro.t=G.intro.d});};
-const cine=async(p,k,t)=>{await p.evaluate(k=>{__rb.endClip();if(k==='launch'&&__rb.rb.seen)__rb.rb.seen.clip1=0;__rb.playClip(k,()=>{})},k);   // v5r9: launch frames show the first launch (from Earth orbit)
+const cine=async(p,k,t,li)=>{await p.evaluate(([k,li])=>{__rb.endClip();if(k==='launch'&&__rb.rb.seen)__rb.rb.seen.clip1=0;__rb.playClip(k,()=>{},li==null?undefined:li)},[k,li]);   // v5r18: li = the level just cleared (the return shows its planet)   // v5r9: launch frames show the first launch (from Earth orbit)
 await p.waitForFunction(()=>document.getElementById('clipL').classList.contains('run')||document.getElementById('clipL').classList.contains('poster'),null,{timeout:30000});
  await p.evaluate(t=>{const C=__rb.CLIP;if(C){clearTimeout(C.to);if(C.c)C.c.seek(t)}},t);await W(t>1.8?3200:1500)};
 module.exports={
@@ -12,9 +12,9 @@ module.exports={
  play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
  victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
  __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await W(4200)},
- ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5)},
- ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4)},
- ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75)},
+ ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5,14)},   // v5r18: Mars 5 cleared
+ ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4,9)},   // v5r18: Moon 5 cleared
+ ret_c:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',2.75,19)},   // v5r18: Belt 5 cleared
  story:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.rb.lvl=40;__rb.toMenu();__rb.show(null);__rb.talk('w2_out',()=>{},1)});await W(1500)},
  story_hold:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.rb.lvl=12;__rb.toMenu();__rb.show(null);__rb.talk('w1_out',()=>{},1)});await W(1500)},
  choice:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.rb.lvl=23;__rb.toMenu();__rb.rb.voy.at={};__rb.voyEvent(22,()=>{})});await W(1200)},
@@ -55,4 +55,6 @@ module.exports.story_unlock=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.
  // v5r17: the unlock card waits for the scene: it opens only once the dialogue has ended
  await p.evaluate(()=>{__rb.endTalk();});await W(3200)};   // v5r18: the unlock card stays until tapped; the wait lets any card still queued from the frame before go first
 // v5r15: the return into Jupiter (the stop whose lower disc the review found soft)
-module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75)};   // late in the return, once the old stop has faded (both cuts are Jupiter here)
+module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk();__rb.rb.lvl=20});await cine(p,'return',2.75,24)};   // v5r18: Jupiter 5 cleared: Jupiter from start to end   // late in the return, once the old stop has faded (both cuts are Jupiter here)
+// v5r18: one return for each stop the player can clear (ret_<stop>, late in the clip), each over the planet just cleared
+for(const [k,li] of [['earth',4],['moon',9],['mars',14],['belt',19],['jupiter',24],['saturn',29],['neptune',34],['kuiper',39]])module.exports['ret_'+k]=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',2.4,li)};

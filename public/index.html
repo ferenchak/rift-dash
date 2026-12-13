@@ -1888,11 +1888,11 @@ function mainGo(){initAudio();if(!rb.seen.launch&&!NOINTRO&&rb.lvl>0){playCine(m
 // ---- launch and return: live three.js sequences (cine3d.js: the textured ark and platform before the route backdrop), about 3 s.
 // A tap or a key skips; reduced motion gets a short crossfade of the backdrops; if WebGL or the models fail, the poster holds for a moment.
 let CLIP=null;const RETLOW={saturn:1};
-function clipStops(k){if(k==='launch'&&!clipFirstDone())return {a:'earth',b:'earth'};const cur=G&&G.mode==='solo'?G.li:Math.min(rb.lvl,LEVELS.length-1),a=STOPS[stopOf(cur)].k;return k==='return'?{a,b:STOPS[stopOf(cur+1)].k}:{a,b:a}}
+function clipStops(k,li){if(k==='launch'&&!clipFirstDone())return {a:'earth',b:'earth'};const cur=li!=null?li:G&&G.mode==='solo'?G.li:Math.max(0,Math.min(rb.lvl,LEVELS.length)-(k==='return'?1:0)),a=STOPS[stopOf(cur)].k;return {a,b:a}}   // v5r18: the return plays over the planet of the level just cleared, start to end (the next stop arrives with its own field intro)
 // v5r9: the first launch leaves Earth orbit (the story's opening); saves already past the Moon count as launched
 function clipFirstDone(){rb.seen=rb.seen||{};if(rb.seen.clip1==null&&rb.lvl>=5)rb.seen.clip1=1;return !!rb.seen.clip1}
-function playClip(k,then){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
-  const el=$('clipL'),st=clipStops(k);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
+function playClip(k,then,li){if(!SEQ||/[?&]noclip\b/.test(location.search)){then(true);return}
+  const el=$('clipL'),st=clipStops(k,li);if(k==='launch'&&!rb.seen.clip1){rb.seen.clip1=1;persist()}CLIP={then,k,t0:performance.now()};const c=CLIP;
   {const sx=VW>VH*1.05?'-wide':'',rv=s=>k==='return'&&RETLOW[s]?'-ret':'';$('clipB1').style.backgroundImage='url(art/route/route-'+st.a+rv(st.a)+sx+'.webp)';$('clipB2').style.backgroundImage='url(art/route/route-'+st.b+rv(st.b)+sx+'.webp)'}   // v5r16: the return frames the ark low, so stops whose planet sits mid-frame use a variant with it low (route-<k>-ret)
   el.style.setProperty('--cp','url(clips/'+k+'-poster.webp)');el.className='clip k-'+k+' to-'+st.b+(RM?' rm':'');el.hidden=false;void el.offsetWidth;el.classList.add('on');
   document.body.classList.add('lch');$('menu').classList.add('lch');$('clipT').textContent=k==='launch'?'Launching from the Long Shot':'Back to the Long Shot';$('clipS').focus({preventScroll:true});track('clip',{k});
@@ -2277,7 +2277,7 @@ $('msg').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   if(a==='gnext'){playGal(G.li+1);return}if(a==='gate'){openGate();return}
   if(a==='bay'||a==='bay1'){toMenu();openBay(a==='bay1'?'voucher':null);return}
   if(a==='daytry'){$('dayB').click();return}if(a==='deeper'){playDepth(G.li+1);return}if(a==='deeper0'){playDepth((rb.depth||0)+1);return}if(a==='depthagain'){playDepth(G.li);return}
-  if(a==='resume'){resumeGo()}else if(a==='next'){const n=G.li+1;if(G.mode==='solo'&&stopOf(n)!==stopOf(G.li)){$('msg').hidden=true;playClip('return',()=>play(n))}else play(n)}else if(a==='again')newGame(G.mode,G.li);else if(a==='menu'){if(G&&G.mode==='raid')quitRaid();if(G&&!G.over){enRefund();bank();if(G.mode==='surv'&&LIVE){G.over=true;LIVE.survEnd(G,1)}if(G.mode==='daily'){(G.day||dayState()).log.push('\u2B1B');persist()}}toMenu()}});
+  if(a==='resume'){resumeGo()}else if(a==='next'){const n=G.li+1;if(G.mode==='solo'&&stopOf(n)!==stopOf(G.li)){$('msg').hidden=true;playClip('return',()=>play(n),G.li)}else play(n)}else if(a==='again')newGame(G.mode,G.li);else if(a==='menu'){if(G&&G.mode==='raid')quitRaid();if(G&&!G.over){enRefund();bank();if(G.mode==='surv'&&LIVE){G.over=true;LIVE.survEnd(G,1)}if(G.mode==='daily'){(G.day||dayState()).log.push('\u2B1B');persist()}}toMenu()}});
 // resume after a pause: 3, 2, 1, then play; the thumb has time to get back on the strip
 let CD=null;function cdStop(){if(CD){clearInterval(CD.iv);CD=null}$('cdn').hidden=true}
 function resumeGo(){if(!G||G.over)return;$('msg').hidden=true;$('hud').hidden=false;cdStop();if(!$('rot').hidden){togglePause();return}const el=$('cdn'),g=G;el.style.top=Math.round(FY+FH*SC*.45)+'px';let n=3;
