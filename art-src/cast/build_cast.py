@@ -1,4 +1,4 @@
-"""Rift Breaker v5r17: toon portraits for Quill, Gully and Nyx, so every human face matches Ama (build_ama.py) and the
+"""Rift Breaker v5r17: toon portraits for Quill, Gully and Nyx (v5r19: and Spark), so every human face matches Ama (build_ama.py) and the
 toon robots (Bo, Spark, Rook). The old Quill was a photoreal render, Gully and Nyx were semi-real.
 
   /tmp/bpyenv/bin/python art-src/cast/build_cast.py <out_dir> [quill,gully,nyx]      (bpy as a module, Cycles CPU)
@@ -138,6 +138,29 @@ def nyx():
     return 1.33, 1.0
 
 
+def spark():
+    """v5r19: Spark, the pilot AI, in the same clay-toon style (the old portrait was a glossy, realistic android): a soft white
+    shell head with a dark visor and a warm orange light band across it, white cable 'hair' swept back into a tail, small ear
+    pods, a white shell body with dark side straps and the orange hexagon on the chest."""
+    shell = M("shell", "#eceff4", 0, .38); grey = M("grey", "#5b6372", .2, .5); dark = M("dark", "#1d2230", .1, .35)
+    glow = M("band", "#ff7a2f", 0, .3, "#ff8a3a", 3.2); orange = M("org", "#ff8a2a", 0, .4, "#ff7a2f", .6)
+    ball(.118, (0, 0, 1.13), (1.0, 1.02, 1.12), shell)                                   # the head
+    ball(.1235, (0, -.008, 1.125), (1.0, 1.0, .46), dark)                                 # visor, wrapping the front
+    ball(.1255, (0, -.011, 1.122), (.84, 1.0, .13), glow)                                # the light band in it
+    for sx in (-1, 1):
+        cyl(.034, .03, sx * .118, .005, 1.12, grey, axis="X", v=24)                      # ear pods
+        cyl(.022, .034, sx * .121, .005, 1.12, orange, axis="X", v=24)
+    for i, x0 in enumerate((-.035, 0, .035)):                                           # cable hair swept back into a tail
+        curve([(x0, .02, 1.25), (x0 * .8, .09, 1.22), (x0 * .5, .14, 1.14), (x0 * .2, .16, 1.04), (0, .155, .96)], .022, shell, "hair%d" % i)
+    cyl(.045, .1, 0, .01, 1.0, grey, axis="Z", v=24)                                    # neck
+    ball(.25, (0, .03, .76), (1.1, .6, .78), shell)                                      # the body
+    for sx in (-1, 1):
+        box(.04, .02, .26, sx * .17, -.11, .8, dark, bevel=.008, rot=(math.radians(-12), 0, sx * math.radians(-10)))   # straps
+        ball(.052, (sx * .24, .02, .88), (1, .9, .8), grey)                               # shoulder caps
+    cyl(.045, .012, 0, -.15, .87, orange, axis="Y", v=6); cyl(.03, .016, 0, -.152, .87, shell, axis="Y", v=6)   # the hexagon
+    return 1.275, 1.0
+
+
 def area(loc, to, size, e, col):
     l = bpy.data.lights.new("l", "AREA"); l.size, l.energy, l.color = size, e, lin(col)
     o = bpy.data.objects.new("l", l); bpy.context.scene.collection.objects.link(o); o.location = loc
@@ -146,7 +169,7 @@ def area(loc, to, size, e, col):
 
 for who in WHO:
     reset()
-    top, chin = {"quill": quill, "gully": gully, "nyx": nyx}[who]()
+    top, chin = {"quill": quill, "gully": gully, "nyx": nyx, "spark": spark}[who]()
     win = (top - chin) / .47; cz = top + .09 * win - win / 2; tgt = Vector((0, 0, cz)); d = Vector((.30, -1, .02)).normalized()
     side = Vector((-d.y, d.x, 0)).normalized(); up = Vector((0, 0, 1)); s = win / .7; E = s * s
     area(tgt + (d * 1.1 - side * .9 + up * .9) * s, tgt, .8 * s, 26 * 1.1 * E, "#ffeedd")

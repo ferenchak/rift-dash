@@ -876,7 +876,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* v5r13 home: the ship on the pad 15% larger, lit by a warm rim from the upper left with its engines idling (baked into skiff-hero-lit.webp) */
 .startw .dock{transform:scale(1.15);transform-origin:50% 62%}
 /* v5r13: an unlock banner in a gold frame with the item itself */
-.toast.hi.unlock{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a;animation-duration:3.2s}.toast.unlock img{display:block;width:150px;height:auto;margin:-2px auto 4px;filter:drop-shadow(0 6px 8px #000a)}
+.toast.hi.unlock{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a;animation-duration:3.2s}.toast.unlock img{display:block;width:150px;height:auto;margin:10px auto 4px;filter:drop-shadow(0 6px 8px #000a)}
 /* the vault chip docks under the level dots as one cluster: the chip hangs from the rail like a tab */
 #stage #vaultC{margin-top:-2px;height:24px;border-radius:0 0 12px 12px;background:#070b18cc;box-shadow:inset 0 -1.5px 0 #ffffff1a,inset 1.5px 0 0 #ffffff1a,inset -1.5px 0 0 #ffffff1a;padding:0 12px 0 8px}#stage #vaultC.low{box-shadow:inset 0 -1.5px 0 #ffc77a88,inset 1.5px 0 0 #ffc77a88,inset -1.5px 0 0 #ffc77a88}
 /* v5r10: short phones (375x667 and the like): the top bar scales down so it sits inside the cockpit's side frame and the
@@ -954,7 +954,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 /* v5r15: every highlighted toast is the gold reward card (the unlock's frame), and the unlock's ship fills it */
 .toast.hi,.toast.hi.atop{background:linear-gradient(180deg,#2b2010f2,#0e0b06f2);box-shadow:0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 28px #e3b95c55,0 10px 30px #000a}
 .toast.hi small{color:#f3e6c8}
-.toast.unlock img{width:min(230px,70vw)!important;max-height:150px;object-fit:contain;margin:-4px auto 6px!important}
+.toast.unlock img{width:min(230px,70vw)!important;max-height:150px;object-fit:contain;margin:12px auto 6px!important}   /* v5r19: the skiff clear of the card's top border */
 /* v5r15: the coins in the open chest are struck metal (a conic sheen, a dark rim, one highlight), lit like the chest, not flat discs */
 .vchest .cfill i{background:radial-gradient(ellipse at 34% 28%,#fffbe6 0 9%,#fff0 22%),conic-gradient(from 210deg,#7a4c0c,#f2cc72,#a8701a,#ffeab0,#8e5e10,#e2b24a,#7a4c0c)!important;box-shadow:0 0 0 1px #3e2404,inset 0 -2px 1px #5a340688,0 2px 3px #000a!important}
 .vchest .cfill::before{background:radial-gradient(ellipse at 50% 30%,#ffe7a0,#d8a038 32%,#8e5a10 64%,#3e2404)!important;box-shadow:0 0 14px 3px #ffd27a55!important}
@@ -982,7 +982,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
   radial-gradient(90% 70% at 50% 110%,#0b1326 30%,#0b132600),url(art/bg/stream-far.webp) center/cover,#0b1326;
   background-size:auto,200px 200px,200px 200px,200px 200px,200px 200px,200px 200px,340px 340px,340px 340px,340px 340px,auto,cover,auto;background-attachment:fixed}}
 /* v5r18: one name plate for every speaker: a gold plate with a clear gap to the portrait, the role (or the relay note) always in the same dark chip */
-.tplate{gap:12px!important}.tname,.tbox.r .tname,.tbox.rl .tname,.tbox.rl.r .tname{margin:0 0 22px 0!important;border-radius:12px!important;padding:7px 12px 7px 14px!important}
+/* v5r19: the plate is anchored to the portrait for every speaker: it tucks under the portrait's frame as one tab (no gap), so a short name never floats */
+.tplate{gap:0!important}.tplate .tpor{position:relative;z-index:1}.tname,.tbox.rl .tname{position:relative;z-index:0;margin:0 0 14px -12px!important;border-radius:0 12px 12px 0!important;padding:7px 12px 7px 22px!important}.tbox.r .tname,.tbox.rl.r .tname{margin:0 -12px 14px 0!important;border-radius:12px 0 0 12px!important;padding:7px 22px 7px 12px!important}
 .tname small,.tbox.rl .tname small{display:inline-block;margin-left:9px;padding:3px 8px;border-radius:8px;background:#3a2200;color:#ffe28a;font:700 11.5px/1.15 var(--ui);vertical-align:2px}
 .tbox.hush .tname small{background:#24183e;color:#e4dcff}
 .toast.hi.unlock{pointer-events:auto;cursor:pointer;animation:tshIn .3s var(--ease) both!important}.toast.hi.unlock.out{opacity:0;transition:opacity .2s}
@@ -2721,6 +2722,7 @@ function nearRock(wi,i,W,H,top){const r=seeded('nr'+wi+'_'+i+'_'+(NEAR.gen=(NEAR
   if(!NEAR.spr[key])NEAR.spr[key]=rockSprite(key,R,kd.cc,{vein:kd.rk.p[2]?kd.rk.v:null,ice:kd.rk.p[4]>.5,craters:kd.rk.s==='prism'?0:3,st:kd.rk.s==='shard'?[1.5,.7]:kd.rk.s==='comet'?[1.3,.85]:[1.1,.95]});const sp=NEAR.spr[key];if(Object.keys(NEAR.spr).length>120)NEAR.spr={};   // keep this sprite even when the cache is cleared
   return {x:r()*W,y:top?-R*2-r()*H*.6:r()*H,R,z,rot:r()*6,vr:(r()-.5)*.8,vx:(r()-.5)*6,sp}}
 function streak(g,x,y,len,c,a){const gr=g.createLinearGradient(x,y-len,x,y);gr.addColorStop(0,c+'00');gr.addColorStop(1,c);g.globalAlpha=a;g.strokeStyle=gr;g.lineWidth=1.2;g.beginPath();g.moveTo(x,y-len);g.lineTo(x,y);g.stroke();g.globalAlpha=1}
+// v5r19: a story scene over a route backdrop draws no tiled mid layer (its tile edge read as a hard seam in the nebula)
 // draw a stage's sky at a flight speed (1 = cruising on the menu, ~.3 behind the field), alpha for crossfades
 const FLY={t:0,y1:0,y2:0};
 function spaceDraw(wi,dt,speed,alpha){const W=VW,H=VH,Wd=WORLDS[wi],st=Wd.st,sp=RM?0:speed;cx.save();cx.globalAlpha=alpha==null?1:alpha;if(window.__flatSky){cx.fillStyle='#0b1020';cx.fillRect(0,0,W,H);cx.restore();return}   /* v5r19: tools/shots/thumbs.js shoots the rock tiers on a flat sky, so the crops show the sprite's own alpha */
@@ -2730,10 +2732,10 @@ function spaceDraw(wi,dt,speed,alpha){const W=VW,H=VH,Wd=WORLDS[wi],st=Wd.st,sp=
   if(G&&ri){cx.save();cx.globalAlpha=1;cx.fillStyle=vignette(W,H);   // v5r11: a vignette, not a flat grey veil: colour in the middle, dark at the edges
   cx.fillRect(0,0,W,H);cx.restore()}
   if(alpha==null||alpha>=1){FLY.y1=(FLY.y1+dt*16*sp)%1024;FLY.y2+=dt*sp}
-  const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&!G){}else{if(ri)cx.globalAlpha*=.4;const L=mi?(inG?layerSoft(mi):mi):midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
+  const mi=bgImg(st,'mid');if(HOMEV()){if(!ri)heroPlanet(st,W,H)}else if(ri&&(!G||TK)){}else{if(ri)cx.globalAlpha*=.4;const L=mi?(inG?layerSoft(mi):mi):midLayer(wi,W),lh=mi?L.height*W/L.width:1024,y=FLY.y1*(lh/1024)%lh;cx.globalAlpha*=st==='sgra'&&G?.22:.9;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(L,0,yy,W,lh);cx.globalAlpha=alpha==null?1:alpha}
   if(st==='stream'&&!RM){const r=seeded('per'+Math.floor(FLY.y2*1.5));if(r()<.5){const x=r()*W,y=H*(.45+r()*.3),u=(FLY.y2*1.5)%1;if(u<.4)streak(cx,x,y+u*60,30+r()*50,'#ffe6b0',(1-u/.4)*.8)}}
-  const ni0=bgImg(st,'near'),ni=ni0&&inG?layerSoft(ni0):ni0;if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
-  else{if(NEAR.w!==wi||NEAR.W!==W){NEAR.w=wi;NEAR.W=W;NEAR.list=Array.from({length:Math.round(4+W/180)},(_,i)=>nearRock(wi,i,W,H,false))}
+  const ni0=TK&&ri?null:bgImg(st,'near'),ni=ni0&&inG?layerSoft(ni0):ni0;if(ni){const lh=ni.height*W/ni.width,y=(FLY.y2*90)%lh;for(let yy=y-lh;yy<H;yy+=lh)cx.drawImage(ni,0,yy,W,lh)}
+  else if(!TK){if(NEAR.w!==wi||NEAR.W!==W){   /* v5r19: no dark drifting rocks during a story scene (one read as a black pit in the Kuiper moon) */NEAR.w=wi;NEAR.W=W;NEAR.list=Array.from({length:Math.round(4+W/180)},(_,i)=>nearRock(wi,i,W,H,false))}
     NEAR.list.forEach((n,i)=>{if(alpha==null||alpha>=1){n.y+=dt*sp*(14+n.z*n.z*110);n.x+=dt*sp*n.vx;n.rot+=dt*(RM?0:n.vr)}if(n.y-n.R*2>H)NEAR.list[i]=nearRock(wi,i,W,H,true);
       cx.save();cx.translate(n.x,n.y);cx.rotate(n.rot);const s=n.sp;cx.globalAlpha*=(.55+n.z*.45)*(speed<.5?.6:1);cx.drawImage(s,-s.width/2,-s.height/2);cx.restore()})}
   cx.restore()}
@@ -2801,7 +2803,7 @@ function holdFrame(){const k=VW>VH*1.05?'hold-wide':'hold';let im=SFI[k];if(!im)
   const s=Math.max(VW/im.width,VH/im.height),w=im.width*s,h=im.height*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2,w,h);return 1}
 function storyFrame(id){if(HOLDSC.has(id)){holdFrame();return}const k=SFR[id];if(!k)return;let im=SFI[k];if(!im){im=SFI[k]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/story/'+k+'.webp'}if(!im.ok)return;
   const s=VW<VH?Math.max(VW/1080,VH/2340):VH*1.15/2340,w=1080*s,h=2340*s;cx.drawImage(im,(VW-w)/2,(VH-h)/2-(VW<VH?0:VH*.05),w,h)}
-function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34;if(TK)storyFrame(TK.id);cx.fillStyle=TK&&TK.dim?'rgba(3,4,7,.62)':'rgba(3,4,7,.28)';cx.fillRect(0,0,VW,VH);
+function drawStage(wi,t){const W=WORLDS[wi],R=Math.min(VW,VH)*.34;if(TK)storyFrame(TK.id);cx.fillStyle=TK&&TK.dim?'rgba(3,4,7,.36)':'rgba(3,4,7,.24)';   /* v5r19: a relayed line dims the sky less (it read near-black in the Long Dark) */cx.fillRect(0,0,VW,VH);
   // before a boss: the giant body rises in front of the stage (fades in once; still under reduced motion)
   if(TK&&/_boss$/.test(TK.id)){const im=ART.boss[wi];if(im&&im.ok){if(TK.bt==null)TK.bt=t;const e=t-TK.bt,a=RM?1:Math.min(1,e/.8),k=Math.min(R*1.5/im.width,R*1.2/im.height),dw=im.width*k,dh=im.height*k,bx=VW/2,by=VH*.32+(RM?0:(1-a)*12);
     cx.save();cx.globalAlpha=a;const gl=cx.createRadialGradient(bx,by,4,bx,by,R*.9);gl.addColorStop(0,W.crack+'44');gl.addColorStop(1,W.crack+'00');cx.fillStyle=gl;cx.fillRect(bx-R,by-R,R*2,R*2);cx.translate(bx,by);cx.rotate(RM?0:Math.sin(t*.3)*.06);cx.drawImage(im,-dw/2,-dh/2,dw,dh);cx.restore()}}
