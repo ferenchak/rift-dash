@@ -1971,7 +1971,9 @@ function credits(then){track('credits');rb.seen.credits=1;grant('star');if(!rb.s
   $('crSkip').onclick=end;$('credits').onkeydown=e=>{if(e.code==='Escape')end()};
   if(RM){let i=0;const pg=()=>{R.style.top='20%';R.innerHTML=pages.slice(i*2,i*2+2).join('');$('crSkip').textContent=i<2?'Next':'Close';};$('crSkip').onclick=()=>{i++;if(i>2)end();else pg()};pg();return}
   R.style.top='100%';R.innerHTML=pages.join('<div style="height:40px"></div>');const h=R.offsetHeight+innerHeight;const an=R.animate([{transform:'translateY(0)'},{transform:'translateY(-'+h+'px)'}],{duration:36000,easing:'linear',fill:'forwards'});an.onfinish=end}
-function talk(id,then,force){if(id==='w1_out'&&storySkins())setTimeout(()=>toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,skinShot('ledger'),'unlock'),400);const lines=STORY[id]&&STORY[id].filter(l=>!(l[2]&&l[2].fl)||String(((rb.voy&&rb.voy.fl)||{})[l[2].fl.split(':')[0]])===l[2].fl.split(':')[1]).map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l).map(l=>l[1].includes('{mo}')?[l[0],l[1].replace('{mo}',marginTxt()),l[2]]:l);if(!lines||(rb.seen[id]&&!force)){then&&then();return}rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};{const rs=stopNow(SKYW);$('talk').style.setProperty('--stc',rs>=0?STC[STOPS[rs].k]:'#4fd6c8')}$('talk').hidden=false;document.querySelectorAll('#toasts .toast.hi').forEach(d=>d.classList.add('atop'));$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
+// v5r17: a reward earned in a scene waits for the scene to end (AFTER), so the unlock card never opens over the dialogue
+const AFTER=[];
+function talk(id,then,force){const unl=id==='w1_out'&&storySkins()?()=>toast('Harvest skiff','#e3b95c','Unlocked for clearing the Belt. Find it in the Workshop.',1,skinShot('ledger'),'unlock'):null;const lines=STORY[id]&&STORY[id].filter(l=>!(l[2]&&l[2].fl)||String(((rb.voy&&rb.voy.fl)||{})[l[2].fl.split(':')[0]])===l[2].fl.split(':')[1]).map(l=>l[2]&&l[2].vaultln&&vaultV()<100?[l[0],kindsTxt(vaultV())+' kinds made it.',l[2]]:l).map(l=>l[1].includes('{mo}')?[l[0],l[1].replace('{mo}',marginTxt()),l[2]]:l);if(!lines||(rb.seen[id]&&!force)){if(unl)setTimeout(unl,400);then&&then();return}if(unl)AFTER.push(unl);rb.seen[id]=1;persist();{const sc=/^w(\d)_/.exec(id);if(sc&&!G)SKYW=+sc[1]}TK={lines,i:0,then,id};{const rs=stopNow(SKYW);$('talk').style.setProperty('--stc',rs>=0?STC[STOPS[rs].k]:'#4fd6c8')}$('talk').hidden=false;document.querySelectorAll('#toasts .toast.hi').forEach(d=>d.classList.add('atop'));$('hud').hidden=true;duck(1);track('story_scene',{scene:id});showLine();$('tNext').focus()}
 function castFace(el,w){el.className='face big'+(w?(FACE[w]?'':' forge '+w):' none');el.style.backgroundImage=w&&FACE[w]?'url('+portrait(w)+')':''}
 function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){const t0=ac.currentTime;MUS.bus.gain.linearRampToValueAtTime(.15,t0+.5)}const [w,t,cue]=TK.lines[TK.i];TK.cue=cue||{};TK.dim=TK.cue.dim||TK.dim;TK.hush=w==='hush'||w==='gully'?w:null;
   $('talk').classList.toggle('tcard',w==='card');if(!TK.cast){const sp=[...new Set(TK.lines.map(l=>l[0]).filter(x=>x!=='card'))];const L=sp.includes('spark')?'spark':sp[0],R=sp.find(x=>x!==L)||null;TK.cast={L,R};castFace($('cL'),L);castFace($('cR'),R)}
@@ -1981,7 +1983,7 @@ function showLine(){if(TK.lines[TK.i][2]&&TK.lines[TK.i][2].dim&&MUS.bus&&ac){co
   clearInterval(TK.tw);const tb=document.querySelector('.tbox');tb.classList.remove('done');if(RM){$('tTxt').textContent=t;tb.classList.add('done');return}let n=0;TK.full=t;TK.tw=setInterval(()=>{n+=1;$('tTxt').textContent=t.slice(0,n);if(n>=t.length){clearInterval(TK.tw);tb.classList.add('done')}},22);if(TK.i)sfx(420,.03,'sine',.02)}
 function nextLine(){if(!TK)return;if($('tTxt').textContent!==TK.lines[TK.i][1]){clearInterval(TK.tw);$('tTxt').textContent=TK.lines[TK.i][1];document.querySelector('.tbox').classList.add('done');return}
   TK.i++;if(TK.i>=TK.lines.length)endTalk();else showLine()}
-function endTalk(){cv.style.filter='';clearInterval(TK&&TK.tw);$('talk').hidden=true;if(G&&!G.over&&$('msg').hidden)$('hud').hidden=false;duck(0);const t=TK&&TK.then;TK=null;t&&t()}
+function endTalk(){cv.style.filter='';clearInterval(TK&&TK.tw);$('talk').hidden=true;if(G&&!G.over&&$('msg').hidden)$('hud').hidden=false;duck(0);const t=TK&&TK.then;TK=null;t&&t();for(const f of AFTER.splice(0))setTimeout(f,350)}
 $('talk').addEventListener('click',e=>{if(e.target.id==='tSkip'){endTalk();return}nextLine()});
 addEventListener('keydown',e=>{if(!TK)return;if(e.code==='Escape'){endTalk();e.stopImmediatePropagation()}else if((e.code==='Space'||e.code==='Enter')&&e.target.id!=='tSkip'){e.preventDefault();nextLine();e.stopImmediatePropagation()}},true);
 // ================= the launch: a 14 s cinematic before calibration (intro/captions.json), why the ship flies and why it stops =================
@@ -2073,17 +2075,20 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   if(n)lifeShip(c,px+lh/2+2,cy,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+2:12),cy+1);
   if(!G||!G.meter||SIDE())return;
   const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+12,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
-  ks.forEach((k,i)=>{const sx=x1+cw*(i+.5),f=Math.min(1,(G.meter[k]||0)/need(k)),seen=(rb.seenCoin||{})[k]||f>0,full=f>=1;
-    // v5r16: three clear states. Empty: a dim, sunken slot with a thin dashed outline and a faded icon. Charging: a lit wash of its
-    // colour, the ring filling, and a count badge (caught/needed). Full: the whole slot glows in its colour and the badge reads "Ready".
+  ks.forEach((k,i)=>chargeSlot(c,k,x1+cw*(i+.5),cy,sr,1))}
+// v5r16: three clear states. Charging: a lit wash of its colour, the ring filling, and a count badge (caught/needed). Full: the whole
+// slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
+// tinted slot with a solid thin ring (the dashed grey rings read as disabled). Shared by the tray and the desktop side panel.
+const SILH={};function silh(k,r){const key=k+'|'+Math.round(r*4);if(SILH[key])return SILH[key];const d=Math.ceil(r*2.6),o=document.createElement('canvas');o.width=o.height=d*2;const g=o.getContext('2d');g.scale(2,2);drawTok(g,k,d/2,d/2,r);g.globalCompositeOperation='source-in';g.fillStyle=TOK[k].c;g.fillRect(0,0,d,d);return SILH[key]={c:o,d}}
+function chargeSlot(c,k,sx,cy,sr,badge){const f=Math.min(1,(G.meter[k]||0)/need(k)),full=f>=1;
     const m=G.meter[k]||0,n=need(k),col=TOK[k].c;
-    c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=6;c.fillStyle=full?col+'55':f>0?'#121a36':'#070b18';c.beginPath();c.arc(sx,cy,sr,0,7);c.fill();c.restore();
+    c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=6;c.fillStyle=full?col+'55':f>0?'#121a36':'#0d1430';c.beginPath();c.arc(sx,cy,sr,0,7);c.fill();c.restore();
     if(full){c.save();c.globalCompositeOperation='lighter';const gg=c.createRadialGradient(sx,cy,sr*.5,sx,cy,sr*1.8);gg.addColorStop(0,col+'99');gg.addColorStop(1,col+'00');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr*1.8,0,7);c.fill();c.restore()}
     else if(f>0){const gg=c.createRadialGradient(sx,cy,1,sx,cy,sr);gg.addColorStop(0,col+'40');gg.addColorStop(1,col+'14');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.fill()}
-    c.save();c.globalAlpha=f>0?1:seen?.38:.22;if(!f)c.filter='saturate(.35)';drawTok(c,k,sx,cy,sr*.52);c.restore();
+    if(f>0)drawTok(c,k,sx,cy,sr*.52);else{const S=silh(k,sr*.52);c.save();c.globalAlpha=.72;c.drawImage(S.c,sx-S.d/2,cy-S.d/2,S.d,S.d);c.restore()}
     if(f>0){c.strokeStyle=col+'40';c.lineWidth=3;c.beginPath();c.arc(sx,cy,sr-1.5,0,7);c.stroke();c.strokeStyle=full?'#fff6dc':col;c.lineCap='round';c.beginPath();c.arc(sx,cy,sr-1.5,-Math.PI/2,-Math.PI/2+6.283*f);c.stroke();c.lineCap='butt'}
-    else{c.save();c.setLineDash([3,3]);c.strokeStyle='#5a6890';c.lineWidth=1.2;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.stroke();c.restore()}
-    if(f>0){const lb=full?'Ready':m+'/'+n;c.font='800 10px Sora,sans-serif';const bw=c.measureText(lb).width+8,by=cy+sr-3;c.fillStyle=full?'#fff1c0':'#0b1226';c.strokeStyle=full?'#070b18':col;c.lineWidth=1.2;c.beginPath();c.roundRect(sx-bw/2,by-6,bw,12,6);c.fill();c.stroke();c.fillStyle=full?'#2a1a06':'#ffffff';c.textAlign='center';c.textBaseline='middle';c.fillText(lb,sx,by+.5);c.textAlign='left'}})}
+    else{const gg=c.createRadialGradient(sx,cy,1,sx,cy,sr);gg.addColorStop(0,col+'30');gg.addColorStop(1,col+'10');c.fillStyle=gg;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.fill();c.strokeStyle=col+'66';c.lineWidth=1.5;c.beginPath();c.arc(sx,cy,sr-1,0,7);c.stroke()}
+    if(badge&&f>0){const lb=full?'Ready':m+'/'+n;c.font='800 10px Sora,sans-serif';const bw=c.measureText(lb).width+8,by=cy+sr-3;c.fillStyle=full?'#fff1c0':'#0b1226';c.strokeStyle=full?'#070b18':col;c.lineWidth=1.2;c.beginPath();c.roundRect(sx-bw/2,by-6,bw,12,6);c.fill();c.stroke();c.fillStyle=full?'#2a1a06':'#ffffff';c.textAlign='center';c.textBaseline='middle';c.fillText(lb,sx,by+.5);c.textAlign='left'}}
 // ================= v5: the bridge, the launch, the voyage =================
 // One place for the platform art. When the new platform lands, put the files at these paths and switch them on here:
 //   img: 'art/platform.webp'   top view, nose up, transparent, about 512 px wide (2D field and the launch)
@@ -2271,7 +2276,11 @@ const TQ=[];let tBusy=false;
 // of the field, as a compact pill; nothing stacks or sits over the rocks. Facts are never shown in play (pause and result only).
 function inPlayT(){try{return !!(G&&!G.over&&!TK&&!$('hud').hidden&&$('msg').hidden)}catch(e){return false}}
 // v5r13: a paint's render (the skiff recoloured) as an image, for unlock banners
-function skinShot(id){try{const c=document.createElement('canvas');c.width=480;c.height=272;paintShip(c,SKINS.find(s=>s.id===id)||SKINS[0]);
+// v5r17: the unlock card shows the textured in-game skiff (skiff-hero-lit: PBR panels, orange trim) with the paint's colour as a light glaze, not a flat recolour
+const HEROIMG=new Image();HEROIMG.src='art/ships/skiff-hero-lit.webp';
+function heroPaint(c,sk){const g=c.getContext('2d'),im=HEROIMG,k=Math.min(c.width*.94/im.naturalWidth,c.height*.94/im.naturalHeight),w=im.naturalWidth*k,h=im.naturalHeight*k,x=(c.width-w)/2,y=(c.height-h)/2;g.drawImage(im,x,y,w,h);
+  if(sk&&sk.top&&sk.id!=='forge'){g.globalCompositeOperation='soft-light';g.globalAlpha=.55;const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,sk.top);gr.addColorStop(1,sk.body[0]);g.fillStyle=gr;g.fillRect(x,y,w,h);g.globalAlpha=1;g.globalCompositeOperation='destination-in';g.drawImage(im,x,y,w,h);g.globalCompositeOperation='source-over'}}
+function skinShot(id){try{const c=document.createElement('canvas');c.width=480;c.height=272;const sk=SKINS.find(s=>s.id===id)||SKINS[0];if(HEROIMG.complete&&HEROIMG.naturalWidth)heroPaint(c,sk);else paintShip(c,sk);
   // v5r15: trimmed to the ship itself (plus a little air), so it fills the unlock card instead of floating small in an empty frame
   const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let x0=c.width,y0=c.height,x1=0,y1=0;for(let y=0;y<c.height;y++)for(let x=0;x<c.width;x++)if(d[(y*c.width+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
   if(x1<=x0)return c.toDataURL('image/png');const p=8,o=document.createElement('canvas');o.width=x1-x0+1+2*p;o.height=y1-y0+1+2*p;o.getContext('2d').drawImage(c,x0,y0,x1-x0+1,y1-y0+1,p,p,x1-x0+1,y1-y0+1);return o.toDataURL('image/png')}catch(e){return null}}
@@ -2695,10 +2704,9 @@ function sidePanels(){if(!SIDE())return;const fb=frameBox(),pw=Math.max(150,Math
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.fillText(W.n,lx+16,y+pw*.62+48);
   cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
-  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,30+ks.length*46,16);cx.fill();cx.stroke();
-  ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k],n=need(k),yy=y+38+i*46;drawTok(cx,k,rx+30,yy,11);cx.strokeStyle='#2c3442';cx.lineWidth=3;cx.beginPath();cx.arc(rx+30,yy,17,0,7);cx.stroke();
-    if(m){cx.strokeStyle=t.c;cx.beginPath();cx.arc(rx+30,yy,17,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,m/n));cx.stroke()}
-    cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#9aa1ad';cx.font='500 12px Sora,sans-serif';cx.fillText(Math.min(m,n)+' of '+n,rx+58,yy+15)});
+  cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#9aa1ad';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
+  ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0);   // v5r17: the same charge slots as the phone tray
+    cx.fillStyle='#ece4d4';cx.font='600 14px Sora,sans-serif';cx.fillText(t.n,rx+58,yy-2);cx.fillStyle='#9aa1ad';cx.font='500 12px Sora,sans-serif';cx.fillText(m>=n?'Ready':Math.min(m,n)+' of '+n,rx+58,yy+15)});
   cx.restore()}
 function fissure(r,w,y0,amp){const pts=[];for(let i=0;i<14;i++)pts.push([w*.03+w*.94*i/13,y0+(r()-.5)*2*amp]);const br=[];for(let b=0;b<2;b++){const a=pts[3+Math.floor(r()*8)];let x=a[0],y=a[1];const p=[[x,y]];const dy=r()<.5?-1:1;for(let k=0;k<4;k++){x+=(r()-.3)*22;y+=dy*(8+r()*12);p.push([x,y])}br.push(p)}return [pts,...br]}
 function strokeRift(g,R){for(const p of R){g.beginPath();g.moveTo(p[0][0],p[0][1]);for(const q of p)g.lineTo(q[0],q[1]);g.stroke()}}
