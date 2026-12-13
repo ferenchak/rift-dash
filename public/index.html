@@ -983,6 +983,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud:not(.duo) #hCombo{--hr:#e3b95c;font:800 15px/1 var(--ui)!important}
 #hud:not(.duo) #hScore{--hr:#4fd6c8;flex-direction:row!important;gap:7px!important;min-width:0!important}
 #hud:not(.duo) #hScore small{font:700 11px/1 var(--ui)!important;color:#9fb0cf}#hud:not(.duo) #hScore b{font:800 17px/1 var(--ui)!important}
+@media (max-width:480px){#hud:not(.duo) #hScore small{display:none}#hud:not(.duo) #hScore,#hud:not(.duo) #hCombo{padding:0 11px!important}#hud:not(.duo) .lvl{padding:0 12px!important;font-size:16px!important}}
+#hud:not(.duo) #hScore{flex:none!important}
 </style>
 </head>
 <body>
@@ -2098,8 +2100,8 @@ function brConsole(c){const s=BR.s,top=Math.round(BR.y+(BRJ.win.y+BRJ.win.h)*s+6
   c.strokeStyle=n?'#4fd6c8':'#ff8a5a';c.lineWidth=1.5;c.beginPath();c.roundRect(px,cy-lh/2,lw,lh,lh/2);c.stroke();
   if(n)lifeShip(c,px+lh/2+2,cy,lh*.3);c.fillStyle=n?'#ece4d4':'#ffb08a';c.textBaseline='middle';c.textAlign='left';c.fillText(lt,px+(n?lh+2:12),cy+1);
   if(!G||!G.meter||SIDE())return;
-  const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+12,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
-  ks.forEach((k,i)=>chargePill(c,k,x1+cw*i+2,cy,cw-4,lh))}
+  const ks=tokOrder().filter(k=>!(k==='cat'&&G.L.w<2)),x1=px+lw+8,x2=px+pw,cw=(x2-x1)/ks.length,sr=Math.max(11,Math.min(19,cw/2-4,lh/2+2));
+  ks.forEach((k,i)=>chargePill(c,k,x1+cw*i+1.5,cy,cw-3,lh))}
 // v5r18: the phone tray's charges are pills of the same shape as the cores pill: the icon on the left and the count (caught/needed)
 // on the right of every charge, empty ones dimmed, the pill filling with its colour from the left as ore comes in; full is lit
 function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need(k),f=n?m/n:0,full=f>=1,col=TOK[k].c,y=cy-h/2,rr=h/2;
@@ -2107,8 +2109,8 @@ function chargePill(c,k,x,cy,w,h){const m=Math.min(G.meter[k]||0,need(k)),n=need
   if(f>0){c.save();c.beginPath();c.roundRect(x,y,w,h,rr);c.clip();c.fillStyle=col+(full?'66':'38');c.fillRect(x,y,w*f,h);c.restore()}
   if(full&&!RM){c.save();c.globalCompositeOperation='lighter';c.shadowColor=col;c.shadowBlur=12;c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.roundRect(x,y,w,h,rr);c.stroke();c.restore()}
   c.save();if(!f)c.globalAlpha=.5;c.strokeStyle=full?'#fff6dc':col;c.lineWidth=1.5;c.beginPath();c.roundRect(x+.75,y+.75,w-1.5,h-1.5,rr);c.stroke();
-  const ir=Math.min(h*.3,w*.17),ix=x+ir+6;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d)}
-  const lb=m+'/'+n;c.font='800 '+(w<46?11:12)+'px Sora,sans-serif';c.fillStyle=full?'#fff6dc':'#ece4d4';c.textAlign='right';c.textBaseline='middle';c.fillText(lb,x+w-6,cy+1);c.textAlign='left';c.restore()}
+  const ir=Math.min(h*.26,w*.16),ix=x+ir+4.5;if(f>0)drawTok(c,k,ix,cy,ir);else{const S=silh(k,ir);c.drawImage(S.c,ix-S.d/2,cy-S.d/2,S.d,S.d)}
+  const lb=m+'/'+n;c.font='800 '+(w<50?10.5:12)+'px Sora,sans-serif';c.fillStyle=full?'#fff6dc':'#ece4d4';c.textAlign='right';c.textBaseline='middle';c.fillText(lb,x+w-(w<50?5:7),cy+1);c.textAlign='left';c.restore()}
 // v5r16: three clear states. Charging: a lit wash of its colour, the ring filling, and a count badge (caught/needed). Full: the whole
 // slot glows in its colour and the badge reads "Ready". v5r17: empty is the power-up's own silhouette, filled in its colour on a
 // tinted slot with a solid thin ring (the dashed grey rings read as disabled). Shared by the tray and the desktop side panel.
@@ -2730,13 +2732,14 @@ const RULE=['Catch the ore that falls. Never the cracked rock.','Binary rocks br
 function SIDE(){if(!G||DUO)return false;const fb=frameBox();return VW-(fb.r-fb.l)>=480}
 // v5r15: with the bridge on, the panels sit outside the window frame (not just outside the field), so the frame never clips them
 function frameBox(){return brOn()&&BR?{l:BR.x+BR.w*.02,r:BR.x+BR.w*.98}:{l:FX,r:FX+FW*SC}}
-function sidePanels(){if(!SIDE())return;const fb=frameBox(),pw=Math.max(150,Math.min(260,fb.l-48)),lx=Math.max(16,fb.l-pw-20),rx=Math.min(VW-pw-16,fb.r+20),y=FY+10,W=G.W;
+function sidePanels(){const pb=$('pauseB');if(!SIDE()){if(pb.style.left)pb.style.left='';return}const fb=frameBox();{const L=Math.round(fb.l+(brOn()?BR.w*.05:14))+'px';if(pb.style.left!==L)pb.style.left=L}   /* v5r18: on wide screens the pause button docks to the field frame's top-left corner */
+  const pw=Math.max(150,Math.min(260,fb.l-48)),lx=Math.max(16,fb.l-pw-20),rx=Math.min(VW-pw-16,fb.r+20),y=FY+10,W=G.W;
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
   // left: hero, world, rule
   const im=FACEI[W.hero];cx.fillStyle='#0b0e13aa';cx.strokeStyle=W.crack+'44';cx.lineWidth=1;cx.beginPath();cx.roundRect(lx,y,pw,pw*.62+104,16);cx.fill();cx.stroke();
-  if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const ih=(pw-28)*im.naturalHeight/im.naturalWidth;cx.drawImage(im,lx+14,y+14,pw-28,ih)/* v5r6: portraits are framed with the head at the top */;cx.restore()}
+  if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const bw=pw-28,bh=pw*.62,iw=bw*.84,ih=iw*im.naturalHeight/im.naturalWidth,bg=cx.createLinearGradient(0,y+14,0,y+14+bh);bg.addColorStop(0,'#1a2547');bg.addColorStop(1,'#0d1430');cx.fillStyle=bg;cx.fillRect(lx+14,y+14,bw,bh);cx.drawImage(im,lx+14+(bw-iw)/2,y+14+bh*.1,iw,ih)/* v5r18: the portrait sits a little smaller with air above the head, so no head (Bo's) touches the top edge */;cx.restore()}
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.fillText(W.n,lx+16,y+pw*.62+48);
-  cx.fillStyle='#9aa1ad';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
+  cx.fillStyle='#c9d2ea';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+74;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
   // right: power-up rings with names and counts
   cx.fillStyle='#0b0e13aa';cx.beginPath();const ks=tokOrder().filter(k=>k!=='cat'||G.L.w>=2);cx.roundRect(rx,y,pw,54+ks.length*46,16);cx.fill();cx.stroke();cx.fillStyle='#c9d2ea';cx.font='700 13px Sora,sans-serif';cx.fillText('Power-up charges',rx+16,y+26);
   ks.forEach((k,i)=>{const t=TOK[k],m=G.meter[k]||0,n=need(k),yy=y+62+i*46;chargeSlot(cx,k,rx+30,yy,19,0);   // v5r17: the same charge slots as the phone tray
