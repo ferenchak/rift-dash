@@ -743,14 +743,14 @@ window.RiftLive = function (X) {
 #forge .tabs.seg{padding:4px 6px;gap:2px}#forge .tabs.seg .btn{padding:0 10px}@media (max-width:400px){#forge .tabs.seg .btn{padding:0 8px;font-size:12px;flex:1 1 auto}}
 /* v5r14 workshop: "Lv 8 → 9" sits in front of the gain on one line; an upgrade out of reach is a plainly disabled button (flat slate,
    muted price, grey coin), never red numbers on a grey button */
-.lo-delta .lo-v{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}.lo-delta .lo-lv{font:700 13px var(--ui);color:#b8c2da;letter-spacing:0;white-space:nowrap}
+.lo-delta .lo-v{display:flex!important;align-items:baseline;flex-wrap:nowrap;gap:0 6px;white-space:nowrap}.lo-delta .lo-lv{display:inline!important;font:700 12.5px var(--ui);color:#b8c2da;letter-spacing:0;white-space:nowrap}.lo-delta .lo-v b{font-size:15.5px!important}
 .lo-upb[aria-disabled=true]{background:#1b2238!important;color:#7f8aa6!important;box-shadow:inset 0 0 0 1.5px #343f60!important;text-shadow:none!important;cursor:not-allowed}
 .lo-upb[aria-disabled=true] .lo-no{color:inherit!important;background:none!important;padding:0!important}.lo-upb[aria-disabled=true] img{filter:grayscale(1) brightness(.7)!important;opacity:.8}
 /* v5r14 tasks: each milestone chip hangs right under its node on the bar (a short stem ties them), not in a loose row below */
 .lo-road{margin-bottom:22px!important}.lo-node .lo-np{top:calc(100% + 1px)!important}.lo-node .lo-np::before{content:'';position:absolute;left:50%;top:-5px;width:2px;height:5px;margin-left:-1px;background:#070b18}
 /* v5r14 leaderboard: the player's row in the list carries the avatar, name and place (the separate "#4 Spark" banner is gone) */
-.lo-rows li.me.big{min-height:64px;gap:10px;background:linear-gradient(180deg,#1f5a64,#173a4a)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 0 14px #ffb24a44!important}
-.lo-rows li.me.big .nm{display:grid;gap:1px;line-height:1.15}.lo-rows li.me.big .nm b{font:800 16px var(--ui);color:#fff}.lo-rows li.me.big .nm small{font:600 12.5px var(--ui);color:#c9f0ea}
+.lo-rows li.me.big{display:grid!important;grid-template-columns:40px 40px minmax(0,1fr) auto!important;align-items:center;min-height:64px;gap:10px;background:linear-gradient(180deg,#1f5a64,#173a4a)!important;box-shadow:inset 0 0 0 2px #ffb24a,0 0 14px #ffb24a44!important}
+.lo-rows li.me.big .nm{display:grid;gap:1px;line-height:1.15;text-align:left;justify-items:start}.lo-rows li.me.big .nm b{font:800 16px var(--ui);color:#fff}.lo-rows li.me.big .nm small{font:600 12.5px var(--ui);color:#c9f0ea}
 .lo-rows li.me.big img.av{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:#1b2550;box-shadow:0 0 0 2px #070b18,0 0 0 4px #4fd6c8aa}
 .lo-rows li.me.big .sc{font-size:18px}
 /* v5r14 shop: the weekly cache card is laid out like the starter pack: the chest at the same scale with the same glow, its

@@ -2,7 +2,7 @@
 import sys,glob,os
 from PIL import Image
 O=sys.argv[1]
-for stop in ['mars','saturn']:
+for stop in ['mars','jupiter','saturn']:
     fs=sorted(glob.glob(O+'tier_'+stop+'_*.png'))
     if not fs: continue
     sheet=Image.new('RGB',(len(fs)*130+10,190),(10,12,20))
