@@ -892,7 +892,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .btn.auto::before,#msgP .btn.auto::before{content:attr(data-s);position:absolute;right:14px;top:50%;width:26px;height:26px;margin-top:-13px;display:grid;place-items:center;font:800 13px/1 var(--ui);color:#3a2200;font-variant-numeric:tabular-nums}
 .btn.auto::after,#msgP .btn.auto::after{width:26px;height:26px;margin-top:-13px}
 .stars.v3 .s3{position:relative}
-.stars.v3 .s3:has(i.on)::after{content:'';position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#fff6d0cc,#ffd06055 45%,#ffd06000 70%),radial-gradient(closest-side,#0000 82%,#ffe7a0 86%,#0000 96%);opacity:0;transform:scale(.3);animation:sland .5s ease-out both;animation-delay:calc(.66s + var(--i) * .45s)}
+.stars.v3 .s3:has(i.on)::after{content:'';position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#fff6d0cc,#ffd06055 45%,#ffd06000 70%);opacity:0;transform:scale(.3);animation:sland .5s ease-out both;animation-delay:calc(.66s + var(--i) * .45s)}
 @keyframes sland{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 #msgP .vcard.haul:not(.open)~.stars.v3 .s3::after{animation-play-state:paused}
 #msgP .vcard.haul.open~.stars.v3{animation:sshake .45s linear both;animation-delay:.86s}
@@ -985,6 +985,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud:not(.duo) #hScore small{font:700 11px/1 var(--ui)!important;color:#9fb0cf}#hud:not(.duo) #hScore b{font:800 17px/1 var(--ui)!important}
 @media (max-width:480px){#hud:not(.duo) #hScore small{display:none}#hud:not(.duo) #hScore,#hud:not(.duo) #hCombo{padding:0 11px!important}#hud:not(.duo) .lvl{padding:0 12px!important;font-size:16px!important}}
 #hud:not(.duo) #hScore{flex:none!important}
+.vbal .vbl{font:600 12.5px/1 var(--ui);color:#c9d2ea;margin-left:-1px}   /* v5r18: the balance chip says what it counts */
 </style>
 </head>
 <body>
@@ -1762,7 +1763,7 @@ function winCard(t,tier,sub){const s='art/chests/vic-'+(tier||'common');return '
 function vOpen(){const c=$('msgP').querySelector('.vcard.haul');if(!c||c.classList.contains('open'))return;c.classList.add('open');clearTimeout(vOpen.t);const b=c.querySelector('.vchest');if(b){b.setAttribute('aria-label','Chest open');b.disabled=true}if(!RM)sfx(660,.18,'triangle',.06,990);countUp($('msgP'),1);chestBurst();const n=$('msgP').querySelectorAll('.stars.v3 i.on').length;if(!RM)for(let i=0;i<n;i++)setTimeout(()=>sfx(880+i*220,.12,'triangle',.05),550+i*450);coinFly()}
 // v5r7: after the count-up, a few stargold coins fly from the haul to a balance chip at the top of the card, which counts up to the new total
 function coinFly(){const P=$('msgP'),src=P.querySelector('.vhaul .vh img'),el=P.querySelector('.vhaul .cnt');if(!src||!el)return;const add=+el.dataset.n||0;if(!add)return;
-  let chip=P.querySelector('.vbal');if(!chip){chip=document.createElement('p');chip.className='vbal';chip.innerHTML='<img src="art/icons/cur-stargold.webp" alt=""><b>'+Math.max(0,rb.bit-add).toLocaleString('en')+'</b><span class="sr"> stargold</span>';P.prepend(chip)}
+  let chip=P.querySelector('.vbal');if(!chip){chip=document.createElement('p');chip.className='vbal';chip.innerHTML='<img src="art/icons/cur-stargold.webp" alt=""><b>'+Math.max(0,rb.bit-add).toLocaleString('en')+'</b><span class="vbl"> stargold</span>';P.prepend(chip)}
   const b=chip.querySelector('b'),end=()=>{b.textContent=rb.bit.toLocaleString('en');chip.classList.add('hit');setTimeout(()=>chip.classList.remove('hit'),300)};if(RM){end();return}
   setTimeout(()=>{if(!src.isConnected)return;const a=src.getBoundingClientRect(),c=chip.querySelector('img').getBoundingClientRect();for(let i=0;i<6;i++){const f=document.createElement('img');f.src=src.src;f.className='vcoin';f.alt='';f.style.left=a.left+'px';f.style.top=a.top+'px';document.body.appendChild(f);
     const dx=c.left-a.left,dy=c.top-a.top,an=f.animate([{transform:'translate(0,0) scale(.9)',opacity:1},{transform:'translate('+(dx*.4+(i-2.5)*14)+'px,'+(dy*.35-30)+'px) scale(1.1)',opacity:1,offset:.4},{transform:'translate('+dx+'px,'+dy+'px) scale(.6)',opacity:.9}],{duration:650,delay:i*70,easing:'cubic-bezier(.5,0,.3,1)',fill:'both'});an.onfinish=()=>{f.remove();if(i===5)end();else sfx(1250+i*60,.04,'sine',.03)}}},1500)}
