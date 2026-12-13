@@ -2,15 +2,26 @@
 # panel seams (dark lines in the colour, a groove in the normal map, rougher in the seams), grime and wear in the roughness,
 # orange trim decals along the wings and nose, ambient occlusion, and emissive engine rings (orange) at each pod's rear.
 # One material, 1024 maps (base, ORM, normal, emissive). Export GLB, then meshopt + webp with tools/art/glb_pack.mjs.
+# v5r27: hero detail for the close-ups (launch_c, the docking beat): real bevels on every hard edge (geometry, plus the Bevel
+# shader in the normal bake), edge wear on convex edges (light worn metal, from Cycles pointiness), deeper panel seams with
+# small decals (nose chevrons and a vent grille on the deck, hazard stripes and ID plates
+# on the wings) and a teal emissive trim strip along the body's sides. Bakes at 2048, packed at 2048 (webp).
+# The source is the original toy model: git show 1c9c560:public/models/ships/skiff.glb, decompressed with gltf-transform.
 # /tmp/bpyenv/bin/python tools/art/skiff_pbr.py <decompressed skiff.glb> <out.glb>
 import bpy, sys, math, numpy as np
 src, dst = sys.argv[-2], sys.argv[-1]
-RES = 1024
+RES = 2048
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 64
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 12   # v5r27: 2048 bakes; colour, roughness and emission need few samples (the bevel normal and AO take more)
 ob = [o for o in sc.objects if o.type == 'MESH'][0]; me = ob.data
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+# v5r27: bevel every hard edge (two segments, a few mm at game scale), so the close-ups catch a highlight on each edge
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')   # the import splits every hard edge: weld them so they can bevel
+bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = .009; bv.segments = 2; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(32)
+bv.harden_normals = True; bv.miter_outer = 'MITER_ARC'; bv.use_clamp_overlap = True
+bpy.ops.object.modifier_apply(modifier='bevel')
+me = ob.data; me.calc_loop_triangles(); print('tris after bevel', len(me.loop_triangles), flush=True)
 # a second UV set for the bake (the first one points into the 64x4 palette)
 bake_uv = me.uv_layers.new(name='bake'); me.uv_layers.active = bake_uv
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
@@ -62,7 +73,7 @@ for mi, m in enumerate(me.materials):
     if not glow:
         # colour: seams dark, a little grime
         g = add(nt, 'ShaderNodeMapRange'); nt.links.new(noi.outputs['Fac'], g.inputs[0]); g.inputs[1].default_value = .35; g.inputs[2].default_value = .7; g.inputs[3].default_value = .8; g.inputs[4].default_value = 1.04
-        k = math_(nt, 'MULTIPLY', g.outputs[0], math_(nt, 'SUBTRACT', 1, math_(nt, 'MULTIPLY', lines, .62)))
+        k = math_(nt, 'MULTIPLY', g.outputs[0], math_(nt, 'SUBTRACT', 1, math_(nt, 'MULTIPLY', lines, .78)))   # v5r27: deeper seams
         kc = add(nt, 'ShaderNodeCombineColor'); [nt.links.new(k, kc.inputs[i]) for i in range(3)]
         mul = add(nt, 'ShaderNodeMixRGB', blend_type='MULTIPLY'); mul.inputs['Fac'].default_value = 1
         if bc: nt.links.new(bc, mul.inputs[1])
@@ -77,6 +88,40 @@ for mi, m in enumerate(me.materials):
             s = math_(nt, 'MINIMUM', math_(nt, 'MAXIMUM', s1, s2), 1)
             s = math_(nt, 'MULTIPLY', s, math_(nt, 'SUBTRACT', 1, math_(nt, 'MULTIPLY', lines, .7)))
             mx = add(nt, 'ShaderNodeMixRGB'); nt.links.new(s, mx.inputs['Fac']); nt.links.new(col, mx.inputs[1]); mx.inputs[2].default_value = (.98, .4, .08, 1); col = mx.outputs[0]
+            # v5r27 decals. up: faces looking up (the deck and the wing tops)
+            up = add(nt, 'ShaderNodeMapRange'); nt.links.new(nsep.outputs['Z'], up.inputs[0]); up.inputs[1].default_value = .6; up.inputs[2].default_value = .85; up = up.outputs[0]
+            side = math_(nt, 'SUBTRACT', 1, math_(nt, 'ABSOLUTE', nsep.outputs['Z']))
+            cur = [col]
+            def put(m, c):   # paint colour c where the mask m is 1
+                mx = add(nt, 'ShaderNodeMixRGB'); nt.links.new(m, mx.inputs['Fac']); nt.links.new(cur[0], mx.inputs[1]); mx.inputs[2].default_value = c; cur[0] = mx.outputs[0]
+            # two white chevrons on the deck ahead of the canopy, pointing at the nose
+            for x0 in (.335, .385):
+                cv = math_(nt, 'SUBTRACT', X, math_(nt, 'MULTIPLY', ay, -.6))
+                put(math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, cv, x0, x0 + .022, .003), band(nt, ay, 0, .13, .004)), up), (.86, .88, .9, 1))
+            # a vent grille on the rear deck: dark slots across the body
+            sl = math_(nt, 'FRACT', math_(nt, 'MULTIPLY', Y, 38)); sl = band(nt, sl, .2, .7, .04)
+            put(math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', sl, math_(nt, 'MULTIPLY', band(nt, X, -.27, -.17, .004), band(nt, ay, 0, .2, .004))), up), (.03, .035, .04, 1))
+            # hazard stripes on the wing tops by the pods (amber and near black, diagonal)
+            hz = math_(nt, 'FRACT', math_(nt, 'MULTIPLY', math_(nt, 'ADD', X, ay), 16)); hzm = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, ay, .74, .82, .004), band(nt, X, -.2, .1, .004)), up)
+            put(math_(nt, 'MULTIPLY', hzm, band(nt, hz, 0, .5, .03)), (.95, .62, .1, 1)); put(math_(nt, 'MULTIPLY', hzm, band(nt, hz, .5, 1, .03)), (.04, .04, .05, 1))
+            # ID plates: a light plate on each wing top with two dark bars on it (reads as a hull number at a glance)
+            pm = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, ay, .56, .68, .003), band(nt, X, .02, .2, .003)), up)
+            put(pm, (.82, .84, .86, 1))
+            for y0, y1 in ((.585, .605), (.625, .655)):
+                put(math_(nt, 'MULTIPLY', pm, math_(nt, 'MULTIPLY', band(nt, ay, y0, y1, .002), band(nt, X, .05, .17, .002))), (.08, .09, .11, 1))
+            col = cur[0]
+            # v5r27: the teal trim strip along the body's sides (emissive), a thin line at mid-height on the side walls
+            trim = math_(nt, 'MULTIPLY', math_(nt, 'MULTIPLY', band(nt, Z, -.014, .002, .003), math_(nt, 'GREATER_THAN', side, .55)), band(nt, ay, 0, .5, .01))
+            put2 = add(nt, 'ShaderNodeMixRGB'); nt.links.new(trim, put2.inputs['Fac']); nt.links.new(col, put2.inputs[1]); put2.inputs[2].default_value = (.35, 1, .9, 1); col = put2.outputs[0]
+            em = add(nt, 'ShaderNodeMixRGB'); nt.links.new(trim, em.inputs['Fac']); em.inputs[2].default_value = (.3, 1, .88, 1)
+            es0 = src_of(nt, b.inputs['Emission Color'])
+            if es0: nt.links.new(es0, em.inputs[1])
+            else: em.inputs[1].default_value = b.inputs['Emission Color'].default_value
+            nt.links.new(em.outputs[0], b.inputs['Emission Color']); nt.links.new(math_(nt, 'ADD', math_(nt, 'MULTIPLY', trim, 3), b.inputs['Emission Strength'].default_value), b.inputs['Emission Strength'])
+        # v5r27: edge wear: convex edges (Cycles pointiness) toward light bare metal
+        geo2 = add(nt, 'ShaderNodeNewGeometry'); ew = add(nt, 'ShaderNodeMapRange'); nt.links.new(geo2.outputs['Pointiness'], ew.inputs[0]); ew.inputs[1].default_value = .53; ew.inputs[2].default_value = .62
+        ewm = math_(nt, 'MULTIPLY', ew.outputs[0], .55)
+        mw = add(nt, 'ShaderNodeMixRGB'); nt.links.new(ewm, mw.inputs['Fac']); nt.links.new(col, mw.inputs[1]); mw.inputs[2].default_value = (.72, .74, .78, 1); col = mw.outputs[0]
         nt.links.new(col, b.inputs['Base Color'])
         # roughness: base, grime, seams rougher, fine scratches
         rsrc = src_of(nt, b.inputs['Roughness']); rv = b.inputs['Roughness'].default_value
@@ -86,7 +131,8 @@ for mi, m in enumerate(me.materials):
         nt.links.new(r, b.inputs['Roughness'])
     # bump: seams as grooves, scratches as fine relief
     h = math_(nt, 'SUBTRACT', math_(nt, 'SUBTRACT', 1, lines), math_(nt, 'MULTIPLY', scr.outputs['Fac'], .06))
-    bm = add(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = 0 if glow else .7; bm.inputs['Distance'].default_value = .006; nt.links.new(h, bm.inputs['Height']); nt.links.new(bm.outputs[0], b.inputs['Normal'])
+    bm = add(nt, 'ShaderNodeBump'); bm.inputs['Strength'].default_value = 0 if glow else .9; bm.inputs['Distance'].default_value = .006; nt.links.new(h, bm.inputs['Height']); nt.links.new(bm.outputs[0], b.inputs['Normal'])
+    bvn = add(nt, 'ShaderNodeBevel'); bvn.samples = 8; bvn.inputs['Radius'].default_value = .014; nt.links.new(bvn.outputs[0], bm.inputs['Normal'])   # v5r27: rounded edges in the normal bake too
     # emissive engine rings: the nozzle ring turns orange-hot, and a second ring glows on each pod's rear section
     if name == 'PaletteMaterial006':
         b.inputs['Emission Color'].default_value = EMIT_ORANGE; b.inputs['Base Color'].default_value = (1, .55, .2, 1); b.inputs['Emission Strength'].default_value = 5
@@ -105,13 +151,13 @@ def target(im):
         n.image = im; uvn = nt.nodes.get('__bakeuv') or add(nt, 'ShaderNodeUVMap', name='__bakeuv'); uvn.uv_map = 'bake'; nt.links.new(uvn.outputs[0], n.inputs[0])
         nt.nodes.active = n
 def bake(t, im, **kw):
-    target(im); bpy.ops.object.bake(type=t, margin=8, uv_layer='bake', **kw)
+    print('bake', t, flush=True); target(im); bpy.ops.object.bake(type=t, margin=8, uv_layer='bake', **kw)
 IM = {k: img(k, k == 'emit', k in ('base', 'emit')) for k in ('base', 'rough', 'metal', 'ao', 'normal', 'emit')}
 bake('DIFFUSE', IM['base'], pass_filter={'COLOR'})
 bake('ROUGHNESS', IM['rough'])
-bake('NORMAL', IM['normal'], normal_space='TANGENT')
+sc.cycles.samples = 32; bake('NORMAL', IM['normal'], normal_space='TANGENT'); sc.cycles.samples = 12
 bake('EMIT', IM['emit'])
-sc.cycles.samples = 128; bake('AO', IM['ao']); sc.cycles.samples = 64
+sc.cycles.samples = 48; bake('AO', IM['ao']); sc.cycles.samples = 12
 # metallic: route Metallic into an emission shader and bake that
 for m in me.materials:
     nt = m.node_tree; b = nt.nodes['Principled BSDF']; out = nt.nodes['Material Output']
@@ -142,6 +188,6 @@ me.materials.clear(); me.materials.append(M)
 for p in me.polygons: p.material_index = 0
 me.uv_layers.remove(me.uv_layers[0]); me.uv_layers['bake'].name = 'UVMap'
 for k, im in list(IM.items()) + [('orm', IMorm)]:
-    im.filepath_raw = '/tmp/r16/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
+    im.filepath_raw = '/tmp/r27s/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='WEBP', export_materials='EXPORT', use_selection=False, export_yup=True)
 print('done', es)

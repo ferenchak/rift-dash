@@ -104,15 +104,16 @@ const RET_SHOT = {
   kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
 };
 
+// v5r27: Moon and Kuiper refitted to their new paintings
 // v5r23: the planet's disc in the return backdrops (route-<k>-ret[-wide].webp): centre x, y and radius as fractions of the image width/height/width
 // v5r24: the painted Gemini backdrops (tools/art/gemini/route_bg.py): every stop with a body; Saturn's from its -ret cuts
-const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.517,  1.972,  0.906] }, moon: { p: [0.52,  0.767,  0.675], w: [0.505,  0.761,  0.18] }, mars: { p: [0.514,  0.781,  0.705], w: [0.505,  0.718,  0.235] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.501,  0.794,  0.711], w: [0.5,  0.73,  0.242] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
+const RET_DISC = { earth: { p: [0.52,  0.98,  1.106], w: [0.517,  1.972,  0.906] }, moon: { p: [0.5,  0.881,  0.898], w: [0.5,  0.875,  0.245] }, mars: { p: [0.514,  0.781,  0.705], w: [0.505,  0.718,  0.235] }, jupiter: { p: [0.526,  0.759,  0.675], w: [0.509,  0.694,  0.222] }, saturn: { p: [0.53,  0.735,  0.483], w: [0.508,  0.668,  0.128] }, neptune: { p: [0.529,  0.764,  0.712], w: [0.509,  0.707,  0.229] }, kuiper: { p: [0.5,  0.881,  0.898], w: [0.5,  0.871,  0.253] }, blackhole: { p: [0.506,  0.711,  0.373], w: [0.502,  0.562,  0.147] }, colony: { p: [0.525,  0.753,  0.68], w: [0.508,  0.692,  0.22] } };
 
 // v5r26: the return's light rig per stop: key, rim and second rim colours and strengths, the hemisphere sky/ground, the environment's
 // strength, and the bounce colour the planet throws up onto the skiff's belly
 const RET_LIGHT = {
   earth:   { key: 0xffd8b0, ki: 1.7, rim: 0x9fd0ff, ri: 2.0, r2c: 0x6fd6c8, r2: 1.0, hs: 0xb8ccff, hg: 0x141010, hi: .35, env: .24, bounce: 0xbfe0ff },
-  moon:    { key: 0xfff2e2, ki: 1.9, rim: 0xe4e6ec, ri: 1.6, r2c: 0xc4c8d0, r2: .7, hs: 0xe8e8ee, hg: 0x1c1c20, hi: .45, env: .3, bounce: 0xe8e6e0 },
+  moon:    { key: 0xfff2e2, ki: 1.9, rim: 0xf0e6d8, ri: 1.6, r2c: 0xc8c4d4, r2: .7, hs: 0xeee8e4, hg: 0x1c1a22, hi: .45, env: .3, bounce: 0xece4d8 },
   mars:    { key: 0xffcaa0, ki: 1.9, rim: 0xffb08a, ri: 1.5, r2c: 0xd8906a, r2: .7, hs: 0xffd2b8, hg: 0x2a120a, hi: .4, env: .28, bounce: 0xffc0a0 },
   belt:    { key: 0xffdcb8, ki: 1.8, rim: 0xd8d4cc, ri: 1.6, r2c: 0xb0a898, r2: .7, hs: 0xe0dcd4, hg: 0x1c1812, hi: .4, env: .28, bounce: 0xe0d4c0 },
   jupiter: { key: 0xffd6a8, ki: 1.9, rim: 0xffc896, ri: 1.5, r2c: 0xd8a878, r2: .7, hs: 0xffe0c0, hg: 0x2a1a0c, hi: .4, env: .28, bounce: 0xffdcb4 },
@@ -288,6 +289,7 @@ export function play(opts) {
     if (t < .8) { const u = ease(seg(t, 0, .8)), a = 1 - u; return out.set(0, 0, 0).addScaledVector(dP0, a * a).addScaledVector(dC, 2 * a * u).addScaledVector(dP1, u * u) }
     return out.lerpVectors(dP1, dP2, ease(seg(t, .95, 1.4)));
   }
+  let arkPts = null, arkR = 1; const arkC = new THREE.Vector3();   // v5r27: points on the ark's hull, its centre and bounding radius, in its own frame
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
     ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
@@ -295,6 +297,12 @@ export function play(opts) {
     ark.rotation.set(.06, -.68, 0);
     if (kind === 'return') ark.rotation.set(RS.pitch, RS.yaw, RS.roll);
     ark.updateMatrixWorld(true);
+    { const inv = ark.matrixWorld.clone().invert(), m = new THREE.Matrix4(); let n = 0; arkPts = [];   // v5r27: ~900 of the ark's own vertices (its frame), for the return's framing
+      ark.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) n += o.geometry.attributes.position.count });
+      const step = Math.max(1, Math.floor(n / 900));
+      ark.traverse(o => { const P = o.isMesh && o.geometry && o.geometry.attributes.position; if (!P) return; m.multiplyMatrices(inv, o.matrixWorld);
+        for (let i = 0; i < P.count; i += step) arkPts.push(new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(m)) });
+      const bb = new THREE.Box3().setFromPoints(arkPts); bb.getCenter(arkC); arkR = 0; for (const q of arkPts) arkR = Math.max(arkR, q.distanceTo(arkC)) }
     const box = new THREE.Box3().setFromObject(ark), sz = new THREE.Vector3(); box.getSize(sz);
     // engine nozzles at the tail (-x end of the long axis, in the ark's own frame)
     const tl = new THREE.Vector3(-ARK_LEN / 2 - .02, 0, 0);
@@ -376,6 +384,35 @@ export function play(opts) {
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
     camera.lookAt(target);
     camera.updateProjectionMatrix();
+    if (kind === 'return' && ark && arkPts) fitArk(ease(seg(t, 1.05, 1.85)), target);
+  }
+  // v5r27: once the return reaches its stop's setup, the camera is framed from the ark's own hull (projected): the distance makes the ark span
+  // ~62% of the frame width (inside 55-70% on every stop; never taller than 80% of the frame), and the ark is centred across, so
+  // the ring or the nose is never cut (Kuiper's ring ran off the left edge, Mars's ark was ~35% wide). The stop's own angle stays.
+  const fP = new THREE.Vector3(), fR = new THREE.Vector3(), fU = new THREE.Vector3(), fO = new THREE.Vector3();
+  function spanArk() {
+    ark.updateMatrixWorld(true); camera.updateMatrixWorld(true); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const q of arkPts) { fP.copy(q).applyMatrix4(ark.matrixWorld).project(camera); x0 = Math.min(x0, fP.x); x1 = Math.max(x1, fP.x); y0 = Math.min(y0, fP.y); y1 = Math.max(y1, fP.y) }
+    return [x0, x1, y0, y1];
+  }
+  function fitArk(a, target) {
+    if (a <= 0) return;
+    const T0 = target.clone(), dir = fO.subVectors(camera.position, target).normalize().clone(), D0 = camera.position.distanceTo(target);
+    const sc = ark.matrixWorld.getMaxScaleOnAxis(), Rs = arkR * sc, C = arkC.clone().applyMatrix4(ark.matrixWorld);
+    const T = T0.clone(); let D = D0;
+    const at = (T, D) => { camera.position.copy(T).addScaledVector(dir, D); camera.lookAt(T); camera.updateMatrixWorld(true); return spanArk() };
+    for (let pass = 0; pass < 2; pass++) {
+      // the distance: a bisection on the ark's projected size (it shrinks with distance), never inside the ark's bounding sphere
+      let lo = Math.max(C.distanceTo(T) + Rs * 1.08, Rs * 1.1), hi = Math.max(lo * 1.5, D0 * 4);
+      for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2, [x0, x1, y0, y1] = at(T, m), f = Math.max((x1 - x0) / 2 / .62, (y1 - y0) / 2 / .8); if (f > 1) lo = m; else hi = m }
+      D = hi;
+      // centre it across (and pull an end back in if it would leave the top or bottom)
+      const [x0, x1, y0, y1] = at(T, D), th = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      camera.matrixWorld.extractBasis(fR, fU, fP);
+      let cy = 0; if (y1 > .9) cy = y1 - .9; else if (y0 < -.9) cy = y0 + .9;
+      T.addScaledVector(fR, (x0 + x1) / 2 * D * th * camera.aspect).addScaledVector(fU, cy * D * th);
+    }
+    target.copy(T0).lerp(T, a); at(target, D0 + (D - D0) * a);
   }
 
   function update(t) {
@@ -468,7 +505,8 @@ export function play(opts) {
         const R0 = 1.6 + s.r * 1.5, len = (.4 + 7 * w * w) * s.k;
         hp0.copy(c0).addScaledVector(up1, Math.cos(s.a) * R0).addScaledVector(up2, Math.sin(s.a) * R0).addScaledVector(fwd, s.z);
         hp1.copy(hp0).addScaledVector(fwd, -len);
-        sd.subVectors(cpos, hp0).cross(fwd).normalize().multiplyScalar(s.wd * 4.2 * (.6 + w));   // wider, as the soft edge eats into it
+        const nc = Math.min(hp0.distanceTo(cpos), hp1.distanceTo(cpos), hp0.clone().lerp(hp1, .5).distanceTo(cpos));   // v5r27: a streak that passes by the lens would smear into a band across the frame: it fades out near the camera
+        sd.subVectors(cpos, hp0).cross(fwd).normalize().multiplyScalar(s.wd * 4.2 * (.6 + w) * Math.min(1, Math.max(0, (nc - 2.5) / 2)));   // wider, as the soft edge eats into it
         sp.set([hp0.x - sd.x, hp0.y - sd.y, hp0.z - sd.z, hp0.x + sd.x, hp0.y + sd.y, hp0.z + sd.z, hp1.x - sd.x * .3, hp1.y - sd.y * .3, hp1.z - sd.z * .3, hp1.x + sd.x * .3, hp1.y + sd.y * .3, hp1.z + sd.z * .3], i * 12);   // tapered to a third at the tail
       }
     }
@@ -500,7 +538,7 @@ export function play(opts) {
     try { stage(a, p) } catch (e) { finish(true); return }
     // compile first so the first frame does not hitch, then run
     const go = () => { if (!stopped) raf = requestAnimationFrame(tick) };
-    (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => { }) : Promise.resolve()).then(() => { if (opts.onReady) opts.onReady(); go() });
+    (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => { }) : Promise.resolve()).then(() => Promise.resolve(opts.onReady ? opts.onReady() : 0)).then(go);   // v5r27: onReady may return a promise (the page waits for the stop backdrop), the clock starts after it
   }, () => finish(true));
 
   return { done, stop: () => finish(false), seek: t => { opts.at = t } };
