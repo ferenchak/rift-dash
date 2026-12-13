@@ -374,6 +374,9 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     shipReq[k] = loader.loadAsync(k === 'platform' ? platURL : base + 'ships/' + k + '.glb').then(gl => {
       const m = gl.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       m.position.sub(c); m.traverse(o => { if (o.isMesh) o.castShadow = true });
+      // v5r29: the skiff's burn: additive glows at each nozzle exit (white core to cyan, fading), its solid flame cones are gone
+      if (k === 'skiff') for (const z of [2.121, -2.121]) for (let i = 0; i < 4; i++) { const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: [0xe6f4ff, 0x9cc8ff, 0x5c98ff, 0x4a70ff][i], blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+        f.userData.fl = { x: -1.8, d: .5 * i, b: [.8, 1.05, 1, .85][i], o: [.9, .6, .4, .22][i], i }; f.position.set(-1.76, -.119, z); f.renderOrder = 2; m.add(f) }
       const inner = new THREE.Group(); inner.add(m); inner.rotation.set(Math.PI / 2, 0, 0);
       const g = new THREE.Group(); g.add(inner); g.rotation.z = Math.PI / 2; g.position.z = 4; g.userData.sz = sz;
       renderer.compileAsync(g, camera, scene).catch(() => { }).then(() => { shipsG[k] = g });
@@ -830,8 +833,11 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const spd = Math.min(1, Math.abs(s.vx) / 500), thr = i === 0 ? (o.part.thr | 0) : 0;
       const fl = (RM ? 9 : 8 + Math.sin(time * 30 + i) * .8) * (1 + thr * .18) * (.75 + spd * .9);
       for (const f of s.flames) { f.scale.set(fl, fl * 1.5, 1); f.material.opacity = .55 + spd * .45 }
+      if (s.glb) { if (s.gfl !== s.glb) { s.gfl = s.glb; s.gf = []; s.glb.traverse(o => { if (o.userData.fl) s.gf.push(o) }) }
+        const k = Math.min(1.3, (.7 + spd * .5) * (1 + thr * .08));
+        for (const f of s.gf) { const u = f.userData.fl, w = RM ? 1 : 1 + .1 * Math.sin(time * 41 + u.i * 1.9 + i) + .05 * Math.sin(time * 23 + u.i); f.material.opacity = Math.min(1, u.o * k); f.position.x = u.x - u.d * (.6 + .4 * k) * w; f.scale.setScalar(u.b * (.6 + .4 * k) * w) } }
       // v5r8: an engine trail: soft glows that hang back from each nozzle (they lag when the ship slides), never with reduced motion
-      if (!s.trail) { s.trail = []; s.hist = [[], []]; for (let j = 0; j < 12; j++) { const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0xff9a3a })); t.renderOrder = 1; scene.add(t); s.trail.push(t) } }
+      if (!s.trail) { s.trail = []; s.hist = [[], []]; for (let j = 0; j < 12; j++) { const t = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: 0x6a9cff })); t.renderOrder = 1; scene.add(t); s.trail.push(t) } }
       for (let e = 0; e < 2; e++) {
         const h = s.hist[e]; s.flames[e].getWorldPosition(v3); h.unshift(v3.x, v3.y, v3.z); if (h.length > 60) h.length = 60;
         for (let j = 0; j < 6; j++) { const t = s.trail[e * 6 + j], k3 = (j + 1) * 6; if (RM || h.length < k3 + 3) { t.visible = false; continue }
