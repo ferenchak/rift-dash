@@ -1,230 +1,291 @@
-"""Rift Breaker v5: the bridge of the Long Shot, seen from the pilot's seat.
+"""Rift Breaker: the bridge of the Long Shot, seen from the pilot's seat (the home screen).
 
-Renders the cockpit frame only (console, canopy struts, glass gasket, HUD glows) with a
-transparent windshield, so the game draws the stage sky and meteors behind it.
+Renders the frame and console only, with a clear windshield: the game draws the route and the meteors behind it.
 
-Headless (Blender 5.3 as a Python module, Cycles CPU; EEVEE needs a display):
-  /tmp/bpyenv/bin/python art-src/cockpit/build_cockpit.py <out_dir> [phone|wide ...]
-Env: CK_PREVIEW=1 renders at a quarter size with 16 samples.
-Writes cockpit-<layout>.png (RGBA); convert to webp with art-src/cockpit/to_webp.py.
+  Blender -b -P art-src/cockpit/build_cockpit.py -- <out_dir> [phone|wide] [preview]
+
+Writes cockpit-phone.webp (1080x2340) and cockpit-wide.webp (2560x1440), RGBA. The window opening, the sill (dash .69 / .73)
+and the launch bay's centre (.81 / .89) are the game's CK constants in index.html: keep them when changing this file.
+Instrument pictures come from art-src/cockpit/screens (see screens.mjs). Everything is placed in screen fractions.
 """
-import bpy, bmesh, sys, os, math
-from mathutils import Vector
+import bpy, bmesh, sys, os, math, random
+import numpy as np
+from mathutils import Vector, Matrix
 
-args = [a for a in sys.argv[1:] if not a.endswith('.py')]
-OUT = args[0] if args else '/tmp/ck/render'
-LAYOUTS = args[1:] or ['phone', 'wide']
-PREV = bool(os.environ.get('CK_PREVIEW'))
-SIZES = {'phone': (1080, 2340), 'wide': (2560, 1440)}
-FOV = math.radians(64)  # vertical field of view
-
-
-def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-
-
-def mat(name, base, metal=0.0, rough=0.5, emit=None, estr=0.0, alpha=1.0):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
-    b = m.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (*base, 1)
-    b.inputs['Metallic'].default_value = metal
-    b.inputs['Roughness'].default_value = rough
-    if emit:
-        b.inputs['Emission Color'].default_value = (*emit, 1)
-        b.inputs['Emission Strength'].default_value = estr
-    if alpha < 1:
-        b.inputs['Alpha'].default_value = alpha
-    return m
+a = sys.argv[sys.argv.index("--") + 1:]
+OUT = a[0]; PREV = "preview" in a; MAP = "map" in a          # map: write cockpit-<layout>.json (screen quads, key lights) instead of rendering                                # (build_bridge.py imports the parts from here)
+LAYOUTS = [s for s in a[1:] if s in ("phone", "wide")] or ["phone", "wide"]
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIZES = {"phone": (1080, 2340), "wide": (2560, 1440)}
+FOVS = {"phone": math.radians(64), "wide": math.radians(48)}
+D = 2.3
+TEAL, AMBER, ICE, RED = (.18, .92, .80), (1, .50, .13), (.42, .74, 1), (1, .16, .22)
+os.makedirs(OUT, exist_ok=True)
+MATS = {}
 
 
-def panel_mat(name, base, metal=.65, rough=.42, scale=9.0):
-    """Gunmetal with fine panel seams and wear from noise, so big surfaces don't read as flat plastic."""
-    m = mat(name, base, metal, rough)
-    nt = m.node_tree; N, L = nt.nodes, nt.links
-    b = N['Principled BSDF']
-    tc = N.new('ShaderNodeTexCoord')
-    vor = N.new('ShaderNodeTexBrick'); vor.inputs['Scale'].default_value = scale * .6
-    vor.inputs['Mortar Size'].default_value = .012; vor.inputs['Color1'].default_value = (1, 1, 1, 1); vor.inputs['Color2'].default_value = (1, 1, 1, 1)
-    vor.inputs['Mortar'].default_value = (0, 0, 0, 1); vor.offset = 0.5
-    L.new(tc.outputs['Object'], vor.inputs['Vector'])
-    ramp = N.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[1].position = 0.6
-    L.new(vor.outputs['Color'], ramp.inputs['Fac'])
-    bump = N.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35
-    L.new(ramp.outputs['Color'], bump.inputs['Height'])
-    noise = N.new('ShaderNodeTexNoise'); noise.inputs['Scale'].default_value = 40
-    L.new(tc.outputs['Object'], noise.inputs['Vector'])
-    mr = N.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = rough - .12; mr.inputs['To Max'].default_value = rough + .15
-    L.new(noise.outputs['Fac'], mr.inputs['Value']); L.new(mr.outputs['Result'], b.inputs['Roughness'])
-    nb = N.new('ShaderNodeBump'); nb.inputs['Strength'].default_value = 0.08
-    L.new(noise.outputs['Fac'], nb.inputs['Height']); L.new(nb.outputs['Normal'], bump.inputs['Normal'])
-    L.new(bump.outputs['Normal'], b.inputs['Normal'])
-    # darken seams
-    mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'
-    mix.inputs[6].default_value = (*[c * .35 for c in base], 1); mix.inputs[7].default_value = (*base, 1)
-    L.new(ramp.outputs['Color'], mix.inputs['Factor']); L.new(mix.outputs[2], b.inputs['Base Color'])
-    return m
+def mat(name, base=(0, 0, 0), metal=0.0, rough=.5, emit=None, es=0.0, coat=0.0, wear=False):
+    if name in MATS: return MATS[name]
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*base, 1); b.inputs["Metallic"].default_value = metal
+    b.inputs["Roughness"].default_value = rough; b.inputs["Coat Weight"].default_value = coat
+    if emit: b.inputs["Emission Color"].default_value = (*emit, 1); b.inputs["Emission Strength"].default_value = es
+    if wear:
+        tc, n, r = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMapRange")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 9, 8
+        r.inputs[3].default_value, r.inputs[4].default_value = rough - .13, rough + .17
+        nt.links.new(tc.outputs["Object"], n.inputs["Vector"]); nt.links.new(n.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Roughness"])
+    MATS[name] = m; return m
 
 
-def prism(name, profile, x0, x1, m, bevel=.012, seg=3):
-    """Extrude a (y, z) profile along x."""
-    bm = bmesh.new()
-    a = [bm.verts.new((x0, y, z)) for y, z in profile]
-    b = [bm.verts.new((x1, y, z)) for y, z in profile]
-    n = len(profile)
-    for i in range(n):
-        j = (i + 1) % n
-        bm.faces.new((a[i], a[j], b[j], b[i]))
-    bm.faces.new(list(reversed(a))); bm.faces.new(b)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
-    ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
-    ob.data.materials.append(m)
+def screen_mat(pic, es=1.5):
+    if pic in MATS: return MATS[pic]
+    m = bpy.data.materials.new(pic); m.use_nodes = True; nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(os.path.join(HERE, "screens", pic + ".png"), check_existing=True)
+    b.inputs["Base Color"].default_value = (.005, .008, .01, 1); b.inputs["Roughness"].default_value = .16
+    nt.links.new(t.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = es
+    MATS[pic] = m; return m
+
+
+def link(me, m, mw, bevel=0.0, seg=3):
+    o = bpy.data.objects.new("o", me); bpy.context.collection.objects.link(o); o.data.materials.append(m); o.matrix_world = mw
     if bevel:
-        bv = ob.modifiers.new('bv', 'BEVEL'); bv.width = bevel; bv.segments = seg; bv.limit_method = 'ANGLE'
-    for f in me.polygons: f.use_smooth = True
-    return ob
+        bv = o.modifiers.new("b", "BEVEL"); bv.width, bv.segments, bv.limit_method = bevel, seg, "ANGLE"
+        me.shade_smooth()
+    return o
 
 
-def beam(name, p0, p1, w, d, m, bevel=.01):
-    """A box beam between two points, w wide (screen-facing), d deep."""
-    p0, p1 = Vector(p0), Vector(p1)
-    bpy.ops.mesh.primitive_cube_add(size=1)
-    ob = bpy.context.object; ob.name = name
-    v = p1 - p0
-    ob.location = (p0 + p1) / 2
-    ob.scale = (w, d, v.length)
-    ob.rotation_mode = 'QUATERNION'
-    ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(v.normalized())
-    ob.data.materials.append(m)
-    bv = ob.modifiers.new('bv', 'BEVEL'); bv.width = bevel; bv.segments = 3
-    bpy.ops.object.shade_smooth()
-    return ob
+def box(mw, w, h, t, m, bevel=.004, corner=0.0):
+    """A slab w x h standing t proud of the plane mw (x right, y up the surface, z out of it); corner rounds its outline."""
+    bm = bmesh.new()
+    if corner:
+        pts = []
+        for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            for k in range(7):
+                an = math.radians(a0 + 15 * k); pts.append((sx * (w / 2 - corner) + corner * math.cos(an), sy * (h / 2 - corner) + corner * math.sin(an)))
+    else:
+        pts = [(w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2)]
+    lo, hi = [bm.verts.new((*p, 0)) for p in pts], [bm.verts.new((*p, t)) for p in pts]
+    bm.faces.new(hi); bm.faces.new(lo[::-1]); n = len(pts)
+    for i in range(n): bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("b"); bm.to_mesh(me); bm.free()
+    return link(me, m, mw, bevel)
 
 
-def plane(name, c, sx, sy, m, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_plane_add(size=1, location=c, rotation=rot)
-    ob = bpy.context.object; ob.name = name; ob.scale = (sx, sy, 1)
-    ob.data.materials.append(m)
-    return ob
+def ring(mw, w, h, t, thick, m, corner, bevel=.003):
+    """A rounded rectangular frame around a w x h opening."""
+    def outline(w_, h_, c_):
+        p = []
+        for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            for k in range(7):
+                an = math.radians(a0 + 15 * k); p.append((sx * (w_ / 2 - c_) + c_ * math.cos(an), sy * (h_ / 2 - c_) + c_ * math.sin(an)))
+        return p
+    i_, o_ = outline(w, h, corner), outline(w + 2 * thick, h + 2 * thick, corner + thick); n = len(i_); bm = bmesh.new()
+    V = [[bm.verts.new((*p, z)) for p in ps] for ps, z in ((i_, 0), (i_, t), (o_, t), (o_, 0))]
+    for r in range(4):
+        for k in range(n): bm.faces.new((V[r][k], V[r][(k + 1) % n], V[(r + 1) % 4][(k + 1) % n], V[(r + 1) % 4][k]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("r"); bm.to_mesh(me); bm.free(); return link(me, m, mw, bevel)
+
+
+def cyl(mw, r, t, m, r2=None, bevel=.003, seg=40):
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=t)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, t / 2)); me = bpy.data.meshes.new("c"); bm.to_mesh(me); bm.free(); return link(me, m, mw, bevel)
+
+
+def picture(mw, w, h, pic, lift, es=1.5):
+    me = bpy.data.meshes.new("p"); me.from_pydata([(-w / 2, -h / 2, lift), (w / 2, -h / 2, lift), (w / 2, h / 2, lift), (-w / 2, h / 2, lift)], [], [(0, 1, 2, 3)])
+    uv = me.uv_layers.new(); [setattr(uv.data[i], "uv", c) for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    o = link(me, screen_mat(pic, es), mw); o.name = "pic:" + pic; return o
+
+
+def beam(p0, p1, w, d, m, bevel=.01):
+    p0, p1 = Vector(p0), Vector(p1); v = p1 - p0
+    mw = Matrix.Translation(p0) @ Vector((0, 0, 1)).rotation_difference(v.normalized()).to_matrix().to_4x4()
+    return box(mw, w, d, v.length, m, bevel)
 
 
 def build(layout):
-    reset()
-    W, H = SIZES[layout]
-    if PREV: W, H = W // 4, H // 4
-    asp = W / H
-    th = math.tan(FOV / 2)
-    sc = bpy.context.scene
-    cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam'))
-    sc.collection.objects.link(cam); sc.camera = cam
-    cam.data.sensor_fit = 'VERTICAL'; cam.data.angle_y = FOV if asp < 1 else math.radians(48)
-    if asp >= 1: th = math.tan(math.radians(48) / 2)
-    cam.rotation_euler = (math.radians(90), 0, 0)  # looking along +Y, z up
-    # where things sit: depth D for the dash; screen fractions measured from the centre
-    D = 2.3
-    hw = D * th * asp  # half visible width at depth D
-    # ---------------- materials
-    gun = panel_mat('gun', (.05, .06, .09), .75, .42, 7)
-    gun2 = panel_mat('gun2', (.08, .095, .14), .65, .36, 11)
-    dark = mat('dark', (.008, .01, .016), .2, .72)
-    rimA = mat('rimA', (.05, .02, .0), 0, .4, (1, .5, .18), 1.2)
-    rubber = mat('rubber', (.015, .016, .02), 0, .8)
-    teal = mat('teal', (.02, .1, .1), 0, .3, (.31, .84, .78), 2.2)
-    tealS = mat('tealS', (.01, .04, .05), 0, .25, (.12, .42, .46), .55)
-    amber = mat('amber', (.1, .05, .01), 0, .3, (1, .55, .2), 2.2)
-    red = mat('red', (.1, .01, .02), 0, .3, (1, .23, .36), 2)
-    glassrim = mat('glassrim', (.02, .04, .06), 0, .2, (.45, .8, 1), 1.4)
-    # ---------------- console (dashboard) across the bottom
-    zt = -D * th * (0.42 if asp < 1 else 0.52)    # top edge of the dash in the frame
-    prof = [(1.05, zt - .55), (1.15, zt - .3), (1.45, zt - .17), (D + .1, zt), (D + .22, zt + .03), (D + .26, zt - .06), (D + .3, zt - 2.5), (1.05, zt - 2.5)]
-    X = hw * 2.2
-    prism('dash', prof, -X, X, gun, .02)
-    # glare shield lip (rubber)
-    prism('lip', [(D + .08, zt + .005), (D + .3, zt + .045), (D + .32, zt + .005), (D + .1, zt - .02)], -X, X, rubber, .006)
-    # front armrest rail
-    prism('rail', [(1.0, zt - .58), (1.12, zt - .5), (1.2, zt - .6), (1.08, zt - .7)], -X, X, gun2, .02)
-    # instrument bays on the slope: left and right screens, a row of keys; the middle stays calm for the Start button
-    def onslope(x, t, w, h, m, lift=.004):
-        y = 1.45 + (D - 1.45) * t
-        z = (zt - .17) + .17 * t + lift
-        ang = math.atan2(.17, D - 1.45)
-        return plane('p', (x, y, z), w, h, m, (ang, 0, 0))
-    sx = hw * (0.62 if asp < 1 else 0.55)
-    sw = hw * (0.42 if asp < 1 else 0.3)
+    bpy.ops.wm.read_factory_settings(use_empty=True); MATS.clear()
+    W, H = SIZES[layout]; ph = layout == "phone"; asp = W / H; th = math.tan(FOVS[layout] / 2); sc = bpy.context.scene
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.sensor_fit = "VERTICAL"; cam.data.angle_y = FOVS[layout]; cam.rotation_euler = (math.pi / 2, 0, 0); cam.data.clip_start = .01
+    hw = D * th * asp
+    P = lambda x, y, d: Vector(((x - .5) * 2 * th * asp * d, d, (.5 - y) * 2 * th * d))
+
+    class Surf:
+        """A slope across the console between two lines given as (screen y, depth)."""
+        def __init__(s, top, bot):
+            s.a, s.b = P(.5, *top), P(.5, *bot); s.len = (s.b - s.a).length; up = (s.a - s.b).normalized(); n = Vector((1, 0, 0)).cross(up)
+            s.R = Matrix((Vector((1, 0, 0)), up, n)).transposed().to_4x4()
+        def at(s, x, v):
+            p = s.a.lerp(s.b, v); return Matrix.Translation((((x - .5) * 2 * th * asp) * p.y, p.y, p.z)) @ s.R
+        def w(s, f, v=.5): return f * 2 * th * asp * s.a.lerp(s.b, v).y
+
+    hull = mat("hull", (.045, .060, .095), .85, .34, wear=True)
+    hull2 = mat("hull2", (.085, .105, .155), .85, .30, wear=True)
+    deck = mat("deck", (.022, .030, .050), .70, .42, wear=True)
+    black = mat("black", (.006, .008, .012), .1, .5)
+    trim = mat("trim", (.55, .30, .10), 1, .28)
+    steel = mat("steel", (.42, .47, .54), 1, .24)
+    g_teal, g_amb, g_ice, g_red = mat("gt", emit=TEAL, es=1.5), mat("ga", emit=AMBER, es=2.2), mat("gi", emit=ICE, es=1.4), mat("gr", emit=RED, es=1.6)
+    soft = mat("soft", emit=TEAL, es=1.1); rimg = mat("rimg", emit=(.30, .74, 1), es=1.15)
+
+    if ph: bank, desk, front = Surf((.700, 2.16), (.768, 2.06)), Surf((.770, 2.05), (.888, 1.60)), Surf((.893, 1.58), (1.03, 1.46))
+    else: bank, desk, front = Surf((.748, 2.16), (.822, 2.07)), Surf((.826, 2.05), (.962, 1.72)), Surf((.966, 1.70), (1.06, 1.62))
+    # ------------------------------------------------ body under everything, and the sill in front of the glass
+    for s, t in ((bank, -.05), (desk, -.05), (front, -.05)): box(s.at(.5, .5) @ Matrix.Translation((0, 0, t)), hw * 4, s.len * 1.25, .03, black, 0)
+    zt = P(.5, .69 if ph else .73, D).z
+    box(Matrix.Translation((0, D + .02, zt - .075)) @ Matrix.Rotation(math.pi / 2, 4, "X"), hw * 4.4, .11, .05, hull2, .012)
+    beam((-hw * 2.2, D - .045, zt - .028), (hw * 2.2, D - .045, zt - .028), .010, .010, mat("sill", emit=AMBER, es=1.6), .002)
+
+    # ------------------------------------------------ instrument bank: separate modules with gaps between them
+    def module(s, x, v, w, h, kind, pic, es=1.5):
+        mw = s.at(x, v); box(mw, w + .030, h + .030, .012, hull2, .005, .016)
+        if kind == "screen":
+            ring(mw @ Matrix.Translation((0, 0, .012)), w, h, .012, .007, black, .012, .002); picture(mw, w, h, pic, .0135, es)
+            ring(mw @ Matrix.Translation((0, 0, .012)), w + .014, h + .014, .004, .0022, soft, .016, .0005)
+        else:
+            r = h / 2; ring(mw @ Matrix.Translation((0, 0, .012)), 2 * r * .99, 2 * r * .99, .016, .009, steel, r * .985, .003); picture(mw, 2 * r, 2 * r, pic, .0135, es)
+    bh = bank.len * (.80 if ph else .80)
+    px_ = lambda w_: w_ / bank.w(1)                                  # a world width as a screen fraction
+    if ph:
+        sw, ww, dw = bh * 1.5, bh * 2.1, bh
+        items = [("screen", "radar", sw), ("dial", "dialB", dw), ("screen", "wave", ww), ("dial", "dialA", dw), ("screen", "route", sw)]
+    else:
+        ww, dw = bh * 4.0, bh
+        items = [("dial", "dialB", dw), ("dial", "horizon", dw), ("screen", "wave", ww), ("dial", "dialA", dw), ("dial", "dialB", dw)]
+    gap = .046; tot = sum(i[2] for i in items) + gap * (len(items) - 1)
+    fit = min(1, bank.w(.985) / tot) if ph else 1; x = -tot * fit / 2
+    for kind, pic, w in items:
+        w *= fit; hh = bh * fit; module(bank, .5 + px_(x + w / 2), .5, w if kind == "screen" else hh, hh, kind, pic); x += w + gap * fit
+    if not ph:
+        for s in (-1, 1):                                            # vents and key rows outside the dials, up to the wings
+            for k in range(9): box(bank.at(.5 + s * (.222 + k * .0052), .5), .010, bh, .012, black if k % 2 else hull2, .002)
+
+    # ------------------------------------------------ the desk: plated, with the launch bay recessed in the middle
+    by = .81 if ph else .89
+    dy = lambda y: next(v / 200 for v in range(-20, 221) if (lambda p: .5 - p.z / (2 * th * p.y))(desk.a.lerp(desk.b, v / 200)) >= y)
+    vb = dy(by); bw, bl = (desk.w(.64, vb), desk.len * .70) if ph else (desk.w(.25, vb), desk.len * .74)
+    mw = desk.at(.5, vb)
+    box(mw @ Matrix.Translation((0, 0, -.018)), bw + .05, bl + .05, .006, black, 0)
+    box(mw @ Matrix.Translation((0, 0, -.013)), bw, bl, .004, deck, .002, .03)
+    ring(mw @ Matrix.Translation((0, 0, -.010)), bw, bl, .022, .020, hull2, .032, .005)
+    ring(mw @ Matrix.Translation((0, 0, -.008)), bw - .012, bl - .012, .004, .0045, g_amb, .028, .001)
+    for s in (-1, 1):                                                # runway lights towards the window, faint under the button
+        for k in range(5):
+            box(mw @ Matrix.Translation((s * bw * .40, bl * (-.36 + .18 * k), -.009)), .030, .008, .002, mat("run%d" % k, emit=AMBER, es=.35 + k * .35), .001, .003)
+    side = (desk.w(1.25, .5) - bw) / 2
+    for s in (-1, 1):                                                # plates either side of the bay
+        cx = bw / 2 + .034
+        for k, (wf, m) in enumerate(((.30, hull), (.34, hull2), (.36, hull))):
+            w = side * wf - .006; c = cx + w / 2
+            for r, (vc, hf) in enumerate(((.24, .46), (.75, .50))):
+                box(Matrix.Translation(desk.at(.5, vc).translation + Vector((s * c, 0, 0))) @ desk.R, w, desk.len * hf - .008, .010, m if r else hull2, .004, .008)
+            cx += w + .006
+    # ------------------------------------------------ front rail: levers and lit keys on the phone, a key strip on wide
+    box(front.at(.5, .04) @ Matrix.Translation((0, 0, -.004)), hw * 3, .030, .026, hull2, .010)
+    rnd = random.Random(5)
+    def keys(s, x0, x1, v, n, size):
+        for i in range(n):
+            x_ = x0 + (x1 - x0) * (i + .5) / n; q = rnd.random(); m_ = s.at(x_, v)
+            box(m_, size * 1.25, size * 1.25, .006, black, .002, size * .2); box(m_, size, size, .014, hull2, .003, size * .2)
+            k_ = box(m_ @ Matrix.Translation((0, size * .18, .014)), size * .5, size * .16, .0012, g_teal if q < .5 else g_amb if q < .78 else g_ice if q < .94 else g_red, 0, size * .07)
+            k_.name = "key:" + ("t" if q < .5 else "a" if q < .78 else "i" if q < .94 else "r")
+    if ph:
+        h2 = front.len * .60
+        for x_, pic in ((.155, "ark"), (.845, "vault")): module(front, x_, .48, h2 * 1.5, h2, "screen", pic, 1.35)
+        keys(front, .325, .675, .27, 6, .042); keys(front, .325, .675, .52, 6, .042)
+        for i in range(5):                                           # a bank of faders under the keys
+            m_ = front.at(.36 + .07 * i, .80); box(m_, .006, .060, .003, black, 0); box(m_ @ Matrix.Translation((0, -.018 + .012 * ((i * 3) % 4), 0)), .022, .012, .014, steel, .003)
+    else:
+        keys(front, .30, .70, .40, 22, .034)
+        for s in (-1, 1):                                            # angled side consoles, each with one large screen
+            c = P(.5 + s * .372, .872, 1.86)
+            R = Matrix.Rotation(-s * math.radians(17), 4, "Z") @ Matrix.Rotation(math.radians(33), 4, "X")
+            mw = Matrix.Translation(c) @ R; h_, w_ = .225, .36
+            box(mw @ Matrix.Translation((0, -.01, -.05)), w_ + .11, h_ + .10, .05, hull, .012, .03); box(mw, w_ + .055, h_ + .05, .010, hull2, .005, .022)
+            ring(mw @ Matrix.Translation((0, 0, .010)), w_, h_, .014, .008, black, .014, .002); picture(mw, w_, h_, "radar" if s < 0 else "route", .0125)
+            ring(mw @ Matrix.Translation((0, 0, .010)), w_ + .016, h_ + .016, .005, .0025, soft, .018, .0005)
+            c = P(.5 + s * .508, .862, 1.74); R = Matrix.Rotation(-s * math.radians(38), 4, "Z") @ Matrix.Rotation(math.radians(38), 4, "X")
+            mw = Matrix.Translation(c) @ R; h_, w_ = .20, .30
+            box(mw @ Matrix.Translation((0, -.01, -.05)), w_ + .10, h_ + .10, .05, hull, .012, .03); box(mw, w_ + .05, h_ + .045, .010, hull2, .005, .022)
+            ring(mw @ Matrix.Translation((0, 0, .010)), w_, h_, .014, .008, black, .014, .002); picture(mw, w_, h_, "ark" if s < 0 else "vault", .0125)
+            for i in range(3):                                       # throttle levers beside the bay
+                b_ = desk.at(.5 + s * (.172 + .022 * i), .52); box(b_, .012, .20, .004, black, 0)
+                tip = b_.translation + Vector((0, .02 + .03 * i, .085)); beam(b_.translation, tip, .010, .010, steel, .002)
+                cyl(Matrix.Translation(tip - Vector((.019, 0, 0))) @ Matrix.Rotation(math.pi / 2, 4, "Y"), .014, .038, trim if i == 1 else black, bevel=.004)
+
+    # ------------------------------------------------ canopy: the same opening as before, in plated beams with a lit gasket
+    top = D * th * (.86 if ph else .80); px = hw * (1.04 if ph else .86)
     for s in (-1, 1):
-        onslope(s * sx, .55, sw * 1.12, .42, dark, .006)            # bezel
-        onslope(s * sx, .55, sw, .34, tealS if s < 0 else tealS, .009)  # screen glow
-        for i in range(5):                                       # bar graph lines on the screen
-            onslope(s * sx - sw * .35 + i * sw * .17, .5, sw * .06, .08 + .05 * ((i * 7 + (s > 0)) % 3), teal if s < 0 else amber, .012)
-        for i in range(6):                                       # key row
-            onslope(s * sx - sw * .45 + i * sw * .18, .14, sw * .1, .06, [teal, amber, dark, dark, red, teal][(i + (s > 0) * 2) % 6], .01)
-    # centre: launch bay hatch outline with hazard stripes, dim so the Start button owns it
-    onslope(0, .45, hw * .62, .56, rimA, .003)   # launch bay rim (amber), the Start button sits here
-    onslope(0, .45, hw * .6, .53, dark, .005)
-    for i in range(9):
-        onslope(-hw * .24 + i * hw * .06, .12, hw * .025, .05, amber if i % 2 == 0 else dark, .008)
-    # ---------------- canopy: two A-pillars, a top bow, a gasket glow along the glass edge
-    top = D * th * (0.86 if asp < 1 else 0.8)
-    px = hw * (1.04 if asp < 1 else 0.86)
-    for s in (-1, 1):
-        a = (s * px, D + .2, zt + .02); b = (s * px * (.94 if asp < 1 else .8), D + .2, top)
-        beam('pillar', a, b, .16 if asp < 1 else .26, .22, gun, .02)
-        beam('pillarIn', (a[0] - s * .11, a[1] - .1, a[2] + .05), (b[0] - s * .1, b[1] - .1, b[2] - .02), .02, .02, glassrim, .004)
-        # rivets
-        for i in range(9):
-            t = (i + .5) / 9
-            p = Vector(a).lerp(Vector(b), t)
-            bpy.ops.mesh.primitive_uv_sphere_add(radius=.012, location=(p.x - s * .06, p.y - .12, p.z), segments=10, ring_count=6)
-            bpy.context.object.data.materials.append(gun2)
-        # side cheek panels (only seen on wide)
-        if asp >= 1:
-            prism('cheek', [(1.0, zt), (D + .2, zt + .02), (D + .2, top), (1.0, top + .4)], s * px * 1.02, s * hw * 2, gun2, .02)
-    # top bow: slightly arched bar with a grab handle
-    n = 14
+        A, B = Vector((s * px, D + .2, zt + .02)), Vector((s * px * (.94 if ph else .8), D + .2, top)); w = .16 if ph else .26
+        ex = (A - B) * .06; beam(A + ex, B - ex * 1.6, w, .16, hull, .02)
+        if ph: box(Matrix.Translation((s * (hw * 1.30), D + .22, (zt + top) / 2)) @ Matrix.Rotation(math.pi / 2, 4, "X"), hw * .52, (top - zt) * 1.4, .02, black, 0)
+        beam(A, B, w, .22, hull, .02)
+        n = 7 if ph else 5
+        for i in range(n):                                           # plates with gaps, a status light in every second one
+            p, q = A.lerp(B, (i + .06) / n), A.lerp(B, (i + .94) / n); off = Vector((s * w * .10, -.115, 0)); beam(p + off, q + off, w * .62, .02, hull2 if i % 2 else hull, .006)
+            mid = (p + q) / 2 + Vector((s * w * .10, -.130, 0)); beam(mid - Vector((0, 0, .035)), mid + Vector((0, 0, .035)), .006, .006, g_teal if i % 2 else g_amb, .001)
+        beam((A.x - s * w * .62, D + .10, zt + .05), (B.x - s * w * .58, D + .10, top - .02), .011, .011, rimg, .003)
+        if not ph:
+            for k, (y0, y1) in enumerate(((1.75, D + .16), (1.2, 1.73))):   # cabin walls, plated, with one long light
+                me = bpy.data.meshes.new("w"); X0, X1 = s * px * 1.06, s * hw * 1.15
+                f = lambda y: X0 + (X1 - X0) * (D + .16 - y) / (D + .16 - 1.2)
+                me.from_pydata([(f(y0), y0, zt - .1), (f(y1), y1, zt - .1), (f(y1), y1, top + .3), (f(y0), y0, top + .3)], [], [(0, 1, 2, 3)]); link(me, hull, Matrix()).modifiers.new("s", "SOLIDIFY").thickness = .02
+            beam((s * px * 1.06, D + .15, zt - .1), (s * px * 1.06, D + .15, top + .3), .05, .05, hull2, .01)
+            beam((s * px * 1.04, D + .1, zt + .30), (s * hw * 1.10, 1.3, zt + .30), .010, .010, soft, .002)
+    n = 14; f = lambda t: Vector((-px * .9 + 2 * px * .9 * t, D + .2, top + .05 * math.sin(math.pi * t)))
+    for i in range(n): beam(f(i / n), f((i + 1) / n), .18, .2 if ph else .24, hull, 0)
+    beam((-px * .74, D + .08, top - .095), (px * .74, D + .08, top - .095), .010, .010, rimg, .003)
+    box(Matrix.Translation((0, D + .23, top + .22)) @ Matrix.Rotation(math.pi / 2, 4, "X"), hw * 4, .30, .02, hull, 0)
+    n = 7 if ph else 13; span = hw * 2.3                              # overhead panel: plates, vents and small lights
     for i in range(n):
-        t0, t1 = i / n, (i + 1) / n
-        f = lambda t: (-px * .9 + 2 * px * .9 * t, D + .2, top + .05 * math.sin(math.pi * t))
-        beam('bow', f(t0), f(t1), .18, .2 if asp < 1 else .24, gun, .0)
-    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, D + .05, top + .18)); ob = bpy.context.object
-    ob.scale = (hw * 4, .4, .3); ob.data.materials.append(gun2)
-    beam('gasketT', (-px * .74, D + .08, top - .095), (px * .74, D + .08, top - .095), .015, .015, glassrim, .003)
-    beam('gasketB', (-px * .95, D + .12, zt + .05), (px * .95, D + .12, zt + .05), .012, .012, glassrim, .003)
-    # a small amber warning lamp on each pillar foot
-    for s in (-1, 1):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.03, location=(s * px * .93, D + .05, zt + .1))
-        bpy.context.object.data.materials.append(amber if s > 0 else teal)
-    for s in (-1, 1):
-        bx = s * hw * (0.9 if asp < 1 else 0.62)
-        beam('lever', (bx, 1.5, zt - .2), (bx + s * .02, 1.62, zt + .02), .035, .035, gun2, .01)
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=.04, location=(bx + s * .02, 1.62, zt + .04)); bpy.context.object.data.materials.append(red if s < 0 else rubber)
-    for i in range(12):
-        x = -px * .6 + i * px * .11
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(x, D - .05, top + .02)); ob = bpy.context.object
-        ob.scale = (.025, .03, .05); ob.data.materials.append([teal, dark, dark, amber][i % 4])
-    # ---------------- lights: cool starlight through the glass, a warm cabin fill from behind, teal spill
-    def area(name, loc, rot, size, energy, col):
-        l = bpy.data.lights.new(name, 'AREA'); l.size = size; l.energy = energy; l.color = col
-        o = bpy.data.objects.new(name, l); o.location = loc; o.rotation_euler = rot; sc.collection.objects.link(o)
-    area('sky', (0, D + 3, 1.6), (math.radians(-120), 0, 0), 4, 170, (.78, .86, 1))
-    area('rimL', (-hw * 2, D + 1, .4), (math.radians(-100), math.radians(-40), 0), 2, 120, (.55, .7, 1))
-    area('fill', (0, -.6, .5), (math.radians(70), 0, 0), 3, 30, (1, .7, .45))
-    area('teal', (0, 1.4, zt + .4), (math.radians(180), 0, 0), 1.5, 25, (.3, .85, .8))
-    sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
-    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.01, .012, .02, 1)
-    sc.world.node_tree.nodes['Background'].inputs[1].default_value = .4
-    # ---------------- render
-    r = sc.render; r.engine = 'CYCLES'; r.resolution_x, r.resolution_y = W, H; r.film_transparent = True
-    sc.cycles.device = 'CPU'; sc.cycles.samples = 16 if PREV else 96; sc.cycles.use_denoising = True
-    sc.cycles.max_bounces = 6
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
-    r.image_settings.file_format = 'PNG'; r.image_settings.color_mode = 'RGBA'
-    os.makedirs(OUT, exist_ok=True)
-    r.filepath = os.path.join(OUT, 'cockpit-' + layout + ('-prev' if PREV else '') + '.png')
-    bpy.ops.render.render(write_still=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'cockpit-' + layout + '.blend'))
-    print('wrote', r.filepath)
+        c = -span / 2 + span * (i + .5) / n; m_ = Matrix.Translation((c, D + .02, top + .16)) @ Matrix.Rotation(math.radians(66), 4, "X")
+        box(m_, span / n - .014, .30, .02, hull2 if i % 2 else hull, .008, .012)
+        if i % 2:
+            for k in range(5): box(m_ @ Matrix.Translation((0, -.09 + .032 * k, .020)), span / n * .6, .012, .003, black, 0)
+        else:
+            for k in range(3): box(m_ @ Matrix.Translation((-.030 + .030 * k, -.105, .020)), .014, .014, .004, (g_teal, g_amb, g_ice)[(k + i) % 3], .001, .004)
+    box(Matrix.Translation((0, D + .1, top + .50)) @ Matrix.Rotation(math.radians(60), 4, "X"), hw * 4, .5, .03, black, 0)
+
+    # ------------------------------------------------ light: cold from outside, a warm pool over the console, the screens do the rest
+    def area(loc, to, size, e, col, sy=None):
+        l = bpy.data.lights.new("l", "AREA"); l.size, l.energy, l.color = size, e, col
+        if sy: l.shape, l.size_y = "RECTANGLE", sy
+        o = bpy.data.objects.new("l", l); sc.collection.objects.link(o); o.location = loc; o.rotation_euler = (Vector(to) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    area((0, D + 2.2, 1.3), (0, 1.8, zt - .1), 3.2, 120, (.70, .84, 1))
+    area((-hw * 1.6, D + 1.2, .5), (0, 1.6, zt), 1.4, 70, (.45, .65, 1)); area((hw * 1.6, D + 1.2, .5), (0, 1.6, zt), 1.4, 45, (.75, .6, 1))
+    area((0, 1.2, zt + .75), (0, 1.9, zt - .1), .8, 7, (1, .72, .45)); area((0, .1, .2), (0, 2.3, .1), 1.4, 9, (.55, .72, 1))
+    sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (.05, .08, .14, 1); sc.world.node_tree.nodes["Background"].inputs[1].default_value = .35
+
+    r = sc.render; r.engine = "CYCLES"; pr = bpy.context.preferences.addons["cycles"].preferences
+    try:
+        pr.compute_device_type = "METAL"; pr.get_devices(); [setattr(d, "use", True) for d in pr.devices]; sc.cycles.device = "GPU"
+    except Exception as e: print("cpu", e)
+    r.resolution_x, r.resolution_y = (W // 2, H // 2) if PREV else (W, H); r.film_transparent = True
+    sc.cycles.samples = 48 if PREV else 256; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 6; sc.cycles.sample_clamp_indirect = 4
+    sc.view_settings.view_transform = "Standard"
+    sc.use_nodes = False
+    if MAP:                                                          # no render: where every instrument picture and key light lands
+        from bpy_extras.object_utils import world_to_camera_view as w2c
+        bpy.context.view_layer.update(); out = {"w": W, "h": H, "screens": [], "keys": []}
+        for o in sc.objects:
+            if o.type != "MESH" or ":" not in o.name: continue
+            kind, what = o.name.split(":")[0], o.name.split(":")[1].split(".")[0]
+            if kind == "pic":                                        # the picture quad's corners: bottom-left, bottom-right, top-right, top-left
+                q = [w2c(sc, cam, o.matrix_world @ v.co) for v in o.data.vertices]
+                out["screens"].append({"pic": what, "quad": [[round(c.x, 5), round(1 - c.y, 5)] for c in q]})
+            else:
+                c = w2c(sc, cam, o.matrix_world @ (sum((v.co for v in o.data.vertices), Vector()) / len(o.data.vertices)))
+                out["keys"].append([round(c.x, 5), round(1 - c.y, 5), what])
+        out["keys"].sort(key=lambda k: (round(k[1], 2), k[0]))
+        import json; json.dump(out, open(os.path.join(OUT, "cockpit-" + layout + ".json"), "w"), separators=(",", ":")); print("MAP", layout, len(out["screens"]), len(out["keys"]), flush=True); return
+    r.image_settings.file_format, r.image_settings.color_mode = "PNG", "RGBA"; r.filepath = os.path.join(OUT, "cockpit-" + layout + ".png")
+    bpy.ops.render.render(write_still=True); print("COCKPIT", layout, flush=True)
 
 
-for lay in LAYOUTS:
-    build(lay)
+if __name__ == "__main__":
+    for l in LAYOUTS: build(l)
