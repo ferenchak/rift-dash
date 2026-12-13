@@ -1,3 +1,4 @@
+# v5r19: the volatile rock's marker is a molten core with red spikes (rock_sprites.py hotcore); the first crack is a thicker, glowing line.
 # v5r18: specials carry a glyph-cut gem (no painted glyph); the first crack stage is thicker and lighter.
 # v5r14: wider, brighter crack stages (stage 2 crosses the whole rock from two impacts, so hit 0, 1 and 2 read apart at 40 px), a thin
 # warm rim on the lit edge of every rock, and the special marker (gem) glows in its kind's colour with a small dark glyph
@@ -30,7 +31,7 @@ def crack_paths(seed, mask, stage):
             pts.append((x, y, w0 * (1 - .75 * (i + 1) / n)))
             if depth and i > 1 and rnd.random() < .2: ray(x, y, a0 + rnd.choice([-1, 1]) * rnd.uniform(.5, .9), L * .4, depth - 1, w0 * .6)
         if len(pts) > 1: paths.append(pts)
-    k = 1.75 if stage >= 2 else 2.15   # v5r18: the first crack is thicker, so it reads at 40 px
+    k = 1.75 if stage >= 2 else 2.9   # v5r18: the first crack is thicker, so it reads at 40 px; v5r19: thicker again (t2 Jupiter/Saturn)
     # v5r16: three uneven rays from the first hit (no even spacing, so the first crack never reads as a plus or a star)
     a0 = rnd.uniform(0, 6.28)
     for a, f in [(a0, 1.0), (a0 + rnd.uniform(1.9, 2.6), rnd.uniform(.55, .8)), (a0 + rnd.uniform(3.6, 4.4), rnd.uniform(.4, .7))]:
@@ -71,7 +72,7 @@ def frame(stop, name, mname, stage, seed):
         rgb[..., :3] *= (1 - .55 * stage * .5 * np.array(rm)[..., None] / 255.) if False else 1   # (no overall darkening)
         dk = .92 if stage >= 2 else .55   # v5r18: stage 1 is a lighter line: a softer dark edge round a bright core
         rgb[..., :3] = rgb[..., :3] * (1 - d * dk) + np.array([16, 8, 6]) * d * dk   # v5r16: the crack is a dark line first, the glow only faint inside it
-        c = c * (.5 if stage >= 2 else .95); g = g * (.32 if stage >= 2 else .5)
+        c = c * (.5 if stage >= 2 else 1.0); g = g * (.32 if stage >= 2 else .95)   # v5r19: the first crack glows (it was a faint line on the pale rocks)
         hot = np.array(mix(crys, (255, 252, 240), .7)); gc = np.array(crys)
         rgb[..., :3] = rgb[..., :3] * (1 - (.12 if stage == 1 else .26) * np.array(clip)[..., None] / 255.) + gc * g * (1.5 if stage == 2 else 1.1)   # stage 2 also darkens the rock a step
         rgb[..., :3] = rgb[..., :3] * (1 - c) + hot * c
