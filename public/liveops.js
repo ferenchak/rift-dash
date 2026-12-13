@@ -312,7 +312,7 @@ window.RiftLive = function (X) {
       const pct = max ? 100 : Math.round((L - seg[0]) / (seg[1] - seg[0]) * 100);
       const cost = max || have >= c.parts ? '' : '<span class="lo-cost"><span class="lo-pp no"><small>Needs ' + (c.parts - have) + ' more ' + d.part + '</small></span></span>';
       const nw = t => can ? t : '<b class="lo-no">' + t + '</b>', price = max ? '' : (c.cr ? '<img src="art/icons/cur-stargold.webp" alt="">' + nw(fmt(c.cr)) : '') + (c.q ? '<img src="art/icons/cur-nova.webp" alt="">' + nw(c.q) : ''), priceSr = max ? '' : [c.cr ? fmt(c.cr) + ' stargold' : '', c.q ? c.q + ' Nova' : ''].filter(Boolean).join(' and ');   // v5r9: the price is the button
-      return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""><b aria-label="Level ' + (L + 1) + '">' + (L + 1) + '</b></div>' +
+      return '<article class="lo-dir' + (ultra ? ' ultra' : '') + (max ? ' max' : '') + (!max && !can ? ' no' : '') + (rec && rec.k === d.k ? ' rec' : '') + '" style="--dc:' + d.col + '"><div class="lo-dico"><img src="' + d.img + '" alt=""></div>' +   /* v5r29: no level badge on the icon: the "Lv 8 → 9" line already says it */
         '<div class="lo-dtx"><h3>' + d.n + (ultra ? ' <em>Ultra</em>' : '') + (rec && rec.k === d.k ? ' <small class="lo-rtag">Best next</small>' : '') + '</h3><p class="lo-delta">' + (max ? 'Fully upgraded' : delta(d, L)) + '</p>' +
         cost + '</div>' +
         (max ? '<span class="lo-max">Max</span>' : '<button class="btn go lo-upb" data-dir="' + d.k + '"' + (can ? '' : ' aria-disabled="true"') + ' aria-label="Upgrade ' + d.n + ' to level ' + (L + 2) + ' for ' + priceSr + '">' + price + '</button>') + '</article>' }).join('') + '</div>';
@@ -739,7 +739,7 @@ window.RiftLive = function (X) {
 /* workshop: what you can buy now glows, what you can't is greyed; tabs keep off the pill edge */
 .lo-dir.no,.lo-dir.no .lo-dico{filter:none}   /* v5r10: cards out of reach keep their colour; only the price button greys */
 .lo-segs{align-items:center}.lo-segs .lo-msi{flex:none;width:15px;height:15px;margin-left:2px}
-.lo-dir.rec{box-shadow:0 4px 0 var(--ink),0 0 0 2px #ffd27a,0 0 22px #ffb24a66}
+.lo-dir.rec{border-color:#ffd27a;border-left-width:2px;padding-left:14px;box-shadow:inset 6px 0 0 var(--dc),0 4px 0 var(--ink),0 0 22px #ffb24a66}   /* v5r29: the gold edge is the card's own border and the accent strip sits inside it (it ran outside the gold ring) */
 .lo-dir.rec .lo-upb{box-shadow:0 4px 0 var(--ink),0 0 14px #ffb24a99,inset 0 2px 0 #ffffff8c}
 /* v5r12: one can't-afford look for every price: a dark slate button, a lock, the price in soft red (no orange at all) */
 .lo-upb[aria-disabled=true]{background:#252e4c!important;color:#ffb0a0!important;box-shadow:0 4px 0 var(--ink),inset 0 0 0 2px #46527a!important;text-shadow:none}

@@ -10,8 +10,12 @@
 # on each wing top two panel grooves with a rivet row, plates in slightly different tones, a vent grille (recessed slots in a light
 # frame) and an orange arrow decal; the thrusters get real geometry: raised gunmetal rib rings along each pod and its nozzle
 # housing, and a glowing teal-white nozzle lip ring round each exhaust.
+# v5r29: the solid flame cones of the toy model (PaletteMaterial007) are deleted: the burn is soft additive light in the game
+# (cine3d.js / field3d.js attach it at the nozzles). One more layer of hull detail: a wide bevel on the nose's edges, a gunmetal
+# canopy frame (a ring round the dome's rim and two ribs over it), and on each wing-tip pod a nav light on the outer side (red to
+# port, green to starboard), a white strobe at the rear, an antenna and two small equipment boxes on top.
 # The source is the original toy model: git show 1c9c560:public/models/ships/skiff.glb, decompressed with gltf-transform.
-# /tmp/bpyenv/bin/python tools/art/skiff_pbr.py <decompressed skiff.glb> <out.glb>   (maps saved to /tmp/r28k/; then Q=84 node tools/art/glb_pack.mjs out.glb public/models/ships/skiff.glb 1536)
+# /tmp/bpyenv/bin/python tools/art/skiff_pbr.py <decompressed skiff.glb> <out.glb>   (maps saved to /tmp/r29k/; then Q=84 node tools/art/glb_pack.mjs out.glb public/models/ships/skiff.glb 1536)
 import bpy, sys, math, numpy as np
 src, dst = sys.argv[-2], sys.argv[-1]
 RES = 2048
@@ -22,6 +26,17 @@ ob = [o for o in sc.objects if o.type == 'MESH'][0]; me = ob.data
 bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 # v5r27: bevel every hard edge (two segments, a few mm at game scale), so the close-ups catch a highlight on each edge
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.object.mode_set(mode='OBJECT')   # the import splits every hard edge: weld them so they can bevel
+# v5r29: delete the flame cones, then bevel the nose wide (its sharp edges ahead of the canopy, four segments)
+import bmesh
+from mathutils import Matrix, Vector
+FLM = [i for i, m in enumerate(me.materials) if m.name == 'PaletteMaterial007']; HUL = [i for i, m in enumerate(me.materials) if m.name == 'PaletteMaterial001']
+bm = bmesh.new(); bm.from_mesh(me)
+bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index in FLM], context='FACES')
+bm.edges.ensure_lookup_table()
+ne = [e for e in bm.edges if all(v.co.x > .36 for v in e.verts) and len(e.link_faces) == 2 and all(f.material_index in HUL for f in e.link_faces) and e.calc_face_angle(0) > math.radians(30)]
+print('nose edges', len(ne), flush=True)
+if ne: bmesh.ops.bevel(bm, geom=ne + list({v for e in ne for v in e.verts}), offset=.03, segments=4, profile=.5, affect='EDGES', clamp_overlap=True)
+bm.to_mesh(me); bm.free(); me.update()
 bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = .013; bv.segments = 3; bv.limit_method = 'ANGLE'; bv.angle_limit = math.radians(32)   # v5r28: wider, three segments (the wing edges read as soft highlights)
 bv.harden_normals = True; bv.miter_outer = 'MITER_ARC'; bv.use_clamp_overlap = True
 bpy.ops.object.modifier_apply(modifier='bevel')
@@ -47,6 +62,36 @@ for yc in (.894, -.894):
     for x, R in ((-.08, .1005), (-.18, .0905)):   # ribs on the nozzle housing (it tapers)
         torus(x, yc, -.0465, R, .008, RIB)
     torus(-.229, yc, -.0465, .083, .012, LIP, 32, 8)   # the nozzle lip
+# v5r29: the canopy frame (the dome is an ellipsoid at x .122, z .13, semi-axes .177 / .152 / .093) and the pod details
+FRM = ring_mat('frame', (.34, .36, .4, 1), .7, .32); NVR = ring_mat('navR', (1, .2, .15, 1), 0, .4, (1, .12, .08, 1), 2.2)
+NVG = ring_mat('navG', (.3, 1, .45, 1), 0, .4, (.2, 1, .35, 1), 2.2); STB = ring_mat('strobe', (1, 1, 1, 1), 0, .3, (1, .97, .9, 1), 2.6); GRB = ring_mat('greeb', (.5, .52, .56, 1), .5, .45)
+def tube(pts, r, mi, nv=6, closed=False):   # a round tube along a polyline
+    n = len(pts); rings = []
+    for i, p in enumerate(pts):
+        t = (pts[(i + 1) % n] if closed or i < n - 1 else p) - (pts[i - 1] if closed or i > 0 else p); t.normalize()
+        u = t.orthogonal().normalized(); w = t.cross(u)
+        rings.append([bm.verts.new(p + (u * math.cos(j * 2 * math.pi / nv) + w * math.sin(j * 2 * math.pi / nv)) * r) for j in range(nv)])
+    for i in range(n if closed else n - 1):
+        A, B = rings[i], rings[(i + 1) % n]
+        for j in range(nv):
+            f = bm.faces.new((A[j], B[j], B[(j + 1) % nv], A[(j + 1) % nv])); f.material_index = mi; f.smooth = True
+def prim(fn, mi, **kw):
+    r = fn(bm, **kw); vs = set(r['verts'])
+    for f in {f for v in vs for f in v.link_faces}: f.material_index = mi; f.smooth = fn is bmesh.ops.create_uvsphere
+DC, DA, DB, DH = Vector((.122, 0, .13)), .177, .152, .093
+tube([DC + Vector((math.cos(a) * (DA + .006), math.sin(a) * (DB + .006), -.004)) for a in [i * 2 * math.pi / 40 for i in range(40)]], .013, FRM, 8, True)   # the rim ring
+tube([DC + Vector((math.cos(a) * (DA + .004), 0, math.sin(a) * (DH + .004))) for a in [i * math.pi / 16 for i in range(17)]], .008, FRM)   # the spine rib, nose to tail
+tube([DC + Vector((0, math.cos(a) * (DB + .004), math.sin(a) * (DH + .004))) for a in [i * math.pi / 14 for i in range(15)]], .008, FRM)   # the cross rib
+for sg in (1, -1):
+    yc, zc, pr = .894 * sg, -.0465, .097
+    prim(bmesh.ops.create_uvsphere, NVR if sg > 0 else NVG, u_segments=12, v_segments=8, radius=.017, matrix=Matrix.Translation((.33, yc + sg * (pr + .004), zc)))   # nav light, outer side
+    prim(bmesh.ops.create_uvsphere, STB, u_segments=10, v_segments=6, radius=.014, matrix=Matrix.Translation((-.02, yc, zc + pr + .008)))   # strobe, rear top
+    prim(bmesh.ops.create_cone, GRB, cap_ends=True, segments=8, radius1=.006, radius2=.004, depth=.08, matrix=Matrix.Translation((.3, yc + sg * .035, zc + pr + .036)))   # antenna
+    prim(bmesh.ops.create_uvsphere, STB, u_segments=8, v_segments=5, radius=.007, matrix=Matrix.Translation((.3, yc + sg * .035, zc + pr + .078)))
+    for x0 in (.075, .165):   # equipment boxes between the ribs on the pod's top
+        prim(bmesh.ops.create_cube, GRB, size=1, matrix=Matrix.Translation((x0, yc, zc + pr + .004)) @ Matrix.Diagonal((.04, .034, .016, 1)))
+for sg in (1, -1):   # v5r29: a zero-area triangle where each cone's tip was, so the model's bounds (and so its centring and scale in the game) stay as before
+    f = bm.faces.new([bm.verts.new((-.542, .894 * sg, -.05 + .01 * i)) for i in range(3)]); f.material_index = FRM
 bm.to_mesh(me); bm.free(); me.update(); me.calc_loop_triangles(); print('tris with rings', len(me.loop_triangles), flush=True)
 # a second UV set for the bake (the first one points into the 64x4 palette)
 bake_uv = me.uv_layers.new(name='bake'); me.uv_layers.active = bake_uv
@@ -104,7 +149,7 @@ for mi, m in enumerate(me.materials):
     noi = add(nt, 'ShaderNodeTexNoise'); noi.inputs['Scale'].default_value = 7; noi.inputs['Detail'].default_value = 8; nt.links.new(tc.outputs['Object'], noi.inputs['Vector'])
     scr = add(nt, 'ShaderNodeTexNoise'); scr.inputs['Scale'].default_value = 60; scr.inputs['Detail'].default_value = 2; nt.links.new(tc.outputs['Object'], scr.inputs['Vector'])
     emissive = b.inputs['Emission Strength'].default_value > 1.01 or (src_of(nt, b.inputs['Emission Color']) is not None and name in ('PaletteMaterial002', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009'))
-    glow = name in ('PaletteMaterial002', 'PaletteMaterial003', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009', 'lip')
+    glow = name in ('PaletteMaterial002', 'PaletteMaterial003', 'PaletteMaterial006', 'PaletteMaterial007', 'PaletteMaterial008', 'PaletteMaterial009', 'lip', 'navR', 'navG', 'strobe')
     bc = src_of(nt, b.inputs['Base Color'])
     if not glow:
         # colour: seams dark, a little grime
@@ -186,7 +231,7 @@ for mi, m in enumerate(me.materials):
     bvn = add(nt, 'ShaderNodeBevel'); bvn.samples = 8; bvn.inputs['Radius'].default_value = .014; nt.links.new(bvn.outputs[0], bm.inputs['Normal'])   # v5r27: rounded edges in the normal bake too
     # emissive engine rings: the nozzle ring turns orange-hot, and a second ring glows on each pod's rear section
     if name == 'PaletteMaterial006':
-        b.inputs['Emission Color'].default_value = EMIT_ORANGE; b.inputs['Base Color'].default_value = (1, .55, .2, 1); b.inputs['Emission Strength'].default_value = 5
+        b.inputs['Emission Color'].default_value = EMIT_ORANGE; b.inputs['Base Color'].default_value = (.5, .16, .04, 1); b.inputs['Emission Strength'].default_value = 1.1   # v5r29: 5 -> 1.1 on a dark base: with no cone over it the nozzle face read as a white disc; now a deep orange glow (the flame sprites carry the light)
         for l in list(nt.links):
             if l.to_socket in (b.inputs['Emission Color'], b.inputs['Base Color']): nt.links.remove(l)
     if name == 'PaletteMaterial005':
@@ -239,6 +284,6 @@ me.materials.clear(); me.materials.append(M)
 for p in me.polygons: p.material_index = 0
 me.uv_layers.remove(me.uv_layers[0]); me.uv_layers['bake'].name = 'UVMap'
 for k, im in list(IM.items()) + [('orm', IMorm)]:
-    im.filepath_raw = '/tmp/r28k/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
+    im.filepath_raw = '/tmp/r29k/skiff_' + k + '.png'; im.file_format = 'PNG'; im.save()
 bpy.ops.export_scene.gltf(filepath=dst, export_format='GLB', export_image_format='WEBP', export_materials='EXPORT', use_selection=False, export_yup=True)
 print('done', es)
