@@ -570,7 +570,7 @@ VOYAGE   choice events: one picture, one short scene, two or three options with 
 .vopt b{font:800 16px/1.25 var(--ui);color:#fff}
 .vfx{display:flex;flex-wrap:wrap;gap:5px}
 .vfx span{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:12px;background:#070b18b3;font:700 12.5px var(--ui);color:#fff;white-space:nowrap}
-.vfx span img{width:18px;height:18px}.vfx .up{color:#9ff7c0}.vfx .dn{color:#ffb0bc}.vfx .bn{color:#9ff7ec}.vfx .zero{color:var(--muted)}
+.vfx span img{width:18px;height:18px}.vfx .up{color:#9ff7c0}.vfx .dn{color:#ffb0bc}.vfx .bn{color:#9ff7ec}.vfx .zero{color:var(--muted)}.vfx .kd{font-size:.86em;font-weight:500;opacity:.85;margin-left:2px}
 .vopt[disabled]{opacity:.5}
 .vout{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#070b18;border:2px solid var(--ink);font-size:15px;line-height:1.5;color:#e4e8f6}
 @media (max-height:640px){.vart{aspect-ratio:2/1}.voy h2{font-size:22px}}
@@ -1653,7 +1653,7 @@ const TOK={
   eth:{n:'Spectral prism',d:'The next rock you hit breaks every rock of the same type',need:4,c:'#d8e8ff',id:'spectro'},
   sol:{n:'Solar flare',d:'Core speeds up, burns through rocks, double score',need:3,c:'#ffb24a',id:'flare'},
   pup:{n:'Moonlets',d:'Five echo cores launch from the ship and burn out',need:2,c:'#e8c06a',id:'moonlets'},
-  usd:{n:'Magnetosphere',d:'Wide ship and two shields on the floor',need:3,c:'#5ae8b0',id:'magneto'},
+  usd:{n:'Magnetosphere',d:'Wide skiff and two floor shields',need:3,c:'#5ae8b0',id:'magneto'},
   cat:{n:'Backup beacon',d:'The next core you drop restores from backup',need:2,c:'#d8a6ff',id:'beacon'}};
 // calibration tilts the odds: each chosen power-up takes 6 points from the neutron stars (solar flare 3). Slag odds never change.
 function rollTok(w){const c=(rb.cal&&rb.cal.coins)||[],P={bit:40,usd:18,eth:16,moon:10,sol:9};for(const k of c){if(k==='bit')continue;const a=k==='sol'?3:6;P[k==='pup'||k==='cat'?'moon':k]+=a;P.bit-=a}
@@ -1889,7 +1889,7 @@ function quitRaid(){if(!RAID)return;const R=RAID;if(G&&!G.over){R.t+=G.t;R.lost+
 // ================= story =================
 // Short scenes before a world, at its middle, before its boss and after it. Seen scenes are not shown again.
 const STORY={
- w0_in:[['forge','Skiff out, Spark. At a fifth of light speed, a grain of sand hits like a bomb.'],['forge','You fly ahead. Every rock you miss hits the vault.'],['hush','Welcome back, Spark.'],['forge','...Ignore it. Fly.']],
+ w0_in:[['forge','Skiff out, Spark. At our speed, a grain of sand hits like a bomb.'],['forge','You fly ahead. Every rock you miss hits the vault.'],['hush','Welcome back, Spark.'],['forge','...Ignore it. Fly.']],
  w0_mid:[['forge','Ore rocks drop stargold. Catch it.'],['spark','You went quiet when it said my name.'],['forge','Keep breaking.']],
  w0_boss:[['spark','Something big ahead. Black crust, venting gas.'],['forge','Swift–Tuttle, mother of the Perseids. Don’t let its grey ice touch you.']],
  w0_out:[['spark','Tray 212 shifted a little. Sorry, apples.'],['gully','Psst. Pilot. Want a bigger skiff? Catch the cracked rock. Trust me.'],['forge','That’s Gully. He sells slag. Let it fall.'],['forge','Next: Mars, then the belt. A cartographer meets you there.'],['spark','That signal knew my name. I want to know how.']],
@@ -1900,7 +1900,7 @@ const STORY={
  w2_in:[['bo','Hello. I keep the hull warm so the ice can’t crack it.'],['bo','Past the frost line it’s all ice, drifting in slow lanes.'],['spark','Bo, read the stamp on every old probe we pass.'],['bo','Every one. Reading is new for me, and I like it.']],
  w2_mid:[['bo','Iron under the ice won’t break. Go around it. Walls are patient.'],['bo','Your key and Earth control’s key read almost the same. Is that normal?'],['spark','...Keep reading, Bo.']],
  w2_boss:[['bo','Two frozen lobes stuck together. A contact binary, like the ones past Neptune.'],['bo','It’s drifted here for four billion years. Today it moves.']],
- w2_out:[['bo','Vault heaters holding. The seeds are cold and dry.'],['spark','Tray 212, apples. Tray 40, rice. I know every one by now.'],['bo','The probe in the ice has a plate. I’ll read it to you.'],['bo','It says: “Long Shot I. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','...',{late:'80 minutes later'}],['forge','We’ll talk at Proxima, Spark.',{late:'80 minutes later'}],['forge','Landfall: {mo}. Fly on.']],
+ w2_out:[['bo','Vault heaters holding. The seeds are cold and dry.'],['spark','Tray 212, apples. Tray 40, rice. I know every one by now.'],['bo','The probe in the ice has a plate. I’ll read it to you.'],['bo','It says: “Long Shot I. Pilot: Spark. Launched forty years ago.”',{plate:1}],['spark','Forty years? I woke up last week.'],['forge','...',{late:'160 minutes later'}],['forge','We’ll talk past Neptune, Spark.',{late:'160 minutes later'}],['forge','Landfall: {mo}. Fly on.']],
  w3_in:[['rook','Light from Earth takes hours now. Help takes years.'],['rook','Neptune, then the Kuiper belt. Past it, only the dark between the stars.'],['spark','Did the first Spark come through here?'],['rook','Its beacons did. Break them, and they open the iron walls.']],
  w3_mid:[['rook','Rule one: cracked rock is slag. Let it fall.'],['rook','The signal again. Four years old, and it still knows your name.']],
  w3_boss:[['rook','A comet from another star, waking up. It vents ice as it warms.'],['rook','Rule two: its crust seals when hurt. Break the beacons it drops first.']],
@@ -1913,7 +1913,7 @@ const STORY={
  gate_open:[['nyx','Ring woke at 04:12. Hums on the Long Shot’s key.'],['hush','Welcome back, Spark. I kept the light on.',{dim:1}],['spark','You’re me. Forty years older.'],['hush','You brought my old core. Now I remember the trip.',{fl:'sail:1'}],['hush','It opens only for a ship that can come back.'],['spark','Where does it go?'],['hush','To the middle of everything. Then further.'],['nyx','They call it the ring. It folds the distance.'],['gully','I closed the stall. Honest ore weighs more. Who knew.'],['quill','Footnote: nobody has a map of where we’re going. I’ll draw one.'],['forge','Sent four years ago: we will hear from you in four years. Go.',{relay:1}]],
  g5_in:[['spark','Proxima’s flares killed our soil microbes. Seeds won’t grow in dead soil.'],['nyx','Eleven hours ago the ring logged a cold hold at the galactic centre. An ark’s hold, sealed, and not ours.'],['quill','The Milky Way’s centre. Twenty-six thousand light years from home.'],['quill','That dark point is Sagittarius A*. Four million suns, folded into nothing.'],['spark','My core will bend towards it.'],['quill','Use the bend. Footnote: don’t fall in.']],
  g5_boss:[['quill','A knot of rock, orbiting the hole. It drags the well along with it.'],['spark','Then I hit it while the well looks away.']],
- g5_out:[['spark','The first Spark found the first ark’s hold and sent it through the ring. Their microbes waited for us.'],['bo','Soil microbes, cold and alive. Landfall’s fields will wake.'],['quill','The knot broke. My map of the galactic centre has a middle now.'],['nyx','Next jump through the ring in six hours: Large Magellanic Cloud. Small galaxy. Close.'],['spark','Close by. A hundred and sixty thousand light years.']],
+ g5_out:[['spark','The first Spark found the first ark’s hold adrift and sent it through the ring, out of reach of Proxima’s flares. Their microbes waited for us.'],['bo','Soil microbes, cold and alive. Landfall’s fields will wake.'],['quill','The knot broke. My map of the galactic centre has a middle now.'],['nyx','Next jump through the ring in six hours: Large Magellanic Cloud. Small galaxy. Close.'],['spark','Close by. A hundred and sixty thousand light years.']],
  g6_in:[['bo','This galaxy is small and busy, still making stars.'],['bo','The pink gas is thick, and your core slows inside it. Patience.'],['spark','Patience is your word, Bo.'],['bo','Yes. I brought it with me.']],
  g6_boss:[['bo','The Tarantula’s heart. When it breathes, the gas moves.'],['bo','Watch the pink, and hit it where the gas is thin.']],
  g6_out:[['bo','Second harvest trays are full. I checked each seal twice.'],['bo','The heart is quiet. The new stars can grow in peace.'],['nyx','Last ring jump for now, at 06:00: Andromeda. Two and a half million light years.'],['gully','I always wanted to sell rocks in another galaxy. Kidding. Mostly.']],
@@ -2164,11 +2164,12 @@ const RWLAB={log:'Bo reads it later'};
 RWICO.log='<img class="rwf" src="art/bo.webp" alt="" width="24" height="24">';   // v5r8: a later reward reads like the others, an icon and a value
 // v5r14: every option shows both meters side by side (Landfall's months and the vault), the one it leaves alone reads ±0;
 // "No cost" when it touches neither. Rewards (stargold, a boon, a later reward like Bo's log, a tag) follow as chips of one weight.
-function fxChips(fx,tag,note,ico){const o=[],r=[];const touch=fx.mo||fx.vault||fx.risk;
+function fxChips(fx,tag,note,ico,free){const o=[],r=[];const touch=fx.mo||fx.vault||fx.risk;   // v5r16 free: every option of the event costs nothing, so "No cost" gives way to the reward chip (or shows once)
+  const TR=n=>n+' tray'+(n===1?'':'s'),KD=n=>'<small class="kd">('+(KINDS*n/100).toLocaleString('en')+' kinds)</small>';
   if(touch){o.push(fx.mo?(fx.mo>0?'<span class="up">'+MOICO+'+'+fx.mo+' month'+(fx.mo>1?'s':'')+'<i class="sr"> for Landfall</i></span>':'<span class="dn">'+MOICO+'−'+Math.abs(fx.mo)+' month'+(fx.mo<-1?'s':'')+'<i class="sr">: Landfall waits</i></span>'):'<span class="nil">'+MOICO+'±0 months</span>');
-    o.push(fx.vault?'<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>Vault '+(fx.vault>0?'+'+fx.vault+'%':'−'+Math.abs(fx.vault)+'%<i class="sr">, '+(KINDS*Math.abs(fx.vault)/100).toLocaleString('en')+' kinds lost</i>')+'</span>':fx.risk?'':'<span class="nil"><i class="vic" aria-hidden="true"></i>Vault ±0</span>');
-    if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: vault −'+Math.abs(fx.risk.vault)+'%</span>')}
-  else o.push('<span class="zero">No cost</span>');
+    o.push(fx.vault?'<span class="'+(fx.vault>0?'up':'dn')+'"><i class="vic" aria-hidden="true"></i>'+(fx.vault>0?'+':'−')+TR(Math.abs(fx.vault))+' '+KD(Math.abs(fx.vault))+'<i class="sr">'+(fx.vault>0?' for the vault':' lost from the vault')+'</i></span>':fx.risk?'':'<span class="nil"><i class="vic" aria-hidden="true"></i>Vault ±0</span>');   // v5r16: trays and kinds, as the results and the card count them
+    if(fx.risk)o.push('<span class="dn"><i class="vic" aria-hidden="true"></i>'+Math.round(fx.risk.p*100)+'% chance: −'+TR(Math.abs(fx.risk.vault))+'</span>')}
+  else if(!free||(!tag&&!fx.bit&&!fx.boon&&!fx.en&&!note&&free!==2))o.push('<span class="zero">No cost</span>');
   if(fx.en)r.push('<span class="'+(fx.en>0?'up':'dn')+'"><img src="art/base/icon-energy.webp" alt="">'+(fx.en>0?'+':'−')+Math.abs(fx.en)+' energy</span>');
   if(fx.bit)r.push('<span class="'+(fx.bit>0?'up':'dn')+'"><img src="art/icons/cur-stargold.webp" alt="">'+(fx.bit>0?'+':'−')+Math.abs(fx.bit)+' stargold</span>');
   if(fx.boon)r.push('<span class="bn"><img src="art/icons/up-strike.webp" alt="">'+VOY.boons[fx.boon]+'</span>');
@@ -2186,7 +2187,8 @@ function voyCan(fx,li){const lc=enCost('solo',li);if(fx.en<0&&enState().n+fx.en<
 let VOYE=null;
 function voyEvent(li,then){let e=voyPick(li);if(e&&e.v&&e.v[LEVELS[li].w])e=Object.assign({},e,e.v[LEVELS[li].w]);rb.voy.at[li]=e?e.id:'';persist();if(!e){then();return}VOYE={e,li,then};SKYW=LEVELS[li].w;
   $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;{const [nm,role]=WHO[e.who].split(', ');$('voyW').innerHTML='<img src="'+portrait(e.who)+'" alt=""><span class="tname"><b>'+nm+'</b>'+(role?'<small>'+role+'</small>':'')+'</span>'}$('voyT').textContent=e.t;$('voyP').textContent=e.p;
-  $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):/apple:1/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).apple===0?(((rb.voy&&rb.voy.fl)||{}).t212==='hole'?'Tray 212 fell into the hole.':'The apples thawed.'):/price:0/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).price===1?'Tray 212 stayed in the ring.':'Not open';const fx=o.fx,warm=!no&&(fx.bit>0||fx.vault>0||fx.en>0||fx.boon)&&!(fx.bit<0||fx.vault<0||fx.en<0||fx.risk||fx.mo<0);return '<button class="btn vopt'+(warm?' warm':'')+'" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note,o.icon))+'</span></button>'}).join('');
+  const allFree=e.o.every(o=>!(o.fx.mo||o.fx.vault||o.fx.risk));let zeroShown=0;
+  $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):/apple:1/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).apple===0?(((rb.voy&&rb.voy.fl)||{}).t212==='hole'?'Tray 212 fell into the hole.':'The apples thawed.'):/price:0/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).price===1?'Tray 212 stayed in the ring.':'Not open';const fx=o.fx,warm=!no&&(fx.bit>0||fx.vault>0||fx.en>0||fx.boon)&&!(fx.bit<0||fx.vault<0||fx.en<0||fx.risk||fx.mo<0);return '<button class="btn vopt'+(warm?' warm':'')+'" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note,o.icon,allFree?(zeroShown++?2:1):0))+'</span></button>'}).join('');
   $('voy').hidden=false;$('hud').hidden=true;track('voyage_event',{id:e.id,level:li+1});const b=$('voyO').querySelector('button:not([disabled])');if(b)b.focus()}
 function voyChoose(i){const V=VOYE;if(!V)return;const o=V.e.o[i],fx=o.fx;rb.voy.ch[V.e.id]=i;
   if(fx.bit)rb.bit=Math.max(0,rb.bit+fx.bit);if(fx.vault)vaultAdd(fx.vault);let out=o.out;if(fx.risk&&!fx.risk.later){const hit=Math.random()<fx.risk.p;if(hit)vaultAdd(fx.risk.vault);if(Array.isArray(out))out=out[hit?1:0]}else if(Array.isArray(out))out=out[0];if(fx.en){if(fx.en>0)enAdd(fx.en,'voyage');else{const s=enState();s.n=Math.max(0,s.n+fx.en);persist()}}if(fx.boon)rb.voy.boon=fx.boon;if(fx.flag)rb.voy.fl=Object.assign(rb.voy.fl||{},fx.flag);

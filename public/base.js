@@ -95,7 +95,7 @@ window.RiftBase = function (X) {
     { k: 'iron', n: 'Iron slug', d: 'Heavy and slow: 2 damage a hit, 3 against metal rocks.', tint: '#9aa4b0', speed: .86, lv: 1, cost: { metal: 50 } },
     { k: 'shard', n: 'Shatter core', d: 'Splits into three on its first hit after a catch.', tint: '#bff6ef', lv: 1, cost: { stone: 40, plat: 1 } },
     { k: 'thermal', n: 'Thermal core', d: 'Melts through one ice rock after each catch.', tint: '#ff5d3a', lv: 2, cost: { ice: 30, cryo: 1 } },
-    { k: 'magnet', n: 'Magnetic core', d: 'Pulls falling ore and power-ups to your ship.', tint: '#d8c8ff', lv: 2, cost: { pmesh: 1, metal: 20 } },
+    { k: 'magnet', n: 'Magnetic core', d: 'Pulls falling ore and power-ups to your skiff.', tint: '#d8c8ff', lv: 2, cost: { pmesh: 1, metal: 20 } },
     { k: 'gravity', n: 'Gravity core', d: 'Bends gently towards the nearest rock. Hard to lose.', tint: '#7f9cff', lv: 3, cost: { sglass: 1, oliv: 2 } },
     { k: 'void', n: 'Void core', d: 'Sees through the flares of the dark. Opens after the story.', tint: '#3e2f72', lv: 9, cost: null, later: 1 }];
   const SHIP = Object.fromEntries(SHIPS.map(s => [s.k, s])), CORE = Object.fromEntries(CORES.map(c => [c.k, c]));
@@ -503,7 +503,7 @@ window.RiftBase = function (X) {
       if (grewNote) h += '<p class="bnote">While you were away the hydroponics and refinery added ' + Object.entries(grewNote).map(([k, n]) => n + ' ' + nm(k)).join(', ') + '.</p>';
       h += '<p class="bnote">Growth counts up to 24 hours away. Full bins stop growing.</p>';
       const al = ALLOYS.filter(a => b.alloy[a.k]); if (al.length) h += '<h4 class="bsec">Alloys</h4><ul class="mats">' + al.map(a => '<li>' + matDot(a.c, 1) + '<span><b>' + a.n + '</b><small>' + a.use + '</small></span><em>' + b.alloy[a.k] + '</em></li>').join('') + '</ul>';
-      h += upRow('storage') + '<p class="bnote">Station parts are supplies. They can’t be sold or cashed out.</p>';
+      h += upRow('storage') + '<p class="bnote">Station parts are supplies. They stay at the station.</p>';
     } else if (m.k === 'uplink') {
       const o = b.out;
       if (o) {
