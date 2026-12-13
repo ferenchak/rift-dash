@@ -65,7 +65,7 @@ const txt=await p.evaluate(()=>document.getElementById('base').innerText);chk('n
 await p.evaluate(()=>{__rb.rb.base.cr+=200;__rb.rb.base.bp+=8;__rb.rb.mat.metal+=60;__rb.base.sel('hangar')});await settle(p);
 await p.click('[data-ship="long"]');await settle(p,300);chk('long-range built',await p.evaluate(()=>__rb.rb.base.ships.includes('long')));
 await p.keyboard.press('Escape');await settle(p,400);
-chk('menu offers gate',await p.evaluate(()=>document.getElementById('playT').textContent==='Fly to the relay gate'));
+chk('menu offers gate',await p.evaluate(()=>document.getElementById('playT').textContent==='Fly to the ring'));   // v5r15: the ring everywhere
 await p.click('#playB');await settle(p,3400);
 await p.evaluate(()=>{});if(await p.evaluate(()=>document.getElementById('talk').hidden))await p.mouse.click(5,400);await settle(p,2200);
 await p.screenshot({path:O+'r32_gate_'+tag+'.png'});
