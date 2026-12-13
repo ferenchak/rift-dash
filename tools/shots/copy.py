@@ -31,4 +31,4 @@ cj=json.load(open(R+'intro/captions.json'))
 head='== Intro captions (launch cinematic) ==\n'+'\n'.join(c['en'] for c in cj['captions'])+'\n\n== Key lines changed in v5r15 ==\nThe ring: The ring at Proxima c (stage name); Fly to the ring (button); The ring at Proxima c folds the distance. Build the long-range ship in the station hangar to fly through it.\nWorkshop: Lv 5 → 6 on its own row, the gain under it\nMore: the gear sheet (Sound, Reduced effects, Steering speed, Skiff follows your finger, Auto-continue, Watch the launch, Reset controls)'
 out.insert(0,head)
 import os
-open(os.environ.get('TXT','/tmp/r9/txt/')+'copy.txt','w').write('RIFT BREAKER v5r25: UI COPY, STORE BUILD (static markup and every user-facing string literal the store build can show; web3.js is left out because the store build never loads it; story lines are in story.txt)\n\n'+'\n'.join(out))
+open(os.environ.get('TXT','/tmp/r9/txt/')+'copy.txt','w').write('RIFT BREAKER v5r26: UI COPY, STORE BUILD (static markup and every user-facing string literal the store build can show; web3.js is left out because the store build never loads it; story lines are in story.txt)\n\n'+'\n'.join(out))
