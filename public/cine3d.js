@@ -83,22 +83,33 @@ export function preload() {
 // v5r20: three camera setups across the stops, not one diagonal: 'track' (the 3/4 side view, the ark on the diagonal), 'bow'
 // (low and ahead: the nose comes at the camera, the ark level across the frame) and 'over' (high above, looking down the ark's
 // back onto the planet). rz is the ark's climb on tall screens (the old fixed .62).
-const RET_SHOT = {
-  earth:   { cam: 'track', pitch: .06, yaw: -.68, roll: 0,    elev: .3,  side: 0,    zoom: .66, low: 1,   dx: 0,    rz: .62 },
-  moon:    { cam: 'bow',   pitch: .04, yaw: .55,  roll: .05,  elev: -.12, side: .2,  zoom: .74, low: .7,  dx: .02,  rz: .12 },
-  mars:    { cam: 'over',  pitch: -.5, yaw: -.3,  roll: -.1,  elev: 1.0, side: -.2,  zoom: .7,  low: 1.1, dx: -.03, rz: .35 },
-  belt:    { cam: 'track', pitch: .14, yaw: -.5,  roll: .16,  elev: .12, side: .2,   zoom: .62, low: .9,  dx: 0,    rz: .62 },
-  jupiter: { cam: 'bow',   pitch: .02, yaw: .7,   roll: -.06, elev: -.1, side: -.25, zoom: .74, low: 1.1, dx: .04,  rz: .1 },
-  saturn:  { cam: 'over',  pitch: -.45, yaw: -.4, roll: .1,   elev: .95, side: .3,   zoom: .7,  low: 1.1, dx: -.02, rz: .3 },
-  neptune: { cam: 'track', pitch: -.04, yaw: -.9, roll: -.12, elev: .5,  side: -.15, zoom: .7,  low: 1,   dx: .03,  rz: .62 },
-  kuiper:  { cam: 'bow',   pitch: .1,  yaw: .5,   roll: .15,  elev: -.08, side: .4,  zoom: .72, low: .85, dx: -.04, rz: .15 },
+// v5r21: three camera setups that read apart (the review saw the same small side-on ark in the lower third at every stop):
+// 'pass' a low 3/4 pass from below, the ark across the middle; 'flyby' close on the bow, the ark filling the frame and running
+// off its edge; 'wide' far and high, the ark small in the upper half over the planet. elev/side in radians, zoom x the fit
+// distance, vo the vertical framing (+ lower, - higher), wd/wf the warp's pull-back and fov swing, bow how far the target leans
+// to the nose. Each stop picks one and its own ark angle; de/ds nudge the height and swing.
+const CAMS = {
+  pass:  { elev: -.24, side: .55, zoom: .8,  vo: .03,  wd: .22, wf: 20, bow: 0 },
+  flyby: { elev: .1,   side: 1.0, zoom: .44, vo: 0,    wd: .03, wf: 9,  bow: .62 },
+  wide:  { elev: .46,  side: -.3, zoom: 1.6, vo: -.17, wd: .1,  wf: 12, bow: 0 },
 };
+const RET_SHOT = {
+  earth:   { cam: 'pass',  pitch: .06, yaw: -.6,  roll: 0,    rz: .45, de: 0,    ds: 0 },
+  moon:    { cam: 'flyby', pitch: .04, yaw: .35,  roll: .05,  rz: .1,  de: 0,    ds: .1 },
+  mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0 },
+  belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15 },
+  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1 },
+  saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2 },
+  neptune: { cam: 'pass',  pitch: -.04, yaw: -.8,  roll: -.12, rz: .5, de: .04,  ds: -.2 },
+  kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
+};
+
 export function play(opts) {
   if (!R) R = init();
   const { renderer, canvas } = R;
   const host = opts.host; host.prepend(canvas); canvas.className = 'cine3d';
   const kind = opts.kind === 'return' ? 'return' : 'launch';
-  const RS = RET_SHOT[opts.stop] || RET_SHOT.earth;
+  const RS = RET_SHOT[opts.stop] || RET_SHOT.earth, CS = CAMS[RS.cam] || CAMS.pass;
   let stopped = false, raf = 0, resolveDone;
   const done = new Promise(r => { resolveDone = r });
   const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
@@ -171,18 +182,42 @@ export function play(opts) {
   const sweep = new THREE.Mesh(new THREE.PlaneGeometry(.06, 1), new THREE.MeshBasicMaterial({ color: 0xbff4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   // warp streaks (return): v5r17: one radial set from one vanishing point (the view's centre, where the ark sits), each a thin
   // wedge with its own width, length and tint (gold, white, a few cyan), bright at the head and gone at the tail
-  const NS = 150, sp = new Float32Array(NS * 12), sv = [], scol = new Float32Array(NS * 12), sidx = [];
+  const NS = 150, sp = new Float32Array(NS * 12), sv = [], scol = new Float32Array(NS * 12), sidx = [], suv = new Float32Array(NS * 8);
   const TINT = [[1, .8, .5], [1, .92, .78], [.7, .9, 1], [1, .72, .42]];
   for (let i = 0; i < NS; i++) { const a = Math.random() * Math.PI * 2, r = .7 + Math.pow(Math.random(), .7) * 4.6, k = .35 + Math.random() * 1.3, c = TINT[Math.random() < .14 ? 2 : Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : 3];
     const e = Math.min(1, Math.max(0, (r - .8) / 2.2)), b = (.25 + .75 * e * e) * (.5 + Math.random() * .5);
     sv.push({ a, r, k, z: Math.random() * 44 - 22, s: 18 + Math.random() * 26, wd: .003 + Math.pow(Math.random(), 2.4) * .018 });
-    scol.set([c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b, 0, 0, 0, 0, 0, 0], i * 12); const o = i * 4; sidx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) }
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3)); sg.setIndex(sidx);
+    scol.set([c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b, c[0] * b, c[1] * b, c[2] * b], i * 12); suv.set([0, -1, 0, 1, 1, -1, 1, 1], i * 8); const o = i * 4; sidx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2) }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3)); sg.setAttribute('uv', new THREE.BufferAttribute(suv, 2)); sg.setIndex(sidx);
   // pure light: add to what is behind and leave the canvas alpha alone (plain additive darkens the CSS backdrop on a transparent canvas)
-  const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, opacity: 0, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, depthTest: false, side: THREE.DoubleSide });
+  // v5r21: each streak is soft: a gaussian falloff across its width and a long fade from the head to the tail (no hard wedge)
+  const streakMat = new THREE.ShaderMaterial({ uniforms: { op: { value: 0 } },
+    vertexShader: 'attribute vec3 color;varying vec3 vC;varying vec2 vU;void main(){vC=color;vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float op;varying vec3 vC;varying vec2 vU;void main(){float a=exp(-vU.y*vU.y*3.2)*pow(1.-clamp(vU.x,0.,1.),1.8)*smoothstep(0.,.08,vU.x+.02);gl_FragColor=vec4(vC*a*op,0.);}',
+    transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+  Object.defineProperty(streakMat, 'opacity', { get() { return this.uniforms.op.value }, set(v) { if (this.uniforms) this.uniforms.op.value = v }, configurable: true });
   const streaks = new THREE.Mesh(sg, streakMat); streaks.frustumCulled = false; streaks.renderOrder = 7; scene.add(streaks); scene.add(camera);   // v5r20: in world space, along the ark's heading
   const fwd = new THREE.Vector3(), up1 = new THREE.Vector3(), up2 = new THREE.Vector3(), cpos = new THREE.Vector3(), sd = new THREE.Vector3(), hp0 = new THREE.Vector3(), hp1 = new THREE.Vector3();
 
+  // v5r21: the docking bay on the ark's belly (return): a dark frame, two door leaves that slide apart, a warm lit interior,
+  // guide lights that chase toward the bay, and two clamp arms that reach down, take the skiff and draw it up inside
+  const bay = new THREE.Group(); bay.visible = false;
+  const bayMet = new THREE.MeshStandardMaterial({ color: 0x2c323e, metalness: .7, roughness: .45 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x5d6676, metalness: .6, roughness: .45 });
+  const bayLit = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
+  const BW = .9, BD = .56;
+  for (const [w, d, x, z] of [[BW + .16, .08, 0, BD / 2 + .04], [BW + .16, .08, 0, -BD / 2 - .04], [.08, BD, BW / 2 + .04, 0], [.08, BD, -BW / 2 - .04, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, .07, d), bayMet); m.position.set(x, -.02, z); bay.add(m) }
+  const bayIn = new THREE.Mesh(new THREE.PlaneGeometry(BW, BD), bayLit); bayIn.rotation.x = Math.PI / 2; bayIn.position.y = .03; bay.add(bayIn);
+  const leaves = [-1, 1].map(sg => { const m = new THREE.Mesh(new THREE.BoxGeometry(BW / 2, .04, BD), leafMat); m.position.set(sg * BW / 4, -.035, 0); bay.add(m); return m });
+  const guides = []; for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const k = i % 6, sg = i < 6 ? 1 : -1; sp.position.set(-BW / 2 - .5 + k * .3, -.06, sg * (BD / 2 + .09)); sp.scale.setScalar(.16); sp.userData.k = k; bay.add(sp); guides.push(sp) }
+  const arms = [-1, 1].map(sg => { const g = new THREE.Group(); const arm = new THREE.Mesh(new THREE.BoxGeometry(.07, 1, .09), bayMet); arm.geometry.translate(0, -.5, 0); const jaw = new THREE.Mesh(new THREE.BoxGeometry(.2, .07, .16), leafMat); const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffa640, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); lamp.scale.setScalar(.2); g.add(arm, jaw, lamp); g.position.set(sg * .2, 0, 0); bay.add(g); return { g, arm, jaw, lamp, sg } });
+  const bayP = new THREE.Vector3(), dP0 = new THREE.Vector3(), dC = new THREE.Vector3(), dP1 = new THREE.Vector3(), dP2 = new THREE.Vector3(), dq = new THREE.Quaternion(), NOSE = new THREE.Vector3(0, 0, -1), dTop = new THREE.Vector3(), dTmp = new THREE.Vector3();
+  // the skiff's path in the ark's frame: in from behind and below on a curve that ends nose-up under the bay (0-.8 s), held while
+  // the clamps reach it (.8-.95), then drawn straight up into the bay (.95-1.4)
+  function dockPos(t, out) {
+    if (t < .8) { const u = ease(seg(t, 0, .8)), a = 1 - u; return out.set(0, 0, 0).addScaledVector(dP0, a * a).addScaledVector(dC, 2 * a * u).addScaledVector(dP1, u * u) }
+    return out.lerpVectors(dP1, dP2, ease(seg(t, .95, 1.4)));
+  }
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
     ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
@@ -208,6 +243,21 @@ export function play(opts) {
     platOut.copy(hang).add(new THREE.Vector3(-.4, -.75, 1.5));
     plat.rotation.set(.12, -.35, 0);
     plat.position.copy(kind === 'launch' ? platIn : platOut); plat.scale.setScalar(kind === 'launch' ? .3 : 1);
+    if (kind === 'return') {
+      // the hull's underside under the forward cargo (a ray up from below in the ark's own frame), the bay flush with it
+      const r0 = ark.rotation.clone(); ark.rotation.set(0, 0, 0); ark.position.set(0, 0, 0); ark.updateMatrixWorld(true);
+      // sampled along the bow module; the lowest hull point there takes the bay
+      const hm = []; ark.traverse(o => { if (o.isMesh && !isIn(o, bay) && o.material && o.material.blending === THREE.NormalBlending && !o.material.transparent) hm.push(o) });
+      let bx = ARK_LEN * .36, by = -.4, hit = null;
+      for (let k = 0; k < 9; k++) { const x = ARK_LEN * (.26 + k * .02), o0 = ark.localToWorld(new THREE.Vector3(x, -6, 0)), rc = new THREE.Raycaster(o0, ark.localToWorld(new THREE.Vector3(x, 0, 0)).sub(o0).normalize());
+        const h = rc.intersectObjects(hm, false)[0]; if (h) { const y = ark.worldToLocal(h.point.clone()).y; if (!hit || y < by) { hit = h; by = y; bx = x } } }
+      ark.rotation.copy(r0); ark.updateMatrixWorld(true);
+      bayP.set(bx, by - .01, 0); bay.position.copy(bayP); bay.visible = true; ark.add(bay);
+      dP2.copy(bayP).add(new THREE.Vector3(0, .1, 0)); dP1.copy(bayP).add(new THREE.Vector3(0, -.85, 0));
+      dP0.copy(bayP).add(new THREE.Vector3(-2.6, -2.1, 1.2)); dC.copy(bayP).add(new THREE.Vector3(-.5, -2.0, .4));
+      world.remove(plat); ark.add(plat); plat.scale.setScalar(.42); plat.rotation.set(0, 0, 0);
+      door.visible = false; sweep.visible = false; doorGlow.position.copy(bayP).add(new THREE.Vector3(0, -.06, 0)); doorLight.position.copy(bayP).add(new THREE.Vector3(0, -.4, 0));
+    }
   }
 
   // camera: framed from the ark's bounding sphere so it is full size and centred on any aspect
@@ -221,7 +271,7 @@ export function play(opts) {
     // fit the ark's length across the width and its height down the screen, whichever binds (full size on any aspect)
     const vf = THREE.MathUtils.degToRad(34) / 2, hf = Math.atan(Math.tan(vf) * camera.aspect);
     let dist = Math.max(ARK_LEN * .53 * Math.cos(world.rotation.z) / Math.tan(hf), ARK_LEN * .3 / Math.tan(vf)) + ARK_LEN * .2;
-    const ang = kind === 'return' ? RS.elev : .3;   // camera slightly above
+    const ang = kind === 'return' ? -.8 + (CS.elev + RS.de + .8) * ease(seg(t, 1.05, 1.85)) : .3;   // camera slightly above (v5r21: the return starts below the belly)
     let target = new THREE.Vector3(0, 0, 0), push = 0, fov = 34;
     if (kind === 'launch') {
       // v5r10: the departure is its own beat: push in on the platform as it clears (1.75-2.4), hold on it while it waits,
@@ -234,18 +284,22 @@ export function play(opts) {
     } else {
       // v5r20: the docking is its own beat: the camera starts close on the skiff and rides it into the bay (0-1.2 s), then pulls
       // back to the whole ark as the clamps take it and the door closes
-      const a = ease(seg(t, .75, 1.6)), sk = world.localToWorld(platOut.clone().lerp(platIn, ease(seg(t, 0, 1.35))));
-      target.lerpVectors(sk, new THREE.Vector3(0, 0, 0), a);
-      dist *= (.42 + .58 * a) * (1.1 - .06 * ease(seg(t, .2, 1.7)) * (1 - ease(seg(t, 1.9, 2.4))));   // v5r9: a slight push as the platform docks, the whole ark (bow too) stays in frame
-      const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + .25 * w2; fov = 34 + 22 * w2;
-      dist *= RS.zoom * (camera.aspect > 1.1 ? 1.28 : 1);   // v5r19: the ark about 1.5x larger in the return (a little less on wide screens, where it already spans the width)
+      // v5r21: the docking is seen from below and close (the belly, the bay and the skiff rising into it), then the camera swings
+      // out to the stop's own setup (pass, flyby or wide) for the warp
+      const a = ease(seg(t, 1.05, 1.85)), sk = ark ? ark.localToWorld(dockPos(Math.min(t, 1.4), dTmp).clone()) : new THREE.Vector3();
+      const bowW = ark ? ark.localToWorld(new THREE.Vector3(ARK_LEN * .32, 0, 0)) : new THREE.Vector3();
+      const bw = ark ? ark.localToWorld(bayP.clone()) : sk; sk.lerp(bw, .45);   // frame the skiff and the bay above it together
+      target.lerpVectors(sk, new THREE.Vector3(0, 0, 0).lerp(bowW, CS.bow), a);
+      dist *= (.5 + .5 * a) * (1 - .05 * ease(seg(t, .2, 1.2)));
+      const w2 = ease(seg(t, 1.9, 3.0)); dist *= 1 + CS.wd * w2; fov = 34 + CS.wf * w2;
+      dist *= (a < 1 ? .62 + (CS.zoom - .62) * a : CS.zoom) * (camera.aspect > 1.1 ? 1.25 : 1);
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
-    if (kind === 'return') { const k = (camera.aspect < .8 ? .2 : .1) * RS.low; camera.setViewOffset(w, h, -w * RS.dx * (camera.aspect < .8 ? .5 : 1), -h * k, w, h) }
+    if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * CS.vo * ease(seg(t, 1.05, 1.85)); camera.setViewOffset(w, h, 0, -h * k, w, h) }
     else { const k = camera.aspect < .8 ? .07 : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
-    const sideA = kind === 'return' ? RS.side : 0;   // v5r19: the return orbits the camera round the ark per stop
+    const sideA = kind === 'return' ? .35 + (CS.side + RS.ds - .35) * ease(seg(t, 1.05, 1.85)) : 0;   // v5r19: the return orbits the camera round the ark per stop
     camera.position.set(target.x + Math.sin(drift * .3 + sideA) * dist * Math.cos(ang), target.y + Math.sin(ang) * dist, target.z + Math.cos(drift * .3 + sideA) * Math.cos(ang) * dist);
     if (kind === 'launch' && t > 2.5 && t < 2.9) { const k = (1 - Math.abs(t - 2.65) / .25) * .025; camera.position.x += (Math.random() - .5) * k; camera.position.y += (Math.random() - .5) * k }
     camera.lookAt(target);
@@ -261,7 +315,19 @@ export function play(opts) {
     doorGlow.material.opacity = .85 * dOpen; doorGlow.scale.setScalar(.2 + 1.1 * dOpen); doorLight.intensity = 6 * dOpen;
     // platform
     if (L) { const u = outC(seg(t, .8, 2.1)), go = Math.pow(seg(t, 2.55, 3.5), 2); plat.position.lerpVectors(platIn, platOut, u); plat.position.addScaledVector(platGo, go); plat.position.y += t > 2.1 && t < 2.55 ? .02 * Math.sin((t - 2.1) * 14) : 0; plat.scale.setScalar(.3 + .7 * u); plat.rotation.z = .08 * Math.sin(t * 2) - .12 * go }
-    else { const u = ease(seg(t, 0, 1.35)); plat.position.lerpVectors(platOut, platIn, u); plat.scale.setScalar(1 - .7 * u); plat.visible = u < .995 }
+    else {
+      // v5r21: nose first along its path (the nose turns up as it comes under the bay), its burn behind it
+      dockPos(t, plat.position); dockPos(Math.max(0, t - .03), dTmp); dTop.subVectors(plat.position, dTmp);
+      if (dTop.lengthSq() < 1e-6) dTop.set(0, 1, 0); dTop.normalize().lerp(new THREE.Vector3(0, 1, 0), seg(t, .6, .85)).normalize();
+      dq.setFromUnitVectors(NOSE, dTop); plat.quaternion.copy(dq); plat.visible = t < 1.4;
+      const op = outC(seg(t, .3, .8)) * (1 - ease(seg(t, 1.45, 1.9)));
+      for (const l of leaves) l.position.x = Math.sign(l.position.x) * (BW / 4 + BW / 2 * op);
+      bayLit.opacity = .95 * op; doorLight.intensity = 7 * op; doorGlow.material.opacity = .55 * op; doorGlow.scale.setScalar(.4 + .9 * op);
+      const docked = t > 1.4;
+      for (const g of guides) { const ph = (t * 3 - g.userData.k / 6) % 1; g.material.color.setHex(docked ? 0x6dff9a : 0xffb040); g.material.opacity = op * (docked ? .8 : .25 + .75 * Math.max(0, 1 - ph * 3)) }
+      const reach = outC(seg(t, .72, .95)), pull = ease(seg(t, .95, 1.4)), L = Math.max(.02, (bayP.y - (dP1.y + (dP2.y - dP1.y) * pull) - .2) * reach);   // the jaws hold the skiff's nose all the way in
+      for (const A of arms) { A.g.visible = reach > .01 && t < 1.7; A.arm.scale.y = L; A.jaw.position.y = -L; A.jaw.rotation.z = A.sg * .5 * (1 - seg(t, .9, 1.0)); A.lamp.position.set(A.sg * .06, -L, .1); A.lamp.material.color.setHex(t > .95 ? 0x6dff9a : 0xffa640); A.lamp.material.opacity = reach * .8 }
+    }
     // light sweep across the hangar mouth (return)
     if (!L) { const u = seg(t, 1.2, 1.75); sweep.material.opacity = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0; sweep.position.x = 2.1 - .25 + .5 * u }
     // engines: flare (launch) or spool (return)
@@ -270,13 +336,13 @@ export function play(opts) {
     for (const en of engines) { en.cone.scale.set(.3 + 1.7 * e * flick, .6 + .6 * e, .6 + .6 * e); en.plume.scale.set(.3 + 1.4 * e * (2 - flick), .6 + .7 * e, .6 + .7 * e); en.core.material.opacity = Math.min(1, 1.2 * e); en.core.scale.setScalar(.25 + .65 * e * flick) }
     flameMat.uniforms.op.value = 1.1 * e; plumeMat.uniforms.op.value = .55 * e; engLight.intensity = 10 * e;
     // ark drift: launch eases forward as the engines bite; return holds then leaps into the warp
-    ark.position.x = L ? .5 * Math.pow(seg(t, 1.9, 3.0), 2) : 3 * Math.pow(seg(t, 2.3, 3.0), 2);
+    if (L) ark.position.set(.5 * Math.pow(seg(t, 1.9, 3.0), 2), 0, 0); else ark.position.copy(dTmp.set(1, 0, 0).applyEuler(ark.rotation)).multiplyScalar(3 * Math.pow(seg(t, 2.3, 3.0), 2));   // v5r21: the return's leap runs along the nose
     ark.rotation.z = .02 * Math.sin(t * .9);
     // separation flare and the platform's own burn (launch)
     if (L && plat) { const sp = Math.max(0, 1 - Math.abs(t - 1.5) / .22, 1.3 * (1 - Math.abs(t - 2.55) / .18)), bn = Math.max(seg(t, 1.45, 1.65) * .6, seg(t, 2.4, 2.6)) * (1 - seg(t, 3.3, 3.5));
       plat.getWorldPosition(sepFlare.position); sepFlare.position.z -= .6; sepFlare.material.opacity = Math.min(.32, sp * .4); sepFlare.scale.setScalar(.6 + 2.8 * sp);   // v5r11: behind the platform and capped, so it never washes the hull out
       plat.getWorldPosition(sepBurn.position); sepBurn.position.x -= .35 * plat.scale.x; sepBurn.material.opacity = bn * (1 + .15 * Math.sin(t * 53)); sepBurn.scale.setScalar(.6 + 1.2 * bn) }
-    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .9, 1.35); plat.getWorldPosition(sepBurn.position); sepBurn.position.x += .4 * plat.scale.x; sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.6 + .8 * bn); sepFlare.material.opacity = 0 }
+    else if (!L && plat && plat.visible) { const bn = 1 - seg(t, .7, .9); plat.getWorldPosition(sepBurn.position); sepBurn.position.add(dTmp.copy(NOSE).applyQuaternion(plat.getWorldQuaternion(dq)).multiplyScalar(-.75)); sepBurn.material.opacity = .85 * bn; sepBurn.scale.setScalar(.7 + .8 * bn); sepFlare.material.opacity = 0 }
     else { sepFlare.material.opacity = 0; sepBurn.material.opacity = 0 }
     if (L && plat) {
       const dir = platOut.clone().sub(hang), full = dir.length(); dir.normalize();
@@ -300,7 +366,7 @@ export function play(opts) {
     // engine trail: where the platform was a moment ago, fading back along its path
     for (let i = 0; i < trail.length; i++) { const s = trail[i], tj = t - (i + 1) * .045;
       const u = L ? outC(seg(tj, .8, 2.1)) : ease(seg(tj, 0, 1.35)), on = L ? seg(t, 1.45, 1.6) * (1 - seg(t, 3.3, 3.5)) : (1 - seg(t, .9, 1.35));
-      if (!plat || on <= 0 || (!L && !plat.visible)) { s.material.opacity = 0; continue }
+      if (!plat || on <= 0 || !L) { s.material.opacity = 0; continue }   // v5r21: the return has no trail (the skiff now rides the ark's own frame)
       tv.lerpVectors(L ? platIn : platOut, L ? platOut : platIn, u); if (L) tv.addScaledVector(platGo, Math.pow(seg(tj, 2.55, 3.5), 2)); world.localToWorld(s.position.copy(tv)); s.position.x += (L ? -1 : 1) * (.5 + i * .17) * plat.scale.x; s.position.y += (L ? -1 : 1) * i * .03;
       const k = 1 - i / trail.length; s.material.opacity = .9 * on * k; s.scale.setScalar((.16 + .5 * k) * plat.scale.x) }   // v5r9: a denser streak behind the platform
     // flash
@@ -321,8 +387,8 @@ export function play(opts) {
         const R0 = 1.6 + s.r * 1.5, len = (.4 + 7 * w * w) * s.k;
         hp0.copy(c0).addScaledVector(up1, Math.cos(s.a) * R0).addScaledVector(up2, Math.sin(s.a) * R0).addScaledVector(fwd, s.z);
         hp1.copy(hp0).addScaledVector(fwd, -len);
-        sd.subVectors(cpos, hp0).cross(fwd).normalize().multiplyScalar(s.wd * 2.6 * (.6 + w));
-        sp.set([hp0.x - sd.x, hp0.y - sd.y, hp0.z - sd.z, hp0.x + sd.x, hp0.y + sd.y, hp0.z + sd.z, hp1.x, hp1.y, hp1.z, hp1.x, hp1.y, hp1.z], i * 12);
+        sd.subVectors(cpos, hp0).cross(fwd).normalize().multiplyScalar(s.wd * 4.2 * (.6 + w));   // wider, as the soft edge eats into it
+        sp.set([hp0.x - sd.x, hp0.y - sd.y, hp0.z - sd.z, hp0.x + sd.x, hp0.y + sd.y, hp0.z + sd.z, hp1.x - sd.x * .3, hp1.y - sd.y * .3, hp1.z - sd.z * .3, hp1.x + sd.x * .3, hp1.y + sd.y * .3, hp1.z + sd.z * .3], i * 12);   // tapered to a third at the tail
       }
     }
     sg.attributes.position.needsUpdate = true;
@@ -342,7 +408,7 @@ export function play(opts) {
   function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }
   function cleanup() {
     scene.traverse(o => { if (o.geometry && o !== ark && !(ark && isIn(o, ark)) && !(plat && isIn(o, plat))) o.geometry.dispose() });
-    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
+    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); bayMet.dispose(); leafMat.dispose(); bayLit.dispose(); bay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose() }); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
     renderer.setAnimationLoop(null); renderer.clear();
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
   }

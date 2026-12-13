@@ -59,5 +59,6 @@ module.exports.ret_jup=async p=>{await p.evaluate(()=>{document.getElementById('
 // v5r18: one return for each stop the player can clear (ret_<stop>, late in the clip), each over the planet just cleared
 for(const [k,li] of [['earth',4],['moon',9],['mars',14],['belt',19],['jupiter',24],['saturn',29],['neptune',34],['kuiper',39]])module.exports['ret_'+k]=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',2.4,li)};
 // v5r20: the docking beat of the return (the skiff rides into the bay, the camera close on it), Earth and Jupiter (two setups)
-module.exports.ret_dock=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',.45,9)};
-module.exports.ret_dock_j=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',.6,24)};
+// v5r21: ret_a is the approach (the skiff nose-first under the belly), ret_dock the clamps taking it, ret_dock_j the pull into the bay
+module.exports.ret_dock=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',.92,9)};   // v5r21: the clamps have the skiff under the lit bay
+module.exports.ret_dock_j=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',1.2,24)};   // v5r21: drawn up into the bay
