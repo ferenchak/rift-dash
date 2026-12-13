@@ -7,6 +7,7 @@
 // o (2-3 options: t label, fx effects, tag text when it costs nothing, note a short consequence shown with the costs,
 // need 'flag:value' that keeps the option shut unless a story flag allows it, out the line shown after).
 // key: a story event, picked before echoes and fillers so it is never crowded out.
+// nfl (v5r14): story flags that keep an event away, e.g. { apple: 0 } (fires only while the apples are aboard).
 // v (optional): per-stage overrides, e.g. { 4: { who, p } } swaps the speaker and prompt at stage 5.
 // fx keys: mo months of food margin at Landfall (starts at `margin`, only time costs lower it), bit stargold, flag story flags (rb.voy.fl, e.g. { apple: 0 }), vault seed vault % (+/-), boon (v5r12: story choices never cost energy; costs are ship-side: vault, months, stargold), boon a help for the next cluster,
 // risk { p, vault } a chance (p) of a vault loss, shown as a chance on the option (later: 1 shows it but a follow-up event rolls it;
@@ -41,14 +42,14 @@ window.RB_VOYAGE = {
     { id: 'gully', w: [1, 3], art: 'gully', who: 'gully', t: 'Gully’s offer',
       p: '“Genuine cryo seal, pilot. Ten per cent colder or your stargold back. Ish.”',
       o: [{ t: 'Buy the seal', fx: { bit: -30, vault: 4 }, out: 'It’s fitted. Bo is reading the label very slowly.' },
-          { t: 'No thanks, Gully', fx: {}, out: '“Your loss.” It usually isn’t.' }] },
+          { t: 'No thanks, Gully', fx: {}, tag: 'Stargold kept', out: '“Your loss.” It usually isn’t. He writes something down.' }] },
     { id: 'breach', w: null, art: 'breach', who: 'bo', t: 'Hull breach',
       p: 'A grain of dust hit the hold at a fifth of light speed. The outer wall is gone. The vault wall held, just.',
       o: [{ t: 'Patch it properly', fx: { mo: -1 }, out: 'A month of welding. The hold is tighter than it was at launch.' },
           { t: 'Seal that section off', fx: { vault: -4 }, out: 'Sealed. Four trays were on the wrong side of the door.' }] },
     { id: 'ice', w: [2, 3], art: 'ice', who: 'bo', t: 'Clean ice',
       p: 'A moonlet of clean ice. Bo says the vault’s coolant could use it.',
-      o: [{ t: 'Top up the coolant', fx: { vault: 6 }, out: 'The vault reads colder than it has since Earth.' },
+      o: [{ t: 'Top up the coolant', fx: { mo: -1, vault: 6 }, out: 'A month alongside to melt it in. The vault reads colder than it has since Earth.' },
           { t: 'Mine it for stargold', fx: { bit: 40 }, out: 'Forty stargold of ice in the hold.' }] },
     { id: 'letter', w: [2, 3], art: 'letter', who: 'forge', t: 'A letter from Landfall',
       p: 'Ama writes again. Four years old, like all her letters. She asks if we carry apples. She has never seen one.',
@@ -87,9 +88,14 @@ window.RB_VOYAGE = {
       p: 'Landfall can’t wait eight months for a full harvest. Fast crops now, or the slow staples they’ll need for decades.',
       o: [{ t: 'Wake the fast greens', fx: { flag: { greens: 1 } }, tag: 'Landfall eats sooner', out: 'They’ll eat by spring. The wheat waits.' },
           { t: 'Keep the staples cold', fx: { vault: 4, flag: { greens: 0 } }, out: 'A hungry year. Then bread for a century.' }] },
+    // v5r14: by the hole: only while tray 212 (the apples) is still aboard (not thawed, not promised to the ring)
+    { id: 'horizon', key: 1, w: [4], nfl: { apple: 0, price: 1 }, art: 'tidal', who: 'bo', t: 'Tray 212',
+      p: 'Tray 212 tore loose. It’s falling toward the hole.',
+      o: [{ t: 'Chase it', fx: { vault: 3, mo: -1 }, out: 'Caught at the edge. The clocks say we lost a week.' },
+          { t: 'Let it fall', fx: { flag: { apple: 0, t212: 'hole' } }, tag: 'Tray 212 falls', out: 'The apples fell forever. Ama won’t know for four years.' }] },
     { id: 'price', key: 1, w: [4], art: 'letter', who: 'hush', t: 'The signal’s price',
       p: 'The first Spark asks for one tray. The best one. “Proof we came.”',
-      o: [{ t: 'Give it tray 212', fx: { vault: -3, flag: { price: 1 } }, out: 'Tray 212 stays in the ring’s cold hold. Proof we came.' },
+      o: [{ t: 'Give it tray 212', fx: { vault: -3, flag: { price: 1 } }, need: 'apple:1', out: 'Tray 212 stays in the ring’s cold hold. Proof we came.' },
           { t: 'Every tray goes to Landfall', fx: { flag: { price: 0 } }, out: 'Every tray stays in the hold.' }] },
     { id: 'sail', key: 1, w: [4], art: 'tidal', who: 'nyx', t: 'The first sail',
       p: 'The first Spark’s sail, forty years in orbit round the hole. Its core still pings.',
@@ -126,6 +132,11 @@ window.RB_VOYAGE = {
     { id: 'tugback', w: [2, 3], need: 'tug:0', art: 'tug', who: 'quill', t: 'Old friends',
       p: 'Mara and Teo found a crate of spare parts and fired it after us.',
       o: [{ t: 'Catch the crate', fx: { bit: 80 }, out: 'Written on the lid: “Fly safe. Plant something for us.”' }] },
+    // v5r14: saying no to Gully is a real choice: he comes back with a cheaper, honest deal
+    { id: 'gullyback', w: [2, 3, 4], need: 'gully:1', art: 'gully', who: 'gully', t: 'Gully again',
+      p: '“Last offer, pilot. Half price, real gasket, I fit it myself.”',
+      o: [{ t: 'Buy it now', fx: { bit: -15, vault: 4 }, out: 'Gully fitted it in an hour. Bo checked it twice. It’s real.' },
+          { t: 'Still no', fx: {}, tag: 'Stargold kept', out: '“You’re learning,” he says, and means it.' }] },
     { id: 'seal', w: [2, 3, 4], need: 'gully:0', art: 'gully', who: 'bo', t: 'The cryo seal',
       p: 'Bo finished the label. The seal is slag. The gasket under it is real.',
       o: [{ t: 'Fit the gasket', fx: { vault: 2 }, out: 'Bo says it was a good gasket. The seal is in the bin.' }] }
