@@ -766,7 +766,7 @@ window.RiftLive = function (X) {
 .lo-delta .lo-v b{white-space:normal!important;overflow-wrap:anywhere;line-height:1.15;font-size:15px!important}
 .lo-dtx{min-width:0}
 @media (max-width:380px){.lo-dir{grid-template-columns:64px minmax(0,1fr) auto!important}.lo-dir .lo-upb,.lo-dir .lo-max{grid-column:auto!important;justify-self:end!important;padding:0 10px}.lo-dir .lo-upb img{width:22px;height:22px}}   /* v5r15: with the gain on its own row there is room for the price beside it again */
-.lo-offer.wk{padding-top:22px}.lo-offer.wk .lo-oart .c{width:136px!important;height:136px!important;left:-2px!important;top:-16px!important}   /* v5r15: the weekly cache chests sit inside the card, under its top edge */
+.lo-offer.wk{padding-top:22px}.lo-offer.wk .lo-oart .c{width:140px!important;height:140px!important;left:2px!important;top:-18px!important}   /* v5r15: the weekly cache chests sit inside the card, under its top edge */
 `;
   const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
   const app = $('app');
@@ -787,7 +787,7 @@ window.RiftLive = function (X) {
   function nodeHTML(k, S, E, i) {
     const n = E.nodes[i], max = E.nodes[E.nodes.length - 1][0], rdy = S.pts >= n[0] && !S.got.includes(i), got = S.got.includes(i), g = n[1], ch = g.chest ? (typeof g.chest === 'string' ? g.chest : Object.keys(g.chest)[0]) : null;
     const img = ch ? 'art/chests/chest-' + ch + '.webp' : g.q ? 'art/icons/cur-nova.webp' : 'art/icons/cur-stargold.webp';
-    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
+    return '<button class="lo-node' + (rdy ? ' rdy' : '') + (got ? ' got' : '') + '" style="left:' + (n[0] / max * 100) + '%" data-node="' + k + ':' + i + '" aria-label="' + n[0] + ' points: ' + esc(txtOf(g)) + (got ? ', claimed' : rdy ? ', ready to claim' : '') + '"><img src="' + img + '" alt="" style="scale:' + ({ common: 1.5, rare: 1.25, epic: 1.1, legendary: .9 }[ch] || (g.q ? .85 : .9)) + '">' + (ch && g.q ? '<span class="lo-qn"><img src="art/icons/cur-nova.webp" alt="">' + g.q + '</span>' : '') + '<span class="lo-np">' + (got ? '✓' : n[0]) + '</span></button>';
   }
   function txtOf(g) { const p = []; if (g.chest) { const C = typeof g.chest === 'string' ? { [g.chest]: 1 } : g.chest; for (const [k, v] of Object.entries(C)) p.push(v + ' ' + X.chestName(k).toLowerCase()) } if (g.q) p.push(g.q + ' Nova'); if (g.cr) p.push(fmt(g.cr) + ' stargold'); if (g.parts) p.push(g.parts + ' upgrade parts'); if (g.en) p.push(g.en + ' energy'); return p.join(', ') }
   function trackHTML(k) {
@@ -847,6 +847,9 @@ window.RiftLive = function (X) {
   // v5r4: rivals carry pilot names and a small robot glyph (BOT) instead of an (AI) tag; the glyph keeps them apart from real players
   const AIN = ['Juno Park', 'Ade Okafor', 'Rhea Castillo', 'Ilya Brandt', 'Sana Iqbal', 'Kofi Mensah', 'Lena Hart', 'Dax Moreau', 'Ines Duarte', 'Oren Bell', 'Yuki Tan', 'Zoe Achebe'];
   const BOT = '<svg class="lo-bot" viewBox="0 0 20 20" role="img" aria-label="AI rival"><title>AI rival</title><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
+  // v5r16: every row carries a face: the practice bots a small robot in a disc, real pilots their initials, the player their portrait
+  const BOTF = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="6" width="12" height="10" rx="3" fill="#9ff0ff"/><rect x="9.2" y="2.5" width="1.6" height="3.5" fill="#9ff0ff"/><circle cx="10" cy="2.5" r="1.6" fill="#ffb24a"/><circle cx="7.6" cy="10.6" r="1.5" fill="#0b1326"/><circle cx="12.4" cy="10.6" r="1.5" fill="#0b1326"/><rect x="7" y="13.4" width="6" height="1.2" rx=".6" fill="#0b1326"/></svg>';
+  const rowAva = x => x.ai ? '<span class="av bot">' + BOTF + '</span>' : '<span class="av ini" aria-hidden="true">' + esc(String(x.name || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase()) + '</span>';
   // v5r7: plain names; one line over the board says the rivals are practice pilots (no robot on every row)
   const who = x => esc(x.name) + (x.me ? ' (you)' : '') + (x.ai ? '<em class="lo-bot" title="Practice bot">bot</em>' : '');
   // v5r10: one clock on the weekly board: the time to the weekly reset (Monday 00:00 local), so it never contradicts "This week"
@@ -872,11 +875,11 @@ window.RiftLive = function (X) {
   }
   function boardHTML(all, hi, note) {
     const ai = all.some(x => x.ai);
-    return (ai ? '<p class="lo-prac"><span class="lo-tag"><svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>' + seasonTag() + '</span></p>' : '') + podiumHTML(all) + (all.some(x => x.me && x.rank > 3 && x.rank <= 10) ? '' : meCard(all, hi)) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => r.me ? '<li class="me big"><span class="rk">' + r.rank + '</span>' + myAva() + '<span class="nm"><b>' + esc(pName()) + '</b><small>' + r.rank + ' of ' + all.length + (hi ? ' this week' : '') + '</small></span><span class="sc">' + clock(r.s) + '</span></li>' : '<li><span class="rk">' + r.rank + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>'   /* v5r14: when the player is in the list, their row is the highlighted card (no separate banner above it) */ + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
+    return (ai ? '<p class="lo-prac"><span class="lo-tag"><svg class="moi" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 4.6V8l2.6 1.6"/></svg>' + seasonTag() + '</span></p>' : '') + podiumHTML(all) + (all.some(x => x.me && x.rank > 3 && x.rank <= 10) ? '' : meCard(all, hi)) + '<ol class="lo-rows">' + all.slice(3, 10).map(r => r.me ? '<li class="me big"><span class="rk">' + r.rank + '</span>' + myAva() + '<span class="nm"><b>' + esc(pName()) + '</b><small>' + r.rank + ' of ' + all.length + (hi ? ' this week' : '') + '</small></span><span class="sc">' + clock(r.s) + '</span></li>' : '<li class="av4"><span class="rk">' + r.rank + '</span>' + rowAva(r) + '<span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>'   /* v5r14: when the player is in the list, their row is the highlighted card (no separate banner above it) */ + (note && !ai ? '<p class="lo-sub">' + note + '</p>' : '');
   }
   function rowsHTML(top, hi, mine) {
     if (!top || !top.length) return '<ol class="lo-rows"><li class="empty">' + (mine ? 'You are the first here. Your time is on the board.' : 'No times yet. Be the first.') + '</li></ol>';
-    return '<ol class="lo-rows">' + top.map(r => '<li class="' + (r.me ? 'me' : '') + (r.rank <= 3 ? ' pod' : '') + '"><span class="rk' + (medal(r.rank) ? ' md' : '') + '">' + (medal(r.rank) ? '<img src="' + medal(r.rank) + '" alt=""><i class="sr">' + r.rank + '</i>' : r.rank) + '</span><span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
+    return '<ol class="lo-rows">' + top.map(r => '<li class="av4 ' + (r.me ? 'me' : '') + (r.rank <= 3 ? ' pod' : '') + '"><span class="rk' + (medal(r.rank) ? ' md' : '') + '">' + (medal(r.rank) ? '<img src="' + medal(r.rank) + '" alt=""><i class="sr">' + r.rank + '</i>' : r.rank) + '</span>' + (r.me ? myAva() : rowAva(r)) + '<span class="nm">' + who(r) + '</span><span class="sc">' + clock(r.s) + '</span></li>').join('') + '</ol>';
   }
   function renderSurv(focusSel) {
     const el = $('loSurvB'); if (!el) return; const wk = weekKey(), wb = rb.lo.swb && rb.lo.swb.w === wk ? rb.lo.swb.s : 0, h = [], c = rb.lo.lbw && !rb.lo.lbc[rb.lo.lbw.w] ? rb.lo.lbw : null;
