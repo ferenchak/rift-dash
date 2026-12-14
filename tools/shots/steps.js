@@ -64,3 +64,18 @@ for(const [k,li] of [['earth',4],['moon',9],['mars',14],['belt',19],['jupiter',2
 // v5r21: ret_a is the approach (the skiff nose-first under the belly), ret_dock the clamps taking it, ret_dock_j the pull into the bay
 module.exports.ret_dock=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',.92,9)};   // v5r21: the clamps have the skiff under the lit bay
 module.exports.ret_dock_j=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',1.2,24)};   // v5r21: drawn up into the bay
+// v5r30: the quick-reward moments, each on Jupiter 4 mid-rally: the combo badge, Overdrive, a crit, a jackpot shower, each new
+// power while it is on, and the collect chip as a caught charge lands in it
+const fxStart=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk&&__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);
+ await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=120;b.y=470;b.vx=150;b.vy=-300}G.launched=1});await W(500)};
+const rocks=p=>p.evaluate(()=>__rb.G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c').length);
+module.exports.fx_combo=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=7;G.heat=6;__rb.hit(L[3],1);__rb.hit(L[6],9);__rb.hit(L[7],9)});await W(160)};
+module.exports.fx_boost=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=4;__rb.juice.od();__rb.hit(L[5],9);__rb.hit(L[8],9)});await W(900)};
+module.exports.fx_crit=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.crit=1;__rb.hit(L[7],9)});await W(140)};
+module.exports.fx_jackpot=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;let k=G.bricks.find(k=>k.jack&&k.hp>0);if(!k){k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k));k.jack=1}__rb.hit(k,9)});await W(420)};
+module.exports.fx_beam=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];pd.x=pd.tx=150;G.drops.push({x:pd.x,y:pd.y-24,k:'beam',vy:120,dir:1})});await W(1100)};
+module.exports.fx_hole=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];G.drops.push({x:pd.x,y:pd.y-24,k:'hole',vy:120,dir:1});for(const [x,y,k] of [[60,330,'bit'],[300,300,'usd'],[240,380,'gem']])G.drops.push({x,y,k,vy:100,dir:1,...(k==='gem'?{g:1,vx:0}:{})})});await W(700)};
+module.exports.fx_nova=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c');for(const o of G.bricks)o.jack=0;G.heat=0;const k=L[Math.floor(L.length/2)];__rb.juice.nova(k.x+k.w/2,k.y+k.h/2)});await W(170)};
+module.exports.fx_novaarmed=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];G.drops.push({x:pd.x,y:pd.y-24,k:'nova',vy:120,dir:1})});await W(700)};
+module.exports.fx_collect=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];G.meter.bit=2;G.drops.push({x:pd.x,y:pd.y-14,k:'bit',vy:120,dir:1})});await W(560)};
+module.exports.fx_capsules=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;[['beam',70,330],['hole',180,380],['nova',290,350],['multi',120,430],['bit',250,440]].forEach(([k,x,y])=>G.drops.push({x,y,k,vy:4,dir:1}))});await W(400)};
