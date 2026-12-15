@@ -66,8 +66,11 @@ module.exports.ret_dock=async p=>{await p.evaluate(()=>{document.getElementById(
 module.exports.ret_dock_j=async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true;__rb.endTalk()});await cine(p,'return',1.2,24)};   // v5r21: drawn up into the bay
 // v5r30: the quick-reward moments, each on Jupiter 4 mid-rally: the combo badge, Overdrive, a crit, a jackpot shower, each new
 // power while it is on, and the collect chip as a caught charge lands in it
+// v5r32: mid-rally means some score already: two corner rocks are broken by the game first (real points, counted into the pill
+// before the moment the frame is about), so no frame shows a fresh 0 under its numbers
 const fxStart=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk&&__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);
- await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){b.stuck=null;b.x=120;b.y=470;b.vx=150;b.vy=-300}G.launched=1});await W(500)};
+ await p.evaluate(()=>{const G=__rb.G;const L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k)&&!k.jack).sort((a,b)=>a.y-b.y||a.x-b.x);for(const k of [L[0],L[L.length-1]])if(k)__rb.hit(k,9)});await W(1100);
+ await p.evaluate(()=>{const G=__rb.G;G.combo=0;G.drops.length=0;for(const b of G.balls){b.stuck=null;b.x=120;b.y=470;b.vx=150;b.vy=-300}G.launched=1});await W(500)};
 const rocks=p=>p.evaluate(()=>__rb.G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c').length);
 module.exports.fx_combo=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=7;G.heat=6;__rb.hit(L[3],1);__rb.hit(L[6],9);__rb.hit(L[7],9)});await W(160)};
 module.exports.fx_boost=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=4;__rb.juice.od();__rb.hit(L[5],9);__rb.hit(L[8],9)});await W(900)};

@@ -1984,7 +1984,7 @@ function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||
   Q.push({x,y,txt,t:0,d:o.d||.5,tier,col:o.col||'#fff6dc',sub:o.sub||null,pts:RM?0:(o.pts||0),key:o.key||null});
   while(Q.length>3)ftDone(Q.shift())}
 function ftFont(f){return '800 '+(FTS[f.tier]/SC).toFixed(1)+'px Sora,sans-serif'}
-function ftPlace(f,live){cx.font=ftFont(f);const sz=FTS[f.tier]/SC,g=16/SC,hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=sz*(f.sub?1.5:1.05);
+function ftPlace(f,live){cx.font=ftFont(f);const sz=FTS[f.tier]/SC,g=16/SC,hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;   /* v5r32: a number with a label above it keeps the label's room too */
   f.x=Math.max(g+hw,Math.min(FW-g-hw,f.x));f.y=Math.max(g+f.h,Math.min(FH-80,f.y));
   for(const o of live){if(Math.abs(o.x-f.x)<o.hw+hw&&Math.abs(o.y-f.y)<(o.h+f.h)/2){f.y=o.y-(o.h+f.h)/2-2;if(f.y<g+f.h)f.y=o.y+(o.h+f.h)/2+2}}return f}
 let SCT=null;function scoreTgt(){const r=$('hScore').getBoundingClientRect();return {x:(r.left+r.width/2-FX)/SC,y:(r.top+r.height/2-FY)/SC}}
@@ -2091,7 +2091,7 @@ function nova(x,y){const R=88,g=G;let n=0;for(const o of G.bricks){if(o.hp<=0||o
   G.novaAcc={pts:G.novaPts||0,t:0,x,y};G.novaPts=0;bigMoment(x,y,'#ff8ad8');novaShards(x,y);track('power',{k:'nova',n})}
 // v5r32: the chain's points gather for a quarter second (the hit-stop, the flash and the ring play meanwhile); a haul of 200 or
 // more takes the banner, a small one a crit-sized number, so the banner tier is kept for real moments
-function novaAccStep(dt){const A=G.novaAcc;if(!A)return;A.t+=dt;if(A.t<.24)return;G.novaAcc=null;if(A.pts>=200)banner('Supernova',A.pts,'#ff8ad8','#ffe3f6');else if(A.pts>0)fText(A.x,A.y,'+'+A.pts.toLocaleString('en'),{tier:'c',col:'#ffd6f2',sub:'Supernova',d:.7,pts:A.pts})}
+function novaAccStep(dt){const A=G.novaAcc;if(!A)return;A.t+=dt;if(A.t<.24)return;G.novaAcc=null;if(A.pts>=200)banner('Supernova',A.pts,'#ff8ad8','#ffe3f6');else if(A.pts>0)fText(A.x,A.y-24,'+'+A.pts.toLocaleString('en'),{tier:'c',col:'#ffd6f2',sub:'Supernova',d:.7,pts:A.pts})}
 function drawNova(dt){const F=G.novaFx;if(!F)return;if(RM){G.novaFx=null;return}F.t+=dt;const u=F.t/.28;if(u>=1){G.novaFx=null;return}const r=10+F.R*(1-Math.pow(1-u,3));cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(F.x,F.y,0,F.x,F.y,r);g.addColorStop(0,'rgba(255,240,250,'+(.5*(1-u))+')');g.addColorStop(.7,'rgba(255,138,216,'+(.25*(1-u))+')');g.addColorStop(1,'rgba(255,138,216,0)');cx.fillStyle=g;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.fill();
   cx.strokeStyle='#ff8ad8';cx.globalAlpha=1-u;cx.lineWidth=6*(1-u)+1.5;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.stroke();cx.restore();cx.globalAlpha=1}
 // the core's look in a boosted state: a teal halo with the Overdrive time as an arc, a pink halo while a supernova is armed
