@@ -881,7 +881,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
 
     // coins
     for (const k in coins) coins[k].count = 0;
-    for (let i = 0; i < G.drops.length; i++) {
+    for (let i = 0; i < G.drops.length && !o.flatDrops; i++) {   // v5r31: falling charges are flat 2D badges (index.html); a spinning coin read edge-on as a pin
       const d = G.drops[i], im = coins[d.k]; if (!im || im.count >= COINS) continue;
       const z = 12;
       v3.set(wx(d.x), wy(d.y, z), z);

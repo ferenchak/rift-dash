@@ -12,7 +12,7 @@ module.exports={
  launch_a:async p=>{await cine(p,'launch',.6)},
  launch_c:async p=>{await cine(p,'launch',2.65)},
  play:async p=>{await p.evaluate(()=>{__rb.endClip();__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(1800);await skipIntro(p);await p.evaluate(()=>{const G=__rb.G;for(const b of G.balls){if(b.stuck){b.stuck=null;b.vx=120;b.vy=-300}}});await W(1500)},
- victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B')k.hp=0;__rb.G.lost=1;__rb.G.score=12840;   // v5r12: one core lost, so the card shows the missed star as an outline
+ victory:async p=>{await p.evaluate(()=>{__rb.endTalk();__rb.toMenu();__rb.newGame('solo',23)});await W(900);await skipIntro(p);await p.evaluate(()=>{for(const k of __rb.G.bricks)if(k.hp!==Infinity&&k.k!=='B'&&k.hp>0)__rb.hit(k,9);__rb.G.lost=1;   // v5r31: the rocks are really broken (scored by the game), so the card shows the run's own score, not a made-up 12,840   // v5r12: one core lost, so the card shows the missed star as an outline
  __rb.G.loot.bit=86;__rb.G.loot.eth=1;__rb.step(.016)});await p.waitForFunction(()=>document.querySelector('.vcard.open'),null,{timeout:9000}).catch(()=>{});await p.keyboard.press('Shift');await W(2700)},   // v5r19: (a key press keeps the card: the auto-continue stops) from the moment the crate opens, long enough for the haul and the balance chip to finish counting
  ret:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',1.5,14)},   // v5r18: Mars 5 cleared
  ret_a:async p=>{await p.evaluate(()=>{document.getElementById('msg').hidden=true});await cine(p,'return',.4,9)},   // v5r18: Moon 5 cleared
@@ -79,3 +79,6 @@ module.exports.fx_nova=async p=>{await fxStart(p);await p.evaluate(()=>{const G=
 module.exports.fx_novaarmed=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];G.drops.push({x:pd.x,y:pd.y-24,k:'nova',vy:120,dir:1})});await W(700)};
 module.exports.fx_collect=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,pd=G.pads[0];G.meter.bit=2;G.drops.push({x:pd.x,y:pd.y-14,k:'bit',vy:120,dir:1})});await W(560)};
 module.exports.fx_capsules=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;[['beam',70,330],['hole',180,380],['nova',290,350],['multi',120,430],['bit',250,440]].forEach(([k,x,y])=>G.drops.push({x,y,k,vy:4,dir:1}))});await W(400)};
+// v5r31: the combo reaching x5 (its light flash and shake), and the gold jackpot rock before it is hit (gold body, shimmer, glow)
+module.exports.fx_combo5=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=11;__rb.hit(L[4],9)});await W(70)};
+module.exports.fx_goldrock=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;if(!G.bricks.some(k=>k.jack&&k.hp>0)){const k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k));k.jack=1}});await W(700)};
