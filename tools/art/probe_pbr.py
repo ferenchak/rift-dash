@@ -2,7 +2,7 @@
 # a flat grey render: a white high-gain dish with radial panel seams, grime and pitting; a crinkled gold-foil bus; a dark
 # machined frame with panel lines; an RTG boom with fins and an orange hazard band; a magnetometer boom. Lit by a warm key
 # from the upper right and a cool rim from the left, over the card's navy. Cycles CPU.
-# /tmp/bpyenv/bin/python tools/art/probe_pbr.py out.png
+# /tmp/bpyenv/bin/python tools/art/probe_pbr.py out.png   (v5r34: TOON=1 for the toon render the game uses; see toon_probe.py)
 import bpy, sys, math, bmesh
 out = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -122,4 +122,7 @@ for loc, en, col, sz in [((6, -6, 5), 2600, (1, .86, .7), 3), ((-7, -2, 2), 1500
     l = link(bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA'))); l.data.energy = en; l.data.size = sz; l.data.color = col; l.location = loc
     t = l.constraints.new('TRACK_TO'); t.target = root; t.track_axis = 'TRACK_NEGATIVE_Z'; t.up_axis = 'UP_Y'
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value = (.06, .08, .16, 1); bg.inputs[1].default_value = .5
+if os.environ.get('TOON'):   # v5r34: the toon re-render (flat cel tones, ink outline): tools/art/toon_kit.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import toon_kit
+    bpy.context.view_layer.update(); toon_kit.toonify(px=float(os.environ.get('INK', 3.0)), key_from=(1.0, -1.4, 1.0), rim_from=(-1.3, 0.6, 0.2))
 sc.render.filepath = out; bpy.ops.render.render(write_still=True)
