@@ -138,26 +138,30 @@ for nrm, c, zr in LINES:
 
 # ---- v5r38: the tail (habitat drum, ring, engine section) rebuilt as a few simple solids to match the blocks: a thick orange ring
 # on four spokes, light grey drums with one orange band, a dark spine and two light nozzles (where cine3d.js puts the flames)
+for f in bm.faces: f.smooth = False   # the Meshy hull stays flat-shaded (only the new ring and drums below are smooth)
 tail = [f for f in bm.faces if f.calc_center_median().x > GROUPS[-1][1] + .004]
 bmesh.ops.delete(bm, geom=tail, context='FACES')
 bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
 LIGHT, DARK = (.52, .53, .56), (.09, .095, .11)
 
 
-def solid(r):
-    paint({f for v in r['verts'] for f in v.link_faces}, COL[0])
+def solid(r, smooth=False):
+    fs = {f for v in r['verts'] for f in v.link_faces}; paint(fs, COL[0])
+    if smooth:
+        for f in fs: f.normal_update(); f.smooth = abs(f.normal.x) < .5   # the drum's sides smooth, its end caps flat
 
 
 def cyl(x0, x1, r0, col, r1=None, y=0, z=0, seg=28):
     COL[0] = col
     m = Matrix.Translation(((x0 + x1) / 2, y, z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
-    solid(bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r0, radius2=r0 if r1 is None else r1, depth=x1 - x0, matrix=m))
+    solid(bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r0, radius2=r0 if r1 is None else r1, depth=x1 - x0, matrix=m), True)
 
 
 def torus(xc, R, r, col, n=56, k=14):
     vs = [[bm.verts.new((xc + r * math.sin(b), (R + r * math.cos(b)) * math.cos(a), (R + r * math.cos(b)) * math.sin(a))) for b in (2 * math.pi * j / k for j in range(k))] for a in (2 * math.pi * i / n for i in range(n))]
     fs = [bm.faces.new((vs[i][j], vs[(i + 1) % n][j], vs[(i + 1) % n][(j + 1) % k], vs[i][(j + 1) % k])) for i in range(n) for j in range(k)]
     paint(fs, col)
+    for f in fs: f.smooth = True   # smooth normals: the toon light draws one clean lit band round the ring, not a stepped facet per segment
 
 
 def spoke(xc, a, r0, r1, col):
@@ -176,7 +180,6 @@ cyl(RC - .045, RC + .045, .074, LIGHT)                          # hub
 for i in range(4): spoke(RC, math.pi / 4 + i * math.pi / 2, .07, RR - Rr * .6, LIGHT)
 cyl(.73, .865, .1, LIGHT); cyl(.785, .807, .105, ORANGE)        # engine section and its band
 for sg in (1, -1): cyl(.865, 1.0, .032, LIGHT, r1=.056, y=sg * .033, z=sg * .067, seg=24)   # nozzles under the two flames
-for f in bm.faces: f.smooth = False
 bm.to_mesh(me); bm.free()
 me.update()
 print('ark faces', len(me.polygons), 'greebles', len(small), 'removed', len(small) - len(mid) + (len(mid) + 1) // 2)
