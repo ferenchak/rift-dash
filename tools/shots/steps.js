@@ -84,3 +84,7 @@ module.exports.fx_combo5=async p=>{await fxStart(p);await p.evaluate(()=>{const 
 module.exports.fx_goldrock=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;if(!G.bricks.some(k=>k.jack&&k.hp>0)){const k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k));k.jack=1}});await W(700)};
 // v5r31: the numbers on their way into the score pill (the score counts up as each lands)
 module.exports.fx_score=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=5;__rb.hit(L[2],9);__rb.hit(L[9],9)});await p.waitForFunction(()=>(__rb.G.ft||[]).some(f=>f.t>.6),null,{timeout:9000}).catch(()=>{})};
+// v5r32: every frame starts clean: no reward card (the Harvest skiff unlock, the 70 stars chest card) and nothing queued is left
+// over from the step before, so a menu frame shows the menu; a step that is about a card makes its own card after this
+const clean=async p=>{await p.evaluate(()=>{__rb.endTalk()});await W(150);await p.evaluate(()=>{if(__rb.clearToasts)__rb.clearToasts()})};   // a scene left open is closed first, so a card it holds (the unlock) is made and cleared here, not over the next frame
+for(const k of Object.keys(module.exports)){const f=module.exports[k];module.exports[k]=async p=>{await clean(p);await f(p)}}
