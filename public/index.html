@@ -977,6 +977,8 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #msgP .vchips{flex-wrap:nowrap;gap:8px}
 #msgP .vchip{flex:none;padding:0 10px 0 6px;gap:5px}#msgP .vchip b{font-size:13.5px}
 @media (max-width:380px){#msgP .vchip{padding:0 8px 0 5px;gap:4px}#msgP .vchip b{font-size:12.5px}#msgP .vchip .vico,#msgP .vchip .moi{width:18px;height:18px}}
+/* v5r32: the voyage chips are flavour, a step under the haul: small, quiet, no fill, so the score and stargold lead */
+#msgP .vchips{gap:6px;margin:0 0 8px}#msgP .vchips .vchip,#msgP .vchips .vchip.up:not(.mo){height:26px;padding:0 9px 0 5px;gap:4px;background:transparent!important;box-shadow:inset 0 0 0 1px #9fb0cf40!important}#msgP .vchips .vchip b{font:600 12px var(--ui);color:#b8c4dc!important}#msgP .vchips .vchip .vico,#msgP .vchips .vchip .moi{width:15px;height:15px}
 /* v5r16: one panel style for every story overlay: navy with a gold rim (the dialog, the toast, the unlock card) */
 #talk .tbox{--stc:#e3b95c;background:linear-gradient(180deg,#22305c 0%,#1a2547 46%,#141d3c 100%)}
 .toast.hi,.toast.hi.atop{background:linear-gradient(180deg,#22305c 0%,#1a2547 46%,#141d3c 100%)!important;box-shadow:inset 0 2px 0 #ffffff22,0 0 0 2px #e3b95c,0 0 0 4px #070b18,0 0 22px -6px #e3b95c,0 10px 30px #000a!important}
@@ -997,6 +999,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 .tbox.hush .tname small{background:#24183e;color:#e4dcff}
 .toast.hi.unlock{pointer-events:auto;cursor:pointer;animation:tshIn .3s var(--ease) both!important}.toast.hi.unlock.out{opacity:0;transition:opacity .2s}
 .toast.hi.unlock:focus-visible{outline:3px solid #ffd27a;outline-offset:4px}
+#toasts:has(> .toast.hi.unlock:not(.out),> .toast.hi.chest)::before{content:'';position:fixed;inset:0;background:#040710c4;z-index:2;pointer-events:none}   /* v5r32: a reward card sits on a 77% dark scrim, so the screen behind does not read through */
 @keyframes tshIn{from{opacity:0;transform:translateX(-50%) translateY(8px)}to{opacity:1;transform:translateX(-50%)}}
 .toast .tcue{display:inline-block;margin-top:12px;padding:6px 14px;border-radius:999px;background:#e3b95c;color:#2a1a00;font:700 13.5px/1 var(--ui);font-style:normal;box-shadow:0 0 0 2px #070b18}
 @media (prefers-reduced-motion:reduce){.toast.hi.unlock{animation:none!important}}
@@ -1150,7 +1153,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud.v30:not(.duo) #pauseB:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px #4fd6c8!important}
 #hud.v30:not(.duo) #hScore{position:absolute;right:var(--hr2);top:var(--ht);height:calc(44px*var(--k))!important;min-height:0!important;min-width:calc(78px*var(--k))!important;padding:0 calc(14px*var(--k))!important;flex-direction:column!important;justify-content:center;gap:calc(3px*var(--k))!important;--hr:#4fd6c8aa;transform-origin:100% 50%}
 #hud.v30:not(.duo) #hScore small{display:block!important;font:700 calc(10px*var(--k))/1 var(--ui)!important;color:#9fb0cf}#hud.v30:not(.duo) #hScore b{font:800 calc(18px*var(--k))/1 var(--ui)!important;font-variant-numeric:tabular-nums}
-#hud.v30:not(.duo) #hScore.hit{animation:shit .22s cubic-bezier(.3,1.6,.5,1)}@keyframes shit{0%{transform:scale(1.12)}100%{transform:none}}
+#hud.v30:not(.duo) #hScore.hit{animation:shit .22s cubic-bezier(.3,1.6,.5,1)}@keyframes shit{0%{transform:scale(1.15)}100%{transform:none}}
 #hud.v30 #hX2{position:absolute;left:calc(-10px*var(--k));bottom:calc(-9px*var(--k));height:calc(22px*var(--k));padding:0 calc(7px*var(--k));border-radius:calc(11px*var(--k));display:flex;align-items:center;background:#0b1226;box-shadow:inset 0 0 0 calc(2px*var(--k)) #7fe8ff,0 0 12px #7fe8ff88;color:#dffbff;font:800 calc(13px*var(--k))/1 var(--ui);font-style:normal;white-space:nowrap}#hud.v30 #hX2[hidden]{display:none}
 #hud.v30 .hmid{position:absolute;left:calc(var(--hl) + 58px*var(--k));right:calc(var(--hr2) + 90px*var(--k));top:var(--ht);height:calc(44px*var(--k));display:flex;flex-direction:column;justify-content:center;gap:calc(4px*var(--k));pointer-events:none}
 #hud.v30:not(.duo) .lvl{position:static;transform:none;align-self:center;height:auto!important;min-height:0!important;padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;font:700 calc(13px*var(--k))/1 var(--ui)!important;color:#ece4d4;text-shadow:0 1px 0 #070b18,0 0 6px #070b18;white-space:nowrap;max-width:100%!important;overflow:hidden;text-overflow:ellipsis;opacity:1!important}
@@ -1172,11 +1175,13 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud.v30 #hGet.pop,#hud.v30 #hPow.pop{animation:gpop .3s cubic-bezier(.3,1.6,.5,1)}@keyframes gpop{0%{transform:scale(1.25)}100%{transform:none}}#hud.v30 #hGet.idle,#hud.v30 #hPow.idle{opacity:0}
 #hud.v30:not(.duo) #hMat{position:absolute;right:var(--hr2);top:calc(var(--ht) + 92px*var(--k));height:30px;min-height:30px}
 #hud.v30:not(.duo):has(#hGet[hidden]) #hMat,#hud.v30:not(.duo):has(#hGet.idle) #hMat{top:calc(var(--ht) + 52px*var(--k))}
+#hud.v30 #hCombo .cst{font:700 calc(11px*var(--k))/1 var(--ui);color:#9fb0cf;white-space:nowrap}#hud.v30 #hCombo .cst[hidden]{display:none}
+#hud.v30:not(.duo) #hMat{display:none!important}   /* v5r32: parts are not a play chip: the desktop panel and the result card count them */
 #hud.v30 #hMat .mlab{font:700 calc(12px*var(--k))/1 var(--ui);color:#9fb0cf;margin-right:2px}
 #hud.v30.duo .hmid,#hud.v30.duo #hGet,#hud.v30.duo #hPow,#hud.v30.duo #hX2{display:none}
 #odEdge{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;transition:opacity .25s ease-out;box-shadow:inset 0 0 28px 6px #7fe8ffb0,inset 0 0 90px 12px #2fd8ff40}
 #odEdge.on{opacity:1;animation:odp 1.1s ease-in-out infinite alternate}@keyframes odp{to{box-shadow:inset 0 0 22px 4px #7fe8ff90,inset 0 0 70px 10px #2fd8ff30}}
-@media (min-width:900px){#hud.v30:not(.duo){--k:1.5;--hl:var(--dl,16px);--hr2:var(--dr,16px)}#hud.v30 #hPow{left:var(--fl)}#hud.v30 #hGet,#hud.v30:not(.duo) #hMat{right:var(--fr)}}   /* wide: the row spans the side columns, the chips stay over the field */
+@media (min-width:900px){#hud.v30:not(.duo){--k:1.5;--hl:var(--dl,16px);--hr2:var(--dr,16px)}#hud.v30 #hPow{left:var(--fl)}#hud.v30 #hGet,#hud.v30:not(.duo) #hMat{right:var(--fr)}#hud.v30 #hPow,#hud.v30 #hGet,#hud.v30 #hCombo{--k:1.15}}   /* wide: the row spans the side columns, the chips stay over the field */
 @media (prefers-reduced-motion:reduce){#hud.v30 #hCombo.up b,#hud.v30 #hGet.pop,#hud.v30 #hPow.pop,#hud.v30:not(.duo) #hScore.hit,#odEdge.on{animation:none}#hud.v30 .prog i{transition:none}}
 </style>
 </head>
@@ -1509,6 +1514,8 @@ function rockAtlas(stop){if(SPR3D||!stop)return null;if(!RSM){RSM={};fetch('art/
   let im=RSA[stop];if(!im){im=RSA[stop]=new Image();im.decoding='async';im.onload=()=>{im.ok=1};im.src='art/meteors/play/'+stop+'.webp'}return im.ok&&RSM.ok?im:null}
 const stopKOf=(mode,li,L)=>{const st=mode==='solo'&&li<50?STOPS[Math.floor(li/5)]:STOPS[[2,4,6,8,9][Math.abs(L.w|0)%5]];return st?st.k:null};
 // a rule brick keeps its own colour (twins, rubble, frost, linked): the stop's atlas multiplied by the rule tint, cached per stop
+// v5r32: the jackpot rock has its own Cycles render (art/meteors/play/gold.webp: matte dark stone, gold veins and nuggets, gold crystals
+// at t3; tools/art/rock_sprites.py GOLD), the same frame map as every stop; the recolour below is only the fallback while it loads.
 // v5r31: the jackpot rock in gold: the stop's own rock sprite recoloured (hue and saturation of gold, the sprite's shading kept),
 // warmed, with a shimmer band sweeping across it every 1.6 s (a still highlight with reduced motion), so it reads before it bursts
 function rockGold(im,stop){const key=stop+'#gold';if(RSTI[key])return RSTI[key];const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
@@ -1524,10 +1531,10 @@ const RSZ={1:1.02,2:1.03,3:1.03};   // v5r21: about 10% larger in a cell about 4
 function sprRock(k){const t=tierK(k);if(!t||!G||!G.stopK||k.lock)return false;const at=rockAtlas(G.stopK);if(!at)return false;const M=RSM;
   const sp=SACC[k.k]?k.k:'',var_=sp?0:Math.abs(Math.floor((k.seed||0)*(k.seed%1?97:1)))%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
     a=M['v'+var_]||M.v0,fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.05*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
-  const src=k.jack?rockGold(at,G.stopK):TTINT[k.k]?rockTint(at,G.stopK,TTINT[k.k]):at;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);if(k.jack)jackShine(src,sx,sy,fw,fh,x,y,dw,dh,k);
+  const src=k.jack?(rockAtlas('gold')||rockGold(at,G.stopK)):TTINT[k.k]?rockTint(at,G.stopK,TTINT[k.k]):at;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);if(k.jack)jackShine(src,sx,sy,fw,fh,x,y,dw,dh,k);
   if(k.flash>0){cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=Math.min(1,k.flash/.12)*.3;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);cx.restore()}   // v5r14: a crack stage is quiet (the break gets the burst)
   if(sp&&M.mk&&!RM){const mx=x+M.mk.cx*dw,my=y+M.mk.cy*dh,mr=M.mk.r*dw*(1.15+.2*Math.sin(G.t*(sp==='c'?7:3.2)+k.seed));cx.save();cx.globalCompositeOperation='lighter';const mg=cx.createRadialGradient(mx,my,0,mx,my,mr);mg.addColorStop(0,SACC[sp]+'38');mg.addColorStop(1,SACC[sp]+'00');cx.fillStyle=mg;cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();cx.restore()}   // v5r14: the special marker breathes (volatile faster)
-  k._sc=M.pal&&M.pal[G.stopK]||null;return true}
+  k._sc=k.jack?'#ffc84a':M.pal&&M.pal[G.stopK]||null;return true}
 
 const rockIcon=id=>'art/meteors/toy/'+id+'.webp';
 // a rock icon that is not drawn yet (the galaxy rocks): the procedural sprite stands in. Used as onerror="rbIco(this)" with data-rk.
@@ -1644,7 +1651,7 @@ const FW=360,FH=620;let VW=0,VH=0,SC=1,FX=0,FY=0,STRIP=0,DUO=false,INS={t:0,b:0}
 function insets(){const s=getComputedStyle($('sap'));return {t:parseFloat(s.paddingTop)||0,b:parseFloat(s.paddingBottom)||0}}
 function layout(){const r=Math.min(DPRC,devicePixelRatio||1);INS=insets();VW=innerWidth;VH=innerHeight;cv.width=VW*r;cv.height=VH*r;cxB.setTransform(r,0,0,r,0,0);cvF.width=VW*r;cvF.height=VH*r;cxF.setTransform(r,0,0,r,0,0);
   const top=Math.max(VW>=900&&!DUO?84:56,INS.t+52),strip=TOUCH?Math.max(46,VH*.06)+INS.b:18,strip2=DUO&&TOUCH?strip:0;
-  STRIP=strip;const below=TOUCH&&!DUO&&VW<VH?Math.max(strip,Math.round(VH*.09)+INS.b):strip,avH=VH-top-below-strip2-4,avW=VW-(DUO?16:VW<VH?20:30);/* v5r15: the bridge's glass stands 12 px clear of the edge rocks on each side */SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;if(!DUO&&VW<VH)FY=top+Math.round(Math.min(34,Math.max(0,avH-FH*SC)));   /* v5r31: 10 px gutters at the sides; spare height first goes under the HUD (the chips row), the rest to the thumb strip */{const ds=document.documentElement.style;ds.setProperty('--fl',Math.round(FX)+'px');ds.setProperty('--fr',Math.round(VW-FX-FW*SC)+'px');const pw=Math.max(150,Math.min(260,FX-48));ds.setProperty('--dl',Math.round(Math.max(16,FX-pw-20))+'px');ds.setProperty('--dr',Math.round(Math.max(16,VW-(FX+FW*SC+20+pw)))+'px')}   /* v5r30: no bridge frame: on a phone the field sits right under the HUD, nearly edge to edge, and the spare height goes to the thumb strip *//* v5r21: phones: the window's glass starts right under the top pills (~60 px of bezel, not ~190), the spare height goes to the console *//* v5r12: phones keep ~10% of the height for the console under the window */const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+6)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);try{brLayout()}catch(e){}
+  STRIP=strip;const below=TOUCH&&!DUO&&VW<VH?Math.max(strip,Math.round(VH*.09)+INS.b):strip,avH=VH-top-below-strip2-4,avW=VW-(DUO?16:VW<VH?30:30);/* v5r15: the bridge's glass stands 12 px clear of the edge rocks on each side */SC=Math.min(avW/FW,avH/FH);FX=(VW-FW*SC)/2;FY=top+strip2+(avH-FH*SC)/2;if(!DUO&&VW<VH)FY=top+Math.round(Math.min(34,Math.max(0,avH-FH*SC)));   /* v5r31: 10 px gutters at the sides; spare height first goes under the HUD (the chips row), the rest to the thumb strip */{const ds=document.documentElement.style;ds.setProperty('--fl',Math.round(FX)+'px');ds.setProperty('--fr',Math.round(VW-FX-FW*SC)+'px');const pw=Math.max(150,Math.min(260,FX-48));ds.setProperty('--dl',Math.round(Math.max(16,FX-pw-20))+'px');ds.setProperty('--dr',Math.round(Math.max(16,VW-(FX+FW*SC+20+pw)))+'px')}   /* v5r30: no bridge frame: on a phone the field sits right under the HUD, nearly edge to edge, and the spare height goes to the thumb strip *//* v5r21: phones: the window's glass starts right under the top pills (~60 px of bezel, not ~190), the spare height goes to the console *//* v5r12: phones keep ~10% of the height for the console under the window */const hs=$('hSurge');hs.style.top=Math.round(FY+12)+'px';const rt=$('rockT');rt.style.top=Math.round(FY+6)+'px';rt.style.left=Math.round(FX+FW*SC/2)+'px';hs.style.left=Math.round(FX+FW*SC/2)+'px';if(R3)R3.resize(FX,FY,SC);try{brLayout()}catch(e){}
   const pb=$('pauseB'),th=false;   // v5r5: pause lives in the top bar
   pb.classList.toggle('thumb',th);if(th)document.documentElement.style.setProperty('--pbt',Math.round(FY+FH*SC+4+(VH-INS.b-(FY+FH*SC+4))/2-26)+'px');setTimeout(rotCheck,0);try{ckLayout()}catch(e){}}
 // a phone held sideways gets a rotate card (the field would shrink to a third); tablets keep landscape
@@ -1660,7 +1667,7 @@ let G=null,BASE=null,LIVE=null;
 // salvage in flight: each unit a rock leaves flies from where it broke to the salvage chip in the HUD (screen space, front canvas)
 const SALV=[];let flyS=0;
 function flyMats(g){const L=g.matFx;if(!L||!L.length)return;if(!(BASE&&BASE.unlocked())){L.length=0;return}   // v5r5: no station materials on screen until the station opens
-  const C=$('hMat');if(C.hidden){C.hidden=false;C.style.visibility='hidden';chipMats(g)}const r=C.getBoundingClientRect(),tx=r.left+18,ty=r.top+r.height/2;
+  const C=$('hMat');if(C.hidden){C.hidden=false;C.style.visibility='hidden';chipMats(g)}const r=C.getBoundingClientRect(),tx=r.left+18,ty=r.top+r.height/2;if(!r.width){for(const e of L)matArrive(g,e.k,e.n);L.length=0;return}   /* v5r32: phones have no parts chip in play */
   if(!rb.seenSalv){rb.seenSalv=1;persist();toast('Parts','#b8a890',BASE&&BASE.unlocked()?'It goes to your station storage.':'Kept for the station you open after the Belt.',0,'art/icons/up-hull.webp')}
   for(const e of L){if(RM){matArrive(g,e.k,e.n);continue}const x0=FX+e.x*SC,y0=FY+e.y*SC,m=Math.min(3,e.n);for(let i=0;i<m;i++)SALV.push({g,k:e.k,c:e.c,n:i===0?e.n:0,x0:x0+(i-1)*6,y0,x1:tx,y1:ty,cx:x0+(tx-x0)*.25+(i-1)*14,cy:Math.min(y0,ty)-40-i*12,t:-i*.07,d:.62+Math.random()*.12})}
   L.length=0}
@@ -1718,7 +1725,7 @@ function newGame(mode,li){if(!enGate(mode,li))return;load3D();DUO=mode==='duel'|
     enPaid:ENF()?enPay(mode,li):0,pads:[mkPad(FH-46,1)],fx:{wide:0,fire:0,laser:0,slow:0,shield:0,magnet:0,pow:0,lane:0,shrink:0,contract:0,nine:0,hash:0,soft:0,beam:0,hole:0,nova:0},heat:0,od:0,ft:[],meter:{bit:0,eth:0,sol:0,pup:0,usd:0,cat:0},airT:30,shake:0,hits:0,pts:[0,0],over:false,boss:null};
   if(DUO)G.pads.push(mkPad(46,-1));
   G.ship=mode==='duel'||!BASE?SHIP0:BASE.ship();G.core=mode==='duel'||!BASE?CORE0:BASE.core();G.pads[0].w=Math.max(56,G.pads[0].w*G.ship.w);G.drill=G.ship.drill?1:0;
-  const cols=DUO?11:COLS,rows=DUO?L.pat:fitCols(L.pat),bw=FW/cols,bh=DUO?18:33,gp=DUO?4:L.creep||L.surv?8:Math.round(Math.max(8,Math.min(12,(FH*.5-rows.length*33)/Math.max(1,rows.length-1))));   /* v5r19: solo rows spread to fill more of the field (the lower field was mostly backdrop) */G.cols=cols;G.tone=DUO?null:toneOf(mode,li,L);G.stopK=DUO?null:stopKOf(mode,li,L);if(G.stopK)rockAtlas(G.stopK);let y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(FH*.05,Math.min(140,FH*.3-rows.length*(bh+gp)/2)));   /* v5r17: a full formation starts about 12% down the porthole, so the top band is not empty */   // v5r10: the formation's middle near 40% of the field, so the lower field is not empty   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
+  const cols=DUO?11:COLS,rows=DUO?L.pat:fitCols(L.pat),bw=FW/cols,bh=DUO?18:33,gp=DUO?4:L.creep||L.surv?8:Math.round(Math.max(8,Math.min(12,(FH*.5-rows.length*33)/Math.max(1,rows.length-1))));   /* v5r19: solo rows spread to fill more of the field (the lower field was mostly backdrop) */G.cols=cols;G.tone=DUO?null:toneOf(mode,li,L);G.stopK=DUO?null:stopKOf(mode,li,L);if(G.stopK){rockAtlas(G.stopK);rockAtlas('gold')}let y0=DUO?FH/2-rows.length*(bh+gp)/2:L.creep||L.surv?62:Math.round(Math.max(FH*.05,Math.min(140,FH*.3-rows.length*(bh+gp)/2)));   /* v5r17: a full formation starts about 12% down the porthole, so the top band is not empty */   // v5r10: the formation's middle near 40% of the field, so the lower field is not empty   // v5r8: taller rows, and the formation sits lower (its middle near a third of the field), so play fills the window
   if(!DUO&&!L.creep&&!L.surv&&rows[0]&&y0<100&&(rows[0][0]!=='.'||rows[0][cols-1]!=='.'))y0+=Math.round(bh*.55);   /* v5r28: a top row with rocks in its outer cells starts about one rock radius lower, clear of the window's rounded corners */
   const keyed=rows.some(r=>r.includes('k'));
   rows.forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='.'||ci>=cols)return;const base=/[123]/.test(ch)?+ch:ch==='s'||ch==='h'?2:1,hp=ch==='x'?Infinity:ch==='k'||ch==='n'?1:Math.min(L.crust?6:5,base+(ch==='v'?1:0)+Math.min(2,Math.floor(L.hard/3))+(L.crust?1:0));
@@ -1853,7 +1860,7 @@ function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;if(G.intr
   else if(G.mode!=='duel'&&!(G.slow>0)&&!(G.mirQ&&G.mirQ.length)&&!G.bricks.some(k=>k.hp>0&&k.hp!==Infinity))win()}
 // ================= streaks and mid-level events =================
 // a streak is the run of hits between two catches: every 8 hits pay ore, and the note climbs with the multiplier
-function streakReward(k){const n=G.combo/8,b=Math.min(20,4*n);G.loot.bit+=b;G.streakBest=Math.max(G.streakBest||0,G.combo);toast('Streak '+G.combo,'#e3b95c','+'+(+b).toLocaleString('en')+' stargold',0);
+function streakReward(k){const n=G.combo/8,b=Math.min(20,4*n);G.loot.bit+=b;G.streakBest=Math.max(G.streakBest||0,G.combo);if(juiceOn()){G.stkT=G.t;G.stkN=G.combo;$('hCombo').classList.remove('idle');streakTag()}else toast('Streak '+G.combo,'#e3b95c','+'+(+b).toLocaleString('en')+' stargold',0);
   const S=SCORE[G.L.w]||SCORE[0];[0,4,7].forEach((d,i)=>setTimeout(()=>sfx(S.root*2*Math.min(4,1+n*.5)*Math.pow(2,d/12),.18,'triangle',.05),i*60));burst(k.x+k.w/2,k.y+k.h/2,'#e3b95c',RM?4:16);track('streak',{n:G.combo})}
 // every 20 s or so something happens: a streaker crosses the open space under the rocks (hit it for a bonus), or a short ore shower falls
 function evStep(dt){if(G.mode==='duel'||G.mode==='daily'||G.mode==='shower'||DUO)return;const S=G.stk;
@@ -1884,8 +1891,7 @@ function coreTrail(b,fire){const n=b.tr.length;if(n<4)return;cx.save();cx.global
   for(let i=2;i<n;i+=2){const k=1-i/n;cx.globalAlpha=k*.62;cx.fillStyle=col;cx.beginPath();cx.arc(b.tr[i],b.tr[i+1],b.r*1.35*(.35+.65*k),0,7);cx.fill()}
   cx.lineCap='round';for(let i=2;i<n;i+=2){const k=1-i/n;cx.globalAlpha=k*.7;cx.strokeStyle='#fff2d0';cx.lineWidth=b.r*.9*k;cx.beginPath();cx.moveTo(b.tr[i-2],b.tr[i-1]);cx.lineTo(b.tr[i],b.tr[i+1]);cx.stroke()}
   cx.restore()}
-function srvGlow(){if(!G||G.paused)return;for(const b of G.balls){if(!b.stuck)continue;cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(b.x,b.y,b.r*.6,b.x,b.y,b.r*2.6);g.addColorStop(0,'rgba(255,214,140,0)');g.addColorStop(.42,'rgba(255,214,140,.55)');g.addColorStop(.6,'rgba(120,230,255,.28)');g.addColorStop(1,'rgba(120,230,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r*2.6,0,7);cx.fill();cx.restore();
-  cx.save();cx.strokeStyle='rgba(255,236,190,.85)';cx.lineWidth=1.4;cx.beginPath();cx.arc(b.x,b.y,b.r+2.2,0,7);cx.stroke();cx.restore()}}
+function srvGlow(){if(!G||G.paused)return;for(const b of G.balls){if(!b.stuck)continue;cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(b.x,b.y,b.r*.6,b.x,b.y,b.r*2.6);g.addColorStop(0,'rgba(255,214,140,.5)');g.addColorStop(1,'rgba(255,214,140,0)');cx.fillStyle=g;cx.beginPath();cx.arc(b.x,b.y,b.r*2.6,0,7);cx.fill();cx.restore()}}   // v5r32: a soft halo, no ring
 function drawAutoRing(){if(!AUTOL||DUO||G.mode==='duel'||!$('msg').hidden||G.paused)return;const p=G.pads[0],b=G.balls.find(b=>b.stuck===p&&b.srv);if(!b)return;const u=Math.min(1,(G.al||0)/1.5);
   cx.save();cx.strokeStyle='#ffffff22';cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,12,0,7);cx.stroke();cx.strokeStyle='#4fd6c8';cx.lineWidth=2.5;cx.lineCap='round';cx.beginPath();cx.arc(b.x,b.y,12,-Math.PI/2,-Math.PI/2+6.283*u);cx.stroke();cx.restore()}
 function bend(b,dt){let best=null,bd=150*150;for(const k of G.bricks){if(k.hp<=0||k.hp===Infinity)continue;const dx=k.x+k.w/2-b.x,dy=k.y+k.h/2-b.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=[dx,dy]}}if(!best)return;
@@ -1903,13 +1909,13 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
       for(const o of G.bricks)if(o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&rows.has(o.by)){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},n*30)}
       toast('Row broken','#b8c4d8');grant('final');sfx(1320,.4,'triangle',.07,660);bark('final');track('linked',{ok:1})}}
   const cmu=Math.min(10,1+Math.floor(G.combo/3)),pts=10*k.max*cmu*(G.fx.lane>0?2:1)*(G.L.mods&&G.L.mods.includes('congest')?1.5:1)*(G.od>0?2:1)*(crit?3:1);G.score+=pts;
-  if(juiceOn()){const NF=G.novaFx,inNova=NF&&NF.t<.6&&G.ban&&G.ban.w==='Supernova';if(G.novaPend)G.novaPts=(G.novaPts||0)+pts;else if(inNova)banAdd(pts);else if(k.jack){}else if(crit)critFx(k,k.x+k.w/2,k.y+k.h/2,1,pts);else if(!G.tw)fText(k.x+k.w/2,k.y+k.h/2,'+'+pts.toLocaleString('en'),{col:G.od>0?'#bff6ff':cmu>=4?'#ffd27a':'#fff6dc',pts});else fText(k.x+k.w/2,k.y+k.h/2,'+'+pts.toLocaleString('en'),{pts,key:'tw'});if(k.jack){k.jack=0;jackpot(k.x+k.w/2,k.y+k.h/2,pts)}}hud();
+  if(juiceOn()){const NF=G.novaFx,inNova=NF&&NF.t<.6&&G.ban&&G.ban.w==='Supernova';if(G.novaPend)G.novaPts=(G.novaPts||0)+pts;else if(G.novaAcc&&k._nv)G.novaAcc.pts+=pts;else if(inNova)banAdd(pts);else if(k.jack){}else if(crit)critFx(k,k.x+k.w/2,k.y+k.h/2,1,pts);else if(bh)fText(k.x+k.w/2,k.y+k.h/2,'+'+pts.toLocaleString('en'),{col:'#bff6ff',pts,key:'beam'});   /* v5r32: a beam's cuts add up in one number at the impact */else if(!G.tw)fText(k.x+k.w/2,k.y+k.h/2,'+'+pts.toLocaleString('en'),{col:G.od>0?'#bff6ff':cmu>=4?'#ffd27a':'#fff6dc',pts});else fText(k.x+k.w/2,k.y+k.h/2,'+'+pts.toLocaleString('en'),{pts,key:'tw'});if(k.jack){k.jack=0;jackpot(k.x+k.w/2,k.y+k.h/2,pts)}}hud();
   {const S=SCORE[G.L.w]||SCORE[0],c=Math.max(0,G.combo-1),semi=Math.min(26,12*Math.floor(c/5)+S.sc[c%5]),fq=S.root*2*Math.pow(2,semi/12);sfx(fq,.09,'triangle',.06);sfx(fq/2,.05,'sine',.03)}   /* v5r31: every hit in a combo a step higher on the stage's scale, up to about two octaves */
-  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;if(k.k!=='B'&&!G.tw){G.hs=.05;if(!RM)G.kick=.12}{const bc=k._sc||crys(k)[1];burst(cx_,cy_,bc,k.k==='B'?60:16,k._sc?crys(k)[0]:crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(k.k!=='B')(G.rings=G.rings||[]).push({x:cx_,y:cy_,c:bc,t:0,fl:1,r:k.w*.75})}   /* v5r14: the breaking hit: shards in the rock's own colour, a short flash */if(k.k==='B')buzz([40,30,90]);else buzz(7,70);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
+  const cx_=k.x+k.w/2,cy_=k.y+k.h/2;if(k.k!=='B'&&!G.tw){G.hs=.05;if(!RM)G.kick=.12}if(k._nv){burst(cx_,cy_,'#ffc84a',8,'#ff6ac8')}else{const bc=k._sc||crys(k)[1];burst(cx_,cy_,bc,k.k==='B'?60:16,k._sc?crys(k)[0]:crys(k)[0]);ring(cx_,cy_,crys(k)[0]);if(k.k!=='B')(G.rings=G.rings||[]).push({x:cx_,y:cy_,c:bc,t:0,fl:1,r:k.w*.75})}   /* v5r32: rocks a supernova takes throw warm sparks only (no grey puff per rock) */   /* v5r14: the breaking hit: shards in the rock's own colour, a short flash */if(k.k==='B')buzz([40,30,90]);else buzz(7,70);if(!RM&&k.k==='B')G.shake=Math.max(G.shake,.35);
   if(G.mode!=='duel'&&!G.bricks.some(o=>o.hp>0&&o.hp!==Infinity)){burst(cx_,cy_,'#fff4d6',40);if(!RM){G.slow=.9;G.shake=.25}sfx(1046,.5,'sine',.07,523);buzz([20,50,30])}
   if(G.fx.contract>0&&/[123lmpsh]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Prism flash','#d8e8ff');sfx(990,.4,'triangle',.07,1980);
     for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&crys(o)[1]===col&&n<10){n++;const d=n*35;(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0){G.links.push({x1:cx_,y1:cy_,x2:o.x+o.w/2,y2:o.y+o.h/2,l:.55,j:[Math.random()-.5,Math.random()-.5]});hitBrick(o,9)}},d))(G)}}
-  if(k.k==='v'){const gift=G.mode==='solo'&&G.li===0&&!(rb.seenPow||{}).pup&&!G.gift;if(gift)G.gift=1;const luck=1+lvlOf('luck')*.2,n=gift?2:Math.max(1,Math.round((1+Math.random()*2)*luck))+(G.L.mods&&G.L.mods.includes('dry')?1:0);for(let i=0;i<n;i++)G.drops.push({x:gift?cx_:cx_+(i-n/2)*10,y:gift?cy_-i*22:cy_,k:gift?'pup':(t=>t==='sol'&&G.mode==='solo'&&rb.stars[G.li]>0?'bit':t)(rollTok(G.L.w)),vy:110+Math.random()*40})}
+  if(k.k==='v'){const gift=G.mode==='solo'&&G.li===0&&!(rb.seenPow||{}).pup&&!G.gift;if(gift)G.gift=1;const luck=1+lvlOf('luck')*.2,n=gift?2:Math.max(1,Math.round((1+Math.random()*2)*luck))+(G.L.mods&&G.L.mods.includes('dry')?1:0);for(let i=0;i<n;i++)((juiceOn()&&(G.ban||G.novaAcc))?(G.capQ=G.capQ||[]):G.drops).push({x:gift?cx_:cx_+(i-n/2)*10,y:gift?cy_-i*22:cy_,k:gift?'pup':(t=>t==='sol'&&G.mode==='solo'&&rb.stars[G.li]>0?'bit':t)(rollTok(G.L.w)),vy:110+Math.random()*40})}
   else if(k.k!=='B'&&Math.random()<.07)G.drops.push({x:cx_,y:cy_,k:rollTok(G.L.w),vy:115})
   capDrop(k,cx_,cy_);
   if(k.k==='c'){sfx(90,.35,'sawtooth',.08,40);for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&Math.abs(o.x+o.w/2-cx_)<o.w*1.6&&Math.abs(o.y+o.h/2-cy_)<o.h*2.4)(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},60))(G)}
@@ -1973,8 +1979,8 @@ function ftDone(f){if(f&&f.pts){G.pend=Math.max(0,(G.pend||0)-f.pts);f.pts=0}}
 function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]),tier=o.tier||'n';
   if(o.pts){if(!RM)G.pend=(G.pend||0)+o.pts;
     // chained breaks (a prism, a volatile rock, gems landing) merge into the newest nearby number instead of stacking
-    const m=Q.concat(L).find(f=>f.pts&&!f.ret&&f.t<f.d&&f.tier===tier&&(o.key?f.key===o.key&&f.t<.5:f.t<.3&&Math.hypot(f.x-x,f.y-y)<70));
-    if(m){m.pts+=o.pts;m.txt='+'+m.pts.toLocaleString('en');m.t=Math.min(m.t,.1);if(o.col)m.col=o.col;return}}
+    const m=Q.concat(L).find(f=>f.pts&&!f.ret&&f.t<f.d&&f.tier===tier&&(o.key==='beam'?f.key==='beam':o.key?f.key===o.key&&f.t<.5:f.t<.3&&Math.hypot(f.x-x,f.y-y)<70));
+    if(m){m.pts+=o.pts;m.txt='+'+m.pts.toLocaleString('en');m.t=Math.min(m.t,.1);if(o.col)m.col=o.col;if(o.key==='beam'&&m.hw!=null){m.y=Math.max(m.h||0,Math.min(m.y,y+6))}return}}
   Q.push({x,y,txt,t:0,d:o.d||.5,tier,col:o.col||'#fff6dc',sub:o.sub||null,pts:RM?0:(o.pts||0),key:o.key||null});
   while(Q.length>3)ftDone(Q.shift())}
 function ftFont(f){return '800 '+(FTS[f.tier]/SC).toFixed(1)+'px Sora,sans-serif'}
@@ -1989,27 +1995,32 @@ function drawFt(dt){const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]);
     const sz=FTS[f.tier]/SC;let x=f.x,y=f.y,s=1,a=1;
     if(f.t<f.d){s=RM?1:f.t<.14?.5+.5*easeBack(f.t/.14):1;y=f.y-(RM?0:8*(1-Math.pow(1-Math.min(1,f.t/f.d),2)))}
     else{const v=(f.t-f.d)/(end-f.d);if(fly){const e=v<.5?2*v*v:1-Math.pow(2-2*v,2)/2;x=f.x+(tg.x-f.x)*e;y=f.y-8+(tg.y-f.y+8)*e;s=1-.5*e;a=1-.3*e}else a=1-v}
+    if(fly&&f.t>=f.d){const v=(f.t-f.d)/(end-f.d);ftTrail(f.x,f.y-8,tg.x,tg.y,v,f.col,sz*.22)}
     cx.globalAlpha=Math.max(0,a);cx.save();cx.translate(x,y);cx.scale(s,s);cx.font=ftFont(f);cx.lineWidth=Math.max(3/SC,sz*(f.tier==='c'?.24:.2));cx.strokeStyle='#070b18';cx.strokeText(f.txt,0,0);cx.fillStyle=f.col;cx.fillText(f.txt,0,0);
     if(f.sub&&f.t<f.d+.05){const ss=15/SC;cx.font='800 '+ss.toFixed(1)+'px Sora,sans-serif';cx.lineWidth=4/SC;cx.strokeText(f.sub,0,-sz*.78);cx.fillStyle='#fff6dc';cx.fillText(f.sub,0,-sz*.78)}cx.restore()}
   cx.restore();cx.globalAlpha=1}
+// v5r32: the trail a number leaves on its way into the score pill: a tapering streak of light along its eased path
+function ftTrail(x0,y0,x1,y1,v,col,r){const E=w=>w<.5?2*w*w:1-Math.pow(2-2*w,2)/2;cx.save();cx.globalCompositeOperation='lighter';for(let i=1;i<=7;i++){const w=Math.max(0,v-i*.045);if(w<=0)break;const e=E(w),px=x0+(x1-x0)*e,py=y0+(y1-y0)*e;cx.globalAlpha=(1-i/8)*.55;cx.fillStyle=col;cx.beginPath();cx.arc(px,py,Math.max(1.2/SC,r*(1-i/9)),0,7);cx.fill()}cx.restore()}
 // the score pill pulses as a number lands in it
 function scorePing(){if(RM)return;const c=$('hScore');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
 // one main moment per big reward: a centred banner with the number largest (jackpot, supernova). With motion: a 70 ms hit-stop,
 // a white flash frame (at most three a second), a shockwave ring and a short shake; with reduced motion the banner alone.
-function banner(w,pts,col,c2){if(!G)return;if(G.ban)ftDone(G.ban);if(!RM)G.pend=(G.pend||0)+pts;G.ban={w,pts:RM?0:pts,n:pts,col,c2:c2||'#fff4c8',t:0,d:1.15}}
+function banner(w,pts,col,c2,dl){if(!G)return;if(G.ban)ftDone(G.ban);if(!RM)G.pend=(G.pend||0)+pts;G.ban={w,pts:RM?0:pts,n:pts,col,c2:c2||'#fff4c8',t:RM?0:-(dl||0),d:1.15}}   /* v5r32: dl = the beat after the flash before the banner punches in */
 function banAdd(pts){const B=G.ban;if(!B)return false;B.n+=pts;if(!RM){B.pts+=pts;G.pend=(G.pend||0)+pts}return true}
-function bigMoment(x,y,col){if(RM||!G)return;G.hs=Math.max(G.hs||0,.07);G.shake=Math.max(G.shake,.22);if(G.t-(G.wfT==null?-9:G.wfT)>.34){G.wfT=G.t;G.wf=.1}(G.shock=G.shock||[]).push({x,y,t:0,c:col})}
-function drawBan(dt){const B=G.ban;if(!B)return;B.t+=dt;const FLY=RM?.25:.36,end=B.d+FLY;if(B.t>=end){G.ban=null;ftDone(B);scorePing();return}
-  const cxm=FW/2,cym=FH*.38,nz=56/SC,wz=22/SC,txt='+'+B.n.toLocaleString('en');let s=RM?1:B.t<.2?.55+.45*easeBack(B.t/.2):1,a=1,nx=cxm,ny=cym,ns=1;
-  if(B.t>=B.d){const v=(B.t-B.d)/FLY;if(RM)a=1-v;else{const e=v*v,tg=scoreTgt();nx=cxm+(tg.x-cxm)*e;ny=cym+(tg.y-cym)*e;ns=1-.6*e;a=1-v}}
+function bigMoment(x,y,col){if(RM||!G)return;G.hs=Math.max(G.hs||0,.08);G.shake=Math.max(G.shake,.22);const now=performance.now()/1000;if(now-(WFT||-9)>.34){WFT=now;G.wf=.05}(G.shock=G.shock||[]).push({x,y,t:0,c:col})}
+let WFT=0;   // v5r32: real time of the last white flash (hit-stop freezes G.t), so flashes never come more than three a second
+function drawBan(dt){const B=G.ban;if(!B)return;B.t+=dt;if(B.t<0)return;const FLY=RM?.25:.36,end=B.d+FLY;if(B.t>=end){G.ban=null;ftDone(B);scorePing();return}
+  const cxm=FW/2,cym=FH*.38,nz=56/SC,wz=22/SC,txt='+'+B.n.toLocaleString('en');let s=RM?1:B.t<.16?1.28-.28*(1-Math.pow(1-B.t/.16,3)):1,a=1,nx=cxm,ny=cym,ns=1;
+  if(B.t>=B.d){const v=(B.t-B.d)/FLY;if(RM)a=1-v;else{const e=v*v,tg=scoreTgt();nx=cxm+(tg.x-cxm)*e;ny=cym+(tg.y-cym)*e;ns=1-.6*e;a=1-v;ftTrail(cxm,cym,tg.x,tg.y,v,B.col,nz*.12)}}
   cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
   // a soft dark backing so the banner reads over any sky and any debris
   cx.globalAlpha=.7*a;const bg=cx.createRadialGradient(cxm,cym-6/SC,0,cxm,cym-6/SC,150/SC);bg.addColorStop(0,'#070b18e0');bg.addColorStop(.6,'#070b1880');bg.addColorStop(1,'#070b1800');cx.fillStyle=bg;cx.beginPath();cx.ellipse(cxm,cym-6/SC,150/SC,82/SC,0,0,7);cx.fill();
   cx.globalAlpha=a;cx.save();cx.translate(cxm,cym-nz*.78);cx.scale(s,s);cx.font='800 '+wz.toFixed(1)+'px Sora,sans-serif';cx.lineWidth=5/SC;cx.strokeStyle='#070b18';cx.strokeText(B.w,0,0);cx.fillStyle=B.col;cx.fillText(B.w,0,0);cx.restore();
   if(B.n>0){cx.globalAlpha=B.t>=B.d&&!RM?1:a;cx.save();cx.translate(nx,ny);cx.scale(s*ns,s*ns);cx.font='800 '+nz.toFixed(1)+'px Sora,sans-serif';cx.lineWidth=nz*.2;cx.strokeStyle='#070b18';cx.strokeText(txt,0,0);
   if(!RM){cx.shadowColor=B.col;cx.shadowBlur=18/SC}const g=cx.createLinearGradient(0,-nz*.5,0,nz*.5);g.addColorStop(0,'#ffffff');g.addColorStop(.45,B.c2);g.addColorStop(1,B.col);cx.fillStyle=g;cx.fillText(txt,0,0);cx.restore()}cx.restore();cx.globalAlpha=1}
-function drawShock(dt){const L=G.shock;if(!L||!L.length)return;cx.save();cx.globalCompositeOperation='lighter';for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const u=r.t/.5;if(u>=1){L.splice(i,1);continue}const rr=14+200*(1-Math.pow(1-u,3));
-  cx.globalAlpha=(1-u)*.9;cx.strokeStyle=r.c;cx.lineWidth=12*(1-u)+1.5;cx.beginPath();cx.arc(r.x,r.y,rr,0,7);cx.stroke();cx.globalAlpha=(1-u)*.5;cx.strokeStyle='#ffffff';cx.lineWidth=3*(1-u)+.5;cx.beginPath();cx.arc(r.x,r.y,rr*.96,0,7);cx.stroke()}cx.restore();cx.globalAlpha=1}
+function drawShock(dt){const L=G.shock;if(!L||!L.length)return;cx.save();cx.globalCompositeOperation='lighter';for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const u=r.t/.5;if(u>=1){L.splice(i,1);continue}const rr=14+Math.max(200,FW*.6)*(1-Math.pow(1-u,3));
+  if(u<.25){const q=1-u/.25,g=cx.createRadialGradient(r.x,r.y,0,r.x,r.y,rr*.9);g.addColorStop(0,'rgba(255,255,255,'+q+')');g.addColorStop(1,'rgba(255,255,255,0)');cx.globalAlpha=1;cx.fillStyle=g;cx.beginPath();cx.arc(r.x,r.y,rr*.9,0,7);cx.fill()}   /* v5r32: a white-hot core at the start, then a thick bright ring */
+  cx.globalAlpha=Math.min(1,(1-u)*1.4);cx.strokeStyle=r.c;cx.lineWidth=18*(1-u)+2;cx.beginPath();cx.arc(r.x,r.y,rr,0,7);cx.stroke();cx.globalAlpha=Math.min(1,(1-u)*1.2);cx.strokeStyle='#ffffff';cx.lineWidth=5*(1-u)+1;cx.beginPath();cx.arc(r.x,r.y,rr*.97,0,7);cx.stroke()}cx.restore();cx.globalAlpha=1}
 // supernova shards: warm faceted chips thrown out just after the flash and the ring (none with reduced motion)
 function novaShards(x,y){if(RM)return;const C=['#ffd27a','#ff8ad8','#fff1c0','#ff7a2f'],L=G.shards=G.shards||[];for(let i=0;i<26;i++){const a=i/26*6.283+Math.random()*.2,v=170+Math.random()*190;L.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:-.07-Math.random()*.05,d:.6+Math.random()*.3,r:Math.random()*6,vr:(Math.random()-.5)*14,s:4+Math.random()*4,c:C[i%4]})}}
 function drawShards(dt){const L=G.shards;if(!L||!L.length)return;cx.save();for(let i=L.length-1;i>=0;i--){const q=L[i];q.t+=dt;if(q.t<0)continue;if(q.t>=q.d){L.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=Math.pow(.15,dt);q.vy=q.vy*Math.pow(.15,dt)+160*dt;q.r+=q.vr*dt;const k=1-q.t/q.d;
@@ -2034,7 +2045,9 @@ function critFx(k,x,y,broke,pts){const c=crys(k)[1];if(broke)fText(x,y,'+'+pts.t
 // v5r31: two guarantees: a capsule by the third break or 18 s after the launch (juiceStep), and one after every 8 breaks without one
 function capDrop(k,x,y){if(k.k==='B')return;G.brk=(G.brk||0)+1;G.dry=(G.dry||0)+1;let pc=.04;if(juiceOn()){const tot=G.tot||30,early=G.brk<=Math.max(6,tot*.45);pc=early?.13:.05;if(G.od>0)pc*=2;if((!G.capN&&G.brk>=3)||G.dry>=8)pc=1}
   const live=G.drops.filter(d=>CAPS.includes(d.k)).length;if(!(k.k==='p'||(live<3&&Math.random()<pc)))return;capSpawn(x,y)}
-function capSpawn(x,y){const P=juiceOn()?CAPS:CAPS.slice(0,7);let c=P[Math.floor(Math.random()*P.length)];if(c===G.lastCap)c=P[Math.floor(Math.random()*P.length)];G.lastCap=c;G.capN=(G.capN||0)+1;G.dry=0;G.drops.push({x,y,k:c})}
+function capSpawn(x,y){const P=juiceOn()?CAPS:CAPS.slice(0,7);let c=P[Math.floor(Math.random()*P.length)];if(c===G.lastCap)c=P[Math.floor(Math.random()*P.length)];G.lastCap=c;G.capN=(G.capN||0)+1;G.dry=0;const d={x,y:y+26,k:c};   /* v5r32: it starts just under the rock, clear of the number rising from it */
+  if(juiceOn()&&(G.ban||G.novaAcc))(G.capQ=G.capQ||[]).push(d);else G.drops.push(d)}   /* v5r32: one spawned under a banner waits until the banner has gone */
+function capRelease(){if(G.capQ&&G.capQ.length&&!G.ban&&!G.novaAcc){G.drops.push(...G.capQ);G.capQ.length=0}}
 // a satisfying catch: a pop of light at the skiff, a short tint, two rising notes, the power's name over the skiff
 function catchFx(d,p){if(d.k==='multi'||d.k==='shield')(G.pwE=G.pwE||{})[d.k]=G.t+1.6;const c=PCOL[d.k]||'#ffb24a',y=p.y-14*p.dir;sfx(520,.16,'triangle',.07,1040);setTimeout(()=>sfx(1560,.09,'sine',.045),70);burst(d.x,y,c,RM?4:12,'#fff6dc');
   (G.rings=G.rings||[]).push({x:d.x,y,c,t:0,fl:1,r:36},{x:d.x,y,c,t:0,r:15});G.flashT=Math.max(G.flashT,.18);G.flashC=c;p.hit=.12;buzz(12,60);
@@ -2059,17 +2072,27 @@ function holePull(d,p,dt){if(d.k==='hush')return;if(d.k==='rug'){d.x+=Math.sign(
   d.x+=dx*Math.min(1,dt*4.5)+(RM?0:-dy/q*sw*90*dt);if(d.y<p.y-12)d.y+=150*dt;d.pl=1}
 // v5r31: Event horizon is an accretion disc round the skiff: a dark core, bright violet and white arcs turning at different speeds
 // (inner ones faster), a thin lensing ring; it fades in and out with the power (still, not turning, with reduced motion)
-function drawHole(){if(!(G.fx.hole>0)){G.hoT=0;return}const p=G.pads[0],w=Math.min(1,G.fx.hole/.4,(G.hoT=(G.hoT||0)+1/60)/.3),R=padW(p)/2+26,cy=p.y-2,t=RM?0:G.t;cx.save();cx.globalAlpha=w;
-  {const g=cx.createRadialGradient(p.x,cy,0,p.x,cy,R*1.25);g.addColorStop(0,'#0b0418d0');g.addColorStop(.55,'#2a1050a0');g.addColorStop(1,'#2a105000');cx.fillStyle=g;cx.beginPath();cx.ellipse(p.x,cy,R*1.25,R*.42,0,0,7);cx.fill()}
-  cx.globalCompositeOperation='lighter';cx.lineCap='round';
-  for(let j=0;j<5;j++){const rr=R*(.55+j*.16),sp=2.6-j*.38,c=j<2?'#f4e8ff':j<4?'#b48cff':'#7a5ae0';cx.strokeStyle=c;cx.lineWidth=(j<2?2.6:2.1);
-    for(let a0=0;a0<3;a0++){const st=t*sp+a0*2.09+j*.7;cx.globalAlpha=w*(.55-j*.07);cx.beginPath();cx.ellipse(p.x,cy,rr,rr*.3,0,st,st+1.25);cx.stroke()}}
-  cx.globalAlpha=w*.5;cx.strokeStyle='#e8dcff';cx.lineWidth=1.2;cx.beginPath();cx.ellipse(p.x,cy,R*1.18,R*.38,0,0,7);cx.stroke();cx.restore();cx.globalAlpha=1}
+function drawHole(){if(!(G.fx.hole>0)){G.hoT=0;return}const p=G.pads[0],w=Math.min(1,G.fx.hole/.4,(G.hoT=(G.hoT||0)+1/60)/.3),R=padW(p)/2+46,cy=p.y-2,t=RM?0:G.t,K=.4;
+  // v5r32: a real event horizon: a violet glow, an accretion disc whose light turns (brighter on the approaching side), a dark
+  // core, a thin bright photon ring, and motes spiralling in, faster as they near the core (still with reduced motion)
+  cx.save();cx.globalAlpha=w;cx.translate(p.x,cy);cx.scale(1,K);
+  cx.save();cx.globalCompositeOperation='lighter';{const g=cx.createRadialGradient(0,0,R*.4,0,0,R*1.45);g.addColorStop(0,'#6a3ad0aa');g.addColorStop(.5,'#3a1a8060');g.addColorStop(1,'#1a083000');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R*1.45,0,7);cx.fill()}
+  {const g=cx.createConicGradient(t*1.4,0,0);[[0,'#fff4ff'],[.12,'#c8a8ff'],[.3,'#6a3ad0'],[.5,'#2a1260'],[.7,'#7a4ae0'],[.88,'#e8d8ff'],[1,'#fff4ff']].forEach(([o,c])=>g.addColorStop(o,c));cx.fillStyle=g;cx.globalAlpha=w*.8;cx.beginPath();cx.arc(0,0,R*1.12,0,7);cx.arc(0,0,R*.64,0,7,true);cx.fill()}
+  cx.restore();
+  {const g=cx.createRadialGradient(0,0,0,0,0,R*.68);g.addColorStop(0,'#000000');g.addColorStop(.85,'#05020cf4');g.addColorStop(1,'#05020c00');cx.globalAlpha=w;cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R*.68,0,7);cx.fill()}
+  cx.restore();
+  cx.save();cx.globalAlpha=w;cx.globalCompositeOperation='lighter';cx.strokeStyle='#f6eeff';cx.lineWidth=1.8;if(!RM){cx.shadowColor='#c8a8ff';cx.shadowBlur=8}cx.beginPath();cx.ellipse(p.x,cy,R*.64,R*.64*K,0,0,7);cx.stroke();cx.shadowBlur=0;
+  for(let i=0;i<16;i++){const ph=((i*.618+t*.32)%1),r=R*(1.2-ph*.56),a=i*2.4+t*(1.2+2.6*ph)+ph*3,x=p.x+Math.cos(a)*r,y=cy+Math.sin(a)*r*K;cx.globalAlpha=w*(.35+.65*ph)*(ph>.92?(1-ph)/.08:1);cx.fillStyle=i%3?'#e8dcff':'#fff8e8';cx.beginPath();cx.arc(x,y,1.2+1.4*ph,0,7);cx.fill()}
+  cx.restore();cx.globalAlpha=1}
 // Supernova: everything within ~2.5 rocks of the impact takes 3, the nearest first; one pink shockwave, a deep boom, a short freeze
 function nova(x,y){const R=88,g=G;let n=0;for(const o of G.bricks){if(o.hp<=0||o.hp===Infinity)continue;const d=Math.hypot(o.x+o.w/2-x,o.y+o.h/2-y);if(d<R){o._nv=1}if(d<R&&d>1){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,o.k==='B'?4:3)},Math.round(d*1.6))}}
-  G.novaFx={x,y,t:0,R};$('hCombo').classList.add('idle');G.cmT=-9;G.flashT=Math.max(G.flashT,.18);G.flashC='#ff8ad8';burst(x,y,'#fff0fa',RM?4:12,'#ff8ad8');sfx(70,.5,'sawtooth',.09,30);sfx(1200,.4,'triangle',.05,300);buzz([30,40,60]);
-  banner('Supernova',G.novaPts||0,'#ff8ad8','#ffe3f6');G.novaPts=0;bigMoment(x,y,'#ff8ad8');novaShards(x,y);track('power',{k:'nova',n})}
-function drawNova(dt){const F=G.novaFx;if(!F)return;F.t+=dt;const u=F.t/.28;if(u>=1){G.novaFx=null;return}const r=10+F.R*(1-Math.pow(1-u,3));cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(F.x,F.y,0,F.x,F.y,r);g.addColorStop(0,'rgba(255,240,250,'+(.5*(1-u))+')');g.addColorStop(.7,'rgba(255,138,216,'+(.25*(1-u))+')');g.addColorStop(1,'rgba(255,138,216,0)');cx.fillStyle=g;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.fill();
+  setTimeout(()=>{for(const o of g.bricks)o._nv=0},450);
+  G.novaFx={x,y,t:0,R};$('hCombo').classList.add('idle');G.cmT=-9;if(!RM)burst(x,y,'#ffd27a',12,'#ff8ad8');sfx(70,.5,'sawtooth',.09,30);sfx(1200,.4,'triangle',.05,300);buzz([30,40,60]);
+  G.novaAcc={pts:G.novaPts||0,t:0,x,y};G.novaPts=0;bigMoment(x,y,'#ff8ad8');novaShards(x,y);track('power',{k:'nova',n})}
+// v5r32: the chain's points gather for a quarter second (the hit-stop, the flash and the ring play meanwhile); a haul of 200 or
+// more takes the banner, a small one a crit-sized number, so the banner tier is kept for real moments
+function novaAccStep(dt){const A=G.novaAcc;if(!A)return;A.t+=dt;if(A.t<.24)return;G.novaAcc=null;if(A.pts>=200)banner('Supernova',A.pts,'#ff8ad8','#ffe3f6');else if(A.pts>0)fText(A.x,A.y,'+'+A.pts.toLocaleString('en'),{tier:'c',col:'#ffd6f2',sub:'Supernova',d:.7,pts:A.pts})}
+function drawNova(dt){const F=G.novaFx;if(!F)return;if(RM){G.novaFx=null;return}F.t+=dt;const u=F.t/.28;if(u>=1){G.novaFx=null;return}const r=10+F.R*(1-Math.pow(1-u,3));cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(F.x,F.y,0,F.x,F.y,r);g.addColorStop(0,'rgba(255,240,250,'+(.5*(1-u))+')');g.addColorStop(.7,'rgba(255,138,216,'+(.25*(1-u))+')');g.addColorStop(1,'rgba(255,138,216,0)');cx.fillStyle=g;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.fill();
   cx.strokeStyle='#ff8ad8';cx.globalAlpha=1-u;cx.lineWidth=6*(1-u)+1.5;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.stroke();cx.restore();cx.globalAlpha=1}
 // the core's look in a boosted state: a teal halo with the Overdrive time as an arc, a pink halo while a supernova is armed
 function drawCoreFx(){const od=G.od>0,nv=G.fx.nova>0,pre=!od&&(G.heat||0)>ODT*.7;if(!od&&!nv&&!pre)return;for(const b of G.balls){if(b.stuck&&!nv)continue;cx.save();cx.globalCompositeOperation='lighter';
@@ -2083,7 +2106,7 @@ function star4(c,x,y,r,col){c.save();c.fillStyle=col;c.beginPath();c.moveTo(x,y-
 function jackMark(k){if(!k._spr){cx.save();cx.strokeStyle='#070b18';cx.lineWidth=4;cx.beginPath();cx.roundRect(k.x-1,k.y-1,k.w+2,k.h+2,10);cx.stroke();cx.strokeStyle='#ffd27a';cx.lineWidth=2;cx.shadowColor='#ffb24a';cx.shadowBlur=RM?0:8;cx.stroke();cx.restore()}
   const s=6+(RM?0:1.8*Math.sin(G.t*3.2+k.ci));star4(cx,k.x+k.w-5,k.y+4,s+1.5,'#070b18');star4(cx,k.x+k.w-5,k.y+4,s,'#fff4c8')}
 function jackpot(x,y,rp){const n=RM?8:14;for(let i=0;i<n;i++){const a=-Math.PI/2+(i/(n-1)-.5)*2.5,v=150+Math.random()*100;G.drops.push({x,y,k:'gem',vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:1,dir:1,spin:Math.random()*6})}
-  $('hCombo').classList.add('idle');G.cmT=-9;G.score+=500;banner('Jackpot',500+(rp||0),'#ffc84a','#fff1c0');bigMoment(x,y,'#ffd27a');burst(x,y,'#ffd27a',RM?4:30,'#fff4c8');(G.rings=G.rings||[]).push({x,y,c:'#ffd27a',t:0,fl:1,r:72});
+  $('hCombo').classList.add('idle');G.cmT=-9;G.score+=500;bigMoment(x,y,'#ffd27a');banner('Jackpot',500+(rp||0),'#ffc84a','#fff1c0',.1);burst(x,y,'#ffd27a',RM?4:30,'#fff4c8');(G.rings=G.rings||[]).push({x,y,c:'#ffd27a',t:0,fl:1,r:72});
   [0,4,7,12,16].forEach((d,i)=>setTimeout(()=>sfx(784*Math.pow(2,d/12),.14,'triangle',.055),i*50));buzz([20,30,20,30,40]);G.jackN=(G.jackN||0)+1;track('jackpot',{});heatAdd(4)}
 function gemGet(d,p){G.loot.bit+=1;G.gems=(G.gems||0)+1;G.gemC=G.t-(G.gemT==null?-9:G.gemT)<1.2?Math.min(14,(G.gemC||0)+1):0;G.gemT=G.t;G.score+=25;sfx(1046*Math.pow(2,G.gemC/12),.07,'sine',.045);burst(d.x,p.y-10,'#ffd27a',RM?2:4,'#fff4c8');fText(d.x,p.y-30,'+25',{col:'#ffd27a',pts:25,key:'gem'})}
 function drawGem(d){const s=RM?1:Math.max(.35,Math.abs(Math.cos(d.spin))),r=11;   /* v5r31: crystals about 26 px across (8 px diamonds read as specks) */cx.save();cx.translate(d.x,d.y);cx.scale(s,1);cx.lineJoin='round';cx.fillStyle='#070b18';cx.beginPath();cx.moveTo(0,-r-2);cx.lineTo(r+2,0);cx.lineTo(0,r+2);cx.lineTo(-r-2,0);cx.closePath();cx.fill();
@@ -2091,9 +2114,10 @@ function drawGem(d){const s=RM?1:Math.max(.35,Math.abs(Math.cos(d.spin))),r=11; 
 // a capsule falling: the old text capsule, or for the three new powers the capsule with the power's own badge on it
 // v5r31: a falling capsule breathes (a soft glow in its colour and a small scale pulse; still with reduced motion) and sits on a
 // drop shadow, so it reads over any rock it passes
-function drawCap(d){const u=UIS(),ph=RM?0:Math.sin(G.t*6+(d.x*.05)),pu=1+.06*ph,col=PCOL[d.k]||'#ffb24a';cx.save();cx.translate(d.x,d.y);cx.scale(u*pu,u*pu);cx.translate(-d.x,-d.y);
+function drawCap(d){const sp=d.pl&&G.fx.hole>0?Math.max(.4,Math.min(1,Math.hypot(d.x-G.pads[0].x,d.y-G.pads[0].y)/90)):1,u=UIS()*sp,ph=RM?0:Math.sin(G.t*6+(d.x*.05)),pu=1+.06*ph,tk=TOK[d.k],col=tk?tk.c:PCOL[d.k]||'#ffb24a';cx.save();cx.translate(d.x,d.y);cx.scale(u*pu,u*pu);cx.translate(-d.x,-d.y);
   cx.fillStyle='#070b1866';cx.beginPath();cx.ellipse(d.x+3,d.y+7,25,9,0,0,7);cx.fill();{const r=32+(RM?0:5*ph),g=cx.createRadialGradient(d.x,d.y,4,d.x,d.y,r);g.addColorStop(0,col+'70');g.addColorStop(1,col+'00');cx.save();cx.globalCompositeOperation='lighter';cx.fillStyle=g;cx.beginPath();cx.arc(d.x,d.y,r,0,7);cx.fill();cx.restore()}capsule(cx,d.x,d.y,col);const im=PIMG[d.k];
-  if(im){if(im.ok)cx.drawImage(im,d.x-11.5,d.y-11.5,23,23);else{cx.fillStyle='#0b1226';cx.beginPath();cx.arc(d.x,d.y,11,0,7);cx.fill()}}
+  if(tk){cx.fillStyle='#0b1226';cx.beginPath();cx.arc(d.x,d.y,11.5,0,7);cx.fill();drawTok(cx,d.k,d.x,d.y,9.5,null)}
+  else if(im){if(im.ok)cx.drawImage(im,d.x-11.5,d.y-11.5,23,23);else{cx.fillStyle='#0b1226';cx.beginPath();cx.arc(d.x,d.y,11,0,7);cx.fill()}}
   else{cx.fillStyle='#12161d';cx.font='600 12px Sora,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText({wide:'Wide',multi:'x3',fire:'Fire',laser:'Laser',slow:'Slow',shield:'Shield',magnet:'Catch'}[d.k],d.x,d.y+.5)}cx.restore()}
 // the collect chip: a caught charge flies from the catch to one chip under the score, which shows that charge's count, pops,
 // and fades after a quiet moment; nothing about the charges sits on screen while nothing is being caught
@@ -2103,18 +2127,24 @@ function chipFly(k,x,y,m,n){if(DUO||!juiceOn())return;const C=$('hGet');if(C.hid
 function drawCF(dt){if(!CF.length)return;for(let i=CF.length-1;i>=0;i--){const f=CF[i];if(f.g!==G){CF.splice(i,1);continue}f.t+=dt;const u=Math.min(1,f.t/f.d),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,x=f.x0+(f.x1-f.x0)*e,y=f.y0+(f.y1-f.y0)*e-Math.sin(u*Math.PI)*36;
   cxF.save();cxF.globalAlpha=.35;cxF.fillStyle=TOK[f.k].c;cxF.beginPath();cxF.arc(x,y,14*SC*(1-.3*u),0,7);cxF.fill();cxF.restore();drawTok(cxF,f.k,x,y,11*SC*(1-.3*u),null);if(u>=1){CF.splice(i,1);chipSet(f.k,f.m,f.n)}}}
 function chipSet(k,m,n){if(!G)return;const C=$('hGet'),t=TOK[k];C.hidden=false;C.classList.remove('idle');C.style.setProperty('--gc',t.c);const cv=C.querySelector('canvas'),g=cv.getContext('2d');g.clearRect(0,0,64,64);g.save();g.lineWidth=5;g.strokeStyle='#ffffff22';g.beginPath();g.arc(32,32,29,0,7);g.stroke();g.strokeStyle=t.c;g.lineCap='round';g.beginPath();g.arc(32,32,29,-Math.PI/2,-Math.PI/2+6.283*Math.min(1,m/n));g.stroke();g.restore();drawTok(g,k,32,32,20);
-  C.querySelector('b').textContent=m>=n?t.n:(G.chipNm===k?t.n+' ':'')+m+'/'+n;C.classList.toggle('full',m>=n);C.setAttribute('aria-label',t.n+' charge, '+Math.min(m,n)+' of '+n);if(!RM){C.classList.remove('pop');void C.offsetWidth;C.classList.add('pop')}G.getT=G.t+(m>=n?.8:0);sfx(1500+m*90,.05,'sine',.03)}
+  C.querySelector('b').textContent=m>=n?t.n:(G.chipNm===k?t.n+' ':'')+m+'/'+n;C.classList.toggle('full',m>=n);G.getT0=G.t;C.setAttribute('aria-label',t.n+' charge, '+Math.min(m,n)+' of '+n);if(!RM){C.classList.remove('pop');void C.offsetWidth;C.classList.add('pop')}G.getT=G.t+(m>=n?.8:0);sfx(1500+m*90,.05,'sine',.03)}
 // per frame: Overdrive time and heat, the beam, and the badges that leave when nothing happens
-function juiceStep(dt){if(G.od>0){G.od-=dt;if(G.od<=0)odEnd()}else if(G.heat>0)G.heat=Math.max(0,G.heat-dt*.35);beamStep(dt);powStep();
+function juiceStep(dt){if(G.od>0){G.od-=dt;if(G.od<=0)odEnd()}else if(G.heat>0)G.heat=Math.max(0,G.heat-dt*.35);beamStep(dt);powStep();capRelease();streakTag();
   if(G.mode!=='surv'){const v=scoreRoll(),t=v.toLocaleString('en'),el=$('hScoreN');if(el.textContent!==t)el.textContent=t}
   if(G.launched){if(G.lT==null){G.lT=G.t;document.querySelectorAll('#toasts .toast.top.rk').forEach(t=>t.classList.add('out'))}
     if(!G.capN&&G.t-G.lT>18&&!G.over){const L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');if(L.length){const k=L[Math.floor(Math.random()*L.length)];capSpawn(k.x+k.w/2,k.y+k.h/2)}else G.capN=1}}
-  const hc=$('hCombo');if(!hc.hidden&&!hc.classList.contains('idle')&&G.t-(G.cmT||0)>1.3)hc.classList.add('idle');const C=$('hGet');if(!C.hidden&&!C.classList.contains('idle')&&!CF.length&&G.t-(G.getT||0)>2.6)C.classList.add('idle')}
+  const hc=$('hCombo');if(!hc.hidden&&!hc.classList.contains('idle')&&G.t-(G.cmT||0)>1.3)hc.classList.add('idle');const C=$('hGet');if(!C.hidden&&!C.classList.contains('idle')&&!CF.length&&G.t-(G.getT||0)>2.6)C.classList.add('idle');chipCap()}
+// v5r32: at most two chips under the HUD: with the power chip and the combo up, the collect chip shows only just after a catch
+// (and the combo steps aside for that second)
+function chipCap(){const on=e=>!e.hidden&&!e.classList.contains('idle'),P=$('hPow'),C=$('hCombo'),T=$('hGet');if(on(P)&&on(C)&&on(T)){if(G.t-(G.getT0==null?-9:G.getT0)<1.2)C.classList.add('idle');else T.classList.add('idle')}
+  let L='';if(!C.hidden&&!P.hidden&&!P.classList.contains('idle')){const a=P.getBoundingClientRect(),b=C.getBoundingClientRect(),cxm=FX+FW*SC/2;if(a.right+8>cxm-b.width/2)L=Math.round(a.right+8+b.width/2)+'px'}if(C.style.left!==L)C.style.left=L}   // the combo steps right of a long power name instead of covering it
+// v5r32: a streak is a short tag inside the ×N pill (no second pill)
+function streakTag(){const hc=$('hCombo');if(hc.hidden)return;let t=hc.querySelector('.cst');const on=G.stkT!=null&&G.t-G.stkT<1.8;if(!t){if(!on)return;t=document.createElement('small');t.className='cst';hc.appendChild(t)}const v=on?G.stkN+' in a row':'';if(t.textContent!==v)t.textContent=v;t.hidden=!on}
 // v5r31: one chip for the power that is on (the newest if several), its ring draining with the time left; it replaces the coloured
 // dashes, the "armed" text and the power toasts. A ×2 (or ×4) beside the score while a double-score state is on.
 const PWK=['od','beam','hole','nova','fire','laser','slow','wide','magnet','pow','lane','contract','multi','shield'],PWN={od:'Overdrive',pow:'Neutron star',lane:'Solar flare',contract:'Spectral prism'},PWT={pow:'bit',lane:'sol',contract:'eth'},PWS={wide:'Wide',multi:'x3',fire:'Fire',laser:'Laser',slow:'Slow',shield:'Shield',magnet:'Catch'};
 const pwCol=k=>k==='od'?'#7fe8ff':PWT[k]?TOK[PWT[k]].c:PCOL[k]||'#ffb24a';
-function powStep(){const f=G.fx,P=G.pw||(G.pw={});let best=null;for(const k of PWK){const v=k==='od'?G.od:k==='multi'||k==='shield'?Math.max(0,((G.pwE||{})[k]||0)-G.t):f[k]||0,q=P[k]||(P[k]={v:0,d:1,s:-1});if(v>q.v+.05){q.d=Math.max(v,.5);q.s=G.t}q.v=v;if(v>0&&(!best||q.s>P[best].s))best=k}
+function powStep(){const f=G.fx,P=G.pw||(G.pw={});let best=null;const side=SIDE();for(const k of PWK){const v=k==='od'?(side?0:G.od):k==='multi'||k==='shield'?Math.max(0,((G.pwE||{})[k]||0)-G.t):f[k]||0,q=P[k]||(P[k]={v:0,d:1,s:-1});if(v>q.v+.05){q.d=Math.max(v,.5);q.s=G.t}q.v=v;if(v>0&&(!best||q.s>P[best].s))best=k}
   const C=$('hPow'),mu=(G.od>0?2:1)*(f.lane>0?2:1),X=$('hX2');if(X.hidden!==(mu<2)){X.hidden=mu<2}if(mu>=2&&X.textContent!=='×'+mu)X.textContent='×'+mu;
   if(!best){if(!C.hidden&&!C.classList.contains('idle'))C.classList.add('idle');return}
   const q=P[best],u=Math.max(0,Math.min(1,q.v/q.d)),col=pwCol(best);if(C.dataset.k!==best){C.dataset.k=best;C.hidden=false;C.classList.remove('idle');C.style.setProperty('--gc',col);C.querySelector('b').textContent=PWN[best]||PNAME[best];C.setAttribute('aria-label',(PWN[best]||PNAME[best])+' on');if(!RM){C.classList.remove('pop');void C.offsetWidth;C.classList.add('pop')}}
@@ -2254,10 +2284,10 @@ function bodyStep(b,B,dt){const dx=B.x-b.x,dy=B.y-b.y,d=Math.hypot(dx,dy);if(d>B
   else if(B.k==='blue'){turnTo(b,-dx,-dy,2*u*dt);b.heat=Math.max(b.heat||0,1.8)}
   else if(B.k==='red'){turnTo(b,dx,dy,.9*u*dt);if(B.fl>0)b.heat=Math.max(b.heat||0,1)}
   else if(B.k==='pulsar'&&!(b.pk>0)){let da=Math.atan2(-dy,-dx)-B.a;da=Math.atan2(Math.sin(da),Math.cos(da));for(const off of [0,Math.PI]){let e=da-off;e=Math.atan2(Math.sin(e),Math.cos(e));if(Math.abs(e)<.14){turnTo(b,-dy,dx,.55);b.pk=.5;b.heat=Math.max(b.heat||0,.8);sfx(1400,.08,'sine',.03,700);break}}}}
-function bodiesTick(dt){for(const B of G.bodies){B.t+=dt;if(B.k==='pulsar')B.a+=dt*1.15;if(B.k==='red'){B.fc=(B.fc||0)+dt;if(B.fc>6){B.fc=0;B.fl=1.1}if(B.fl>0)B.fl-=dt}
+function bodiesTick(dt){for(const B of G.bodies){B.t+=dt;if(B.k==='blue'){if(B.x0==null){B.x0=B.x;B.amp=Math.max(30,Math.min(110,B.x0-B.r-14,FW-B.r-14-B.x0))}const w=.32,x=B.x0+Math.sin(B.t*w)*B.amp;B.vx=Math.cos(B.t*w)*B.amp*w;B.x=x}   /* v5r32: the ice comet drifts slowly across its lane and back (it sat frozen in one spot) */if(B.k==='pulsar')B.a+=dt*1.15;if(B.k==='red'){B.fc=(B.fc||0)+dt;if(B.fc>6){B.fc=0;B.fl=1.1}if(B.fl>0)B.fl-=dt}
   if(B.k==='hole')for(let i=G.drops.length-1;i>=0;i--){const d=G.drops[i],dx=B.x-d.x,dy=B.y-d.y,q=Math.hypot(dx,dy);if(q<B.R*.55)d.x+=dx*Math.min(1,dt*1.6);if(q<B.r+6){G.drops.splice(i,1);burst(B.x,B.y,'#b58cff',6)}}}}
 // v5r24: the ice comet: a faceted blue shard (no round silhouette, so it never reads as a core) trailing frost up and away
-function iceShard(B,t){const L=B.r*1.55,W=B.r*.62,ang=-.5+Math.sin(t*.4)*.06,tx=Math.cos(ang-Math.PI/2*1.6),ty=Math.sin(ang-Math.PI/2*1.6);
+function iceShard(B,t){const L=B.r*1.55,W=B.r*.62,vm=(B.amp||1)*.32,u=Math.max(-1,Math.min(1,-(B.vx||0)/vm)),ux=u*.92,uy=-.4-.55*(1-Math.abs(u)),ul=Math.hypot(ux,uy),tx=ux/ul,ty=uy/ul,ang=Math.atan2(-ty,-tx)+Math.PI/2;   /* v5r32: the frost trails behind the way it moves, the tip leads */
   cx.save();cx.globalCompositeOperation='lighter';   // the frost trail: a soft cold wake and flecks drifting back along it
   const tl=B.r*4.2,gx=B.x+tx*tl,gy=B.y+ty*tl,gr=cx.createLinearGradient(B.x,B.y,gx,gy);gr.addColorStop(0,'rgba(170,220,255,.38)');gr.addColorStop(1,'rgba(120,180,255,0)');
   cx.fillStyle=gr;cx.beginPath();const nx=-ty,ny=tx;cx.moveTo(B.x+nx*W*.9,B.y+ny*W*.9);cx.lineTo(gx+nx*W*1.8,gy+ny*W*1.8);cx.lineTo(gx-nx*W*1.8,gy-ny*W*1.8);cx.lineTo(B.x-nx*W*.9,B.y-ny*W*.9);cx.closePath();cx.fill();
@@ -2708,7 +2738,7 @@ function voyEvent(li,then){let e=voyPick(li);if(e&&e.v&&e.v[LEVELS[li].w])e=Obje
   $('voyI').src='art/events/'+e.art+'.webp';$('voy').className='layer dim voy ev-'+e.art;{const [nm,role]=WHO[e.who].split(', ');$('voyW').innerHTML='<img src="'+portrait(e.who)+'" alt=""><span class="tname"><b>'+nm+'</b>'+(role?'<small>'+role+'</small>':'')+'</span>'}$('voyT').textContent=e.t;$('voyP').textContent=e.p;
   const allFree=e.o.every(o=>!(o.fx.mo||o.fx.vault||o.fx.risk));let zeroShown=0;
   $('voyO').innerHTML=e.o.map((o,i)=>{const no=optOk(o)?voyCan(o.fx,li):/apple:1/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).apple===0?(((rb.voy&&rb.voy.fl)||{}).t212==='hole'?'Tray 212 fell into the hole.':'The apples thawed.'):/price:0/.test(o.need)&&((rb.voy&&rb.voy.fl)||{}).price===1?'Tray 212 stayed in the ring.':'Not open';const fx=o.fx,warm=!no&&(fx.bit>0||fx.vault>0||fx.en>0||fx.boon)&&!(fx.bit<0||fx.vault<0||fx.en<0||fx.risk||fx.mo<0);return '<button class="btn vopt'+(warm?' warm':'')+'" data-vo="'+i+'"'+(no?' disabled':'')+'><b>'+o.t+'</b><span class="vfx">'+(no?'<span class="dn">'+no+'</span>':fxChips(o.fx,o.tag,o.note,o.icon,allFree?(zeroShown++?2:1):0))+'</span></button>'}).join('');
-  $('voy').hidden=false;$('hud').hidden=true;track('voyage_event',{id:e.id,level:li+1});const b=$('voyO').querySelector('button:not([disabled])');if(b)b.focus()}
+  $('voy').hidden=false;$('hud').hidden=true;holdToasts();track('voyage_event',{id:e.id,level:li+1});const b=$('voyO').querySelector('button:not([disabled])');if(b)b.focus()}
 function voyChoose(i){const V=VOYE;if(!V)return;const o=V.e.o[i],fx=o.fx;rb.voy.ch[V.e.id]=i;
   if(fx.bit)rb.bit=Math.max(0,rb.bit+fx.bit);if(fx.vault)vaultTr(fx.vault);let out=o.out;if(fx.risk&&!fx.risk.later){const hit=Math.random()<fx.risk.p;if(hit)vaultTr(fx.risk.vault);if(Array.isArray(out))out=out[hit?1:0]}else if(Array.isArray(out))out=out[0];if(fx.en){if(fx.en>0)enAdd(fx.en,'voyage');else{const s=enState();s.n=Math.max(0,s.n+fx.en);persist()}}if(fx.boon)rb.voy.boon=fx.boon;if(fx.flag)rb.voy.fl=Object.assign(rb.voy.fl||{},fx.flag);
   persist();renderTop();track('voyage_choice',{id:V.e.id,choice:i});buzz(15);
@@ -2766,7 +2796,8 @@ function flying(){try{return !!(DRV||ARR||LCH)}catch(e){return false}}
 let tHold=0;function vicUp(){try{return !$('msg').hidden&&!!$('msgP').querySelector('.vcard')}catch(e){return false}}
 // v5r28: a reward card never shows over the victory card: it waits until the card closes, and one already up goes back to the front of the queue
 function holdToasts(){const L=[...$('toasts').children].filter(d=>d._q&&!d._done&&!d.classList.contains('top'));if(!L.length)return;for(const d of L.reverse()){d._done=1;d.remove();TQ.unshift(d._q)}tBusy=false;nextToast()}
-function nextToast(){if(((G&&G.ban&&inPlayT())||flying()||vicUp())&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}if(TK&&TQ.length&&!inPlayT()){tBusy=true;if(!tHold){tHold=1;AFTER.push(()=>{tHold=0;nextToast()})}return}/* v5r18: a card (stars, chest, unlock) waits until the story scene closes */let q=TQ.shift();while(q&&q[6]&&!inPlayT())q=TQ.shift();if(!q){tBusy=false;return}   // v5r10: a play message never carries over onto the result card
+function voyUp(){try{return !$('voy').hidden}catch(e){return false}}   // v5r32: a reward card never opens over a voyage choice either
+function nextToast(){if(((G&&G.ban&&inPlayT())||flying()||vicUp()||(voyUp()&&!inPlayT()))&&TQ.length){tBusy=true;setTimeout(nextToast,300);return}if(TK&&TQ.length&&!inPlayT()){tBusy=true;if(!tHold){tHold=1;AFTER.push(()=>{tHold=0;nextToast()})}return}/* v5r18: a card (stars, chest, unlock) waits until the story scene closes */let q=TQ.shift();while(q&&q[6]&&!inPlayT())q=TQ.shift();if(!q){tBusy=false;return}   // v5r10: a play message never carries over onto the result card
   if(q[5]==='rk'&&!(G&&G.intro&&!G.launched)){nextToast();return}   // v5r12: a new rock's name only shows during the field intro, never at the serve
   tBusy=true;const top=inPlayT(),d=document.createElement('div');
   d.className='toast'+(top?' top'+(q[5]?' '+q[5]:''):(q[3]?' hi':'')+(q[3]&&TK?' atop':''));d.style.color=q[1]||'#ffb24a';
@@ -2777,7 +2808,10 @@ function nextToast(){if(((G&&G.ban&&inPlayT())||flying()||vicUp())&&TQ.length){t
   d._q=q;if(!top&&q[5]==='unlock'){const c=document.createElement('em');c.className='tcue';c.textContent='Tap to continue';d.appendChild(c);d.tabIndex=0;d.setAttribute('role','button');let gone=0;const done=()=>{if(gone||d._done)return;gone=1;d._done=1;d.classList.add('out');setTimeout(()=>{d.remove();nextToast()},200)};d.addEventListener('click',done);d.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();done()}});$('toasts').appendChild(d);setTimeout(()=>{try{d.focus({preventScroll:true})}catch(e){}},50);setTimeout(done,12000);return}   // v5r18: the unlock card stays until a tap (12 s at most), with a cue
   const life=top?(q[5]==='bark'?2200:q[5]==='rk'?Math.max(500,(G.intro.d-G.intro.t)*1000+350):1500):d.classList.contains('chest')?4200:(q[2]?2200:1300);/* v5r11: a chip over the field is gone after 1.5 s */if(top)d.style.animationDuration=life+'ms';$('toasts').appendChild(d);if(q[5]==='rk')setTimeout(()=>d.classList.add('out'),life-230);setTimeout(()=>{if(d._done)return;d._done=1;d.remove();setTimeout(nextToast,top?140:0)},life)}
 // v5r5: the score rolls up to its value (about a quarter second) and the chip lifts once per gain; reduced motion shows it at once
-function scoreRoll(){const s=G.over?G.score:Math.max(0,G.score-(G.pend||0)),now=performance.now();if(RM||G.sShow==null||s<G.sShow){G.sShow=s;G.sT=now;return s}const dt=Math.min(.1,(now-(G.sT||now))/1000);G.sT=now;if(s>G.sShow){if(!G.sUp){G.sUp=1;const c=$('hScore');c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}G.sShow=Math.min(s,G.sShow+Math.max(1,(s-G.sShow)*Math.min(1,dt*12)))}else G.sUp=0;return Math.round(G.sShow)}
+function scoreRoll(){const s=G.score,now=performance.now();   /* v5r32: points count at once: a 500 ms ease-out from the shown value to the new score (the popup's flight is the trail, the pill pulses as it lands) */
+  if(RM||G.sShow==null||s<(G.sTo||0)){G.sShow=G.sFrom=G.sTo=s;G.sT0=now;return s}
+  if(s!==G.sTo){G.sFrom=G.sShow;G.sTo=s;G.sT0=now;const c=$('hScore');c.classList.remove('up');void c.offsetWidth;c.classList.add('up')}
+  const u=Math.min(1,(now-G.sT0)/500),e=1-Math.pow(1-u,3);G.sShow=G.sFrom+(G.sTo-G.sFrom)*e;return Math.round(G.sShow)}
 let LVT=0;function hudReset(mode){const lv=$('hLvl');lv.classList.remove('out');clearTimeout(LVT);if(mode!=='raid')LVT=setTimeout(()=>lv.classList.add('out'),2800);
   const C=$('hGet');C.hidden=true;C.className='pill';CF.length=0;{const P=$('hPow');P.hidden=true;P.className='pill';P.dataset.k=''}$('hX2').hidden=true;$('odEdge').classList.remove('on');$('hProg').classList.remove('od');$('hProg').firstChild.style.width='0%';const hc=$('hCombo');hc.hidden=true;hc.className='pill';hc.dataset.cm='';$('hLives').dataset.n=''}
 function hud(){if(!G)return;const cm=Math.min(10,1+Math.floor(G.combo/3)),hc=$('hCombo'),on=cm>=2&&G.mode!=='duel';hc.hidden=!on;if(on){const p=G.od>0?1:Math.min(1,(G.heat||0)/ODT);if(hc.dataset.cm!==String(cm)){const up=+hc.dataset.cm<cm;hc.dataset.cm=cm;hc.innerHTML='<b>×'+cm+'</b><i class="cmb" aria-hidden="true"><i></i></i>';hc.style.setProperty('--ct',cm);hc.setAttribute('aria-label','Combo multiplier '+cm);if(up&&!RM){hc.classList.remove('up');void hc.offsetWidth;hc.classList.add('up')}}hc.querySelector('.cmb i').style.width=Math.round(p*100)+'%';   /* v5r30: the badge rides above the rock that was hit; its bar is the heat to Overdrive */
@@ -3194,16 +3228,22 @@ function sidePanels(){if(!SIDE())return;const fb=frameBox();   /* v5r18: on wide
   const pw=Math.max(150,Math.min(260,fb.l-48)),lx=Math.max(16,fb.l-pw-20),rx=Math.min(VW-pw-16,fb.r+20),y=FY+10,W=G.W;
   cx.save();cx.textAlign='left';cx.textBaseline='alphabetic';
   // left: hero, world, rule
-  const im=FACEI[W.hero];gamePanel(cx,lx,y,pw,pw*.62+114);
+  const NT=Object.keys(TOK).length,PWR=['beam','hole','nova'],rph=G.mode==='duel'?0:G.mode==='surv'?150:18+178+26+36*NT+26+36*PWR.length+(BASE&&BASE.unlocked()?40:0)+14,lph=pw*.62+114+(G.mode==='solo'?26+3*30+10:0),ph=Math.max(lph,rph);   /* v5r32: both cards one height */
+  const im=FACEI[W.hero];gamePanel(cx,lx,y,pw,ph);
   // v5r25: a level on the route shows its stop's painting (the planet's top arc in the sky) under the stop's name, not the stage hero
   const srs=G.mode==='solo'&&G.li<50?stopOf(G.li):-1,sim=srs>=0?routeImg(STOPS[srs].k,1,1):null;
   if(sim){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const bw=pw-28,bh=pw*.62,sw=sim.width,sh=sw*bh/bw,top=(STOPS[srs].k==='blackhole'?.54:.45)*sim.height,sy=Math.max(0,Math.min(sim.height-sh,top-sh*.48));cx.drawImage(sim,0,sy,sw,sh,lx+14,y+14,bw,bh);cx.restore();cx.save();cx.lineWidth=1;cx.strokeStyle='#ffffff26';cx.beginPath();cx.roundRect(lx+14.5,y+14.5,pw-29,pw*.62-1,12);cx.stroke();cx.restore()}
   else if(im&&im.naturalWidth){cx.save();cx.beginPath();cx.roundRect(lx+14,y+14,pw-28,pw*.62,12);cx.clip();const bw=pw-28,bh=pw*.62,iw=bw*.84,ih=iw*im.naturalHeight/im.naturalWidth,bg=cx.createLinearGradient(0,y+14,0,y+14+bh);bg.addColorStop(0,'#1a2547');bg.addColorStop(1,'#0d1430');cx.fillStyle=bg;cx.fillRect(lx+14,y+14,bw,bh);cx.drawImage(im,lx+14+(bw-iw)/2,y+14+bh*.1,iw,ih)/* v5r18: the portrait sits a little smaller with air above the head, so no head (Bo's) touches the top edge */;cx.restore()}
   cx.fillStyle='#ece4d4';cx.font='800 26px Sora,sans-serif';cx.textBaseline='alphabetic';cx.textAlign='left';cx.fillText(G.mode==='solo'&&G.li<50&&!G.L.boss?placeName(G.li):W.n,lx+16,y+pw*.62+58);   /* v5r23: the title sits clear under the portrait frame */   /* v5r20: the stop the level is at (Jupiter on Jupiter 4), not the stage name */
   cx.fillStyle='#c9d2ea';cx.font='500 13px Sora,sans-serif';const words=RULE[G.L.w].split(' ');let line='',ly=y+pw*.62+84;for(const w of words){if(cx.measureText(line+w).width>pw-32){cx.fillText(line,lx+16,ly);line='';ly+=19}line+=w+' '}cx.fillText(line,lx+16,ly);
+  // v5r32: the left card carries the level's three stars, each lit while it can still be won (the same rules as the result card)
+  if(G.mode==='solo'){let sy=y+ph-14-3*30-26;cx.font='600 13px Sora,sans-serif';cx.fillStyle='#9fb0cf';cx.fillText('Stars',lx+16,sy+12);sy+=26;const lim=60+G.L.pat.length*8,left=Math.max(0,Math.ceil(lim-G.t)),
+    rows=[[1,'Clear the field'],[G.lost===0,G.lost===0?'Lose no skiff':'A skiff was lost'],[left>0,left>0?'Clear within '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'Time is up']];
+    for(const [on,t] of rows){const sx=lx+28,cyy=sy+12;cx.save();cx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?4.6:10.5;cx.lineTo(sx+Math.cos(a)*r,cyy+Math.sin(a)*r)}cx.closePath();cx.lineJoin='round';cx.lineWidth=2.5;cx.strokeStyle='#070b18';cx.stroke();cx.fillStyle=on?'#ffc84a':'#3a4668';cx.fill();cx.restore();
+      cx.font='600 14px Sora,sans-serif';cx.fillStyle=on?'#ece4d4':'#8a96b4';cx.fillText(t,lx+48,sy+17);sy+=30}}
   // v5r31: the right column is the run: rocks cleared towards the crate, the combo and its next streak, the Overdrive meter, and
   // the power-up charges (each count towards firing it), in the same gunmetal-and-gold panel as the left card
-  if(G.mode!=='duel'){const x=rx+18,iw=pw-36,ph=G.mode==='surv'?150:18+178+26+36*Object.keys(TOK).length+14;let yy=y+18;gamePanel(cx,rx,y,pw,ph);
+  if(G.mode!=='duel'){const x=rx+18,iw=pw-36;let yy=y+18;gamePanel(cx,rx,y,pw,ph);
     const lab=(t,v,vc)=>{cx.font='600 13px Sora,sans-serif';cx.fillStyle='#9fb0cf';cx.textAlign='left';cx.fillText(t,x,yy+12);if(v!=null){cx.font='800 20px Sora,sans-serif';cx.fillStyle=vc||'#ece4d4';cx.textAlign='right';cx.fillText(v,x+iw,yy+14)}cx.textAlign='left'},
       bar=(u,c,w)=>{w=w||iw;cx.fillStyle='#070b18';cx.beginPath();cx.roundRect(x-1.5,yy+23.5,w+3,13,6.5);cx.fill();cx.fillStyle='#3a4668';cx.beginPath();cx.roundRect(x,yy+25,w,10,5);cx.fill();if(u>0){cx.fillStyle=c;cx.beginPath();cx.roundRect(x,yy+25,Math.max(10,w*Math.min(1,u)),10,5);cx.fill()}};
     const pc=G.pcS||0;lab('Rocks cleared',pc+'%');bar(pc/100,'#ffb24a',iw-34);if(GOALI.complete&&GOALI.naturalWidth)cx.drawImage(GOALI,x+iw-30,yy+12,34,34);yy+=58;
@@ -3211,7 +3251,12 @@ function sidePanels(){if(!SIDE())return;const fb=frameBox();   /* v5r18: on wide
     if(G.mode!=='surv'){lab('Overdrive',G.od>0?Math.ceil(G.od)+' s':Math.round(Math.min(1,(G.heat||0)/ODT)*100)+'%',G.od>0?'#bff6ff':'#ece4d4');bar(G.od>0?G.od/ODD:(G.heat||0)/ODT,'#7fe8ff');yy+=62;
       cx.font='600 13px Sora,sans-serif';cx.fillStyle='#9fb0cf';cx.fillText('Charges',x,yy+12);yy+=26;
       for(const k of Object.keys(TOK)){const m=Math.min((G.meter||{})[k]||0,need(k)),n=need(k);drawTok(cx,k,x+12,yy+12,11);cx.strokeStyle='#ffffff22';cx.lineWidth=2.5;cx.beginPath();cx.arc(x+12,yy+12,15,0,7);cx.stroke();if(m){cx.strokeStyle=TOK[k].c;cx.lineCap='round';cx.beginPath();cx.arc(x+12,yy+12,15,-Math.PI/2,-Math.PI/2+6.283*m/n);cx.stroke()}
-        cx.font='600 14px Sora,sans-serif';cx.fillStyle='#ece4d4';cx.textAlign='left';cx.fillText(TOK[k].n,x+36,yy+17);cx.font='700 14px Sora,sans-serif';cx.fillStyle=m?'#ece4d4':'#6f7d9e';cx.textAlign='right';cx.fillText(m+'/'+n,x+iw,yy+17);cx.textAlign='left';yy+=36}}}
+        cx.font='600 14px Sora,sans-serif';cx.fillStyle='#ece4d4';cx.textAlign='left';cx.fillText(TOK[k].n,x+36,yy+17);cx.font='700 14px Sora,sans-serif';cx.fillStyle=m?'#ece4d4':'#6f7d9e';cx.textAlign='right';cx.fillText(m+'/'+n,x+iw,yy+17);cx.textAlign='left';yy+=36}
+      // v5r32: this round's capsule powers, each with its time while it is on
+      cx.font='600 13px Sora,sans-serif';cx.fillStyle='#9fb0cf';cx.fillText('Powers',x,yy+12);yy+=26;
+      for(const k of PWR){const v=G.fx[k]||0,c=PCOL[k],pim=PIMG[k];cx.save();cx.translate(x+12,yy+12);cx.scale(.62,.62);capsule(cx,0,0,c);cx.restore();if(pim&&pim.ok)cx.drawImage(pim,x+3,yy+3,18,18);
+        cx.font='600 14px Sora,sans-serif';cx.fillStyle='#ece4d4';cx.textAlign='left';cx.fillText(PNAME[k],x+36,yy+17);cx.font='700 14px Sora,sans-serif';cx.fillStyle=v>0?c:'#6f7d9e';cx.textAlign='right';cx.fillText(v>0?Math.ceil(v)+' s':'Off',x+iw,yy+17);cx.textAlign='left';yy+=36}
+      if(BASE&&BASE.unlocked()){const tot=Object.values(G.matShown||{}).reduce((a,b)=>a+b,0);lab('Parts',String(tot),tot?'#ece4d4':'#6f7d9e')}}}
   cx.restore()}
 const GOALI=new Image();GOALI.src='art/chests/chest-rare.webp';
 function fissure(r,w,y0,amp){const pts=[];for(let i=0;i<14;i++)pts.push([w*.03+w*.94*i/13,y0+(r()-.5)*2*amp]);const br=[];for(let b=0;b<2;b++){const a=pts[3+Math.floor(r()*8)];let x=a[0],y=a[1];const p=[[x,y]];const dy=r()<.5?-1:1;for(let k=0;k<4;k++){x+=(r()-.3)*22;y+=dy*(8+r()*12);p.push([x,y])}br.push(p)}return [pts,...br]}
@@ -3295,7 +3340,7 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   $('talk').style.setProperty('--wc',W.crack+'66');
   if(!G){if(LCH)drawLaunch(now,dt);else if(!TK)drawIdle(dt,now);return}
   // control strips
-  if(TOUCH&&!brOn()){const sY=FY+FH*SC+4;if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,sY,VW,VH-sY)}strip(sY+(VH-INS.b-sY)/2,'');
+  if(TOUCH&&!brOn()){const sY=FY+FH*SC+4;if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,sY,VW,VH-sY)}else{const by=sY+6,bh=VH-INS.b-8-by;if(bh>30){cx.save();const g=cx.createLinearGradient(0,by,0,by+bh);g.addColorStop(0,'#4fd6c814');g.addColorStop(1,'#4fd6c800');cx.fillStyle=g;cx.beginPath();cx.roundRect(14,by,VW-28,bh,18);cx.fill();cx.strokeStyle='#4fd6c81c';cx.lineWidth=1;cx.beginPath();cx.roundRect(14.5,by+.5,VW-29,bh-1,18);cx.stroke();cx.restore()}}   /* v5r32: the band under the field is tinted as the thumb's steering zone */strip(sY+(VH-INS.b-sY)/2,'');
     if(DUO){cx.fillStyle='#ffffff08';cx.fillRect(0,0,VW,FY-4);cx.save();cx.translate(VW/2,(FY-4)/2+20);cx.rotate(Math.PI);strip(0,'',true);cx.restore()}}
   speedLines(now);sidePanels();
   let shx=0,shy=0;if(G.shake>0&&!RM){const k=Math.min(1,G.shake/.25),q=k*k,T=now*60;shx=5*q*Math.sin(T*.71);shy=4*q*Math.sin(T*.93+1.3)}   /* v5r31: shake from a decaying amount through summed sines (smooth, no per-frame jitter) */if(G.kick>0&&!RM){if(!(G.hs>0))G.kick-=dt;shy-=Math.max(0,G.kick)/.12*2.2}   // v5r8: a small upward kick on each break, never with reduced motion
@@ -3320,7 +3365,8 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
     if(k.k==='B'){const hy=bi?Math.min(k.y+k.h*1.45+6,FH-40):k.y+k.h-8;cx.fillStyle='#12161d99';cx.fillRect(k.x+6,hy,k.w-12,4);cx.fillStyle='#4fd6c8';cx.fillRect(k.x+6,hy,(k.w-12)*k.hp/k.max,4)}
     if(k.jack)jackMark(k)
 }
-  for(const d of G.drops){if(d.warn){cx.strokeStyle='#9aa1ad';cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,14,0,7);cx.stroke()}if(TOK[d.k]||d.k==='rug'){if(d.k!=='rug'){cx.globalAlpha=.3;cx.fillStyle=TOK[d.k].c;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle=TOK[d.k].c;cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.stroke();cx.globalAlpha=1}drawTok(cx,d.k,d.x,d.y,11,null)}   /* v5r24: a falling charge is the tray's own badge, flat (no spin: edge-on it read as a pin marker over the HUD), a step larger, in a ring of its colour */
+  for(const d of G.drops){if(d.warn){cx.strokeStyle='#9aa1ad';cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,14,0,7);cx.stroke()}if(TOK[d.k]&&juiceOn())drawCap(d);   /* v5r32: a falling charge wears the capsule pill with its badge (one capsule language) */
+    else if(TOK[d.k]||d.k==='rug'){if(d.k!=='rug'){cx.globalAlpha=.3;cx.fillStyle=TOK[d.k].c;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.fill();cx.globalAlpha=.9;cx.strokeStyle=TOK[d.k].c;cx.lineWidth=2;cx.beginPath();cx.arc(d.x,d.y,15,0,7);cx.stroke();cx.globalAlpha=1}drawTok(cx,d.k,d.x,d.y,11,null)}   /* v5r24: a falling charge is the tray's own badge, flat (no spin: edge-on it read as a pin marker over the HUD), a step larger, in a ring of its colour */
     else if(d.k==='hush'){cx.fillStyle='#2c3442';cx.beginPath();cx.arc(d.x,d.y,6,0,7);cx.fill();cx.strokeStyle='#9aa1ad';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<6;i++){const a=i/6*6.283+(RM?0:G.t*3),j=RM?0:Math.random()*2;cx.moveTo(d.x+Math.cos(a)*(7+j),d.y+Math.sin(a)*(7+j));cx.lineTo(d.x+Math.cos(a)*(10+j),d.y+Math.sin(a)*(10+j))}cx.stroke()}
     else if(d.k==='gem')drawGem(d);
     else drawCap(d)}
@@ -3348,20 +3394,21 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
   // power-up rings along the top of the field: fill a ring to fire that power
   // v5r30: no always-on charge rings: a caught charge flies into the collect chip under the score
   // v5r31: the active power lives in one chip under the HUD (#hPow, with a draining ring); no labels or dashes on the field
-  if(G.flashT>0){cx.fillStyle=G.flashC;cx.globalAlpha=Math.max(0,G.flashT)*(RM?.08:.35);cx.fillRect(-20,-20,FW+40,FH+40);cx.globalAlpha=1}
-  if(G.wf>0){G.wf-=dt;cx.fillStyle='#fffaf0';cx.globalAlpha=Math.max(0,G.wf/.1)*.55;cx.fillRect(-20,-20,FW+40,FH+40);cx.globalAlpha=1}
   drawShock(dt);drawShards(dt);drawStk();srvGlow();drawAutoRing();
   if((!G.launched||(G.lost&&G.balls.length===1))&&G.balls.some(b=>b.stuck)&&$('msg').hidden&&!G.paused&&!G.intro){if(TOUCH&&!DUO)launchHint();else{cx.fillStyle='#ece4d4cc';cx.font='500 '+fz(14)+'px Sora,sans-serif';cx.textAlign='center';cx.fillText(DUO?'Player 1: Space to launch. Player 2: W':'Click or press Space to launch',FW/2,DUO?FH/2+70:G.L.shower?FH-120:FH-80)}}
   cx.restore();cx=cxB;if(brOn())brDraw(cxF);drawIntroHull();flyMats(G);drawFly(dt);drawCF(dt);   /* v5r31: popups and the banner go on top of everything, flying parts included */
-  cx=cxF;cx.save();cx.translate(FX,FY);cx.scale(SC,SC);drawFt(dt);drawBan(dt);cx.restore();cx=cxB}
+  cx=cxF;drawFlash(dt);cx.save();cx.translate(FX,FY);cx.scale(SC,SC);novaAccStep(dt);drawFt(dt);drawBan(dt);cx.restore();cx=cxB}
+// v5r32: tints and the white flash cover the whole screen (on the field rect they left hard bands at its edges); the white flash
+// is 3 frames at most, never more than three a second, and none with reduced motion (bigMoment)
+function drawFlash(dt){if(G.flashT>0){cx.fillStyle=G.flashC;cx.globalAlpha=Math.max(0,Math.min(1,G.flashT))*(RM?.08:.3);cx.fillRect(0,0,VW,VH);cx.globalAlpha=1}
+  if(G.wf>0){cx.fillStyle='#ffffff';cx.globalAlpha=Math.min(1,G.wf/.05)*.9;cx.fillRect(0,0,VW,VH);cx.globalAlpha=1;G.wf-=dt}}
 // v5r31: no glass slab under the field. Phones: nothing (the screen edge is the wall); wide screens: two slim gunmetal rails
 // mark the walls the core bounces off, fading out at both ends
 function fieldBed(){if(TOUCH&&VW<700)return;cx.save();const w=6/SC;for(const x of [-w/2-1/SC,FW+w/2+1/SC]){const g=cx.createLinearGradient(0,0,0,FH);g.addColorStop(0,'#0b122600');g.addColorStop(.08,'#0b1226e0');g.addColorStop(.92,'#0b1226e0');g.addColorStop(1,'#0b122600');cx.fillStyle=g;cx.fillRect(x-w/2,-4,w,FH+8);
   const h=cx.createLinearGradient(0,0,0,FH);h.addColorStop(0,'#9fb0cf00');h.addColorStop(.1,'#9fb0cf70');h.addColorStop(.9,'#9fb0cf70');h.addColorStop(1,'#9fb0cf00');cx.fillStyle=h;cx.fillRect(x+(x<0?w/2-1/SC:-w/2),-4,1/SC,FH+8)}cx.restore()}
 // v5r7: on touch, no words: a tap ripple on the ship and chevrons rising from the core show the launch (still with reduced motion)
 function launchHint(){const b=G.balls.find(b=>b.stuck),p=b&&b.stuck;if(!b||!p)return;const t=RM?.35:(performance.now()/1000)%1.2/1.2,x=p.x,y=p.y+4;cx.save();cx.lineCap='round';cx.lineJoin='round';
-  for(const k of [0,.5]){const u=RM?t:(t+k)%1;cx.strokeStyle='rgba(255,214,122,'+(1-u)*.85+')';cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,8+u*22,0,7);cx.stroke()}
-  cx.fillStyle='#ffd27a';cx.strokeStyle='#070b18';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,6,0,7);cx.fill();cx.stroke();
+  /* v5r32: one serve cue: the chevrons rising from the core (no tap ripple on the skiff, no ring round the core) */
   for(let i=0;i<3;i++){const u=RM?i/3:((t+i/3)%1),cy=b.y-16-u*34,a=RM?.9-i*.25:Math.sin(u*Math.PI);cx.globalAlpha=a;cx.strokeStyle='#070b18';cx.lineWidth=6;cx.beginPath();cx.moveTo(b.x-9,cy+6);cx.lineTo(b.x,cy-3);cx.lineTo(b.x+9,cy+6);cx.stroke();cx.strokeStyle='#ffd27a';cx.lineWidth=3;cx.stroke()}
   cx.restore()}
 // boss render as the boss body: contained in a box a little wider and about twice as tall as the hitbox, centred on it, over a soft world-coloured glow
@@ -3530,7 +3577,7 @@ const BACK=rb.lvl>0;if(((!BACK&&!rb.seen.boot)||(BACK&&!rb.cal&&!rb.seen.boot2)|
   const type=(el,t,done)=>{if(RM){el.textContent=t;setTimeout(done,500);return}let i=0;const iv=setInterval(()=>{i=FAST?t.length:i+2;el.textContent=t.slice(0,i);if(i>=t.length){clearInterval(iv);setTimeout(done,FAST?120:380)}},40)};
   type($('bt1'),'Backup restored. Fly a quick test.',()=>type($('bt2'),BACK?'Your logs were rewritten while you slept.':'The Long Shot, Earth orbit. Course: Landfall, on Proxima b. 4.24 light years.',()=>{$('btGo').hidden=false;$('btGo').focus()}));
   $('btGo').onclick=()=>{rb.seen.boot=1;rb.seen.boot2=1;persist();B.hidden=true;track('boot_wake');initAudio();const cal=BACK?()=>openCalib(()=>{$('menu').inert=false;renderMenu();show('menu')}):()=>{calAuto();play(0)};if(rb.seen.launch)cal();else playCine(cal,BACK?'back':'new')}}
-if(location.hash==='#test')window.__rb={get G(){return G},juice:{od:()=>G&&odStart(),nova:(x,y)=>G&&nova(x,y),jackpot:(x,y)=>G&&jackpot(x,y)},toast:(...a)=>toast(...a),skinShot:id=>skinShot(id),get lay(){return {FX,FY,SC,VW,VH,FW,FH}},marginTxt:()=>marginTxt(),newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},rockOf:(k,w)=>{rockOf(k,w)},want:()=>{if(G){G._mq=null;wantModels(G)}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,nextLine:()=>nextLine(),voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()}};
+if(location.hash==='#test')window.__rb={get G(){return G},juice:{od:()=>G&&odStart(),nova:(x,y)=>G&&nova(x,y),jackpot:(x,y)=>G&&jackpot(x,y)},toast:(...a)=>toast(...a),skinShot:id=>skinShot(id),get lay(){return {FX,FY,SC,VW,VH,FW,FH}},marginTxt:()=>marginTxt(),newGame,play,rb,step:dt=>step(dt),surge:()=>{if(G){G.surged=0;surge()}},bay:k=>openBay(k),buyPart:k=>buyPart(k),get BASE(){return BASE},base:BASE&&BASE.test,openBase:k=>BASE&&BASE.open(k),dash:d=>G&&dash(G.pads[0],d),toMenu:()=>toMenu(),playGal,openGate,GLEVELS,mainGo,get RAID(){return RAID},raidL,launchText,get DRV(){return DRV},get CN(){return CN},get AUTO(){return AUTO},get MUS(){return {key:MUS.key,on:MUS.on}},rockOf:(k,w)=>{rockOf(k,w)},want:()=>{if(G){G._mq=null;wantModels(G)}},hit:(k,d)=>hitBrick(k,d||1),routeCard,bestUp,en:()=>enState(),EN,enAdd,xpGain,plvl,chestAdd,openChests,chestOpen,goTab,get LIVE(){return LIVE},skew:ms=>{rb.enSkew=(rb.enSkew||0)+ms;renderTop()},get COSMIC(){return COSMIC},get CH(){return CH},get TK(){return TK},talk,nextLine:()=>nextLine(),voyEvent,playClip,STORY,STOPS,WORLDS,LEVELS,get CLIP(){return CLIP},show,endClip:()=>endClip(),endTalk:()=>{if(TK)endTalk()},clearToasts:()=>{TQ.length=0;tBusy=false;tHold=0;$('toasts').innerHTML=''}};
 })();
 </script>
 <script src="cockpitfx.js" defer></script>

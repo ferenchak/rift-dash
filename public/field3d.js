@@ -624,6 +624,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   const upAxis = new THREE.Vector3(0, COS, Math.sin(TILT)), ax = new THREE.Vector3();
   let time = 0, visible = false, dirty = true, litBy = null;
 
+  const NOVAC = ['#ffe07a', '#ffb02e', '#ff5ac0'].map(h => new THREE.Color(h));
   function spawnShards(k, cx, cy, c0, c1, RM, big, chip) {
     const tt = tierOfK(k), r = tt ? TIERLOOK[k.k === 'v' || k.k === 'p' || k.k === 'c' ? k.k : tt] : k.rk || ROCK0, metal = k.hp === Infinity;
     if (!chip) { breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0 }   // v5r14: only the break lights the field (a chip used to restart the light too)
@@ -639,7 +640,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .45 : 1.15), sq = .7 + Math.random() * .5;
       S.s[i * 3] = 3.2 * sz; S.s[i * 3 + 1] = 3.2 * sz * sq; S.s[i * 3 + 2] = 3.2 * sz * (1.6 - sq);
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .6;
-      S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35); S.k[i] = r;
+      if (k._nv) S.c[i].copy(NOVAC[j % 3]); else { S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35) } S.k[i] = r;   // v5r32: a supernova's rocks break into warm shards (white, gold, magenta), not grey stone
     }
     // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter (v5r31: almost none for rocks a supernova takes, so its flash, ring and shards read clean)
     const nd = k._nv ? 3 : chip ? (RM ? 2 : 4) : RM ? 6 : big ? 60 : 30, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(own || C(r.c)).lerp(white, bright ? .55 : .25);
