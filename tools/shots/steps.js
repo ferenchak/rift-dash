@@ -92,6 +92,10 @@ module.exports.fx_score=async p=>{await fxStart(p);await p.evaluate(()=>{const G
 // ~60 ms (four frames) after the trigger on every machine: the hit-stop, the flash frame, the ring and the banner's burst plate
 module.exports.fx_jackpot_hit=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;let k=G.bricks.find(k=>k.jack&&k.hp>0);if(!k){k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k));k.jack=1}__rb.clock.hold();__rb.hit(k,9);__rb.clock.adv(60)});await W(80)};
 module.exports.fx_nova_hit=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c');for(const o of G.bricks)o.jack=0;G.heat=0;const k=L[Math.floor(L.length/2)];__rb.clock.hold();__rb.juice.nova(k.x+k.w/2,k.y+k.h/2);__rb.clock.adv(60)});await W(80)};
+// v5r35: Mars mid-rally with its gold-vein jackpot rock in view (the review could not check the Mars version)
+module.exports.rally_mars_jack=async p=>{await p.evaluate(()=>{__rb.endClip();__rb.toMenu();__rb.newGame('solo',12)});await W(1800);await skipIntro(p);await W(800);
+ await p.evaluate(()=>{const G=__rb.G;for(const o of G.bricks)o.jack=0;const L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k)).sort((a,b)=>a.y-b.y||a.x-b.x);const j=L[Math.floor(L.length/2)];if(j)j.jack=1;for(const b of G.balls){b.stuck=null;b.x=150;b.y=420;b.vx=160;b.vy=-320}});await W(900);
+ await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&!k.jack);const a=L.find(k=>k.max>1)||L[0];if(a)__rb.hit(a,1)});await W(400)};
 // v5r32: every frame starts clean: no reward card (the Harvest skiff unlock, the 70 stars chest card) and nothing queued is left
 // over from the step before, so a menu frame shows the menu; a step that is about a card makes its own card after this
 const clean=async p=>{await p.evaluate(()=>{if(__rb.clock)__rb.clock.free();__rb.endTalk()});await W(150);await p.evaluate(()=>{if(__rb.clearToasts)__rb.clearToasts()})};   // a scene left open is closed first, so a card it holds (the unlock) is made and cleared here, not over the next frame

@@ -635,7 +635,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
       const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : (45 + Math.random() * 85) * (big ? 1.4 : 1);
       S.p[i * 3] = cx + Math.cos(a) * k.w * .22; S.p[i * 3 + 1] = cy + Math.sin(a) * k.h * .2; S.p[i * 3 + 2] = 5 + Math.random() * 5;
-      S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
+      S.v[i * 3] = Math.cos(a) * sp * (cx < 44 && Math.cos(a) < 0 || cx > FW - 44 && Math.cos(a) > 0 ? -.6 : 1); S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
       S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 12);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
       const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .45 : 1.15), sq = .7 + Math.random() * .5;

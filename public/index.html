@@ -1155,6 +1155,7 @@ html:not(.kbd) :focus-visible{outline:none!important}
 #hud.v30:not(.duo) #hScore small{display:block!important;font:700 calc(10px*var(--k))/1 var(--ui)!important;color:#9fb0cf}#hud.v30:not(.duo) #hScore b{font:800 calc(18px*var(--k))/1 var(--ui)!important;font-variant-numeric:tabular-nums}
 #hud.v30:not(.duo) #hScore.hit{animation:shit .22s cubic-bezier(.3,1.6,.5,1)}@keyframes shit{0%{transform:scale(1.15)}100%{transform:none}}
 #hud.v30 #hX2{position:absolute;right:calc(6px*var(--k));top:calc(100% + 4px*var(--k));height:calc(22px*var(--k));padding:0 calc(7px*var(--k));border-radius:calc(11px*var(--k));display:flex;align-items:center;background:#0b1226;box-shadow:inset 0 0 0 calc(2px*var(--k)) #7fe8ff,0 0 12px #7fe8ff88;color:#dffbff;font:800 calc(13px*var(--k))/1 var(--ui);font-style:normal;white-space:nowrap}#hud.v30 #hX2[hidden]{display:none}
+#hud.v30 #hX2.sd{top:auto;bottom:calc(-9px*var(--k));right:calc(-10px*var(--k))}   /* v5r35: desktop: the badge sits on the score pill's lower corner, clear of the right panel */
 #hud.v30 .hmid{position:absolute;left:calc(var(--hl) + 58px*var(--k));right:calc(var(--hr2) + 90px*var(--k));top:var(--ht);height:calc(44px*var(--k));display:flex;flex-direction:column;justify-content:center;gap:calc(4px*var(--k));pointer-events:none}
 #hud.v30:not(.duo) .lvl{position:static;transform:none;align-self:center;height:auto!important;min-height:0!important;padding:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;font:700 calc(13px*var(--k))/1 var(--ui)!important;color:#ece4d4;text-shadow:0 1px 0 #070b18,0 0 6px #070b18;white-space:nowrap;max-width:100%!important;overflow:hidden;text-overflow:ellipsis;opacity:1!important}
 #hud.v30 .hrow{display:flex;align-items:center;gap:calc(8px*var(--k))}
@@ -1967,7 +1968,8 @@ function superpower(k,pp){buzz(18);const f=G.fx,t=TOK[k];pp=pp||G.pads[0];if(G.m
 function mine(k){const H=G.fx.hash>0&&G.fx.pow>0,dr=H?44:0,dc=H?2:1;for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&Math.abs(o.by-k.by)<=dr&&Math.abs(o.x+o.w/2-k.x-k.w/2)<=dc*FW/(G.cols||11)+2){o.hp=Math.max(1,o.hp-1);o.flash=.12}}
 const PNAME={wide:'Wide skiff',multi:'Three cores',fire:'Fire core',laser:'Mining lasers',slow:'Slow time',shield:'Hull shield',magnet:'Magnet catch',beam:'Pulsar beam',hole:'Event horizon',nova:'Supernova'};
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#b46bff',beam:'#7fe8ff',hole:'#b48cff',nova:'#ff8ad8'};
-function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++)G.parts.push({x,y,vx:(Math.random()-.5)*320,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}
+function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);const e0=SIDE&&SIDE()?14:Math.max(14,(24-FX)/SC),e1=FW-e0;x=Math.max(e0,Math.min(e1,x));const nl=x<e0+40,nr=x>e1-40;   /* v5r35: kept inside the field and thrown inward near a wall, so a burst is never cut by the screen edge */
+  for(let i=0;i<n;i++){let vx=(Math.random()-.5)*320;if(nl)vx=Math.abs(vx)*.8;else if(nr)vx=-Math.abs(vx)*.8;G.parts.push({x,y,vx,vy:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}}
 function ring(x,y,c){if(RM)return;const h=/^#[0-9a-f]{6}$/i.test(c||'')?c:'#ffe6b0',v=parseInt(h.slice(1),16),l=((v>>16&255)*.3+(v>>8&255)*.59+(v&255)*.11)/255;(G.rings=G.rings||[]).push({x,y,c:l>.55?h:'#ffe6b0',t:0,fl:1,r:15})}   // v5r18: a hit is a short bright flash (0.14 s), not a grey ring
 const crys=k=>k.k==='k'?['#e9fffb','#4fd6c8','#e3b95c']:k.k==='l'?['#c9cfd8','#8a94a2','#3a4456']:k.k==='B'?['#fff1d0','#ff7a2f','#4a1a08']:k.k==='h'?['#fff1c0','#c89a5a','#6a3a08']:k.k==='n'?['#f4f7fb','#a8b4c8','#4a566a']:k.k==='m'?['#e0fffb','#7fb8e0','#1f4a72']:k.k==='s'?['#e8ffd8','#6aa85a','#24502a']:k.kind?k.kind.cc:k.hp===Infinity?['#5a6472','#3a4456','#1b212b']:G.W.cry[Math.min(2,Math.max(0,(k.tier||1)-1))];
 // ================= v5r30: quick rewards =================
@@ -1998,24 +2000,27 @@ function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||
   Q.push({x,y,txt,t:0,d:o.d||.5,tier,col:o.col||'#fff6dc',sub:o.sub||null,pts:RM?0:(o.pts||0),key:o.key||null});
   while(Q.length>3)ftDone(Q.shift())}
 function ftFont(f){return '800 '+(FTS[f.tier]/SC).toFixed(1)+'px Sora,sans-serif'}
-function ftPlace(f,live){cx.font=ftFont(f);const sz=FTS[f.tier]/SC,g=16/SC,gx=Math.max(24/SC,(40-FX)/SC),hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;   /* v5r32: a number with a label above it keeps the label's room too */
+function ftPlace(f,live){cx.font=ftFont(f);const sz=FTS[f.tier]/SC,g=16/SC,gx=SIDE&&SIDE()?32/SC:Math.max(24/SC,(40-FX)/SC),hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;   /* v5r32: a number with a label above it keeps the label's room too */
   // v5r33: kept 40 px inside the screen edges, off the core (it steps above it, or below near the top), never lower than 60 px over
   // the skiff, and off the other numbers; a number that lands over rocks gets a soft dark plate (f.ov)
-  const hl=hudY(),top=Math.max(g+f.h,hl?(hl-FY)/SC+f.h/2+6/SC:0),p=G.pads&&G.pads[0],low=Math.min(FH-80,p&&p.dir!==-1?p.y-60/SC:FH-80);f.x=Math.max(gx+hw,Math.min(FW-gx-hw,f.x));   /* v5r34: never above the HUD line (the score and combo pills) */
+  const hl=Math.max(hudY(),toastY()),top=Math.max(g+f.h,hl?(hl-FY)/SC+f.h/2+6/SC:0),p=G.pads&&G.pads[0],low=Math.min(FH-80,p&&p.dir!==-1?p.y-60/SC:FH-80);f.x=Math.max(gx+hw,Math.min(FW-gx-hw,f.x));   /* v5r34: never above the HUD line (the score and combo pills) */
   const onRock=y=>(G.bricks||[]).some(k=>k.hp>0&&k.k!=='B'&&f.x+hw>k.x&&f.x-hw<k.x+k.w&&y+f.h/2>k.y+3/SC&&y-f.h/2<k.y+k.h-3/SC);
-  if(G.bricks&&!f.keep&&onRock(f.y)){const y0=f.y-50/SC;let best=null;for(let d=0;d<=70/SC&&best==null;d+=4/SC)for(const y of [y0-d,y0+d])if(best==null&&y>=top&&y<=low&&!onRock(y))best=y;f.y=best!=null?best:y0}   /* v5r34: 40-60 px above the hit rock, or the nearest gap between rows; on rocks only when there is no gap */
+  if(G.bricks&&!f.keep&&onRock(f.y)){const y0=f.y-50/SC,x0=f.x,xl=gx+hw,xr=FW-gx-hw;let best=null;for(let d=0;d<=150/SC&&best==null;d+=4/SC)for(const dx of [0,-28,28,-56,56])for(const y of [y0-d,y0+d]){if(best!=null)break;f.x=Math.max(xl,Math.min(xr,x0+dx/SC));if(y>=top&&y<=low&&!onRock(y))best=y}if(best==null)f.x=x0;f.y=best!=null?best:y0}   /* v5r35: the search reaches the gap under a top row too */   /* v5r34: 40-60 px above the hit rock, or the nearest gap between rows; on rocks only when there is no gap */
   f.y=Math.max(top,Math.min(low,f.y));
   for(const b of G.balls||[]){const cr=Math.max(18,b.r*3.1)+6/SC;if(Math.abs(b.x-f.x)<hw+cr&&Math.abs(b.y-f.y)<f.h/2+cr){const up=b.y-cr-f.h/2;f.y=up>=top?up:b.y+cr+f.h/2}}
   for(const o of live){if(Math.abs(o.x-f.x)<o.hw+hw&&Math.abs(o.y-f.y)<(o.h+f.h)/2){f.y=o.y-(o.h+f.h)/2-2;if(f.y<top)f.y=o.y+(o.h+f.h)/2+2}}
+  {const R=banRect();if(R&&Math.abs(f.x-R.x)<R.w+hw&&f.y+f.h/2>R.y0&&f.y-f.h/2<R.y1)f.y=R.y1+f.h/2+6/SC}   /* v5r35: never inside the banner's plate */
   f.y=Math.max(top,Math.min(low,f.y));f.ov=onRock(f.y);return f}
-let SCT=null;function scoreTgt(){const r=$('hScore').getBoundingClientRect();return {x:(r.left+r.width/2-FX)/SC,y:(r.top+r.height/2-FY)/SC}}
+function banRect(){const B=G&&G.ban;if(!B||B.t>=B.d)return null;const nz=VW>=900&&!TOUCH?FH*.15:56/SC,cym=FH*.38;return {x:FW/2,w:Math.min(FW*.54,nz*2.6),y0:cym-nz*1.45,y1:cym+nz*.62}}   // the plate behind a banner, roughly (field units)
+let SCT=null;function scoreTgt(){const r=$('hScore').getBoundingClientRect();return {x:(r.left+r.width/2-FX)/SC,y:(r.bottom-2-FY)/SC}}   // v5r35: the pill's lower edge: the canvas is under the HUD, so a number ends at the pill (and fades into it), never under it
 function drawFt(dt){const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]);
   while(Q.length){const live=L.filter(f=>!f.ret);if(live.length<2)L.push(ftPlace(Q.shift(),live));else if(live[0].t>.18){live[0].ret=1;live[0].t=Math.max(live[0].t,live[0].d);L.push(ftPlace(Q.shift(),live.slice(1)))}else break}
   if(!L.length)return;const tg=scoreTgt();cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+  {const ty=toastY();for(const f of L)if(f.t<f.d&&!f.ret&&f.ty!==ty){f.ty=ty;if(ty&&(f.y-f.h/2)*SC+FY<ty)ftPlace(f,L.filter(o=>o!==f&&!o.ret))}}   /* v5r35: a toast that comes up after a number moves the number under it */
   for(let i=L.length-1;i>=0;i--){const f=L[i];f.t+=dt;const fly=f.pts>0&&!RM,end=f.d+(fly?(f.ret?.26:.34):.22);if(f.t>=end){L.splice(i,1);ftDone(f);if(fly)scorePing();continue}
     const sz=FTS[f.tier]/SC;let x=f.x,y=f.y,s=1,a=1;
     if(f.t<f.d){s=RM?1:f.t<.14?.5+.5*easeBack(f.t/.14):1;y=f.y-(RM?0:8*(1-Math.pow(1-Math.min(1,f.t/f.d),2)))}
-    else{const v=(f.t-f.d)/(end-f.d);if(fly){const e=v<.5?2*v*v:1-Math.pow(2-2*v,2)/2;x=f.x+(tg.x-f.x)*e;y=f.y-8+(tg.y-f.y+8)*e;s=1-.5*e;a=1-.3*e}else a=1-v}
+    else{const v=(f.t-f.d)/(end-f.d);if(fly){const e=v<.5?2*v*v:1-Math.pow(2-2*v,2)/2;x=f.x+(tg.x-f.x)*e;y=f.y-8+(tg.y-f.y+8)*e;s=1-.5*e;a=v<.7?1-.3*e:(1-v)/.3*.8}else a=1-v}
     if(fly&&f.t>=f.d){const v=(f.t-f.d)/(end-f.d);ftTrail(f.x,f.y-8,tg.x,tg.y,v,f.col,sz*.22)}
     let hid=false;if(f.t<f.d)for(const b of G.balls){const cr=Math.max(18,b.r*3.1);if(Math.abs(b.x-x)<f.hw+cr&&Math.abs(b.y-y)<f.h/2+cr){hid=true;break}}if(hid)a*=.3;   /* v5r33: a number the core flies under steps back (30%), so the core always reads */
     cx.globalAlpha=Math.max(0,a);cx.save();cx.translate(x,y);cx.scale(s,s);if(f.ov&&!hid&&f.t<f.d+.05){const ph=sz*1.1,tp=f.sub&&f.t<f.d+.05?sz*.78+9/SC:0,rx=f.hw+18/SC,ry=(ph+tp)/2+10/SC,cyp=-tp/2;cx.save();cx.globalAlpha=Math.max(0,a)*.6;cx.translate(0,cyp);cx.scale(1,ry/rx);const pg=cx.createRadialGradient(0,0,0,0,0,rx);pg.addColorStop(0,'rgba(7,11,24,.8)');pg.addColorStop(.6,'rgba(7,11,24,.55)');pg.addColorStop(1,'rgba(7,11,24,0)');cx.fillStyle=pg;cx.beginPath();cx.arc(0,0,rx,0,7);cx.fill();cx.restore()}   /* v5r34: a soft dark ellipse, no hard box */
@@ -2050,12 +2055,17 @@ function banPlate(x,y,tw,nz,B,a,s){const pw=Math.min(FW*.54,Math.max(tw*.5+nz*.4
 // v5r34: the shockwave is thick-to-thin: a bright leading edge that fades inward and thins as it grows, clipped to the field.
 // A supernova has two: a thin fast outer ring and a thick slow inner ring, so it reads as a blast wave and not a target.
 const TAU=Math.PI*2;   // full circles for annuli (an arc to 7 rad overlaps itself and leaves a wedge)
-function ringBand(x,y,rr,w,c,a){if(rr<=1||a<=0)return;const ri=Math.max(0,rr-w),g=cx.createRadialGradient(x,y,ri,x,y,rr);g.addColorStop(0,hexA(c,0));g.addColorStop(.62,hexA(c,a*.45));g.addColorStop(.88,hexA(c,a));g.addColorStop(.95,hexA('#ffffff',a));g.addColorStop(1,hexA('#ffffff',0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,rr,0,TAU);cx.moveTo(x+ri,y);cx.arc(x,y,ri,TAU,0,true);cx.fill()}
+// v5r35: a main-moment hit is light, not a glass ball: the ring is the only edge (a thick leading band that thins as it travels,
+// soft on both sides and never wider than a third of its radius), inside it an additive glow that falls smoothly to 0 by the ring,
+// and a small white-hot core (~25 units) that fades out. Everything is added light, so the rocks brighten and keep their colour.
+function ringBand(x,y,rr,w,c,a){if(rr<=1||a<=0)return;w=Math.min(w,rr*.22);const ri=Math.max(0,rr-w),ro=rr+w*.45,g=cx.createRadialGradient(x,y,ri,x,y,ro),k=w/(ro-ri);g.addColorStop(0,hexA(c,0));g.addColorStop(k*.45,hexA(c,a*.3));g.addColorStop(k*.85,hexA(c,a*.8));g.addColorStop(k,hexA('#fffaf0',a*.75));g.addColorStop(1,hexA(c,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,ro,0,TAU);cx.moveTo(x+ri,y);cx.arc(x,y,ri,TAU,0,true);cx.fill()}   /* the band peaks at its leading edge and fades both ways (a soft crest, no hard rim) */
+function glowIn(x,y,rr,c,a){if(rr<=1||a<=0)return;const g=cx.createRadialGradient(x,y,0,x,y,rr);g.addColorStop(0,hexA(c,a));g.addColorStop(.3,hexA(c,a*.45));g.addColorStop(.65,hexA(c,a*.12));g.addColorStop(1,hexA(c,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,rr,0,TAU);cx.fill()}
+function hotCore(x,y,r,c,a){if(a<=0)return;const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,hexA('#ffffff',a));g.addColorStop(.35,hexA('#ffffff',a*.7));g.addColorStop(.7,hexA(c,a*.3));g.addColorStop(1,hexA(c,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,TAU);cx.fill()}
 function drawShock(dt){const L=G.shock;if(!L||!L.length)return;cx.save();cx.beginPath();{const sd=SIDE&&SIDE(),hy=Math.max(0,(hudY()-FY)/SC);if(sd)cx.rect(0,hy,FW,FH-hy);else cx.rect(-FX/SC,hy,VW/SC,FH-hy)}cx.clip();   /* desktop: the field frame; phone: the screen's width (its edge is the wall), always under the HUD line */cx.globalCompositeOperation='lighter';const big=Math.max(200,FW*.6);
-  for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const D=r.nv?.7:.5,u=r.t/D;if(u>=1){L.splice(i,1);continue}const e=1-Math.pow(1-u,3);
-    if(r.t<.12){const q=1-r.t/.12,rc=18+big*.35*e,g=cx.createRadialGradient(r.x,r.y,0,r.x,r.y,rc);g.addColorStop(0,hexA('#ffffff',q));g.addColorStop(1,hexA('#ffffff',0));cx.fillStyle=g;cx.beginPath();cx.arc(r.x,r.y,rc,0,7);cx.fill()}   /* a white-hot core at the start */
-    if(r.nv){const uo=Math.min(1,r.t/.32);if(uo<1)ringBand(r.x,r.y,14+big*1.05*(1-Math.pow(1-uo,2)),5*(1-uo)+2,'#ffd6f2',1-uo);ringBand(r.x,r.y,10+big*.55*e,34*(1-u)+8,r.c,Math.min(1,(1-u)*1.3))}
-    else ringBand(r.x,r.y,14+big*e,30*(1-u)+4,r.c,Math.min(1,(1-u)*1.4))}
+  for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const D=r.nv?.7:.5,u=r.t/D;if(u>=1){L.splice(i,1);continue}const e=1-Math.pow(1-u,3),q=1-u;
+    const rr=r.nv?14+big*.95*e:14+big*e;glowIn(r.x,r.y,rr,r.nv?'#ff9ad8':r.c,.22*q*q);   /* the light inside the ring, 0 at the ring */
+    {const k=Math.max(0,1-r.t/.26);hotCore(r.x,r.y,(r.nv?30:24)*(1+.4*(1-k)),r.nv?'#ffc2ec':r.c,.75*k*k)}   /* the white-hot core, small, fading */
+    ringBand(r.x,r.y,rr,(r.nv?30:22)*q*q+3,r.c,Math.min(1,q*1.4))}   /* one travelling crest, thick at first and thinner as it grows */
   cx.restore();cx.globalAlpha=1}
 // supernova shards: warm faceted chips thrown out just after the flash and the ring (none with reduced motion)
 function novaShards(x,y){if(RM)return;const C=['#ffd27a','#ff8ad8','#fff1c0','#ff7a2f'],L=G.shards=G.shards||[];for(let i=0;i<26;i++){const a=i/26*6.283+Math.random()*.2,v=170+Math.random()*190;L.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:-.07-Math.random()*.05,d:.6+Math.random()*.3,r:Math.random()*6,vr:(Math.random()-.5)*14,s:4+Math.random()*4,c:C[i%4]})}}
@@ -2075,7 +2085,7 @@ function drawOdFx(dt){const F=G.odFx;if(!F)return;F.t+=dt;const D=F.end?.35:.5,u
 // the core hits a rock: Overdrive adds a point of damage, a crit doubles it, an armed supernova goes off
 function coreHit(k,dmg,f){const jz=juiceOn()&&k.hp!==Infinity&&k.hp>0&&!(k.k==='B'&&(k.lock||k.fade>0));if(!jz){hitBrick(k,dmg);return}
   let d=dmg+(G.od>0?1:0);if(Math.random()<(G.od>0?.2:.08)){G.crit=1;d=Math.max(d*2,d+2)}const nv=f.nova>0;if(nv){f.nova=0;G.novaPend=1;G.novaPts=0}const x=k.x+k.w/2,y=k.y+k.h/2;hitBrick(k,d);G.crit=0;G.novaPend=0;if(nv)nova(x,y)}
-function critFx(k,x,y,broke,pts){const c=crys(k)[1];if(broke)fText(x,y,'+'+pts.toLocaleString('en'),{tier:'c',col:'#ffe27a',sub:'Crit',d:.7,pts});else fText(x,y-4,'Crit',{tier:'w',col:'#ffe3a3',d:.5});
+function critFx(k,x,y,broke,pts){if(G.ban&&G.ban.t<G.ban.d){if(broke)banAdd(pts);return}   /* v5r35: under a jackpot or supernova plate a crit folds into the banner's number, no separate label */const c=crys(k)[1];if(broke)fText(x,y,'+'+pts.toLocaleString('en'),{tier:'c',col:'#ffe27a',sub:'Crit',d:.7,pts});else fText(x,y-4,'Crit',{tier:'w',col:'#ffe3a3',d:.5});
   burst(x,y,'#fff4d6',broke?30:14,c);(G.rings=G.rings||[]).push({x,y,c:'#fff1c0',t:0,fl:1,r:broke?52:30});sfx(180,.12,'sawtooth',.05,80);sfx(1760,.12,'triangle',.05,1320);buzz(16,60);if(!RM){G.hs=Math.max(G.hs||0,broke?.08:.04);if(broke)G.shake=Math.max(G.shake,.1)}G.crits=(G.crits||0)+1}
 // a capsule drops: often early in a level (so a level gives several), twice as often in Overdrive; the first comes by the third break
 // v5r31: two guarantees: a capsule by the third break or 18 s after the launch (juiceStep), and one after every 8 breaks without one
@@ -2091,10 +2101,10 @@ function capRelease(){if(G.capQ&&G.capQ.length&&!G.ban&&!G.novaAcc){const Q=G.ca
 // stagger, a small overshoot and a little spin that settles; with reduced motion they appear in place, already spread
 function dropW(d){return capW(d.k)+(d.n>1?24:0)}
 function dropMerge(d,L){const m=(L||[]).concat(G.drops,G.capQ||[]).find(o=>o!==d&&o.k===d.k&&CAPL[o.k]&&o.dir!==-1&&!o.pl&&(o.fan||G.t-(o.bt==null?-9:o.bt)<.6)&&Math.hypot(o.x-d.x,o.y-d.y)<160);if(m){m.n=(m.n||1)+(d.n||1);return true}return false}
-function fanPush(grp,x,y,list,inQ){const U=[];for(const d of grp){if(CAPL[d.k]&&dropMerge(d,U))continue;d.bt=G.t;U.push(d)}if(!U.length)return;const gap=10,mw=FW-8,R=[[]];let rw=0;
+function fanPush(grp,x,y,list,inQ){const U=[];for(const d of grp){if(CAPL[d.k]&&dropMerge(d,U))continue;d.bt=G.t;U.push(d)}if(!U.length)return;const gap=Math.max(10,.2*U.reduce((a,d)=>a+dropW(d),0)/U.length),mw=FW-16,R=[[]];let rw=0;   /* v5r35: centre to centre at least 1.2 pill widths; a second, lower row when the field is too narrow */
   for(const d of U){const w=dropW(d)+gap;if(rw+w-gap>mw&&R[R.length-1].length){R.push([]);rw=0}R[R.length-1].push(d);rw+=w}   /* a fan wider than the field takes a second, lower row */
   let si=0;R.forEach((row,ri)=>{const ws=row.map(d=>dropW(d)+gap),tot=ws.reduce((a,b)=>a+b,0)-gap;let x0=Math.max(4,Math.min(FW-4-tot,x-tot/2)),acc=0;
-  row.forEach((d,i)=>{const w=ws[i]-gap,tx=x0+acc+w/2,c=row.length>1?(i-(row.length-1)/2)/((row.length-1)/2):0;acc+=ws[i];const hw=w/2+6,ty=gridBelow(tx,y,hw)+(inQ?0:8)+ri*30+Math.round(12*c*c);
+  row.forEach((d,i)=>{const w=ws[i]-gap,tx=x0+acc+w/2,c=row.length>1?(i-(row.length-1)/2)/((row.length-1)/2):0;acc+=ws[i];const hw=w/2+6,ty=gridBelow(tx,y,hw)+(inQ?0:8)+ri*42+(R.length>1?0:Math.round(12*c*c));
     if(RM||U.length<2){d.x=tx;d.y=ty}else{d.fan={sx:x,sy:inQ?y:y+6,tx,ty,t:-(si++)*.05,r:(Math.random()-.5)*.5};d.x=x;d.y=y}list.push(d)})})}
 function fanStep(d,dt){const F=d.fan;F.t+=dt;if(F.t<0){d.hid=1;return true}d.hid=0;const D=.26,v=Math.min(1,F.t/D),e=easeBack(v),lift=Math.sin(Math.PI*v)*22;d.x=F.sx+(F.tx-F.sx)*e;d.y=F.sy+(F.ty-F.sy)*e-lift;d.rot=F.r*(1-v);if(v>=1){d.fan=null;d.rot=0;d.x=F.tx;d.y=F.ty}return true}
 // v5r34: pills keep a minimum gap while falling, the Event horizon's spiral included (orbiting pills are nudged apart on their orbit)
@@ -2153,8 +2163,8 @@ function nova(x,y){const R=88,g=G;let n=0;for(const o of G.bricks){if(o.hp<=0||o
 // v5r32: the chain's points gather for a quarter second (the hit-stop, the flash and the ring play meanwhile); a haul of 200 or
 // more takes the banner, a small one a crit-sized number, so the banner tier is kept for real moments
 const BANDL=.24;   // v5r34: both main moments: hit-stop, flash and ring first, the banner punches in 0.24 s after the impact
-function novaAccStep(dt){const A=G.novaAcc;if(!A)return;A.t+=dt;if(A.t<BANDL)return;G.novaAcc=null;if(A.pts>=200)banner('Supernova',A.pts,'#ff8ad8','#ffe3f6');else if(A.pts>0)fText(A.x,A.y-24,'+'+A.pts.toLocaleString('en'),{tier:'c',col:'#ffd6f2',sub:'Supernova',d:.7,pts:A.pts})}
-function drawNova(dt){const F=G.novaFx;if(!F)return;if(RM){G.novaFx=null;return}F.t+=dt;const u=F.t/.28;if(u>=1){G.novaFx=null;return}const r=10+F.R*(1-Math.pow(1-u,3));cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(F.x,F.y,0,F.x,F.y,r);g.addColorStop(0,'rgba(255,240,250,'+(.5*(1-u))+')');g.addColorStop(.7,'rgba(255,138,216,'+(.25*(1-u))+')');g.addColorStop(1,'rgba(255,138,216,0)');cx.fillStyle=g;cx.beginPath();cx.arc(F.x,F.y,r,0,7);cx.fill();
+function novaAccStep(dt){const A=G.novaAcc;if(!A)return;A.t+=dt;if(A.t<BANDL)return;G.novaAcc=null;banner('Supernova',A.pts,'#ff8ad8','#ffe3f6')}   /* v5r35: one Supernova payoff, always the big plate (a small blast had a plain popup) */
+function drawNova(dt){const F=G.novaFx;if(!F)return;if(RM){G.novaFx=null;return}F.t+=dt;const u=F.t/.3;if(u>=1){G.novaFx=null;return}cx.save();cx.globalCompositeOperation='lighter';hotCore(F.x,F.y,22+26*u,'#ff8ad8',.5*(1-u)*(1-u));
   cx.restore();cx.globalAlpha=1}   /* v5r34: the rings are the shockwave's (drawShock); this is only the pink core glow */
 // the core's look in a boosted state: a teal halo with the Overdrive time as an arc, a pink halo while a supernova is armed
 function drawCoreFx(){const od=G.od>0,nv=G.fx.nova>0,pre=!od&&(G.heat||0)>ODT*.7;if(!od&&!nv&&!pre)return;for(const b of G.balls){if(b.stuck&&!nv)continue;cx.save();cx.globalCompositeOperation='lighter';
@@ -2208,7 +2218,7 @@ function streakTag(){const hc=$('hCombo');if(hc.hidden)return;let t=hc.querySele
 const PWK=['od','beam','hole','nova','fire','laser','slow','wide','magnet','pow','lane','contract','multi','shield'],PWN={od:'Overdrive',pow:'Neutron star',lane:'Solar flare',contract:'Spectral prism'},PWT={pow:'bit',lane:'sol',contract:'eth'},PWS={wide:'Wide',multi:'x3',fire:'Fire',laser:'Laser',slow:'Slow',shield:'Shield',magnet:'Catch'};
 const pwCol=k=>k==='od'?'#7fe8ff':PWT[k]?TOK[PWT[k]].c:PCOL[k]||'#ffb24a';
 function powStep(){const f=G.fx,P=G.pw||(G.pw={});let best=null;const side=SIDE();for(const k of PWK){const v=k==='od'?(side?0:G.od):k==='multi'||k==='shield'?Math.max(0,((G.pwE||{})[k]||0)-G.t):f[k]||0,q=P[k]||(P[k]={v:0,d:1,s:-1});if(v>q.v+.05){q.d=Math.max(v,.5);q.s=G.t}q.v=v;if(v>0&&(!best||q.s>P[best].s))best=k}
-  const C=$('hPow'),mu=(G.od>0?2:1)*(f.lane>0?2:1),X=$('hX2');if(X.hidden!==(mu<2)){X.hidden=mu<2}if(mu>=2&&X.textContent!=='×'+mu)X.textContent='×'+mu;
+  const C=$('hPow'),mu=(G.od>0?2:1)*(f.lane>0?2:1),X=$('hX2');if(X.hidden!==(mu<2)){X.hidden=mu<2}{const sd=!!SIDE();if(X.classList.contains('sd')!==sd)X.classList.toggle('sd',sd)}if(mu>=2&&X.textContent!=='×'+mu)X.textContent='×'+mu;
   if(!best){if(!C.hidden&&!C.classList.contains('idle'))C.classList.add('idle');return}
   const q=P[best],u=Math.max(0,Math.min(1,q.v/q.d)),col=pwCol(best);if(C.dataset.k!==best){C.dataset.k=best;C.hidden=false;C.classList.remove('idle');C.style.setProperty('--gc',col);C.querySelector('b').textContent=PWN[best]||PNAME[best];C.setAttribute('aria-label',(PWN[best]||PNAME[best])+' on');if(!RM){C.classList.remove('pop');void C.offsetWidth;C.classList.add('pop')}}
   else if(C.classList.contains('idle'))C.classList.remove('idle');
@@ -3475,18 +3485,20 @@ function draw(){cx.clearRect(0,0,VW,VH);if(!$('credits').hidden)return;const W=G
 // two-frame hit-stop, then a short soft glow; at most three flashes a second (WFT). Reduced motion: only a slow soft glow (G.glowM).
 function hexA(h,a){const n=parseInt(h.slice(1,7),16);return 'rgba('+(n>>16&255)+','+(n>>8&255)+','+(n&255)+','+Math.max(0,Math.min(1,a)).toFixed(3)+')'}
 let HUDY=0,HUDT=-1;function hudY(){const t=Math.floor(pnow()/250);if(t!==HUDT){HUDT=t;let b=0;for(const id of ['hScore','hCombo','hX2']){const e=$(id);if(e&&!e.hidden&&e.offsetParent!==null){const r=e.getBoundingClientRect();if(r.height)b=Math.max(b,r.bottom)}}HUDY=b?b+6:0}return HUDY}   // the HUD line in screen px (bottom of the score and combo pills)
+let TSY=0,TST=-1;function toastY(){const t=Math.floor(pnow()/200);if(t!==TST){TST=t;let b=0;const T=$('toasts');if(T)for(const e of T.children){const r=e.getBoundingClientRect();if(r.height&&r.top<VH*.5)b=Math.max(b,r.bottom)}TSY=b?b+8:0}return TSY}   // v5r35: the bottom of a toast in the top half (popups stay under it)
 const BLC=document.createElement('canvas'),BLQ=4;   // the bloom is drawn at a quarter resolution (a smooth gradient needs no more) and feathered at its edges
-function bloom(fx,fy,c0,c1,a0,a1){const sd=SIDE&&SIDE(),x0=sd?FX:0,x1=sd?FX+FW*SC:VW,y0=Math.max(FY,hudY()),y1=sd?FY+FH*SC:VH,w=x1-x0,h=y1-y0;if(w<=0||h<=0)return;
+function bloom(fx,fy,c0,c1,a0,a1,R){const sd=SIDE&&SIDE(),x0=sd?FX:0,x1=sd?FX+FW*SC:VW,y0=Math.max(FY,hudY()),y1=sd?FY+FH*SC:VH,w=x1-x0,h=y1-y0;if(w<=0||h<=0)return;
   const bw=Math.max(1,Math.ceil(w/BLQ)),bh=Math.max(1,Math.ceil(h/BLQ));if(BLC.width!==bw||BLC.height!==bh){BLC.width=bw;BLC.height=bh}const g=BLC.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,bw,bh);
-  const px=(FX+fx*SC-x0)/BLQ,py=(FY+fy*SC-y0)/BLQ,r=Math.max(Math.hypot(px,py),Math.hypot(px-bw,py),Math.hypot(px,py-bh),Math.hypot(px-bw,py-bh)),gr=g.createRadialGradient(px,py,0,px,py,r);
-  gr.addColorStop(0,hexA(c0,a0));gr.addColorStop(.12,hexA(c0,a0*.8));gr.addColorStop(.45,hexA(c1,Math.max(a1,a0*.3)));gr.addColorStop(.75,hexA(c1,a1));gr.addColorStop(1,hexA(c1,0));g.fillStyle=gr;g.fillRect(0,0,bw,bh);
+  const px=(FX+fx*SC-x0)/BLQ,py=(FY+fy*SC-y0)/BLQ,r=R?R*SC/BLQ:Math.max(Math.hypot(px,py),Math.hypot(px-bw,py),Math.hypot(px,py-bh),Math.hypot(px-bw,py-bh)),gr=g.createRadialGradient(px,py,0,px,py,r);
+  if(R){gr.addColorStop(0,hexA(c0,a0));gr.addColorStop(.18,hexA(c0,a0*.55));gr.addColorStop(.45,hexA(c1,a0*.2));gr.addColorStop(.75,hexA(c1,a0*.05));gr.addColorStop(1,hexA(c1,0))}   /* v5r35: a local light around the impact, 0 by the ring (no field-wide wash) */
+  else{gr.addColorStop(0,hexA(c0,a0));gr.addColorStop(.12,hexA(c0,a0*.8));gr.addColorStop(.45,hexA(c1,Math.max(a1,a0*.3)));gr.addColorStop(.75,hexA(c1,a1));gr.addColorStop(1,hexA(c1,0))}g.fillStyle=gr;g.fillRect(0,0,bw,bh);
   g.globalCompositeOperation='destination-in';const fv=Math.min(bh/3,44/BLQ),mv=g.createLinearGradient(0,0,0,bh);mv.addColorStop(0,'#0000');mv.addColorStop(fv/bh,'#000f');if(sd){mv.addColorStop(1-fv/bh,'#000f');mv.addColorStop(1,'#0000')}else mv.addColorStop(1,'#000f');g.fillStyle=mv;g.fillRect(0,0,bw,bh);
   if(sd){const fh=Math.min(bw/3,28/BLQ),mh=g.createLinearGradient(0,0,bw,0);mh.addColorStop(0,'#0000');mh.addColorStop(fh/bw,'#000f');mh.addColorStop(1-fh/bw,'#000f');mh.addColorStop(1,'#0000');g.fillStyle=mh;g.fillRect(0,0,bw,bh)}
   const c=cxB;c.save();c.globalCompositeOperation='lighter';c.imageSmoothingEnabled=true;c.drawImage(BLC,0,0,bw,bh,x0,y0,bw*BLQ,bh*BLQ);c.restore()}   /* added onto the scene canvas itself (the front canvas composites normally, so light there read as a veil) */
-function drawFlash(dt){const M=G.glowM;if(M){M.t+=dt;const v=M.t/.9;if(v>=1)G.glowM=null;else bloom(M.x,M.y,M.c,M.c,.22*(1-v),0)}   /* reduced motion: one soft glow that fades over 0.9 s, no flash */
+function drawFlash(dt){const M=G.glowM,BR=Math.max(200,FW*.6)*.75;if(M){M.t+=dt;const v=M.t/.9;if(v>=1)G.glowM=null;else bloom(M.x,M.y,M.c,M.c,.3*(1-v),0,BR)}   /* reduced motion: one soft glow that fades over 0.9 s, no flash */
   const fx=G.wfX!=null?G.wfX:FW/2,fy=G.wfY!=null?G.wfY:FH/2;
-  if(G.flashT>0){const a=Math.max(0,Math.min(1,G.flashT/.22))*(RM?.12:.42);bloom(fx,fy,G.flashC,G.flashC,a,a*.25)}   /* the glow after the flash frames: a warm bloom that fades with the game clock */
-  if(G.wfD>0)G.wfD--;else if(G.wfN>0){bloom(fx,fy,'#ffffff',G.wfC||'#fff6e0',G.wfN>1?.62:.38,G.wfN>1?.15:.08);G.wfN--;if(!G.wfN)G.flashT=Math.max(G.flashT,.22),G.flashC=G.wfC}}   /* the second flash frame is softer, then a short warm glow fades out */
+  if(G.flashT>0){const a=Math.max(0,Math.min(1,G.flashT/.22))*(RM?.12:.3);if(G.flashL)bloom(fx,fy,G.flashC,G.flashC,a,0,BR);else bloom(fx,fy,G.flashC,G.flashC,a*1.4,a*.35)}else G.flashL=0   /* the glow after the flash frames: a warm bloom that fades with the game clock */
+  if(G.wfD>0)G.wfD--;else if(G.wfN>0){bloom(fx,fy,'#ffffff',G.wfC||'#fff6e0',G.wfN>1?.5:.32,0,BR);G.wfN--;if(!G.wfN)G.flashT=Math.max(G.flashT,.22),G.flashC=G.wfC,G.flashL=1}}   /* the second flash frame is softer, then a short warm glow fades out */
 // v5r31: no glass slab under the field. Phones: nothing (the screen edge is the wall); wide screens: two slim gunmetal rails
 // mark the walls the core bounces off, fading out at both ends
 function fieldBed(){if(TOUCH&&VW<700)return;cx.save();const w=6/SC;for(const x of [-w/2-1/SC,FW+w/2+1/SC]){const g=cx.createLinearGradient(0,0,0,FH);g.addColorStop(0,'#0b122600');g.addColorStop(.08,'#0b1226e0');g.addColorStop(.92,'#0b1226e0');g.addColorStop(1,'#0b122600');cx.fillStyle=g;cx.fillRect(x-w/2,-4,w,FH+8);
