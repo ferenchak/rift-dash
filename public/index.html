@@ -1970,7 +1970,7 @@ const PNAME={wide:'Wide skiff',multi:'Three cores',fire:'Fire core',laser:'Minin
 const PCOL={pow:'#f2a33a',lane:'#ffb24a',shrink:'#c8b4ff',wide:'#e3b95c',multi:'#ffb24a',fire:'#ff7a2f',laser:'#ff5d73',slow:'#9fd8ff',shield:'#4fd6c8',magnet:'#b46bff',beam:'#7fe8ff',hole:'#b48cff',nova:'#ff8ad8'};
 // v5r36: room for a burst of radius R: its centre steps in so the whole burst sits 24 px inside the field and below a toast in the
 // top half, and its flash shrinks where there is still too little room (a rock at the wall or under a toast keeps its burst whole)
-function fxRoom(x,y,R){const m=24/SC,tb=toastY(),yt=tb?(tb-FY)/SC+24/SC:-1e9;x=Math.max(m+R*.5,Math.min(FW-m-R*.5,x));let r=Math.min(R,x-m,FW-m-x);if(tb){y=Math.max(y,yt+R*.5);r=Math.min(r,y-yt)}return {x,y,r:Math.max(R*.4,r),wl:x<m+R+40,wr:x>FW-m-R-40,tt:tb&&y-yt<R+70}}
+function fxRoom(x,y,R){const m=24/SC,tb=toastY(),yt=tb?(tb-FY)/SC+24/SC:-1e9;x=Math.max(m+R*.5,Math.min(FW-m-R*.5,x));let r=Math.min(R,x-m,FW-m-x);if(tb){y=Math.max(y,yt+R);r=Math.min(r,y-yt)}return {x,y,r:Math.max(R*.4,r),wl:x<m+R+40,wr:x>FW-m-R-40,tt:tb&&y-yt<R+70}}
 function burst(x,y,c,n,c2){if(RM)n=Math.min(n,4);const P=fxRoom(x,y,28);x=P.x;y=P.y;const nl=P.wl,nr=P.wr,dn=P.tt;   /* v5r35: kept inside the field and thrown inward near a wall, so a burst is never cut by the screen edge; v5r36: and thrown downward under a toast */
   for(let i=0;i<n;i++){let vx=(Math.random()-.5)*320;if(nl)vx=Math.abs(vx)*.8;else if(nr)vx=-Math.abs(vx)*.8;G.parts.push({x,y,vx,vy:dn?20+Math.random()*120:-60-Math.random()*200,l:.7,a:Math.random()*6,va:(Math.random()-.5)*12,c:c2&&i%2?c2:c,gl:i%3===0})}}
 function ring(x,y,c){if(RM)return;const h=/^#[0-9a-f]{6}$/i.test(c||'')?c:'#ffe6b0',v=parseInt(h.slice(1),16),l=((v>>16&255)*.3+(v>>8&255)*.59+(v&255)*.11)/255;(G.rings=G.rings||[]).push({x,y,c:l>.55?h:'#ffe6b0',t:0,fl:1,r:15})}   // v5r18: a hit is a short bright flash (0.14 s), not a grey ring
@@ -1999,8 +1999,8 @@ function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||
   if(o.pts){if(!RM)G.pend=(G.pend||0)+o.pts;
     // chained breaks (a prism, a volatile rock, gems landing) merge into the newest nearby number instead of stacking
        /* v5r36: and any two that come up within ~0.18 s of each other a short way apart become one bigger number with a bump */
-    const m=Q.concat(L).find(f=>f.pts&&!f.ret&&f.t<f.d&&f.tier===tier&&(o.key==='beam'?f.key==='beam':o.key?f.key===o.key&&f.t<.5:(f.t<.3&&Math.hypot(f.x-x,f.y-y)<70)||(f.t<.18&&Math.hypot(f.x-x,f.y-y)<230)||f.t<.05));
-    if(m){m.pts+=o.pts;m.txt='+'+m.pts.toLocaleString('en');m.t=Math.min(m.t,.1);if(o.col)m.col=o.col;if(!o.key){m.mg=(m.mg||0)+1;m.bt=0}if(m.hw!=null)ftSize(m);if(o.key==='beam'&&m.hw!=null){m.y=Math.max(m.h||0,Math.min(m.y,y+6))}return}}
+    const m=Q.concat(L).find(f=>f.pts&&!f.ret&&f.t<f.d&&f.tier===tier&&(o.key==='beam'?f.key==='beam':o.key==='tw'?f.key!=='beam'&&f.t<.3:o.key?f.key===o.key&&f.t<.5:(f.t<.3&&Math.hypot(f.x-x,f.y-y)<70)||(f.t<.18&&Math.hypot(f.x-x,f.y-y)<230)||f.t<.05));
+    if(m){m.pts+=o.pts;m.txt='+'+m.pts.toLocaleString('en');m.t=Math.min(m.t,.1);if(o.col)m.col=o.col;if(!o.key||o.key==='tw'){m.mg=(m.mg||0)+1;m.bt=0}if(m.hw!=null)ftSize(m);if(o.key==='beam'&&m.hw!=null){m.y=Math.max(m.h||0,Math.min(m.y,y+6))}return}}
   Q.push({x,y,txt,t:0,d:o.d||.5,tier,col:o.col||'#fff6dc',sub:o.sub||null,pts:RM?0:(o.pts||0),key:o.key||null});
   while(Q.length>3)ftDone(Q.shift())}
 function ftGs(f){return Math.min(1.35,1+.12*(f.mg||0))}   // v5r36: a merged number is drawn bigger (12% per merge, up to 35%)
