@@ -105,7 +105,9 @@ def earth(name, cx, cy, r, FL, lat0=-6, lon0=20, tilt=-14, ss_=2):
     # light: two flat day bands with a crisp step, then a soft terminator into a deep blue night
     lit2 = cut(ndl, .36, 1.5)
     band = .78 + .22 * lit2
-    night = ss(.18, -.2, ndl)
+    # v5r38: a crisp toon terminator (a cut on the light, like the day bands) into a clear night on the right third, deepening
+    # softly past it; v5r37's soft ramp alone barely showed in the launch frames
+    night = np.clip(.72 * (1 - cut(ndl, .2, 1.5)) + .28 * ss(.2, -.3, ndl), 0, 1)
     c = sample(cf, u, v); ca = cut(c, .275); th = sample(thf, u, v)
     cs = cut(sample(cf, u + .0016, v + .0012), .275)          # the cloud's shadow on the ground, offset away from the light
     ground = col * (1 - .2 * cs * (1 - ca))[..., None] * band[..., None]
@@ -114,7 +116,7 @@ def earth(name, cx, cy, r, FL, lat0=-6, lon0=20, tilt=-14, ss_=2):
     cw = hexc('#fbfdff') * lit2[..., None] + hexc('#d4def0') * (1 - lit2)[..., None]
     cw = cw * (1 - .2 * lower)[..., None] + hexc('#7f95c4') * (.2 * lower)[..., None]
     out = ground * (1 - ca[..., None]) + cw * ca[..., None]
-    out = out * (1 - .82 * night[..., None]) + NIGHT * (.82 * night)[..., None] * (1 - .25 * ca[..., None]) + hexc('#3a4a80') * (.82 * night * ca * .25)[..., None]
+    out = out * (1 - .8 * night[..., None]) + NIGHT * (.8 * night)[..., None] * (1 - .25 * ca[..., None]) + hexc('#3a4a80') * (.82 * night * ca * .25)[..., None]
     # atmosphere inside the limb: a blue band, brighter on the lit side, a teal edge on the dark side, a thin ink line at the edge
     fr = ss(.55, .985, 1 - nz) ; lit = ss(-.25, .45, ndl); back = ss(.05, -.45, ndl)
     air = hexc('#8fd0ff')
