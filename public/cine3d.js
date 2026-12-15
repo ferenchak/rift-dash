@@ -88,6 +88,39 @@ function fit(src, len, flip) {
   const g = new THREE.Group(); g.add(inner); return g;
 }
 
+// v5r34: a toon pass for the ark (and the skiff beside it), so the cinematics sit in the painted world: MeshToonMaterial on a
+// 3-step gradient (shadow, mid, lit), the hull texture read a mip softer (the fine panel lines blur out, the colour blocks stay), a
+// small lift on the emissive lights, and an ink outline from an inverted hull (the mesh pushed out along its normals, back faces
+// only, in the outline colour); its width is set in world units, so the ark and the skiff carry the same line.
+let GRAD = null; const TOON_K = .42, TOON_M = .55;
+function toonGrad() { if (GRAD) return GRAD; const d = new Uint8Array([46, 46, 128, 128, 255, 255]); GRAD = new THREE.DataTexture(d, 6, 1, THREE.RedFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.generateMipmaps = false; GRAD.needsUpdate = true; return GRAD }
+function toonify(root, olW, ink, bias, keep) {   // keep: outline only, the materials stay (the skiff keeps its game-sprite look)
+  root.updateMatrixWorld(true); const ws = new THREE.Vector3(), meshes = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) meshes.push(o) });
+  for (const o of meshes) {
+    const ms = [].concat(o.material), nm = ms.map(m => { if (!m || keep || m.isMeshToonMaterial || m.isShaderMaterial) return m;
+      const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: toonGrad(), emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveMap: m.emissiveMap || null, emissiveIntensity: (m.emissiveIntensity || 1) * 1.15,
+        transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest || 0, side: m.side, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors });   // the containers' paint is in the vertex colours
+      const mr = m.metalnessMap || m.roughnessMap || null, mt = m.metalness != null ? m.metalness : 0;
+      t.color.multiplyScalar(TOON_K);
+      t.onBeforeCompile = sh => { sh.uniforms.mrMap = { value: mr }; let f = sh.fragmentShader;
+        if (t.map) f = f.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, ' + bias.toFixed(2) + ' )'));
+        // metal reads darker than its base colour (PBR shows it by reflection, which a toon shader has not got), and a thin ink rim
+        // where the surface turns away from the camera carries the outline on curved hull parts
+        f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (mr && t.map ? '  diffuseColor.rgb *= mix( 1.0, ' + TOON_M.toFixed(2) + ', texture2D( mrMap, vMapUv ).b * ' + mt.toFixed(2) + ' );\n' : ''));
+        f = f.replace('#include <opaque_fragment>', '  { float fr = 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); outgoingLight = mix( outgoingLight, vec3( 0.03, 0.04, 0.08 ), smoothstep( .78, .9, fr ) * .85 ); }\n#include <opaque_fragment>');
+        sh.fragmentShader = (mr && t.map ? 'uniform sampler2D mrMap;\n' : '') + f };
+      t.customProgramCacheKey = () => 'toon' + bias; return t });
+    o.material = Array.isArray(o.material) ? nm : nm[0];
+    if (!olW || !o.geometry.attributes.normal) continue;
+    o.getWorldScale(ws); const k = olW / Math.max(1e-6, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
+    const om = new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide });
+    om.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize( normal ) * ' + k.toFixed(6) + ';') };
+    om.customProgramCacheKey = () => 'ol' + k.toFixed(6);
+    const h = new THREE.Mesh(o.geometry, om); h.userData.ol = 1; h.frustumCulled = false; h.renderOrder = o.renderOrder; o.add(h);
+  }
+  return root;
+}
+
 export function preload() {
   try { if (!R) R = init() } catch (e) { return Promise.reject(e) }
   return Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
@@ -310,7 +343,7 @@ export function play(opts) {
   let arkPts = null, arkR = 1; const arkC = new THREE.Vector3();   // v5r27: points on the ark's hull, its centre and bounding radius, in its own frame
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
-    ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
+    ark = toonify(fit(arkSrc, ARK_LEN, true), .009, 0x0b0f1c, 1.3); world.add(ark);   // v5r34: the toon ark
     // a 3/4 hero angle: nose to the right and slightly toward the camera (v5r19: each return stop has its own angle)
     ark.rotation.set(.06, -.68, 0);
     if (kind === 'return') ark.rotation.set(RS.pitch, RS.yaw, RS.roll);
@@ -334,7 +367,7 @@ export function play(opts) {
     doorLight.position.copy(hp).add(new THREE.Vector3(0, 0, .5)); ark.add(doorLight);
     sweep.position.copy(hp).add(new THREE.Vector3(0, 0, .03)); sweep.scale.y = .5; ark.add(sweep);
     hang.copy(hp).applyMatrix4(ark.matrixWorld);
-    plat = fit(platSrc, 1.95); world.add(plat); pFl = skiffFlames(plat.children[0].children[0], R.glow);   // v5r9: larger again, so it reads as the hero next to the ark
+    plat = toonify(fit(platSrc, 1.95), .006, 0x0b0f1c, 0, 1); world.add(plat);   // v5r34: the skiff keeps its materials (it matches its game sprite) and takes the ark's ink line pFl = skiffFlames(plat.children[0].children[0], R.glow);   // v5r9: larger again, so it reads as the hero next to the ark
     platIn.copy(hang).add(new THREE.Vector3(0, 0, -.25));
     platOut.copy(hang).add(new THREE.Vector3(-.4, -.75, 1.5));
     plat.rotation.set(.12, -.35, 0);
