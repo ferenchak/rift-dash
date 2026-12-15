@@ -115,7 +115,7 @@ const RET_SHOT = {
   moon:    { cam: 'flyby', pitch: .04, yaw: .35,  roll: .05,  rz: .1,  de: 0,    ds: .1 },
   mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0, zm: 1.2 },   // v5r25: back out a little: the nose and the ring stay in frame on phones   // v5r24: zm < 1 brings the camera in (the ark filled under 25% of the frame)
   belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15, zm: .72 },
-  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15 },   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
+  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15, vo: -.1 },   // v5r33: vo lifts the ark ~85 px off the planet's rim into open sky (it read as parked on it)   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
   saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2, zm: .62 },   // v5r25: the whole ark in frame (nose and tail were cut on phones)
   neptune: { cam: 'pass',  pitch: -.04, yaw: -.8,  roll: -.12, rz: .5, de: .04,  ds: -.2 },
   kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
@@ -396,7 +396,7 @@ export function play(opts) {
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
-    if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * CS.vo * ease(seg(t, 1.05, 1.85)) - (camera.aspect > 1.1 ? WOFF * (1 - ease(seg(t, .7, 1.05))) : 0); camera.setViewOffset(w, h, 0, -h * k, w, h) }   // v5r29: (wide approach) the view slides up, the skiff sits low and the bay's lip shows at the top
+    if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * (RS.vo != null ? RS.vo : CS.vo) * ease(seg(t, 1.05, 1.85)) - (camera.aspect > 1.1 ? WOFF * (1 - ease(seg(t, .7, 1.05))) : 0); camera.setViewOffset(w, h, 0, -h * k, w, h) }   // v5r29: (wide approach) the view slides up, the skiff sits low and the bay's lip shows at the top
     else { const k = camera.aspect < .8 ? .07 : camera.aspect > 1.1 ? .2 * (1 - .6 * ease(seg(t, 1.75, 2.45))) : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r26: wide screens lift the ark higher, so the skiff dropping out under it stays inside the frame (it was cut at the bottom edge)   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     const sideA = kind === 'return' ? .35 + (CS.side + RS.ds - .35) * ease(seg(t, 1.05, 1.85)) : 0;   // v5r19: the return orbits the camera round the ark per stop
