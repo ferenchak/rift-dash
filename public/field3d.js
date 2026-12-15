@@ -627,6 +627,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
 
   const NOVAC = ['#ffe07a', '#ffb02e', '#ff5ac0'].map(h => new THREE.Color(h));
   function spawnShards(k, cx, cy, c0, c1, RM, big, chip) {
+    const F = !chip && k._fx; if (F) { cx = F.x; cy = F.y }   // v5r36: the break's room (index.html fxRoom): 24 px inside the field, below a toast; thrown inward and down there
     const tt = tierOfK(k), r = tt ? TIERLOOK[k.k === 'v' || k.k === 'p' || k.k === 'c' ? k.k : tt] : k.rk || ROCK0, metal = k.hp === Infinity;
     if (!chip) { breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0 }   // v5r14: only the break lights the field (a chip used to restart the light too)
     const n = chip ? (RM ? 1 : 2) : RM ? 4 : (big ? 16 : 11 + ((k.w | 0) % 3));   // v5r14: a crack stage chips quietly, the break throws more
@@ -635,7 +636,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
       const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : (45 + Math.random() * 85) * (big ? 1.4 : 1);
       S.p[i * 3] = cx + Math.cos(a) * k.w * .22; S.p[i * 3 + 1] = cy + Math.sin(a) * k.h * .2; S.p[i * 3 + 2] = 5 + Math.random() * 5;
-      S.v[i * 3] = Math.cos(a) * sp * (cx < 44 && Math.cos(a) < 0 || cx > FW - 44 && Math.cos(a) > 0 ? -.6 : 1); S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
+      S.v[i * 3] = Math.cos(a) * sp * ((cx < 44 || F && F.wl) && Math.cos(a) < 0 || (cx > FW - 44 || F && F.wr) && Math.cos(a) > 0 ? -.6 : 1); S.v[i * 3 + 1] = Math.sin(a) * sp * .8 * (F && F.tt && Math.sin(a) < 0 ? -.6 : 1) + (RM ? 0 : 16); S.v[i * 3 + 2] = (RM ? 20 : 70 + Math.random() * 110) * (F && F.tt ? .3 : 1);   // under a toast the shards stay low (height reads as up on screen)
       S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 12);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
       const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .45 : 1.15), sq = .7 + Math.random() * .5;
@@ -648,7 +649,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     for (let j = 0; j < nd; j++) {
       const i = D.n < DUST ? D.n++ : (Math.random() * DUST) | 0, a = Math.random() * Math.PI * 2, sp = (RM ? 6 : 18 + Math.random() * 46) * (big ? 1.6 : 1);
       D.p[i * 3] = cx + (Math.random() - .5) * k.w * .5; D.p[i * 3 + 1] = cy + (Math.random() - .5) * k.h * .5; D.p[i * 3 + 2] = 6 + Math.random() * 6;
-      D.v[i * 3] = Math.cos(a) * sp; D.v[i * 3 + 1] = Math.sin(a) * sp; D.v[i * 3 + 2] = 4 + Math.random() * 18;
+      D.v[i * 3] = Math.cos(a) * sp * (F && (F.wl && Math.cos(a) < 0 || F.wr && Math.cos(a) > 0) ? -.5 : 1); D.v[i * 3 + 1] = Math.sin(a) * sp * (F && F.tt && Math.sin(a) < 0 ? -.5 : 1); D.v[i * 3 + 2] = (4 + Math.random() * 18) * (F && F.tt ? .3 : 1);
       D.l[i] = D.l0[i] = RM ? .5 : .7 + Math.random() * .8; D.s0[i] = (big ? 10 : 5) + Math.random() * 8;
       D.c[i * 4] = dc.r; D.c[i * 4 + 1] = dc.g; D.c[i * 4 + 2] = dc.b; D.c[i * 4 + 3] = bright ? .75 : .55;
     }
