@@ -229,17 +229,18 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP, null, 1);
   // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
   let TONE = null; const TONEC = new Map(), toneC = h => { let c = TONEC.get(h); if (!c) { c = new THREE.Color(h); c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL(hsl.h, Math.min(.72, hsl.s * 1.15 + .06), .17 + hsl.l * .46, THREE.SRGBColorSpace); TONEC.set(h, c) } return c }; const toneMix = h => { const key = h + '~'; let c = TONEC.get(key); if (!c) { c = toneC(h).clone().multiplyScalar(.72); TONEC.set(key, c) } return c };   // rule rocks: the stage tone a step darker (same hue), their rule read from the rim   // v5r12: { b: stone tone, c: crystal colour } of the stage: one base tone per field, the tier carried by bands and crystals
+  const JACKB = new THREE.Color('#c49a64'), JACKV = new THREE.Color('#ffc23a');   // v5r34: with a stage tone the jackpot rock keeps the stop's own stone and only its veins turn gold (one rule on every world)
   const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
   function putRock(im, i, k, m, glow, pulse, dmg) {
     const d = im.userData, r = k.rk || ROCK0, p = r.p; d.dmg.setX(i, dmg || 0);
     // v5r5: colour per hit points left (1 plain, 2 amber, 3 coral, 4+ violet), so a row of the same kind still reads at a glance
     const hc = k.hp === Infinity || k.hp <= 1 ? null : C(k.hp >= 4 ? '#c9a8ff' : k.hp >= 3 ? '#ff9c86' : '#ffcf7a');
-    if (d.fam) { const plain = /[123]/.test(k.k), tb = TONE ? (/[123vpc]/.test(k.k) ? toneC(TONE.b) : toneMix(TONE.b)) : d.body || white, vc = plain && TONE ? C(TONE.c) : C(r.v);
-      im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(tb).lerp(col2.set(0x3a4456), .4) : tb); d.pbr.setXYZW(i, 0, .6, glow, 0); d.fx.setXYZW(i, 0, plain && TONE ? 1 : 0, pulse, 0); d.vein.setXYZ(i, vc.r, vc.g, vc.b); const rc = C(k.rimc || r.v); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
+    if (d.fam) { const plain = /[123]/.test(k.k), tb = k.jack ? (TONE ? toneC(TONE.b) : JACKB) : TONE ? (/[123vpc]/.test(k.k) ? toneC(TONE.b) : toneMix(TONE.b)) : d.body || white, vc = k.jack ? JACKV : plain && TONE ? C(TONE.c) : C(r.v);   // v5r33: the jackpot rock is the gold.webp look in 3D too: matte tan stone, gold veins
+      im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(tb).lerp(col2.set(0x3a4456), .4) : tb); d.pbr.setXYZW(i, 0, .6, glow, 0); d.fx.setXYZW(i, 0, (plain && TONE) || k.jack ? 1 : 0, pulse, 0); d.vein.setXYZ(i, vc.r, vc.g, vc.b); const rc = C(k.rimc || r.v); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
       if (d.ol && d.ol.instanceColor) d.ol.setColorAt(i, k.max >= 3 && k.max !== Infinity && !k.lock ? col2.copy(vc).multiplyScalar(1.25) : INK); return }
-    im.setMatrixAt(i, m); im.setColorAt(i, d.toy ? (k.lock ? col.set(0xc8d0dc) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
-    d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], d.toy ? 0 : k.lock ? .9 : p[3], pulse, d.toy ? 0 : ((k.seed || 0) % 97) / 9.7);
-    const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
+    im.setMatrixAt(i, m); im.setColorAt(i, k.jack && !d.toy ? JACKB : d.toy ? (k.lock ? col.set(0xc8d0dc) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
+    d.pbr.setXYZW(i, k.jack ? 0 : p[0], k.jack ? .85 : p[1], glow, p[4]); d.fx.setXYZW(i, k.jack ? 1 : p[2], d.toy ? 0 : k.lock ? .9 : p[3], pulse, d.toy ? 0 : ((k.seed || 0) % 97) / 9.7);
+    const vc = k.jack ? JACKV : C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
     const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
   }
   function flushRock(im) { const d = im.userData; if (d.ol && d.ol.instanceColor) d.ol.instanceColor.needsUpdate = true; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = d.dmg.needsUpdate = true; if (d.ol) { d.ol.count = im.count; d.ol.visible = im.visible !== false && RIMU.uOl.value > 0 } }
@@ -262,9 +263,10 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   const D = { n: 0, p: new Float32Array(DUST * 3), v: new Float32Array(DUST * 3), l: new Float32Array(DUST), l0: new Float32Array(DUST), c: new Float32Array(DUST * 4), sz: new Float32Array(DUST), s0: new Float32Array(DUST) };
   const dPos = new THREE.BufferAttribute(new Float32Array(DUST * 3), 3).setUsage(THREE.DynamicDrawUsage), dCol = new THREE.BufferAttribute(new Float32Array(DUST * 4), 4).setUsage(THREE.DynamicDrawUsage), dSz = new THREE.BufferAttribute(new Float32Array(DUST), 1).setUsage(THREE.DynamicDrawUsage);
   dustGeo.setAttribute('position', dPos); dustGeo.setAttribute('aCol', dCol); dustGeo.setAttribute('aSize', dSz); dustGeo.setDrawRange(0, 0);
-  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 1 } },
+  // v5r37: the break puff is added light (cream and gold), short and small, so it lifts the hit instead of leaving a brown smudge
+  const dustMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uScale: { value: 1 } },
     vertexShader: 'attribute vec4 aCol; attribute float aSize; uniform float uScale; varying vec4 vC; void main(){ vC = aCol; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * uScale; }',
-    fragmentShader: 'varying vec4 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.2, d); gl_FragColor = vec4(vC.rgb, vC.a * a); }' });
+    fragmentShader: 'varying vec4 vC; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = smoothstep(1.0, 0.55, d) * (0.55 + 0.45 * smoothstep(0.0, 0.6, d)); gl_FragColor = vec4(vC.rgb, vC.a * a); }' });   // a flat toon puff with a slightly brighter rim
   const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.renderOrder = 2; scene.add(dust);
 
   // ---------- skiff: a raised centre body with the canopy and two drooping wings with engine nacelles ----------
@@ -615,16 +617,18 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
 
   // ---------- per-frame scratch (no allocations in the loop) ----------
   const m5 = new THREE.Matrix4(), hv = new THREE.Vector3(), hsc = new THREE.Vector3(), m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), sc3 = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e3 = new THREE.Euler();
-  const col = new THREE.Color(), col2 = new THREE.Color(), white = new THREE.Color(0xffffff);
+  const col = new THREE.Color(), col2 = new THREE.Color(), white = new THREE.Color(0xffffff), CREAM = new THREE.Color(0xfff1c9), GOLD = new THREE.Color(0xffd27a);
   const colCache = new Map();                    // css colour string -> Color, so the frame never parses strings
   const C = str => { let c = colCache.get(str); if (!c) { c = new THREE.Color(str); colCache.set(str, c) } return c };
   // per-crystal colours, refreshed only when what they depend on changes (crys() builds a new array per call)
   const brickCol = (k, crys) => { const m = k.hp === Infinity; if (k._ck !== k.k || k._ct !== k.tier || k._cm !== m) { const c = crys(k); k._ck = k.k; k._ct = k.tier; k._cm = m; k._c0 = c[0]; k._c1 = c[1] } };
   const qFace = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
   const upAxis = new THREE.Vector3(0, COS, Math.sin(TILT)), ax = new THREE.Vector3();
-  let time = 0, visible = false, dirty = true, litBy = null;
+  let time = 0, visible = false, dirty = true, litBy = null, cutN = 0;
 
+  const NOVAC = ['#ffe07a', '#ffb02e', '#ff5ac0'].map(h => new THREE.Color(h));
   function spawnShards(k, cx, cy, c0, c1, RM, big, chip) {
+    const F = !chip && k._fx; if (F) { cx = F.x; cy = F.y }   // v5r36: the break's room (index.html fxRoom): 24 px inside the field, below a toast; thrown inward and down there
     const tt = tierOfK(k), r = tt ? TIERLOOK[k.k === 'v' || k.k === 'p' || k.k === 'c' ? k.k : tt] : k.rk || ROCK0, metal = k.hp === Infinity;
     if (!chip) { breakLight.position.set(wx(cx), wy(cy, 14), 14); breakLight.color.set(r.p[2] || r.p[5] ? r.v : c1); breakLight.userData.t = 0 }   // v5r14: only the break lights the field (a chip used to restart the light too)
     const n = chip ? (RM ? 1 : 2) : RM ? 4 : (big ? 16 : 11 + ((k.w | 0) % 3));   // v5r14: a crack stage chips quietly, the break throws more
@@ -633,22 +637,23 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       let i = S.n < SHARDS ? S.n++ : (Math.random() * SHARDS) | 0;
       const a = (j / n) * Math.PI * 2 + Math.random() * .6, sp = RM ? 30 : (45 + Math.random() * 85) * (big ? 1.4 : 1);
       S.p[i * 3] = cx + Math.cos(a) * k.w * .22; S.p[i * 3 + 1] = cy + Math.sin(a) * k.h * .2; S.p[i * 3 + 2] = 5 + Math.random() * 5;
-      S.v[i * 3] = Math.cos(a) * sp; S.v[i * 3 + 1] = Math.sin(a) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = RM ? 20 : 70 + Math.random() * 110;
+      S.v[i * 3] = Math.cos(a) * sp * ((cx < 44 || F && F.wl) && Math.cos(a) < 0 || (cx > FW - 44 || F && F.wr) && Math.cos(a) > 0 ? -.6 : 1); S.v[i * 3 + 1] = (F && F.tt ? Math.abs(Math.sin(a)) * .8 + .25 : Math.sin(a)) * sp * .8 + (RM ? 0 : 16); S.v[i * 3 + 2] = (RM ? 20 : 70 + Math.random() * 110) * (F && F.tt ? .15 : 1);   // under a toast the shards stay low (height reads as up on screen); v5r37: and all of them fly downward, so none rises beside the toast
       S.w[i * 3] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 1] = (Math.random() - .5) * (RM ? 2 : 16); S.w[i * 3 + 2] = (Math.random() - .5) * (RM ? 2 : 12);
       S.q[i].setFromEuler(e3.set(Math.random() * 6, Math.random() * 6, Math.random() * 6));
       const sz = (1 + Math.random() * .9) * Math.min(1.3, .55 + k.w / 50) * (big ? 2.2 : chip ? .45 : 1.15), sq = .7 + Math.random() * .5;
       S.s[i * 3] = 3.2 * sz; S.s[i * 3 + 1] = 3.2 * sz * sq; S.s[i * 3 + 2] = 3.2 * sz * (1.6 - sq);
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .6;
-      S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35); S.k[i] = r;
+      if (k._nv) S.c[i].copy(NOVAC[j % 3]); else { S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35) } S.k[i] = r;   // v5r32: a supernova's rocks break into warm shards (white, gold, magenta), not grey stone
     }
-    // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter
-    const nd = chip ? (RM ? 2 : 4) : RM ? 6 : big ? 60 : 30, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(own || C(r.c)).lerp(white, bright ? .55 : .25);
+    // dust: v5r37: a few small, quick puffs of added cream and gold light (a hint of the rock's own colour), gone within a quarter
+    // second; none for a supernova's rocks (its front, core and shards carry that moment)
+    const nd = k._nv ? 0 : chip ? (RM ? 1 : 2) : RM ? 3 : big ? 14 : 7, bright = r.p[4] > .5 || r.p[5] > 0;
     for (let j = 0; j < nd; j++) {
       const i = D.n < DUST ? D.n++ : (Math.random() * DUST) | 0, a = Math.random() * Math.PI * 2, sp = (RM ? 6 : 18 + Math.random() * 46) * (big ? 1.6 : 1);
       D.p[i * 3] = cx + (Math.random() - .5) * k.w * .5; D.p[i * 3 + 1] = cy + (Math.random() - .5) * k.h * .5; D.p[i * 3 + 2] = 6 + Math.random() * 6;
-      D.v[i * 3] = Math.cos(a) * sp; D.v[i * 3 + 1] = Math.sin(a) * sp; D.v[i * 3 + 2] = 4 + Math.random() * 18;
-      D.l[i] = D.l0[i] = RM ? .5 : .7 + Math.random() * .8; D.s0[i] = (big ? 10 : 5) + Math.random() * 8;
-      D.c[i * 4] = dc.r; D.c[i * 4 + 1] = dc.g; D.c[i * 4 + 2] = dc.b; D.c[i * 4 + 3] = bright ? .75 : .55;
+      D.v[i * 3] = Math.cos(a) * sp * (F && (F.wl && Math.cos(a) < 0 || F.wr && Math.cos(a) > 0) ? -.5 : 1); D.v[i * 3 + 1] = (F && F.tt ? Math.abs(Math.sin(a)) : Math.sin(a)) * sp; D.v[i * 3 + 2] = (4 + Math.random() * 18) * (F && F.tt ? .3 : 1);
+      D.l[i] = D.l0[i] = RM ? .2 : .16 + Math.random() * .09; D.s0[i] = (big ? 8 : 4.5) + Math.random() * 4;
+      const dc = col.copy(j % 2 ? CREAM : GOLD).lerp(own || C(r.c), .15); D.c[i * 4] = dc.r; D.c[i * 4 + 1] = dc.g; D.c[i * 4 + 2] = dc.b; D.c[i * 4 + 3] = bright ? .5 : .38;
     }
     if (metal) S.n = S.n;                         // iron never breaks; kept for unlocked locks
   }
@@ -686,7 +691,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const u = 1 - D.l[n] / D.l0[n];
       dPos.setXYZ(n, wx(D.p[o]), wy(D.p[o + 1], D.p[o + 2]), D.p[o + 2]);
       dCol.setXYZW(n, D.c[n * 4], D.c[n * 4 + 1], D.c[n * 4 + 2], D.c[n * 4 + 3] * (1 - u) * Math.min(1, u * 8));
-      dSz.setX(n, D.s0[n] * (1 + u * 1.6)); n++;
+      dSz.setX(n, D.s0[n] * (1 + u * 1.1)); n++;
     }
     D.n = n; dustGeo.setDrawRange(0, n); dPos.needsUpdate = dCol.needsUpdate = dSz.needsUpdate = true;
   }
@@ -736,7 +741,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const seed = k.seed || 0, spd = RM ? 0 : (.25 + (seed % 7) * .06) * (seed % 2 ? 1 : -1);
       if (im.userData.toy) e3.set(.3 + (RM ? 0 : Math.sin(time * .6 + seed) * .12), ((seed % 11) - 5) * .1 + time * spd * .7, ((seed % 9) - 4) * .03); else e3.set((seed % 13) * .48 + time * spd, ((seed % 11) - 5) * .06, ((seed % 9) - 4) * .03 + (RM ? 0 : Math.sin(time * .5 + seed) * .03));   // v5r7: toy rocks face the camera like their sprites and turn on their own vertical axis
       q.setFromEuler(e3); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
-      const fl = k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0, pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
+      const fl = (k.flash > 0 ? (k._nv ? .5 : 1.4) * Math.min(1, k.flash / .12) : 0) + (k.wf > 0 ? 1.8 * Math.pow(Math.min(1, k.wf / .14), 2) : 0),   /* v5r37: k.wf = the Supernova front crossing it: white, no tint; v5r38: fading (squared) over .14 s, so the flash runs outward with the front, and a wave rock's own hit flash is light */
+        pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
       if (fam && k.max >= 3 && halos.count < CAP) {   // the crystal glow sits on the floor behind the rock, so it rims the silhouette
         hv.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, 1), 1); const hs = s * (3.0 + (RM ? 0 : .25 * Math.sin(time * 2.2 + seed))); hsc.set(hs * 1.15, hs, 1); m5.compose(hv, qFace, hsc);
         halos.setMatrixAt(halos.count, m5); halos.setColorAt(halos.count++, TONE && /[123]/.test(k.k) ? C(TONE.c) : im.userData.gem || C('#ffb24a'));
@@ -759,6 +765,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     }
     rails.count = 0; rails.instanceMatrix.needsUpdate = true;   // v5r7: no lane lines (they read as wires); the row's motion shows the lane
     if (B && B.hp <= 0 && !B._dead) { B._dead = 1; const bk = { rk: BOSSLOOK[o.bossW || 0], w: B.w, h: B.h }; spawnShards(bk, B.x + B.w / 2, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1); spawnShards(bk, B.x + B.w / 2 - 20, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1) }
+    if (G.cut && G.cut.n !== cutN) { cutN = G.cut.n; for (let i = 0; i < S.n; i++) if (S.p[i * 3 + 1] - S.p[i * 3 + 2] * .6 < G.cut.y) S.l[i] = Math.min(S.l[i], .1); for (let i = 0; i < D.n; i++) if (D.p[i * 3 + 1] - D.p[i * 3 + 2] * .6 < G.cut.y) D.l[i] = Math.min(D.l[i], .08) }   // v5r37: a new toast clears the debris in its band (index.html toastClear)
+    if (G.cutL) { const y = G.cutL; for (let i = 0; i < S.n; i++) if (S.l[i] > .1 && S.p[i * 3 + 1] - S.p[i * 3 + 2] * .6 < y) S.l[i] = .1; for (let i = 0; i < D.n; i++) if (D.l[i] > .08 && D.p[i * 3 + 1] - D.p[i * 3 + 2] * .6 < y) D.l[i] = .08 }   // v5r38: and while it is up, so nothing flies up beside it
     stepShards(dt);
 
     // boss: one giant body per world
@@ -869,7 +877,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
       else if (!RM) { q.setFromAxisAngle(upAxis, dt * 1.2); c.q.premultiply(q) }
       c.spin.quaternion.copy(c.q);
-      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
+      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : G.od > 0 ? 0x2fd8cc : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
       c.halo.material.color.set(tint != null ? tint : 0xffe2b0).lerp(white, .45);
       if (li < 3 && (b.main || li === 0)) {
@@ -881,7 +889,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
 
     // coins
     for (const k in coins) coins[k].count = 0;
-    for (let i = 0; i < G.drops.length; i++) {
+    for (let i = 0; i < G.drops.length && !o.flatDrops; i++) {   // v5r31: falling charges are flat 2D badges (index.html); a spinning coin read edge-on as a pin
       const d = G.drops[i], im = coins[d.k]; if (!im || im.count >= COINS) continue;
       const z = 12;
       v3.set(wx(d.x), wy(d.y, z), z);

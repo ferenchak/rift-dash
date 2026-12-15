@@ -1,5 +1,5 @@
 {
- "note": "Space objects that replace the crypto coins, the gravity bodies, real-science names and facts for the resources and the 52 rocks. Icons: art/cosmic/<id>.webp; models: models/cosmic/<id>.glb (same format as the old coin-*.glb: one mesh, one material, colour in map).",
+ "note": "Space objects that replace the crypto coins, the gravity bodies, real-science names and facts for the resources and the 52 rocks. Icons: art/cosmic/<id>.webp; models: models/cosmic/<id>.glb (same format as the old coin-*.glb: one mesh, one material, colour in map). powers: instant power-ups from capsules (v5r30), each with a badge built from the set (tools/art/power_badges.py).",
  "pickups": [
   {
    "id": "neutron",
@@ -776,5 +776,64 @@
     "en": "Giant stars forge heavy elements and scatter them when they explode."
    }
   }
- }
+ },
+ "powers": [
+  {
+   "id": "pulsar-beam",
+   "key": "beam",
+   "name": {
+    "en": "Pulsar beam",
+    "uk": "Промінь пульсара"
+   },
+   "does": {
+    "en": "A beam fires straight up from the skiff for 4 seconds and cuts the rocks above it.",
+    "uk": "Промінь б'є вгору з корабля 4 секунди й ріже камені над ним."
+   },
+   "fact": {
+    "en": "The fastest known pulsar spins 716 times a second, sweeping its beams across space like a lighthouse.",
+    "uk": "Найшвидший відомий пульсар обертається 716 разів на секунду й мете променями простір, мов маяк."
+   },
+   "color": "#7fe8ff",
+   "icon": "art/cosmic/pulsar-beam.webp",
+   "duration": 4
+  },
+  {
+   "id": "event-horizon",
+   "key": "hole",
+   "name": {
+    "en": "Event horizon",
+    "uk": "Горизонт подій"
+   },
+   "does": {
+    "en": "For 8 seconds everything good that falls is pulled into the skiff.",
+    "uk": "8 секунд усе корисне, що падає, притягується до корабля."
+   },
+   "fact": {
+    "en": "Nothing that crosses a black hole's event horizon gets back out, not even light.",
+    "uk": "Ніщо, що перетнуло горизонт подій чорної діри, не повертається, навіть світло."
+   },
+   "color": "#b48cff",
+   "icon": "art/cosmic/event-horizon.webp",
+   "duration": 8
+  },
+  {
+   "id": "supernova",
+   "key": "nova",
+   "name": {
+    "en": "Supernova",
+    "uk": "Наднова"
+   },
+   "does": {
+    "en": "The core's next rock blows up with every rock around it.",
+    "uk": "Наступний камінь, у який влучить ядро, вибухає разом із сусідами."
+   },
+   "fact": {
+    "en": "For a few weeks a supernova can outshine its whole galaxy of a hundred billion stars.",
+    "uk": "Кілька тижнів наднова може світити яскравіше за всю свою галактику з сотні мільярдів зір."
+   },
+   "color": "#ff8ad8",
+   "icon": "art/cosmic/supernova.webp",
+   "duration": 0
+  }
+ ]
 }

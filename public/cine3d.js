@@ -68,6 +68,13 @@ function init() {
   return { canvas, renderer, env, loader, glow: glowTexture(), flame: flameTexture() };
 }
 
+// v5r38: the ark's hull texture is one flat light tone (models/ark/ark-toon.webp, 16 px): the toon light gives the two greys and
+// the panel lines are ink paint in the model (tools/art/ark_simplify.py); v5r36's panel blocks (ark_toon_tex.py) read as a mosaic
+const TEXC = {};
+function loadTex(url) {
+  if (!TEXC[url]) TEXC[url] = new THREE.TextureLoader().loadAsync(url).then(t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t }).catch(() => { delete TEXC[url]; return null });
+  return TEXC[url];
+}
 function load(url) {
   if (!cache[url]) cache[url] = R.loader.loadAsync(url).then(g => g.scene).catch(e => { delete cache[url]; throw e });
   return cache[url];
@@ -88,9 +95,61 @@ function fit(src, len, flip) {
   const g = new THREE.Group(); g.add(inner); return g;
 }
 
+// v5r34: a toon pass for the ark (and the skiff beside it), so the cinematics sit in the painted world: MeshToonMaterial on a
+// 3-step gradient (shadow, mid, lit), the hull texture read a mip softer (the fine panel lines blur out, the colour blocks stay), a
+// small lift on the emissive lights, and an ink outline from an inverted hull (the mesh pushed out along its normals, back faces
+// only, in the outline colour); its width is set in world units, so the ark and the skiff carry the same line.
+let GRAD = null; const TOON_K = .42, TOON_M = .55;
+// v5r35: the close return views use two tones (shadow, lit) and read the hull texture half from a far mip (its average colour),
+// so the panel lines flatten into colour blocks; the launch keeps three tones
+let GRAD2 = null;
+function toonGrad2() { if (GRAD2) return GRAD2; const d = new Uint8Array([92, 92, 255, 255, 255, 255]); GRAD2 = new THREE.DataTexture(d, 6, 1, THREE.RedFormat); GRAD2.minFilter = GRAD2.magFilter = THREE.NearestFilter; GRAD2.generateMipmaps = false; GRAD2.needsUpdate = true; return GRAD2 }
+function toonGrad() { if (GRAD) return GRAD; const d = new Uint8Array([46, 46, 128, 128, 255, 255]); GRAD = new THREE.DataTexture(d, 6, 1, THREE.RedFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.generateMipmaps = false; GRAD.needsUpdate = true; return GRAD }
+// v5r36: the ark's vertex paint snapped to a few flat colours (the containers' corrugation and grime shades in the Meshy paint
+// varied light to dark inside one container): greys to two steps (dark metal, light hull), then orange, rust, teal and blue each to one colour
+const PAINT = [[.04, .9, .42, .02, .1, .55], [.04, .6, .2, .02, .1, 0], [.5, .78, .17, .44, .56, .5], [.61, .72, .2, .56, .7, .5]];   // h s l (linear), hue range, min sat
+function hsl2lin(h, s, l, o) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)) }; o[0] = f(0); o[1] = f(8); o[2] = f(4); return o }
+function flatPaint(root) {
+  const o3 = [0, 0, 0];
+  root.traverse(o => { const g = o.isMesh && !o.userData.ol && o.geometry, ca = g && g.attributes.color; if (!ca || g.userData.flatPaint) return; g.userData.flatPaint = 1;
+    for (let i = 0; i < ca.count; i++) { const r = ca.getX(i), gg = ca.getY(i), b = ca.getZ(i), mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, sat = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1) + 1e-6);
+      let h = 0; if (mx !== mn) { h = mx === r ? ((gg - b) / (mx - mn) + 6) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; h /= 6 }
+      let P = null; if (sat >= .3) for (const q of PAINT) { const inH = q[3] <= q[4] ? h >= q[3] - .06 && h <= q[4] + .06 : h >= q[3] || h <= q[4]; if (inH && (q[5] ? sat >= q[5] : sat < .55)) { P = q; break } }
+      if (P) hsl2lin(P[0], P[1], P[2], o3); else if (mx < .03) o3[0] = o3[1] = o3[2] = .008; else hsl2lin(.6, .08, l < .16 ? .13 : .4, o3);   // v5r38: ink paint (the nose's panel lines, the spine core) stays ink
+      ca.setXYZ(i, o3[0], o3[1], o3[2]) }
+    ca.needsUpdate = true });
+  return root;
+}
+function toonify(root, olW, ink, bias, keep, flat = 0, tex = null) {   // tex: a flat replacement for the hull texture (two tones, read as is)   // keep: outline only, the materials stay (the skiff keeps its game-sprite look)
+  root.updateMatrixWorld(true); const ws = new THREE.Vector3(), meshes = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) meshes.push(o) });
+  for (const o of meshes) {
+    const ms = [].concat(o.material), nm = ms.map(m => { if (!m || keep || m.isMeshToonMaterial || m.isShaderMaterial) return m;
+      const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map ? (tex || m.map) : null, gradientMap: flat || tex ? toonGrad2() : toonGrad(), emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveMap: m.emissiveMap || null, emissiveIntensity: (m.emissiveIntensity || 1) * 1.15,
+        transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest || 0, side: m.side, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors });   // the containers' paint is in the vertex colours
+      const mr = tex ? null : m.metalnessMap || m.roughnessMap || null, mt = m.metalness != null ? m.metalness : 0;   // v5r38: on the flat hull the metal map's panel pattern is not drawn (it showed as a grey mosaic)
+      t.color.multiplyScalar(TOON_K);
+      t.onBeforeCompile = sh => { sh.uniforms.mrMap = { value: mr }; let f = sh.fragmentShader;
+        if (t.map && !tex) f = f.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', flat ? 'mix( texture2D( map, vMapUv, ' + bias.toFixed(2) + ' ), texture2D( map, vMapUv, ' + (bias + 4).toFixed(2) + ' ), ' + flat.toFixed(2) + ' )' : 'texture2D( map, vMapUv, ' + bias.toFixed(2) + ' )'));
+        // metal reads darker than its base colour (PBR shows it by reflection, which a toon shader has not got), and a thin ink rim
+        // where the surface turns away from the camera carries the outline on curved hull parts
+        f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (mr && t.map ? '  diffuseColor.rgb *= mix( 1.0, ' + TOON_M.toFixed(2) + ', texture2D( mrMap, vMapUv ).b * ' + mt.toFixed(2) + ' );\n' : ''));
+        f = f.replace('#include <opaque_fragment>', '  { float fr = 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); outgoingLight = mix( outgoingLight, vec3( 0.03, 0.04, 0.08 ), smoothstep( ' + (tex ? '.9, .97' : '.78, .9') + ', fr ) * .85 ); }\n#include <opaque_fragment>');   // v5r36: on the flat-textured ark only near-silhouettes get the rim (the containers\' ridges drew dark stripes)
+        sh.fragmentShader = (mr && t.map ? 'uniform sampler2D mrMap;\n' : '') + f };
+      t.customProgramCacheKey = () => 'toon' + bias + '_' + flat + (tex ? 'T' : ''); return t });
+    o.material = Array.isArray(o.material) ? nm : nm[0];
+    if (!olW || !o.geometry.attributes.normal) continue;
+    o.getWorldScale(ws); const k = olW / Math.max(1e-6, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
+    const om = new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide });
+    om.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize( normal ) * ' + k.toFixed(6) + ';') };
+    om.customProgramCacheKey = () => 'ol' + k.toFixed(6);
+    const h = new THREE.Mesh(o.geometry, om); h.userData.ol = 1; h.frustumCulled = false; h.renderOrder = o.renderOrder; o.add(h);
+  }
+  return root;
+}
+
 export function preload() {
   try { if (!R) R = init() } catch (e) { return Promise.reject(e) }
-  return Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
+  return Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb'), loadTex('models/ark/ark-toon.webp')]);
 }
 
 // opts: { kind:'launch'|'return', host: element to put the canvas in, onPhase(name), ark: {flip}, test }
@@ -115,7 +174,7 @@ const RET_SHOT = {
   moon:    { cam: 'flyby', pitch: .04, yaw: .35,  roll: .05,  rz: .1,  de: 0,    ds: .1 },
   mars:    { cam: 'wide',  pitch: -.1, yaw: -.35, roll: -.1,  rz: .3,  de: .05,  ds: 0, zm: 1.2 },   // v5r25: back out a little: the nose and the ring stay in frame on phones   // v5r24: zm < 1 brings the camera in (the ark filled under 25% of the frame)
   belt:    { cam: 'pass',  pitch: .14, yaw: -.45, roll: .16,  rz: .5,  de: -.04, ds: .15, zm: .72 },
-  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15 },   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
+  jupiter: { cam: 'flyby', pitch: .02, yaw: .5,   roll: -.06, rz: .08, de: .04,  ds: -.1, zm: 2.1, bw: .15, vo: -.1 },   // v5r33: vo lifts the ark ~85 px off the planet's rim into open sky (it read as parked on it)   // v5r23: zm pulls the camera back (the ark was cropped at both edges)
   saturn:  { cam: 'wide',  pitch: -.12, yaw: -.45, roll: .1,  rz: .25, de: -.08, ds: .2, zm: .62 },   // v5r25: the whole ark in frame (nose and tail were cut on phones)
   neptune: { cam: 'pass',  pitch: -.04, yaw: -.8,  roll: -.12, rz: .5, de: .04,  ds: -.2 },
   kuiper:  { cam: 'flyby', pitch: .1,  yaw: .3,   roll: .15,  rz: .12, de: -.04, ds: .2 },
@@ -134,7 +193,7 @@ const RET_LIGHT = {
   moon:    { key: 0xfff2e2, ki: 1.9, rim: 0xf0e6d8, ri: 1.6, r2c: 0xc8c4d4, r2: .7, hs: 0xeee8e4, hg: 0x1c1a22, hi: .45, env: .3, bounce: 0xece4d8 },
   mars:    { key: 0xffcaa0, ki: 1.9, rim: 0xffb08a, ri: 1.5, r2c: 0xd8906a, r2: .7, hs: 0xffd2b8, hg: 0x2a120a, hi: .4, env: .28, bounce: 0xffc0a0 },
   belt:    { key: 0xffdcb8, ki: 1.8, rim: 0xd8d4cc, ri: 1.6, r2c: 0xb0a898, r2: .7, hs: 0xe0dcd4, hg: 0x1c1812, hi: .4, env: .28, bounce: 0xe0d4c0 },
-  jupiter: { key: 0xffd6a8, ki: 1.9, rim: 0xffc896, ri: 1.5, r2c: 0xd8a878, r2: .7, hs: 0xffe0c0, hg: 0x2a1a0c, hi: .4, env: .28, bounce: 0xffdcb4 },
+  jupiter: { key: 0xfff2e4, ki: 2.5, rim: 0xffe6cc, ri: 1.6, r2c: 0xd8c8b0, r2: .8, hs: 0xf4f0ff, hg: 0x3a3028, hi: .75, env: .34, bounce: 0xffe8cc },   // v5r38: whiter and stronger (the containers went navy and the hull brown under the warm light)
   saturn:  { key: 0xffe2b8, ki: 1.9, rim: 0xffe0b0, ri: 1.4, r2c: 0xd8c098, r2: .7, hs: 0xfff0d0, hg: 0x241c10, hi: .4, env: .28, bounce: 0xffe8c4 },
   kuiper:  { key: 0xffc49c, ki: 2.0, rim: 0xffa882, ri: 1.5, r2c: 0xe0a080, r2: .8, hs: 0xffd4bc, hg: 0x2a140e, hi: .45, env: .3, bounce: 0xffd0b8 },
 };
@@ -146,7 +205,7 @@ export function play(opts) {
   const RS = RET_SHOT[opts.stop] || RET_SHOT.earth, CS = CAMS[RS.cam] || CAMS.pass;
   let stopped = false, raf = 0, resolveDone;
   const done = new Promise(r => { resolveDone = r });
-  const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb')]);
+  const ready = Promise.all([load('models/ark/ark-meshy.glb'), load('models/ships/skiff.glb'), loadTex('models/ark/ark-toon.webp')]);
 
   const scene = new THREE.Scene(); if (/test/.test(location.hash)) window.__cineScene = scene; scene.environment = R.env; scene.environmentIntensity = .22;
   const camera = new THREE.PerspectiveCamera(34, 1, .05, 200);
@@ -168,7 +227,13 @@ export function play(opts) {
   const world = new THREE.Group(); scene.add(world);
   const fx = new THREE.Group(); scene.add(fx);
   // hangar door light: a warm slab on the ark's flank that opens (scales up) and a glow sprite on it
-  const doorMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  // v5r38: the open door shows the warm ribbed interior (as the return's bay), drawn over the hull, not added light (it blew out to a white slab)
+  const doorTex = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 80; const g = c.getContext('2d');
+    const gr = g.createRadialGradient(64, 52, 4, 64, 46, 70); gr.addColorStop(0, '#f0b070'); gr.addColorStop(.55, '#c07038'); gr.addColorStop(1, '#5a2c16'); g.fillStyle = gr; g.fillRect(0, 0, 128, 80);
+    g.fillStyle = 'rgba(60,26,10,.75)'; for (const x of [18, 41, 64, 87, 110]) g.fillRect(x - 2, 10, 4, 70);
+    g.fillStyle = '#ffd9a0'; g.fillRect(8, 5, 112, 4); g.fillStyle = '#2a140a'; g.fillRect(0, 0, 128, 3); g.fillRect(0, 77, 128, 3);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t })();
+  const doorMat = new THREE.MeshBasicMaterial({ map: doorTex, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide });
   const door = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), doorMat);
   const doorGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffc890, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
   const doorLight = new THREE.PointLight(0xffc890, 0, 6, 1.6);
@@ -288,7 +353,7 @@ export function play(opts) {
   const leafMatIn = leafMat.clone(); Object.assign(leafMatIn, stEq);
   const leaves = [-1, 1].map(sg => { const lg = new THREE.BoxGeometry(BW / 2, .02, BD); if (sg > 0) { const uv = lg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)) } const m = new THREE.Mesh(lg, leafMatIn);   // v5r23: the hazard band on each leaf's meeting edge
   m.position.set(sg * BW / 4, .012, 0); m.renderOrder = 4; bay.add(m); return m });
-  const guides = []; for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const k = i % 6, sg = i < 6 ? 1 : -1; sp.position.set(-BW / 2 - .5 + k * .3, -.06, sg * (BD / 2 + .09)); sp.scale.setScalar(.16); sp.userData.k = k; bay.add(sp); guides.push(sp) }
+  const guides = []; for (let i = 0; i < 12; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: R.glow, color: 0xffb040, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); const k = i % 6, sg = i < 6 ? 1 : -1; sp.position.set(-BW / 2 + .06 + k * (BW - .12) / 5, -.06, sg * (BD / 2 + .09)); sp.scale.setScalar(.09); sp.userData.k = k; bay.add(sp); guides.push(sp) }
   // v5r24: the clamp arms are textured: gunmetal plate with a piston line, rivet rows and hazard chevrons at both ends, a lit amber strip
   const armTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), e = document.createElement('canvas'); e.width = 64; e.height = 256; const q = e.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 64, 0); gr.addColorStop(0, '#5a6372'); gr.addColorStop(.5, '#9aa4b4'); gr.addColorStop(1, '#4a525e'); g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
@@ -309,8 +374,8 @@ export function play(opts) {
   }
   let arkPts = null, arkR = 1; const arkC = new THREE.Vector3();   // v5r27: points on the ark's hull, its centre and bounding radius, in its own frame
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
-  function stage(arkSrc, platSrc) {
-    ark = fit(arkSrc, ARK_LEN, true); world.add(ark);
+  function stage(arkSrc, platSrc, arkTex) {
+    ark = toonify(flatPaint(fit(arkSrc, ARK_LEN, true)), .009, 0x0b0f1c, kind === 'return' ? 2.6 : 1.3, 0, kind === 'return' ? .75 : 0, arkTex); world.add(ark);   // v5r36: every ark view is two-tone on the flat hull texture (flat-colour containers from its vertex paint)   // v5r34: the toon ark; v5r35: flatter on the close return views
     // a 3/4 hero angle: nose to the right and slightly toward the camera (v5r19: each return stop has its own angle)
     ark.rotation.set(.06, -.68, 0);
     if (kind === 'return') ark.rotation.set(RS.pitch, RS.yaw, RS.roll);
@@ -334,7 +399,7 @@ export function play(opts) {
     doorLight.position.copy(hp).add(new THREE.Vector3(0, 0, .5)); ark.add(doorLight);
     sweep.position.copy(hp).add(new THREE.Vector3(0, 0, .03)); sweep.scale.y = .5; ark.add(sweep);
     hang.copy(hp).applyMatrix4(ark.matrixWorld);
-    plat = fit(platSrc, 1.95); world.add(plat); pFl = skiffFlames(plat.children[0].children[0], R.glow);   // v5r9: larger again, so it reads as the hero next to the ark
+    plat = toonify(fit(platSrc, 1.95), .006, 0x0b0f1c, 0, 1); world.add(plat);   // v5r34: the skiff keeps its materials (it matches its game sprite) and takes the ark's ink line pFl = skiffFlames(plat.children[0].children[0], R.glow);   // v5r9: larger again, so it reads as the hero next to the ark
     platIn.copy(hang).add(new THREE.Vector3(0, 0, -.25));
     platOut.copy(hang).add(new THREE.Vector3(-.4, -.75, 1.5));
     plat.rotation.set(.12, -.35, 0);
@@ -353,7 +418,7 @@ export function play(opts) {
       dP0.copy(bayP).add(new THREE.Vector3(-2.6, -2.1, 1.2)); dC.copy(bayP).add(new THREE.Vector3(-.5, -2.0, .4));
       // v5r26: the emissive fallback: the skiff glows faintly with its own colours (emissive map = its base map), so no face of it falls to black
       plat.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); for (const m of [].concat(o.material)) if (m && 'emissive' in m && m.emissive.getHex() === 0) { if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = .2 } else { m.emissive.setHex(0x2a3040); m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, .5) } } } });
-      world.remove(plat); ark.add(plat); plat.scale.setScalar(.42); plat.rotation.set(0, 0, 0); plat.traverse(o => { o.renderOrder = 5 });   // v5r25: after the bay's well, so the skiff shows inside it
+      world.remove(plat); ark.add(plat); plat.scale.setScalar(.315); plat.rotation.set(0, 0, 0); plat.traverse(o => { o.renderOrder = 5 });   // v5r25: after the bay's well, so the skiff shows inside it   // v5r35: 25% smaller, so its pods sit inside the hatch frame
       door.visible = false; sweep.visible = false; doorGlow.position.copy(bayP).add(new THREE.Vector3(0, -.06, 0)); doorLight.position.copy(bayP).add(new THREE.Vector3(0, -.4, 0));
     }
   }
@@ -396,7 +461,7 @@ export function play(opts) {
     }
     camera.fov = fov;
     // v5r16: the return frames the ark in the lower third, over the planet that fills the bottom of the backdrop
-    if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * CS.vo * ease(seg(t, 1.05, 1.85)) - (camera.aspect > 1.1 ? WOFF * (1 - ease(seg(t, .7, 1.05))) : 0); camera.setViewOffset(w, h, 0, -h * k, w, h) }   // v5r29: (wide approach) the view slides up, the skiff sits low and the bay's lip shows at the top
+    if (kind === 'return') { const k = (camera.aspect < .8 ? 1 : .6) * (RS.vo != null ? RS.vo : CS.vo) * ease(seg(t, 1.05, 1.85)) - (camera.aspect > 1.1 ? WOFF * (1 - ease(seg(t, .7, 1.05))) : 0); camera.setViewOffset(w, h, 0, -h * k, w, h) }   // v5r29: (wide approach) the view slides up, the skiff sits low and the bay's lip shows at the top
     else { const k = camera.aspect < .8 ? .07 : camera.aspect > 1.1 ? .2 * (1 - .6 * ease(seg(t, 1.75, 2.45))) : .03; camera.setViewOffset(w, h, 0, h * k, w, h) }   // v5r26: wide screens lift the ark higher, so the skiff dropping out under it stays inside the frame (it was cut at the bottom edge)   // v5r17: the launch lifts the ark into the middle third (the backdrop is raised to meet it, so less empty sky on top)
     const drift = kind === 'launch' ? (1 - Math.min(1, t / DUR)) * .12 : .06 * Math.sin(t);
     const sideA = kind === 'return' ? .35 + (CS.side + RS.ds - .35) * ease(seg(t, 1.05, 1.85)) : 0;   // v5r19: the return orbits the camera round the ark per stop
@@ -442,8 +507,8 @@ export function play(opts) {
     const L = kind === 'launch';
     // hangar door
     const dOpen = L ? outC(seg(t, .25, 1.0)) * (1 - seg(t, 2.4, 3.0) * .7) : outC(seg(t, .6, 1.2)) * (1 - seg(t, 1.9, 2.4));
-    door.scale.x = .001 + .42 * dOpen; doorMat.opacity = .9 * dOpen;
-    doorGlow.material.opacity = .85 * dOpen; doorGlow.scale.setScalar(.2 + 1.1 * dOpen); doorLight.intensity = 6 * dOpen;
+    door.scale.x = .001 + .42 * dOpen; doorMat.opacity = Math.min(1, 1.6 * dOpen);
+    doorGlow.material.opacity = .3 * dOpen; doorGlow.scale.setScalar(.2 + .7 * dOpen); doorLight.intensity = 2.4 * dOpen;   // v5r38: the glow and light capped (the hangar read as a blown-out white rectangle)
     // platform
     if (L) { const u = outC(seg(t, .8, 2.1)), go = Math.pow(seg(t, 2.55, 3.5), 2); plat.position.lerpVectors(platIn, platOut, u); plat.position.addScaledVector(platGo, go); plat.position.y += t > 2.1 && t < 2.55 ? .02 * Math.sin((t - 2.1) * 14) : 0; plat.scale.setScalar(.3 + .7 * u); plat.rotation.z = .08 * Math.sin(t * 2) - .12 * go }
     else {
@@ -462,7 +527,7 @@ export function play(opts) {
       bayLit.color.setScalar(.25 + .75 * op); wellMat.color.setScalar(.3 + .7 * op); doorLight.intensity = 3.2 * op; doorGlow.material.opacity = .28 * op; doorGlow.scale.setScalar(.3 + .6 * op);   // v5r23: the bay glow capped (it blew out to white)
       bay.visible = t < 1.95;   // v5r23: once the doors have shut the bay leaves the shot (from the side and below it read as a black plate on the hull)
       const docked = t > 1.4;
-      for (const g of guides) { const ph = (t * 3 - g.userData.k / 6) % 1; g.material.color.setHex(docked ? 0x6dff9a : 0xffb040); g.material.opacity = op * (docked ? .8 : .25 + .75 * Math.max(0, 1 - ph * 3)) }
+      for (const g of guides) { const ph = (t * 3 - g.userData.k / 6) % 1; g.material.color.setHex(docked ? 0x6dff9a : 0xffb040); g.material.opacity = op * (docked ? .8 * (1 - seg(t, 1.4, 1.55)) : .25 + .75 * Math.max(0, 1 - ph * 3)) }   // v5r38: along the bay only, small, and out once docked (they lay as soft green blobs on the teal container in ret_dock)
       const reach = outC(seg(t, .72, .95)), pull = ease(seg(t, .95, 1.4)), L = Math.max(.02, (bayP.y - (dP1.y + (dP2.y - dP1.y) * pull) - .2) * reach);   // the jaws hold the skiff's nose all the way in
       for (const A of arms) { A.g.visible = reach > .01 && t < 1.7; A.arm.scale.y = L; A.jaw.position.y = -L; A.jaw.rotation.z = A.sg * .5 * (1 - seg(t, .9, 1.0)); A.lamp.position.set(A.sg * .06, -L, .1); A.lamp.material.color.setHex(t > .95 ? 0x6dff9a : 0xffa640); A.lamp.material.opacity = reach * .8 }
     }
@@ -551,15 +616,15 @@ export function play(opts) {
   function finish(failed) { if (stopped) return; stopped = true; cancelAnimationFrame(raf); cleanup(); resolveDone(!!failed) }
   function cleanup() {
     scene.traverse(o => { if (o.geometry && o !== ark && !(ark && isIn(o, ark)) && !(plat && isIn(o, plat))) o.geometry.dispose() });
-    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); streakMat.dispose(); bayMet.dispose(); leafMat.dispose(); leafMatIn.dispose(); bayLit.dispose(); edgeMat.dispose(); maskMat.dispose(); clearMat.dispose(); wellMat.dispose(); wellTex.dispose(); bayTex[0].dispose(); bayTex[1].dispose(); inTex.dispose(); bay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose() }); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
+    flameMat.dispose(); plumeMat.dispose(); doorMat.dispose(); doorTex.dispose(); streakMat.dispose(); bayMet.dispose(); leafMat.dispose(); leafMatIn.dispose(); bayLit.dispose(); edgeMat.dispose(); maskMat.dispose(); clearMat.dispose(); wellMat.dispose(); wellTex.dispose(); bayTex[0].dispose(); bayTex[1].dispose(); inTex.dispose(); bay.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite) o.material.dispose() }); pfMat.dispose(); pFlame.geometry.dispose(); clampMat.dispose(); for (const c of clamps) { c.arm.geometry.dispose(); c.jaw.geometry.dispose() }
     renderer.setAnimationLoop(null); renderer.clear();
     if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
   }
   function isIn(o, root) { while (o) { if (o === root) return true; o = o.parent } return false }
 
-  ready.then(([a, p]) => {
+  ready.then(([a, p, tx]) => {
     if (stopped) return;
-    try { stage(a, p) } catch (e) { finish(true); return }
+    try { stage(a, p, tx) } catch (e) { finish(true); return }
     // compile first so the first frame does not hitch, then run
     const go = () => { if (!stopped) raf = requestAnimationFrame(tick) };
     (renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => { }) : Promise.resolve()).then(() => Promise.resolve(opts.onReady ? opts.onReady() : 0)).then(go);   // v5r27: onReady may return a promise (the page waits for the stop backdrop), the clock starts after it

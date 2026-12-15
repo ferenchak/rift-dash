@@ -32,7 +32,7 @@ const xb=await p.evaluate(()=>__rb.G.pads[0].tx);await p.evaluate(()=>{__rb.rb.s
 await p.touchscreen.tap(195,sy);await p.waitForTimeout(150);chk('tap launches',await p.evaluate(()=>__rb.G.balls.some(b=>!b.stuck)));
 // pause button sits in the strip, in thumb reach, inside the safe area
 const pb=await p.evaluate(()=>{const r=document.getElementById('pauseB').getBoundingClientRect();return {t:r.top,b:r.bottom,w:r.width,h:r.height,vh:innerHeight}});
-chk('pause in bottom 40%',pb.t>pb.vh*.6&&pb.b<=pb.vh,pb);chk('pause 44px+',pb.w>=44&&pb.h>=44,pb);
+chk('pause in the top bar, on screen',pb.t>=0&&pb.b<=pb.vh*.2,pb);   // v5r31: pause moved to the top bar in v5r5 (the HUD's left piece); this checked the old thumb-strip spotchk('pause 44px+',pb.w>=44&&pb.h>=44,pb);
 // haptics: a break buzzes
 await p.evaluate(()=>{window.__vib.length=0;const G=__rb.G;const k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B');k.hp=1;const b=G.balls[0];b.x=k.x+k.w/2;b.y=k.y+k.h+b.r-1;b.vx=0;b.vy=-300;b.stuck=null});await p.waitForTimeout(400);
 chk('vibrate on break',await p.evaluate(()=>window.__vib.length>0),await p.evaluate(()=>window.__vib.slice(0,3)));
@@ -54,7 +54,7 @@ await p.setViewportSize({width:390,height:664});await p.waitForTimeout(400);chk(
 // safe areas: fake a notch and home indicator through the probe, the field and the strip move inside them
 await p.addStyleTag({content:'#sap{padding:47px 0 34px 0!important}'});await p.evaluate(()=>dispatchEvent(new Event('resize')));await p.waitForTimeout(200);
 const s2=await p.evaluate(()=>{const l=__rb.lay,r=document.getElementById('pauseB').getBoundingClientRect();return {FY:l.FY,bot:l.FY+(l.FH||580)*l.SC,pb:r.bottom,VH:l.VH}});
-chk('field below notch HUD',s2.FY>=47+52-0.5,s2);chk('strip clears home indicator',s2.pb<=s2.VH-34&&s2.VH-s2.bot>=34+84-1,s2);
+chk('field below notch HUD',s2.FY>=47+52-0.5,s2);chk('strip clears home indicator',s2.pb<=s2.VH-34&&s2.VH-s2.bot>=34+60-1,s2);   // v5r31: a thumb strip of 60 px+ above the home indicator (the field no longer gives up height for the old 84 px console)
 await p.screenshot({path:O+'r34_safe.png'});
 // manifest
 const mf=await p.evaluate(async()=>{const l=document.querySelector('link[rel=manifest]');const r=await fetch(l.href);const j=await r.json();const ic=await fetch(j.icons[1].src);return {ok:r.ok,n:j.name,d:j.display,ic:ic.ok,n2:j.icons.length,apple:!!document.querySelector('link[rel=apple-touch-icon]')}});

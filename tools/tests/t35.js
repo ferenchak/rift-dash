@@ -34,7 +34,7 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.click('#btGo');await p.waitForTimeout(300);
   chk(tag+' cinematic shown',await p.evaluate(()=>!document.getElementById('cine').hidden&&!!__rb.CN));
   chk(tag+' picks '+(tag==='phone'?'portrait':'landscape'),await p.evaluate(t=>document.getElementById('cnVid').src.includes(t==='phone'?'720x1280':'1280x720'),tag));
-  await p.waitForTimeout(2200);const cap=await p.evaluate(()=>document.getElementById('cnCap').textContent);chk(tag+' English caption',/Four thousand kinds|Proxima/.test(cap)&&!/Сигнал/.test(cap),cap);
+  await p.waitForTimeout(2200);const cap=await p.evaluate(()=>document.getElementById('cnCap').textContent);chk(tag+' English caption',/Landfall’s first ark lost its seeds/.test(cap)&&!/[А-яЇїІіЄєҐґ]/.test(cap),cap);
   chk(tag+' video plays',await p.evaluate(()=>document.getElementById('cine').classList.contains('vid')));
   chk(tag+' launch cue under the video',await p.evaluate(()=>__aud.src.some(s=>s.k==='launch'&&!s.loop)));
   await p.screenshot({path:O+'r35_cine_'+tag+'.png'});
@@ -53,11 +53,15 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await until(p,()=>__rb.G.t>1.65,15000);chk(tag+' auto-launch after 1.5 s',await p.evaluate(()=>__rb.G.balls.every(b=>!b.stuck)&&__rb.G.t<1.8),await p.evaluate(()=>__rb.G.t));
   chk(tag+' faster core after level 3',await p.evaluate(()=>{const a=__rb.G.speed;__rb.newGame('solo',1);const e=__rb.G.speed;__rb.newGame('solo',4);return a>e*1.1}));
   await p.evaluate(()=>{const G=__rb.G;if(G.intro){G.intro.t=99;__rb.step(.016)}});
-  await p.evaluate(()=>{const G=__rb.G;G.t=50});await p.evaluate(()=>__rb.step(.016));chk(tag+' ramp during a level',await p.evaluate(()=>__rb.G.ramp>1.05&&__rb.G.ramp<=1.08),await p.evaluate(()=>__rb.G.ramp));
+  // the pace rises with every hit during a level (1.2% a hit, capped at 40% after level 3), not with the clock
+  const rmp=await p.evaluate(()=>{const G=__rb.G,P=G.pads[0];G.spd=0;G.t=50;__rb.step(.016);const r0=G.ramp,out=[r0];
+    for(let n=0;n<40;n++){const b=G.balls[0];b.stuck=null;b.x=P.x;b.y=P.y-P.dir*(b.r+14);b.vx=0;b.vy=P.dir*240;for(let i=0;i<30&&b.vy*P.dir>0;i++)__rb.step(.016);for(let i=0;i<3;i++)__rb.step(.016);if(n<4||n===39)out.push(+G.ramp.toFixed(4))}
+    G.spd=0;const b=G.balls[0];b.stuck=P;b.srv=1;b.vx=b.vy=0;G.al=0;return out});
+  chk(tag+' ramp during a level',rmp[0]===1&&rmp.slice(1,5).every((r,i)=>r>(i?rmp[i]:1))&&rmp[4]>1.04&&rmp[4]<1.1&&rmp[5]>1.3&&rmp[5]<=1.4,rmp);
   // combo: 8 hits in one rally pay a streak reward; the pill shows a multiplier and a bar
   await p.evaluate(()=>{const G=__rb.G;G.loot.bit=0;G.combo=6;const ks=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c');__rb.hit(ks[0],9);__rb.hit(ks[1],9)});await p.waitForTimeout(200);
   chk(tag+' streak reward',await p.evaluate(()=>__rb.G.combo===8&&__rb.G.loot.bit>=4),await p.evaluate(()=>[__rb.G.combo,__rb.G.loot.bit]));
-  chk(tag+' combo meter',await p.evaluate(()=>{const h=document.getElementById('hCombo');return !h.hidden&&/x3/.test(h.textContent)&&!!h.querySelector('.cmb')}));
+  chk(tag+' combo meter',await p.evaluate(()=>{const h=document.getElementById('hCombo');return !h.hidden&&/×3/.test(h.textContent)&&!!h.querySelector('.cmb')}),await p.evaluate(()=>{const h=document.getElementById('hCombo');return [h.hidden,h.textContent,h.className,h.outerHTML.slice(0,200),__rb.G.combo]}));
   // a streaker crossing the field, then a fast lane for the speed lines
   await p.evaluate(()=>{const G=__rb.G;G.evT=0;G.evN=0;G.launched=1});await p.evaluate(()=>__rb.step(.016));chk(tag+' streaker event',await p.evaluate(()=>!!__rb.G.stk));
   await p.evaluate(()=>{const G=__rb.G,S=G.stk,b=G.balls[0];S.x=180;S.vx=0;b.stuck=null;b.x=180;b.y=S.y;b.vx=0;b.vy=-1;G.fx.lane=5});await p.waitForTimeout(80);
@@ -78,7 +82,9 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await p.click('[data-a=next]');await p.waitForTimeout(500);chk(tag+' drive moment',await p.evaluate(()=>!!__rb.DRV&&/Earth orbit 3/.test(__rb.DRV.title)&&/Stop 1 of 10/.test(__rb.DRV.line)));
   await p.screenshot({path:O+'r35_drive_'+tag+'.png'});await p.waitForTimeout(1700);await skipTalk(p);chk(tag+' level after the drive',await p.evaluate(()=>__rb.G&&__rb.G.li===2&&!__rb.DRV));
   // a tap skips the drive
-  await p.evaluate(()=>{__rb.rb.lvl=20;__rb.play(15)});await p.waitForTimeout(200);await p.evaluate(()=>document.body.click());await p.waitForTimeout(150);await skipTalk(p);chk(tag+' tap skips the drive',await p.evaluate(()=>!__rb.DRV&&__rb.G&&__rb.G.li===15));
+  await p.evaluate(()=>{__rb.rb.lvl=20;__rb.rb.voy.at[15]='';__rb.play(15)});await p.waitForTimeout(200);const drv0=await p.evaluate(()=>!!__rb.DRV);
+  await p.evaluate(()=>document.body.click());const drv1=await p.evaluate(()=>!!__rb.DRV);await p.waitForTimeout(150);await skipTalk(p);
+  chk(tag+' tap skips the drive',drv0&&!drv1&&await p.evaluate(()=>!__rb.DRV&&__rb.G&&__rb.G.li===15),[drv0,drv1]);
   // auto-continue: no offer, the Next cluster button fills and goes on by itself
   await p.evaluate(()=>{__rb.rb.bit=0;__rb.rb.eth=0;__rb.rb.sol=0;__rb.rb.lvl=20;__rb.rb.seen.w1_mid=1;__rb.newGame('solo',12)});await p.waitForTimeout(300);await clearField(p);await until(p,()=>!document.getElementById('msg').hidden,10000);await p.waitForTimeout(200);
   chk(tag+' auto-continue armed',await p.evaluate(()=>!!__rb.AUTO&&!document.getElementById('fitC')),await p.evaluate(()=>[!!__rb.AUTO,!!__rb.bestUp()]));await p.waitForTimeout(5300);
@@ -89,7 +95,8 @@ for(const [dev,tag] of [[devices['iPhone 13'],'phone'],[{viewport:{width:1280,he
   await ctx.addInitScript(()=>{if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('riftdash2',JSON.stringify({rb:{lvl:3,cal:{coins:['bit','usd'],style:'careful',goal:'story'},seen:{boot:1,boot2:1,launch:1}}}))}});
   await p.goto('http://127.0.0.1:8766/#test');await p.waitForTimeout(600);await p.click('#setB');await p.waitForTimeout(200);await p.click('#watchB');await p.waitForTimeout(1500);
   chk('rm still, no video',await p.evaluate(()=>!!__rb.CN&&!document.getElementById('cine').classList.contains('vid')&&!document.getElementById('cnVid')));
-  const c1=await p.evaluate(()=>document.getElementById('cnCap').textContent);await p.waitForTimeout(3000);const c2=await p.evaluate(()=>document.getElementById('cnCap').textContent);chk('rm captions advance',c1&&c2&&c1!==c2,[c1,c2]);
+  const c1=await p.evaluate(()=>document.getElementById('cnCap').textContent);await until(p,c=>{const e=document.getElementById('cnCap');return e.textContent!==c&&e.classList.contains('on')},6000,c1);const c2=await p.evaluate(()=>document.getElementById('cnCap').textContent);
+  const caps=await p.evaluate(()=>fetch('intro/captions.json').then(r=>r.json()).then(d=>d.captions.map(c=>c.en)));chk('rm captions advance',c1===caps[0]&&c2===caps[1],[c1,c2]);
   await p.evaluate(()=>document.getElementById('cine').click());await p.waitForTimeout(200);chk('seen: tap skips, back to settings',await p.evaluate(()=>!__rb.CN&&!document.getElementById('sets').hidden));
   await ctx.close()}
 console.log('ok',ok.length);if(bad.length)console.log('FAIL',bad);console.log(errs);await b.close()})();
