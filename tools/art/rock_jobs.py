@@ -27,7 +27,10 @@ GUN = {k: _mix('#353c4a', v[3], .28) for k, v in PAL.items()}
 GUN['saturn'] = _mix('#262c3a', PAL['saturn'][3], .18)   # Saturn: darker still, so t1 (pale grey-blue rock) and t2 split clearly
 GUN['gold'] = _mix('#3a3430', PAL['gold'][3], .22)   # v5r33: a warm dark strap on the tan stone; v5r32: a dark strap, so the gold is only in the veins, nuggets and crystals
 for k in PAL: PAL[k][1] = GUN[k]
-def pal(k): b, bd, c, r, i = PAL[k]; return {'body': b, 'band': bd, 'crys': c, 'rim': r, 'ice': i, 'gold': int(k == 'gold')}
+# v5r34: one jackpot-rock rule on every stop: the stop's own stone with the same gold veins, nuggets, warm strap and gold crystals
+# ('gold<stop>', e.g. goldmars); the tan 'gold' atlas stays as the fallback (the glossy pale look on Mars came from the tan body + sweep)
+for k in [k for k in PAL if k != 'gold']: PAL['gold' + k] = [PAL[k][0], GUN['gold'], PAL['gold'][2], PAL['gold'][3], 0]
+def pal(k): b, bd, c, r, i = PAL[k]; return {'body': b, 'band': bd, 'crys': c, 'rim': r, 'ice': i, 'gold': int(k.startswith('gold'))}
 J = []
 for v, seed in ((0, 1), (1, 4)):
     for t in (1, 2, 3): J.append({'name': 'mask-v%d-t%d' % (v, t), 'seed': seed, 'tier': t, 'pal': pal('earth'), 'masks': ['rock', 'cry', 'band'], 'only': 1})
@@ -36,7 +39,7 @@ for sp in 'vpc':
 for k in PAL:
     for v, seed in ((0, 1), (1, 4)):
         for t in (1, 2, 3): J.append({'name': '%s-v%d-t%d' % (k, v, t), 'seed': seed, 'tier': t, 'pal': pal(k)})
-    for sp in ('' if k == 'gold' else 'vpc'):   # the gold rock is only ever a plain kind
+    for sp in ('' if k.startswith('gold') else 'vpc'):   # the gold rock is only ever a plain kind
         for t in (1, 2, 3): J.append({'name': '%s-v0-t%d-%s' % (k, t, sp), 'seed': 1, 'tier': t, 'pal': pal(k), 'spec': sp})
 # v5r20: damage renders: each hit stage of a 2- or 3-hit rock is its own Cycles render (a chunk knocked out, ~15% darker per hit)
 J += [dict(j, name=j['name'] + '-d%d' % d, dmg=d) for j in list(J) if not j.get('only') for d in range(1, j['tier'])]
