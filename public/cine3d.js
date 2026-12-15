@@ -93,23 +93,27 @@ function fit(src, len, flip) {
 // small lift on the emissive lights, and an ink outline from an inverted hull (the mesh pushed out along its normals, back faces
 // only, in the outline colour); its width is set in world units, so the ark and the skiff carry the same line.
 let GRAD = null; const TOON_K = .42, TOON_M = .55;
+// v5r35: the close return views use two tones (shadow, lit) and read the hull texture half from a far mip (its average colour),
+// so the panel lines flatten into colour blocks; the launch keeps three tones
+let GRAD2 = null;
+function toonGrad2() { if (GRAD2) return GRAD2; const d = new Uint8Array([92, 92, 92, 255, 255, 255]); GRAD2 = new THREE.DataTexture(d, 6, 1, THREE.RedFormat); GRAD2.minFilter = GRAD2.magFilter = THREE.NearestFilter; GRAD2.generateMipmaps = false; GRAD2.needsUpdate = true; return GRAD2 }
 function toonGrad() { if (GRAD) return GRAD; const d = new Uint8Array([46, 46, 128, 128, 255, 255]); GRAD = new THREE.DataTexture(d, 6, 1, THREE.RedFormat); GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.generateMipmaps = false; GRAD.needsUpdate = true; return GRAD }
-function toonify(root, olW, ink, bias, keep) {   // keep: outline only, the materials stay (the skiff keeps its game-sprite look)
+function toonify(root, olW, ink, bias, keep, flat = 0) {   // keep: outline only, the materials stay (the skiff keeps its game-sprite look)
   root.updateMatrixWorld(true); const ws = new THREE.Vector3(), meshes = []; root.traverse(o => { if (o.isMesh && !o.userData.ol) meshes.push(o) });
   for (const o of meshes) {
     const ms = [].concat(o.material), nm = ms.map(m => { if (!m || keep || m.isMeshToonMaterial || m.isShaderMaterial) return m;
-      const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: toonGrad(), emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveMap: m.emissiveMap || null, emissiveIntensity: (m.emissiveIntensity || 1) * 1.15,
+      const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: flat ? toonGrad2() : toonGrad(), emissive: m.emissive ? m.emissive.clone() : 0x000000, emissiveMap: m.emissiveMap || null, emissiveIntensity: (m.emissiveIntensity || 1) * 1.15,
         transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest || 0, side: m.side, depthWrite: m.depthWrite, vertexColors: !!m.vertexColors });   // the containers' paint is in the vertex colours
       const mr = m.metalnessMap || m.roughnessMap || null, mt = m.metalness != null ? m.metalness : 0;
       t.color.multiplyScalar(TOON_K);
       t.onBeforeCompile = sh => { sh.uniforms.mrMap = { value: mr }; let f = sh.fragmentShader;
-        if (t.map) f = f.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, ' + bias.toFixed(2) + ' )'));
+        if (t.map) f = f.replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )', flat ? 'mix( texture2D( map, vMapUv, ' + bias.toFixed(2) + ' ), texture2D( map, vMapUv, ' + (bias + 4).toFixed(2) + ' ), ' + flat.toFixed(2) + ' )' : 'texture2D( map, vMapUv, ' + bias.toFixed(2) + ' )'));
         // metal reads darker than its base colour (PBR shows it by reflection, which a toon shader has not got), and a thin ink rim
         // where the surface turns away from the camera carries the outline on curved hull parts
         f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + (mr && t.map ? '  diffuseColor.rgb *= mix( 1.0, ' + TOON_M.toFixed(2) + ', texture2D( mrMap, vMapUv ).b * ' + mt.toFixed(2) + ' );\n' : ''));
         f = f.replace('#include <opaque_fragment>', '  { float fr = 1.0 - abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ); outgoingLight = mix( outgoingLight, vec3( 0.03, 0.04, 0.08 ), smoothstep( .78, .9, fr ) * .85 ); }\n#include <opaque_fragment>');
         sh.fragmentShader = (mr && t.map ? 'uniform sampler2D mrMap;\n' : '') + f };
-      t.customProgramCacheKey = () => 'toon' + bias; return t });
+      t.customProgramCacheKey = () => 'toon' + bias + '_' + flat; return t });
     o.material = Array.isArray(o.material) ? nm : nm[0];
     if (!olW || !o.geometry.attributes.normal) continue;
     o.getWorldScale(ws); const k = olW / Math.max(1e-6, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3);
@@ -343,7 +347,7 @@ export function play(opts) {
   let arkPts = null, arkR = 1; const arkC = new THREE.Vector3();   // v5r27: points on the ark's hull, its centre and bounding radius, in its own frame
   let ark = null, plat = null, platGo = new THREE.Vector3(-2.6, -.5, 2.2), tail = new THREE.Vector3(), hang = new THREE.Vector3(), platIn = new THREE.Vector3(), platOut = new THREE.Vector3(), engY = [0, 0];
   function stage(arkSrc, platSrc) {
-    ark = toonify(fit(arkSrc, ARK_LEN, true), .009, 0x0b0f1c, 1.3); world.add(ark);   // v5r34: the toon ark
+    ark = toonify(fit(arkSrc, ARK_LEN, true), .009, 0x0b0f1c, kind === 'return' ? 2.6 : 1.3, 0, kind === 'return' ? .75 : 0); world.add(ark);   // v5r34: the toon ark; v5r35: flatter on the close return views
     // a 3/4 hero angle: nose to the right and slightly toward the camera (v5r19: each return stop has its own angle)
     ark.rotation.set(.06, -.68, 0);
     if (kind === 'return') ark.rotation.set(RS.pitch, RS.yaw, RS.roll);
@@ -386,7 +390,7 @@ export function play(opts) {
       dP0.copy(bayP).add(new THREE.Vector3(-2.6, -2.1, 1.2)); dC.copy(bayP).add(new THREE.Vector3(-.5, -2.0, .4));
       // v5r26: the emissive fallback: the skiff glows faintly with its own colours (emissive map = its base map), so no face of it falls to black
       plat.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); for (const m of [].concat(o.material)) if (m && 'emissive' in m && m.emissive.getHex() === 0) { if (m.map && !m.emissiveMap) { m.emissiveMap = m.map; m.emissive.setHex(0xffffff); m.emissiveIntensity = .2 } else { m.emissive.setHex(0x2a3040); m.emissiveIntensity = Math.max(m.emissiveIntensity || 0, .5) } } } });
-      world.remove(plat); ark.add(plat); plat.scale.setScalar(.42); plat.rotation.set(0, 0, 0); plat.traverse(o => { o.renderOrder = 5 });   // v5r25: after the bay's well, so the skiff shows inside it
+      world.remove(plat); ark.add(plat); plat.scale.setScalar(.315); plat.rotation.set(0, 0, 0); plat.traverse(o => { o.renderOrder = 5 });   // v5r25: after the bay's well, so the skiff shows inside it   // v5r35: 25% smaller, so its pods sit inside the hatch frame
       door.visible = false; sweep.visible = false; doorGlow.position.copy(bayP).add(new THREE.Vector3(0, -.06, 0)); doorLight.position.copy(bayP).add(new THREE.Vector3(0, -.4, 0));
     }
   }
