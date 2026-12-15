@@ -741,7 +741,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       const seed = k.seed || 0, spd = RM ? 0 : (.25 + (seed % 7) * .06) * (seed % 2 ? 1 : -1);
       if (im.userData.toy) e3.set(.3 + (RM ? 0 : Math.sin(time * .6 + seed) * .12), ((seed % 11) - 5) * .1 + time * spd * .7, ((seed % 9) - 4) * .03); else e3.set((seed % 13) * .48 + time * spd, ((seed % 11) - 5) * .06, ((seed % 9) - 4) * .03 + (RM ? 0 : Math.sin(time * .5 + seed) * .03));   // v5r7: toy rocks face the camera like their sprites and turn on their own vertical axis
       q.setFromEuler(e3); sc3.set(sx, sy, sz); m4.compose(v3, q, sc3);
-      const fl = (k.flash > 0 ? 1.4 * Math.min(1, k.flash / .12) : 0) + (k.wf > 0 ? 1.6 : 0),   /* v5r37: k.wf = the Supernova front crossing it: a white frame, no tint */
+      const fl = (k.flash > 0 ? (k._nv ? .5 : 1.4) * Math.min(1, k.flash / .12) : 0) + (k.wf > 0 ? 1.8 * Math.pow(Math.min(1, k.wf / .14), 2) : 0),   /* v5r37: k.wf = the Supernova front crossing it: white, no tint; v5r38: fading (squared) over .14 s, so the flash runs outward with the front, and a wave rock's own hit flash is light */
         pulse = r.p[5] ? r.p[5] * (RM ? .5 : .35 + .35 * Math.sin(time * (k.k === 'k' ? 3 : 5) + seed)) : 0;
       if (fam && k.max >= 3 && halos.count < CAP) {   // the crystal glow sits on the floor behind the rock, so it rims the silhouette
         hv.set(wx(k.x + k.w / 2), wy(k.y + k.h / 2, 1), 1); const hs = s * (3.0 + (RM ? 0 : .25 * Math.sin(time * 2.2 + seed))); hsc.set(hs * 1.15, hs, 1); m5.compose(hv, qFace, hsc);
@@ -766,6 +766,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
     rails.count = 0; rails.instanceMatrix.needsUpdate = true;   // v5r7: no lane lines (they read as wires); the row's motion shows the lane
     if (B && B.hp <= 0 && !B._dead) { B._dead = 1; const bk = { rk: BOSSLOOK[o.bossW || 0], w: B.w, h: B.h }; spawnShards(bk, B.x + B.w / 2, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1); spawnShards(bk, B.x + B.w / 2 - 20, B.y + B.h / 2, '#fff1d0', '#ff7a2f', RM, 1) }
     if (G.cut && G.cut.n !== cutN) { cutN = G.cut.n; for (let i = 0; i < S.n; i++) if (S.p[i * 3 + 1] - S.p[i * 3 + 2] * .6 < G.cut.y) S.l[i] = Math.min(S.l[i], .1); for (let i = 0; i < D.n; i++) if (D.p[i * 3 + 1] - D.p[i * 3 + 2] * .6 < G.cut.y) D.l[i] = Math.min(D.l[i], .08) }   // v5r37: a new toast clears the debris in its band (index.html toastClear)
+    if (G.cutL) { const y = G.cutL; for (let i = 0; i < S.n; i++) if (S.l[i] > .1 && S.p[i * 3 + 1] - S.p[i * 3 + 2] * .6 < y) S.l[i] = .1; for (let i = 0; i < D.n; i++) if (D.l[i] > .08 && D.p[i * 3 + 1] - D.p[i * 3 + 2] * .6 < y) D.l[i] = .08 }   // v5r38: and while it is up, so nothing flies up beside it
     stepShards(dt);
 
     // boss: one giant body per world

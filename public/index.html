@@ -1533,7 +1533,7 @@ function sprRock(k){const t=tierK(k);if(!t||!G||!G.stopK||k.lock)return false;co
   const sp=SACC[k.k]?k.k:'',var_=sp?0:Math.abs(Math.floor((k.seed||0)*(k.seed%1?97:1)))%2,dm=k.max-k.hp,st=dm<=0?0:Math.min(t-1,Math.max(1,Math.ceil(dm/k.max*(t-1)-1e-6))),i=(sp?M.base['s'+sp]:M.base['v'+var_])+M.tier0[t-1]+st,
     a=M['v'+var_]||M.v0,fw=M.fw,fh=M.fh,sx=(i%M.cols)*fw,sy=Math.floor(i/M.cols)*fh,pop=!RM&&k.flash>0?1+.05*Math.min(1,k.flash/.12):1,dw=k.w*RSZ[t]/a.w*pop,dh=dw*fh/fw,x=k.x+k.w/2-a.cx*dw,y=k.y+k.h/2-a.cy*dh+(t===3?2:0);
   const src=k.jack?(rockAtlas('gold'+G.stopK)||rockAtlas('gold')||rockGold(at,G.stopK)):TTINT[k.k]?rockTint(at,G.stopK,TTINT[k.k]):at;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);if(k.jack)jackShine(src,sx,sy,fw,fh,x,y,dw,dh,k);
-  if(k.flash>0||k.wf>0){cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=k.wf>0?.85:Math.min(1,k.flash/.12)*.3;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);if(k.wf>0)cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);cx.restore()}   // v5r14: a crack stage is quiet (the break gets the burst)
+  if(k.flash>0||k.wf>0){cx.save();cx.globalCompositeOperation='lighter';cx.globalAlpha=k.wf>0?Math.max(.85*wfK(k),k.flash>0?Math.min(1,k.flash/.12)*.3:0):Math.min(1,k.flash/.12)*.3;cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);if(k.wf>0&&wfK(k)>.4)cx.drawImage(src,sx,sy,fw,fh,x,y,dw,dh);cx.restore()}   // v5r14: a crack stage is quiet (the break gets the burst)
   if(sp&&M.mk&&!RM){const mx=x+M.mk.cx*dw,my=y+M.mk.cy*dh,mr=M.mk.r*dw*(1.15+.2*Math.sin(G.t*(sp==='c'?7:3.2)+k.seed));cx.save();cx.globalCompositeOperation='lighter';const mg=cx.createRadialGradient(mx,my,0,mx,my,mr);mg.addColorStop(0,SACC[sp]+'38');mg.addColorStop(1,SACC[sp]+'00');cx.fillStyle=mg;cx.beginPath();cx.arc(mx,my,mr,0,7);cx.fill();cx.restore()}   // v5r14: the special marker breathes (volatile faster)
   k._sc=k.jack?'#ffc84a':M.pal&&M.pal[G.stopK]||null;return true}
 
@@ -1862,13 +1862,14 @@ function step(dt){if(!G||G.paused||G.over||TK||!$('msg').hidden)return;if(G.intr
   if(G.mode!=='duel'&&!G.balls.length){buzz([30,40,60]);G.lives--;G.spd=0;G.lost++;vaultHit();if(G.mode==='solo'&&G.li===0&&G.lost===1)toast('Tray 212 shifted. Hold the lane.','#ffb0bc');G.combo=0;if(G.lives>0)setTimeout(()=>bark('life'),400);sfx(140,.4,'sawtooth',.06,60);G.fx.wide=G.fx.fire=G.fx.laser=0;
     if(G.lives<=0){fail();return}serve(G.pads[0]);if(G.pads[1])serve(G.pads[1]);hud()}
   // drops
-  for(let i=G.drops.length-1;i>=0;i--){const d=G.drops[i];if(d.fan&&fanStep(d,dt))continue;if(d.dir==null)d.dir=d.k==='hush'?1:(G.lastDir||1);if(d.g){d.vy=Math.min(250,d.vy+320*dt);d.vx*=Math.pow(.5,dt);d.x+=d.vx*dt;if(d.x<6){d.x=6;d.vx=Math.abs(d.vx)}else if(d.x>FW-6){d.x=FW-6;d.vx=-Math.abs(d.vx)}d.y+=d.vy*dt;const p=G.pads[0];if(d.vy>0&&Math.abs(d.x-p.x)<90&&d.y>p.y-130)d.x+=(p.x-d.x)*Math.min(1,dt*3)}else d.y+=(d.vy||120)*dt*d.dir;if(G.fx.hole>0&&d.dir>0&&G.mode!=='duel')holePull(d,G.pads[0],dt);else if(d.dir>0&&G.mode!=='duel'&&CAPS.includes(d.k)){const hw=capW(d.k)/2+6;d.x=Math.max(hw,Math.min(FW-hw,d.x));const p=G.pads[0],dy=p.y-d.y;if(dy>-6&&dy<120&&Math.abs(d.x-p.x)<padW(p)/2+56)d.x+=(p.x-d.x)*Math.min(1,dt*2.6)}   /* v5r31: a capsule close to the skiff drifts into it */pillAvoid(d,dt);d.spin=(d.spin||0)+dt*5;let got=null;
+  pillCap(dt);for(let i=G.drops.length-1;i>=0;i--){const d=G.drops[i];if(d.fan&&fanStep(d,dt))continue;if(d.dir==null)d.dir=d.k==='hush'?1:(G.lastDir||1);if(d.g){d.vy=Math.min(250,d.vy+320*dt);d.vx*=Math.pow(.5,dt);d.x+=d.vx*dt;if(d.x<6){d.x=6;d.vx=Math.abs(d.vx)}else if(d.x>FW-6){d.x=FW-6;d.vx=-Math.abs(d.vx)}d.y+=d.vy*dt;const p=G.pads[0];if(d.vy>0&&Math.abs(d.x-p.x)<90&&d.y>p.y-130)d.x+=(p.x-d.x)*Math.min(1,dt*3)}else d.y+=(d.vy||120)*dt*d.dir;if(G.fx.hole>0&&d.dir>0&&G.mode!=='duel')holePull(d,G.pads[0],dt);else if(d.dir>0&&G.mode!=='duel'&&CAPS.includes(d.k)){const hw=capW(d.k)/2+6;d.x=Math.max(hw,Math.min(FW-hw,d.x));const p=G.pads[0],dy=p.y-d.y;if(dy>-6&&dy<120&&Math.abs(d.x-p.x)<padW(p)/2+56)d.x+=(p.x-d.x)*Math.min(1,dt*2.6)}   /* v5r31: a capsule close to the skiff drifts into it */pillAvoid(d,dt);pillIn(d,dt);d.spin=(d.spin||0)+dt*5;let got=null;
     for(const p of G.pads){const w=padW(p),cb=p===G.pads[0]&&G.mode!=='duel'?CRAB[effT('cra')]*boost('cra'):0;if(p.dir===d.dir&&d.y>p.y-10-cb/2&&d.y<p.y+10+cb/2&&Math.abs(d.x-p.x)<w/2+8+cb)got=p}
     if(!got&&G.mode!=='duel'&&d.dir>0){const p=G.pads[0],pr=CRAP[effT('cra')]*boost('cra');if(pr&&TOK[d.k]&&Math.hypot(d.x-p.x,d.y-p.y)<pr)d.x+=(p.x-d.x)*Math.min(1,dt*5);if(d.k==='rug'&&effT('cra')>=3)d.warn=d.y>p.y-(d.vy||120)*.5-10}
     if(!got&&G.core.k==='magnet'&&d.dir>0&&d.k!=='rug'&&d.k!=='hush'){const p=G.pads[0];if(Math.hypot(d.x-p.x,d.y-p.y)<140)d.x+=(p.x-d.x)*Math.min(1,dt*4)}
     if(got){G.drops.splice(i,1);collect(d,got)}else if(d.y>FH+20||(d.dir<0&&d.y<-20))G.drops.splice(i,1)}
   if(G.mode!=='duel')dropSpace(dt);
-  for(let i=G.parts.length-1;i>=0;i--){const q=G.parts[i];q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=520*dt;q.a+=q.va*dt;if(q.l<=0)G.parts.splice(i,1)}
+  {const ty=toastY();G.cutL=ty?(ty-FY)/SC+16/SC:0}   /* v5r38: while a top toast is up its band stays clear: debris that flies up into it fades within a tenth of a second (2D here, 3D in field3d) */
+  for(let i=G.parts.length-1;i>=0;i--){const q=G.parts[i];q.l-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=520*dt;q.a+=q.va*dt;if(G.cutL&&q.y<G.cutL)q.l=Math.min(q.l,.1);if(q.l<=0)G.parts.splice(i,1)}
   for(const k of G.bricks){if(k.flash>0)k.flash-=dt;if(k.wf>0)k.wf-=dt}if(G.shake>0)G.shake-=dt;if(G.flashT>0)G.flashT-=dt;for(const l of G.links)l.l-=dt;if(G.bark)G.bark.t-=dt;
   if(G.L.surv){if(Math.floor(G.t)!==G.ts){G.ts=Math.floor(G.t);hud()}G.wv=(G.wv||0)+dt;if(G.wv>=45||!G.bricks.some(k=>k.hp>0&&k.hp!==Infinity)){const wave=G.wv>=45;G.wv=0;survRow(wave?3:2,wave);if(wave){toast('Meteor wave','#ff3b5c');if(!RM)G.shake=Math.max(G.shake,.12)}}}
   else if(G.mode!=='duel'&&!(G.slow>0)&&!(G.mirQ&&G.mirQ.length)&&!G.bricks.some(k=>k.hp>0&&k.hp!==Infinity))win()}
@@ -1930,7 +1931,7 @@ function hitBrick(k,dmg){if(k.k==='B'&&(k.lock||k.fade>0)){k.flash=.12;sfx(180,.
   if(G.fx.contract>0&&/[123lmpsh]/.test(k.k)){G.fx.contract=0;const col=crys(k)[1];let n=0;toast('Prism flash','#d8e8ff');sfx(990,.4,'triangle',.07,1980);
     for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&o.k!=='B'&&crys(o)[1]===col&&n<10){n++;const d=n*35;(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0){G.links.push({x1:cx_,y1:cy_,x2:o.x+o.w/2,y2:o.y+o.h/2,l:.55,j:[Math.random()-.5,Math.random()-.5]});hitBrick(o,9)}},d))(G)}}
   if(k.k==='v'){const gift=G.mode==='solo'&&G.li===0&&!(rb.seenPow||{}).pup&&!G.gift;if(gift)G.gift=1;const luck=1+lvlOf('luck')*.2,n=gift?2:Math.max(1,Math.round((1+Math.random()*2)*luck))+(G.L.mods&&G.L.mods.includes('dry')?1:0);const jz=juiceOn(),grp=[];for(let i=0;i<n;i++){const tk=gift?'pup':(t=>t==='sol'&&G.mode==='solo'&&rb.stars[G.li]>0?'bit':t)(rollTok(G.L.w)),hw=jz?capW(tk)/2+6:16,tx=jz?cx_:cx_+(i-n/2)*10;grp.push({x:tx,y:jz?cy_:gift?cy_-i*22:cy_,k:tk,vy:110+Math.random()*40})}if(jz)fanPush(grp,cx_,cy_,(G.ban||G.novaAcc)?(G.capQ=G.capQ||[]):G.drops);else G.drops.push(...grp)}   /* v5r34: a multi-drop bursts out in a fan (fanPush), duplicates merged into one pill */
-  else if(k.k!=='B'&&Math.random()<.07){const tk=rollTok(G.L.w),jz=juiceOn()&&TOK[tk],hw=jz?capW(tk)/2+6:16,tx=jz?Math.max(hw,Math.min(FW-hw,cx_)):cx_;{const nd={x:tx,y:jz?gridBelow(tx,cy_,hw):cy_,k:tk,vy:115};if(jz)freeX(nd);G.drops.push(nd)}}
+  else if(k.k!=='B'&&Math.random()<.07){const tk=rollTok(G.L.w),jz=juiceOn()&&TOK[tk],hw=jz?capW(tk)/2+6:16,mx=jz?Math.max(hw,pillM({k:tk})):hw,tx=jz?Math.max(mx,Math.min(FW-mx,cx_)):cx_;{const nd={x:tx,y:jz?gridBelow(tx,cy_,hw):cy_,k:tk,vy:115};if(jz)freeX(nd);G.drops.push(nd)}}
   capDrop(k,cx_,cy_);
   if(k.k==='c'){sfx(90,.35,'sawtooth',.08,40);for(const o of G.bricks)if(o!==k&&o.hp>0&&o.hp!==Infinity&&Math.abs(o.x+o.w/2-cx_)<o.w*1.6&&Math.abs(o.y+o.h/2-cy_)<o.h*2.4)(g=>setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,9)},60))(G)}
   if(k.k==='k'&&!G.bricks.some(o=>o.k==='k'&&o.hp>0)){for(const o of G.bricks)if(o.lock){if(o.k==='B'){o.lock=0;continue}o.lock=false;o.hp=o.max=2;o.k='l';o.flash=.3;if(o.rk)o.rk=Object.assign({},o.rk,{c:'#8a94a2',v:'#e3b95c',p:[.6,.5,0,.4,0,0]})}toast('The iron opens','#e3b95c');sfx(660,.3,'triangle',.07,1320)}
@@ -1993,7 +1994,8 @@ const easeBack=t=>{const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1
 // two on screen (a third waits in a short queue and the older one leaves early), kept 16 px inside the field, never on top of each
 // other. A number holds for a moment, then flies into the score pill, and the score counts up as it lands (G.pend is what is
 // still in the air; the pill shows G.score - G.pend). Reduced motion: no pop, rise or flight; the score updates at once.
-const FTS={n:22,c:36,w:15};
+const FTS={n:22,c:36,w:15},FTD={n:30,c:42,w:17};   /* v5r38: on a desktop (the narrow field between the side panels) a plain number is 30 px (its digits ~28 px with the outline), so it still lands */
+function ftB(t){return (SIDE&&SIDE()?FTD:FTS)[t]}
 function ftDone(f){if(f&&f.pts){G.pend=Math.max(0,(G.pend||0)-f.pts);f.pts=0}}
 function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]),tier=o.tier||'n';
   if(o.pts){if(!RM)G.pend=(G.pend||0)+o.pts;
@@ -2004,9 +2006,9 @@ function fText(x,y,txt,o){if(!G)return;o=o||{};const L=G.ft||(G.ft=[]),Q=G.ftQ||
   Q.push({x,y,txt,t:0,d:o.d||.5,tier,col:o.col||'#fff6dc',sub:o.sub||null,pts:RM?0:(o.pts||0),key:o.key||null});
   while(Q.length>3)ftDone(Q.shift())}
 function ftGs(f){return Math.min(1.35,1+.12*(f.mg||0))}   // v5r36: a merged number is drawn bigger (12% per merge, up to 35%)
-function ftFont(f){return '800 '+(FTS[f.tier]*ftGs(f)/SC).toFixed(1)+'px Sora,sans-serif'}
-function ftSize(f){cx.save();cx.font=ftFont(f);const sz=FTS[f.tier]*ftGs(f)/SC,gx=SIDE&&SIDE()?32/SC:Math.max(24/SC,(40-FX)/SC);f.hw=cx.measureText(f.txt).width/2+3;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;f.x=Math.max(gx+f.hw,Math.min(FW-gx-f.hw,f.x));cx.restore()}
-function ftPlace(f,live){cx.font=ftFont(f);const sz=FTS[f.tier]*ftGs(f)/SC,g=16/SC,gx=SIDE&&SIDE()?32/SC:Math.max(24/SC,(40-FX)/SC),hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;   /* v5r32: a number with a label above it keeps the label's room too */
+function ftFont(f){return '800 '+(ftB(f.tier)*ftGs(f)/SC).toFixed(1)+'px Sora,sans-serif'}
+function ftSize(f){cx.save();cx.font=ftFont(f);const sz=ftB(f.tier)*ftGs(f)/SC,gx=SIDE&&SIDE()?32/SC:Math.max(24/SC,(40-FX)/SC);f.hw=cx.measureText(f.txt).width/2+3;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;f.x=Math.max(gx+f.hw,Math.min(FW-gx-f.hw,f.x));cx.restore()}
+function ftPlace(f,live){cx.font=ftFont(f);const sz=ftB(f.tier)*ftGs(f)/SC,g=16/SC,gx=SIDE&&SIDE()?32/SC:Math.max(24/SC,(40-FX)/SC),hw=cx.measureText(f.txt).width/2+3;f.hw=hw;f.h=f.sub?sz*1.05+2*(sz*.25+9/SC):sz*1.05;   /* v5r32: a number with a label above it keeps the label's room too */
   // v5r33: kept 40 px inside the screen edges, off the core (it steps above it, or below near the top), never lower than 60 px over
   // the skiff, and off the other numbers; a number that lands over rocks gets a soft dark plate (f.ov)
   const hl=Math.max(hudY(),toastY()),top=Math.max(g+f.h,hl?(hl-FY)/SC+f.h/2+6/SC:0),p=G.pads&&G.pads[0],low=Math.min(FH-80,p&&p.dir!==-1?p.y-60/SC:FH-80);f.x=Math.max(gx+hw,Math.min(FW-gx-hw,f.x));   /* v5r34: never above the HUD line (the score and combo pills) */
@@ -2021,13 +2023,13 @@ function banRect(){const B=G&&G.ban;if(!B||B.t>=B.d)return null;const nz=Math.mi
 let SCT=null;function scoreTgt(){const r=$('hScore').getBoundingClientRect();return {x:(r.left+r.width/2-FX)/SC,y:(r.top+r.height/2-FY)/SC}}   // v5r35: the pill's lower edge: the canvas is under the HUD, so a number ends at the pill (and fades into it), never under it
 function drawFt(dt){const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]);
   while(Q.length){const live=L.filter(f=>!f.ret);if(live.length<2)L.push(ftPlace(Q.shift(),live));else if(live[0].t>.18){live[0].ret=1;live[0].t=Math.max(live[0].t,live[0].d);L.push(ftPlace(Q.shift(),live.slice(1)))}else break}
-  if(!L.length)return;const tg=scoreTgt(),C0=cx;cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
+  if(!L.length)return;const tg=scoreTgt(),C0=cx;{const r=$('hScore').getBoundingClientRect();SCR={l:(r.left-FX)/SC,t:(r.top-FY)/SC,r:(r.right-FX)/SC,b:(r.bottom-FY)/SC}}cx.save();cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
   cxT.save();cxT.translate(FX,FY);cxT.scale(SC,SC);cxT.textAlign='center';cxT.textBaseline='middle';cxT.lineJoin='round';   /* v5r36: a number on its way into the score pill is drawn on the top canvas, over the pill, and ends on its centre */
   const B=G.ban,pl=!!(B&&B.t>-.02&&B.t<B.d+.16);   /* v5r36: while a jackpot or supernova plate is up, the small numbers are hidden (their points still count) */
   {const ty=toastY();for(const f of L)if(f.t<f.d&&!f.ret&&f.ty!==ty){f.ty=ty;if(ty&&(f.y-f.h/2)*SC+FY<ty)ftPlace(f,L.filter(o=>o!==f&&!o.ret))}}   /* v5r35: a toast that comes up after a number moves the number under it */
   for(let i=L.length-1;i>=0;i--){const f=L[i];f.t+=dt;const fly=f.pts>0&&!RM,end=f.d+(fly?(f.ret?.26:.34):.22);if(f.t>=end){L.splice(i,1);ftDone(f);if(fly)scorePing();continue}
     if(f.bt!=null)f.bt+=dt;if(pl)continue;const up=fly&&f.t>=f.d;cx=up?cxT:C0;
-    const sz=FTS[f.tier]*ftGs(f)/SC;let x=f.x,y=f.y,s=1,a=1;
+    const sz=ftB(f.tier)*ftGs(f)/SC;let x=f.x,y=f.y,s=1,a=1;
     if(f.t<f.d){s=RM?1:f.t<.14?.5+.5*easeBack(f.t/.14):1;if(!RM&&f.bt!=null&&f.bt<.2)s*=1+.22*Math.sin(Math.PI*f.bt/.2);y=f.y-(RM?0:8*(1-Math.pow(1-Math.min(1,f.t/f.d),2)))}
     else{const v=(f.t-f.d)/(end-f.d);if(fly){const e=v<.5?2*v*v:1-Math.pow(2-2*v,2)/2,P=flyP(f.x,f.y-8,tg.x,tg.y,e);x=P[0];y=P[1];s=1-.6*e;a=v<.5?1-.3*e:Math.pow(Math.max(0,(.8-v)/.3),1.4)*.85}else a=1-v}   /* v5r37: gone by 80% of the flight, so no ghost of it sits on the score's digits */
     if(fly&&f.t>=f.d){const v=(f.t-f.d)/(end-f.d);ftTrail(f.x,f.y-8,tg.x,tg.y,v,f.col,sz*.22)}
@@ -2040,7 +2042,10 @@ function drawFt(dt){const L=G.ft||(G.ft=[]),Q=G.ftQ||(G.ftQ=[]);
 // v5r37: the flight path: straight on a phone (the pill is over the field); on a desktop, where the pill sits beside the field
 // above the side panel, the number rises first and then crosses to the pill's centre above the panel (a quadratic curve)
 function flyP(x0,y0,x1,y1,e){if(x1>=-4&&x1<=FW+4)return [x0+(x1-x0)*e,y0+(y1-y0)*e];const u=1-e;return [u*u*x0+2*u*e*x0+e*e*x1,u*u*y0+2*u*e*y1+e*e*y1]}
-function ftTrail(x0,y0,x1,y1,v,col,r){const E=w=>w<.5?2*w*w:1-Math.pow(2-2*w,2)/2;cx.save();cx.globalCompositeOperation='lighter';for(let i=1;i<=7;i++){const w=Math.max(0,v-i*.045);if(w<=0)break;const e=E(w),P=flyP(x0,y0,x1,y1,e),px=P[0],py=P[1];cx.globalAlpha=(1-i/8)*.55;cx.fillStyle=col;cx.beginPath();cx.arc(px,py,Math.max(1.2/SC,r*(1-i/9)),0,7);cx.fill()}cx.restore()}
+// v5r38: the dots stop at the score pill: each fades out over the last 12 px before the pill's edge and none is drawn on it (SCR,
+// the pill's box in field units, set by drawFt), so the trail never runs over the digits
+let SCR=null;function pillFade(x,y){if(!SCR)return 1;const dx=Math.max(SCR.l-x,0,x-SCR.r),dy=Math.max(SCR.t-y,0,y-SCR.b),d=Math.hypot(dx,dy);return Math.min(1,d*SC/12)}
+function ftTrail(x0,y0,x1,y1,v,col,r){const E=w=>w<.5?2*w*w:1-Math.pow(2-2*w,2)/2;cx.save();cx.globalCompositeOperation='lighter';for(let i=1;i<=7;i++){const w=Math.max(0,v-i*.045);if(w<=0)break;const e=E(w),P=flyP(x0,y0,x1,y1,e),px=P[0],py=P[1],pf=pillFade(px,py);if(pf<=0)continue;cx.globalAlpha=(1-i/8)*.55*pf;cx.fillStyle=col;cx.beginPath();cx.arc(px,py,Math.max(1.2/SC,r*(1-i/9)),0,7);cx.fill()}cx.restore()}
 // the score pill pulses as a number lands in it
 function scorePing(){if(RM)return;const c=$('hScore');c.classList.remove('hit');void c.offsetWidth;c.classList.add('hit')}
 // one main moment per big reward: a centred banner with the number largest (jackpot, supernova). With motion: a 70 ms hit-stop,
@@ -2080,32 +2085,33 @@ function hotCore(x,y,r,c,a){if(a<=0)return;const g=cx.createRadialGradient(x,y,0
 const SHK=document.createElement('canvas');
 function drawShock(dt){const L=G.shock;if(!L||!L.length)return;const r0=Math.min(DPRC,devicePixelRatio||1),W=Math.round(VW*r0),H=Math.round(VH*r0);if(SHK.width!==W||SHK.height!==H){SHK.width=W;SHK.height=H}
   const o=SHK.getContext('2d'),C0=cx,T=cx.getTransform();o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='source-over';o.globalAlpha=1;o.clearRect(0,0,W,H);o.setTransform(T);cx=o;cx.globalCompositeOperation='lighter';const big=Math.max(200,FW*.6);
-  for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const D=r.nv?.7:.5,u=r.t/D;if(u>=1){L.splice(i,1);continue}const e=1-Math.pow(1-u,r.nv?4:3),q=1-u;
+  for(let i=L.length-1;i>=0;i--){const r=L[i];r.t+=dt;const D=r.nv?NVD:.5,u=r.t/D;if(u>=1){L.splice(i,1);continue}const e=1-Math.pow(1-u,r.nv?NVE:3),q=1-u;
     const rr=r.nv?14+big*.95*e:14+big*e;
     if(r.nv){const k=Math.max(0,1-r.t/.2);hotCore(r.x,r.y,26+20*e,'#ffc8ec',.85*Math.pow(q,1.5));hotCore(r.x,r.y,14+6*(1-k),'#ffffff',k*k);   /* v5r37: an additive hot core that holds through the wave (white first, then pink) */
-      shockFront(r.x,r.y,rr,Math.min(1,q*1.5),r.i||(r.i=1+Math.random()*9),q);novaWhite(r,rr)}   /* the travelling front, and the one-frame white flash on each rock it crosses */
+      shockFront(r.x,r.y,rr,Math.min(1,q*1.8),r.i||(r.i=1+Math.random()*9),q);novaWhite(r,rr)}   /* the travelling front, and the one-frame white flash on each rock it crosses */
     else{glowIn(r.x,r.y,rr,r.c,.22*q*q);   /* the light inside the ring, 0 at the ring */
     {const k=Math.max(0,1-r.t/.26);hotCore(r.x,r.y,24*(1+.4*(1-k)),r.c,.75*k*k)}   /* the white-hot core, small, fading */
     ringBand(r.x,r.y,rr,22*q*q+3,r.c,Math.min(1,q*1.4))}}   /* one travelling crest, thick at first and thinner as it grows */
   cx=C0;
   {const sd=SIDE&&SIDE(),f=36*r0,xl=(sd?FX:0)*r0,xr=(sd?FX+FW*SC:VW)*r0,hy=Math.max(FY,hudY())*r0;o.setTransform(1,0,0,1,0,0);o.globalCompositeOperation='destination-in';
-   const gx0=sd?xl-f:xl,gx1=sd?xr+f:xr,mh=o.createLinearGradient(gx0,0,gx1,0),fe=Math.min(.45,f/Math.max(1,gx1-gx0));mh.addColorStop(0,'#0000');mh.addColorStop(fe,'#000f');mh.addColorStop(1-fe,'#000f');mh.addColorStop(1,'#0000');o.fillStyle=mh;o.fillRect(0,0,W,H);
+   const gx0=xl,gx1=xr,mh=o.createLinearGradient(gx0,0,gx1,0),fe=Math.min(.45,(sd?20*r0:f)/Math.max(1,gx1-gx0));   /* v5r38: on a desktop the ring fades over the last 20 px inside the field line and never reaches the side panel */mh.addColorStop(0,'#0000');mh.addColorStop(fe,'#000f');mh.addColorStop(1-fe,'#000f');mh.addColorStop(1,'#0000');o.fillStyle=mh;o.fillRect(0,0,W,H);
    const mv=o.createLinearGradient(0,hy,0,hy+f);mv.addColorStop(0,'#0000');mv.addColorStop(1,'#000f');o.fillStyle=mv;o.fillRect(0,0,W,H);o.globalCompositeOperation='source-over'}
   cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='lighter';cx.drawImage(SHK,0,0);cx.restore();cx.globalAlpha=1}
 // v5r37: the Supernova front: a hard, white-hot leading edge with a short pink falloff outside it and a long wake that fades
 // inward to nothing, plus short speed streaks riding just inside the edge, so a still frame reads as a wave travelling outward
-// (the v5r36 crest was symmetric and read as a bubble outline). All added light.
-function shockFront(x,y,rr,a,sd,q){if(rr<=2||a<=0)return;const E=2.5+7.5*q*q,N=120;
-  {const ri=Math.max(0,rr-E*3.2),g=cx.createRadialGradient(x,y,ri,x,y,rr);g.addColorStop(0,hexA('#ff8ad8',0));g.addColorStop(1,hexA('#ffa8de',a*.22));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,rr,0,TAU);cx.moveTo(x+ri,y);cx.arc(x,y,ri,TAU,0,true);cx.fill()}   /* a short pink afterglow just behind the front, nothing deeper inside */
-  cx.beginPath();for(let i=0;i<=N;i++){const t=i/N*TAU,ro=rr+1;i?cx.lineTo(x+Math.cos(t)*ro,y+Math.sin(t)*ro):cx.moveTo(x+ro,y)}
-  for(let i=N;i>=0;i--){const t=i/N*TAU,w=E*(.72+.28*Math.sin(t*7+sd)*Math.sin(t*3-sd*.7)),r1=rr-Math.max(1.2,w);cx.lineTo(x+Math.cos(t)*r1,y+Math.sin(t)*r1)}cx.closePath();
-  {const r0=Math.max(0,rr-E*1.05),bg=cx.createRadialGradient(x,y,r0,x,y,rr+1);bg.addColorStop(0,hexA('#ffb8e4',a*.12));bg.addColorStop(.55,hexA('#ffe4f4',a*.7));bg.addColorStop(.85,hexA('#ffffff',a));bg.addColorStop(1,hexA('#ffffff',a));cx.fillStyle=bg;cx.fill()}   /* the front: a white-hot band of uneven thickness (toon), hard at its leading edge and fading inward, thinning as it travels */
-  cx.lineWidth=1.6;cx.strokeStyle=hexA('#ff9ad8',a*.8);cx.beginPath();cx.arc(x,y,rr+1.8,0,TAU);cx.stroke();   /* its pink leading line */
-  ringBand(x,y,rr*.68,Math.max(2.5,E*.45),'#ff9ad8',a*.35);   /* a faint echo crest behind: two crests read as a wave, not a bubble */
-  cx.save();cx.lineCap='round';for(let i=0;i<9;i++){const t=i*2.39996+sd*1.7,f=(i*.618+sd)%1,l=rr*(.2+.3*f),r1=rr-E*.8,r0=Math.max(4,r1-l),ca=Math.cos(t),sa=Math.sin(t),lg=cx.createLinearGradient(x+ca*r0,y+sa*r0,x+ca*r1,y+sa*r1);
+// (the v5r36 crest was symmetric and read as a bubble outline). All added light. v5r38: thicker, nothing outside the front
+// (the pink outer line and the echo crest made it read as a lens), a longer wake
+function shockFront(x,y,rr,a,sd,q){if(rr<=2||a<=0)return;const E=6+14*q*q,N=120;   /* v5r38: 2-3x thicker (6-20 px), no glow outside it */
+  {const ri=Math.max(0,rr-E*4.5),g=cx.createRadialGradient(x,y,ri,x,y,rr);g.addColorStop(0,hexA('#ff8ad8',0));g.addColorStop(.6,hexA('#ff9ad8',a*.1));g.addColorStop(1,hexA('#ffb0e0',a*.32));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,rr,0,TAU);cx.moveTo(x+ri,y);cx.arc(x,y,ri,TAU,0,true);cx.fill()}   /* the wake: pink light behind the front, fading inward to nothing */
+  cx.beginPath();for(let i=0;i<=N;i++){const t=i/N*TAU;i?cx.lineTo(x+Math.cos(t)*rr,y+Math.sin(t)*rr):cx.moveTo(x+rr,y)}
+  for(let i=N;i>=0;i--){const t=i/N*TAU,w=E*(.75+.25*Math.sin(t*7+sd)*Math.sin(t*3-sd*.7)),r1=rr-Math.max(2,w);cx.lineTo(x+Math.cos(t)*r1,y+Math.sin(t)*r1)}cx.closePath();
+  {const r0=Math.max(0,rr-E),bg=cx.createRadialGradient(x,y,r0,x,y,rr);bg.addColorStop(0,hexA('#ff9ad8',0));bg.addColorStop(.45,hexA('#ffc0e6',a*.5));bg.addColorStop(.8,hexA('#fff4fa',a*.95));bg.addColorStop(1,hexA('#ffffff',a));cx.fillStyle=bg;cx.fill()}   /* the front: a white-hot band of uneven thickness (toon), hard and brightest at its leading edge, fading inward, thinning as it travels */
+  cx.save();cx.lineCap='round';for(let i=0;i<9;i++){const t=i*2.39996+sd*1.7,f=(i*.618+sd)%1,l=rr*(.2+.3*f),r1=rr-E*.9,r0=Math.max(4,r1-l),ca=Math.cos(t),sa=Math.sin(t),lg=cx.createLinearGradient(x+ca*r0,y+sa*r0,x+ca*r1,y+sa*r1);
     lg.addColorStop(0,hexA('#ffd0ee',0));lg.addColorStop(1,hexA('#fff4fb',a*(.3+.25*f)));cx.strokeStyle=lg;cx.lineWidth=1.2+1.2*((i*.53)%1);cx.beginPath();cx.moveTo(x+ca*r0,y+sa*r0);cx.lineTo(x+ca*r1,y+sa*r1);cx.stroke()}cx.restore()}   /* a few speed lines trailing the front */
-// v5r37: each rock the front crosses flashes white for one frame (k.wf, read by both renderers), no tint
-function novaWhite(r,rr){const p0=r.pr||0;r.pr=rr;for(const k of G.bricks){if(k.hp<=0)continue;const d=Math.hypot(k.x+k.w/2-r.x,k.y+k.h/2-r.y);const S=r.fl||(r.fl=new Set());if(d>p0-k.w*.3&&d<=rr+k.w*.3&&!S.has(k)){S.add(k);k.wf=.034}}}
+// v5r37: each rock the front crosses flashes white (k.wf, read by both renderers), no tint; v5r38: the flash fades over WFD s
+// (squared), so in any frame the rocks just reached are white and the ones behind the front are already fading: the flash runs outward
+const WFD=.14,wfK=k=>k.wf>0?Math.pow(Math.min(1,k.wf/WFD),2):0;
+function novaWhite(r,rr){const p0=r.pr||0;r.pr=rr;for(const k of G.bricks){if(k.hp<=0)continue;const d=Math.hypot(k.x+k.w/2-r.x,k.y+k.h/2-r.y);const S=r.fl||(r.fl=new Set());if(d>p0-k.w*.3&&d<=rr+k.w*.3&&!S.has(k)){S.add(k);k.wf=WFD}}}
 // supernova shards: warm faceted chips thrown out just after the flash and the ring (none with reduced motion)
 function novaShards(x,y){if(RM)return;const C=['#ffd27a','#ff8ad8','#fff1c0','#ff7a2f'],L=G.shards=G.shards||[];for(let i=0;i<26;i++){const a=i/26*6.283+Math.random()*.2,v=170+Math.random()*190;L.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:-.07-Math.random()*.05,d:.6+Math.random()*.3,r:Math.random()*6,vr:(Math.random()-.5)*14,s:4+Math.random()*4,c:C[i%4]})}}
 function drawShards(dt){const L=G.shards;if(!L||!L.length)return;cx.save();for(let i=L.length-1;i>=0;i--){const q=L[i];q.t+=dt;if(q.t<0)continue;if(q.t>=q.d){L.splice(i,1);continue}q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=Math.pow(.15,dt);q.vy=q.vy*Math.pow(.15,dt)+160*dt;q.r+=q.vr*dt;const k=1-q.t/q.d;
@@ -2130,15 +2136,25 @@ function critFx(k,x,y,broke,pts){if(G.ban&&G.ban.t<G.ban.d){if(broke)banAdd(pts)
 // v5r31: two guarantees: a capsule by the third break or 18 s after the launch (juiceStep), and one after every 8 breaks without one
 function capDrop(k,x,y){if(k.k==='B')return;G.brk=(G.brk||0)+1;G.dry=(G.dry||0)+1;let pc=.04;if(juiceOn()){const tot=G.tot||30,early=G.brk<=Math.max(6,tot*.45);pc=early?.13:.05;if(G.od>0)pc*=2;if((!G.capN&&G.brk>=3)||G.dry>=8)pc=1}
   const live=G.drops.filter(d=>CAPS.includes(d.k)).length;if(!(k.k==='p'||(live<3&&Math.random()<pc)))return;capSpawn(x,y)}
-function capSpawn(x,y){const P=juiceOn()?CAPS:CAPS.slice(0,7);let c=P[Math.floor(Math.random()*P.length)];if(c===G.lastCap)c=P[Math.floor(Math.random()*P.length)];G.lastCap=c;G.capN=(G.capN||0)+1;G.dry=0;const hw=capW(c)/2+6,cx_=Math.max(hw,Math.min(FW-hw,x));const d={x:cx_,y:gridBelow(cx_,y,hw),k:c};freeX(d);   /* v5r33: it drops out under the rocks in its column (never inside the grid); v5r32: clear of the number */
+function capSpawn(x,y){const P=juiceOn()?CAPS:CAPS.slice(0,7);let c=P[Math.floor(Math.random()*P.length)];if(c===G.lastCap)c=P[Math.floor(Math.random()*P.length)];G.lastCap=c;G.capN=(G.capN||0)+1;G.dry=0;const hw=capW(c)/2+6,mx=Math.max(hw,pillM({k:c})),cx_=Math.max(mx,Math.min(FW-mx,x));const d={x:cx_,y:gridBelow(cx_,y,hw),k:c};freeX(d);   /* v5r33: it drops out under the rocks in its column (never inside the grid); v5r32: clear of the number */
   if(juiceOn()&&dropMerge(d))return;d.bt=G.t;if(juiceOn()&&(G.ban||G.novaAcc))(G.capQ=G.capQ||[]).push(d);else G.drops.push(d)}   /* v5r32: one spawned under a banner waits until the banner has gone */
 // v5r35: a new pill steps sideways to the nearest spot clear of the pills already falling at its height (in Overdrive several
 // capsules can leave at once and stacked into one heap)
 // v5r37: a falling pill keeps its label readable: it slides out of an active Pulsar beam's column and off any rock it would
 // cross (toward the nearer free side), well above the skiff only, so a catch is never steered away
+// v5r38: at most three pills fall at once (PILLMAX); a newer one waits in G.pillQ and comes out when there is room, one every
+// 0.35 s, under the rocks in its own column, clear of the other pills (none while a banner is up)
+const PILLMAX=3;
+function pillCap(dt){if(!juiceOn())return;const Q=G.pillQ||(G.pillQ=[]),L=G.drops.filter(d=>CAPL[d.k]&&d.dir!==-1);
+  if(L.length>PILLMAX){for(const d of L.filter(d=>!d.pl).slice(Math.max(0,PILLMAX-L.filter(d=>d.pl).length))){G.drops.splice(G.drops.indexOf(d),1);if(d.fan){d.x=d.fan.tx;d.y=d.fan.ty;d.fan=null}d.hid=0;d.rot=0;Q.push(d)}return}
+  G.pillQt=(G.pillQt||0)-dt;if(!Q.length||L.length>=PILLMAX||G.pillQt>0||G.ban||G.novaAcc)return;
+  const d=Q.shift(),m=pillM(d);d.x=Math.max(m,Math.min(FW-m,d.x));d.y=gridBelow(d.x,Math.min(d.y,FH*.55),dropW(d)/2+6);freeX(d);d.bt=G.t;G.drops.push(d);G.pillQt=.35}
+// v5r38: a pill keeps clear air between itself and the field line (its edge at least 30% of its width, 20 px or more, inside), well above the skiff
+function pillM(d){const w=dropW(d);return Math.min(FW/2,w/2+Math.max(20,w*.3))}
+function pillIn(d,dt){if(!juiceOn()||d.dir<=0||d.pl||d.fan||!CAPL[d.k])return;const p=G.pads[0];if(p&&p.y-d.y<120)return;const m=pillM(d),t=Math.max(m,Math.min(FW-m,d.x));if(t!==d.x)d.x+=(t-d.x)*Math.min(1,dt*9)}
 function pillAvoid(d,dt){if(!juiceOn()||d.dir<=0||d.pl||G.mode==='duel'||!CAPL[d.k])return;const p=G.pads[0];if(!p||p.y-d.y<120)return;const hw=capW(d.k)/2+4;let dx=0;
   if(G.fx.beam>0){const g=hw+14-Math.abs(d.x-p.x);if(g>0)dx=(d.x>=p.x?1:-1)*g}
-  if(!dx)for(const o of G.bricks){if(o.hp<=0||(o.k==='B'))continue;if(d.y+12<o.y||d.y-12>o.y+o.h||d.x+hw<o.x||d.x-hw>o.x+o.w)continue;const l=d.x+hw-o.x+4,r=o.x+o.w-(d.x-hw)+4;dx=l<r?-l:r;if(d.x+dx<hw)dx=r;else if(d.x+dx>FW-hw)dx=-l;break}
+  if(!dx)for(const o of G.bricks){if(o.hp<=0||(o.k==='B'))continue;if(d.y+18<o.y||d.y-18>o.y+o.h||d.x+hw+6<o.x||d.x-hw-6>o.x+o.w)continue;const l=d.x+hw-o.x+10,r=o.x+o.w-(d.x-hw)+10;dx=l<r?-l:r;if(d.x+dx<hw)dx=r;else if(d.x+dx>FW-hw)dx=-l;break}   /* v5r38: 6 px of air round a rock, so a pill never touches one */
   if(dx){d.x+=dx*Math.min(1,dt*9);d.x=Math.max(hw,Math.min(FW-hw,d.x))}}
 function freeX(d){const L=G.drops.concat(G.capQ||[]).filter(o=>o!==d&&CAPL[o.k]&&Math.abs(o.y-d.y)<30),w=dropW(d),hit=x=>L.some(o=>Math.abs(o.x-x)<(dropW(o)+w)/2+10);if(!hit(d.x))return;const lo=w/2+6,hi=FW-w/2-6;for(let k=1;k<=24;k++)for(const s of [-1,1]){const x=d.x+s*k*12;if(x>=lo&&x<=hi&&!hit(x)){d.x=x;return}}d.y+=34}
 // v5r33: the first free spot under the rocks in a pill's column (a capsule or a charge never starts inside the grid)
@@ -2148,13 +2164,15 @@ function capRelease(){if(G.capQ&&G.capQ.length&&!G.ban&&!G.novaAcc){const Q=G.ca
 // along a shallow arch under the rocks (a gap of at least 10 px between pills), each popping out of the break point with a 50 ms
 // stagger, a small overshoot and a little spin that settles; with reduced motion they appear in place, already spread
 function dropW(d){return capW(d.k)+(d.n>1?24:0)}
-function dropMerge(d,L){const m=(L||[]).concat(G.drops,G.capQ||[]).find(o=>o!==d&&o.k===d.k&&CAPL[o.k]&&o.dir!==-1&&!o.pl&&(o.fan||G.t-(o.bt==null?-9:o.bt)<.6)&&Math.hypot(o.x-d.x,o.y-d.y)<160);if(m){m.n=(m.n||1)+(d.n||1);return true}return false}
+function dropMerge(d,L){const m=(L||[]).concat(G.drops,G.capQ||[],G.pillQ||[]).find(o=>o!==d&&o.k===d.k&&CAPL[o.k]&&o.dir!==-1&&!o.pl&&(o.fan||G.t-(o.bt==null?-9:o.bt)<.6)&&Math.hypot(o.x-d.x,o.y-d.y)<160);if(m){m.n=(m.n||1)+(d.n||1);return true}return false}
 function fanPush(grp,x,y,list,inQ){const U=[];for(const d of grp){if(CAPL[d.k]&&dropMerge(d,U))continue;d.bt=G.t;U.push(d)}if(!U.length)return;const gap=Math.max(10,.2*U.reduce((a,d)=>a+dropW(d),0)/U.length),mw=FW-16,R=[[]];let rw=0;   /* v5r35: centre to centre at least 1.2 pill widths; a second, lower row when the field is too narrow */
   for(const d of U){const w=dropW(d)+gap;if(rw+w-gap>mw&&R[R.length-1].length){R.push([]);rw=0}R[R.length-1].push(d);rw+=w}   /* a fan wider than the field takes a second, lower row */
-  let si=0;R.forEach((row,ri)=>{const ws=row.map(d=>dropW(d)+gap),tot=ws.reduce((a,b)=>a+b,0)-gap;let x0=Math.max(4,Math.min(FW-4-tot,x-tot/2)),acc=0;
-  row.forEach((d,i)=>{const w=ws[i]-gap,tx=x0+acc+w/2,c=row.length>1?(i-(row.length-1)/2)/((row.length-1)/2):0;acc+=ws[i];const hw=w/2+6,ty=gridBelow(tx,y,hw)+(inQ?0:8)+ri*42+(R.length>1?0:Math.round(12*c*c));
-    if(RM||U.length<2){d.x=tx;d.y=ty}else{d.fan={sx:x,sy:inQ?y:y+6,tx,ty,t:-(si++)*.05,r:(Math.random()-.5)*.5};d.x=x;d.y=y}list.push(d)})})}
-function fanStep(d,dt){const F=d.fan;F.t+=dt;if(F.t<0){d.hid=1;return true}d.hid=0;const D=.26,v=Math.min(1,F.t/D),e=easeBack(v),lift=Math.sin(Math.PI*v)*22;d.x=F.sx+(F.tx-F.sx)*e;d.y=F.sy+(F.ty-F.sy)*e-lift;d.rot=F.r*(1-v);if(v>=1){d.fan=null;d.rot=0;d.x=F.tx;d.y=F.ty}return true}
+  let si=0;const P=[];R.forEach((row,ri)=>{const ws=row.map(d=>dropW(d)+gap),tot=ws.reduce((a,b)=>a+b,0)-gap;const lo=Math.max(4,pillM(row[0])-dropW(row[0])/2),hi=Math.min(FW-4,FW-pillM(row[row.length-1])+dropW(row[row.length-1])/2);let x0=hi-lo>=tot?Math.max(lo,Math.min(hi-tot,x-tot/2)):Math.max(4,Math.min(FW-4-tot,x-tot/2)),acc=0;   /* v5r38: the row as a whole keeps the pills' edge margin */
+    row.forEach((d,i)=>{const w=ws[i]-gap,c=row.length>1?(i-(row.length-1)/2)/((row.length-1)/2):0,tx=x0+acc+w/2;acc+=ws[i];P.push({d,tx,hw:w/2+6,ri,c})})});
+  let yc=0;for(const q of P)for(let j=0;j<=6;j++)yc=Math.max(yc,gridBelow(x+(q.tx-x)*j/6,y,q.hw));   /* v5r38: one baseline for the whole fan, under every rock between the break and each pill's spot (the flight used to pass through the grid) */
+  for(const {d,tx,ri,c} of P){const ty=yc+(inQ?0:8)+ri*42+(R.length>1?0:Math.round(12*c*c));
+    if(RM||U.length<2){d.x=tx;d.y=ty}else{d.fan={sx:x,sy:yc,tx,ty,t:-(si++)*.05,r:(Math.random()-.5)*.5};d.x=x;d.y=yc}list.push(d)}}
+function fanStep(d,dt){const F=d.fan;F.t+=dt;if(F.t<0){d.hid=1;return true}d.hid=0;const D=.26,v=Math.min(1,F.t/D),e=easeBack(v),lift=Math.sin(Math.PI*v)*8;   /* v5r38: a small lift (the 22 px arc went back into the rocks) */d.x=F.sx+(F.tx-F.sx)*e;d.y=F.sy+(F.ty-F.sy)*e-lift;d.rot=F.r*(1-v);if(v>=1){d.fan=null;d.rot=0;d.x=F.tx;d.y=F.ty}return true}
 // v5r34: pills keep a minimum gap while falling, the Event horizon's spiral included (orbiting pills are nudged apart on their orbit)
 // v5r36: the gap is a box test (21 px pills, 10 px apart side to side and 8 px apart up and down; the Horizon's pulled pills too),
 // resolved along the axis that needs the smaller step; and the core keeps its own gap: a pill it passes slides sideways out of its
@@ -2163,6 +2181,7 @@ const PILLH=21;
 function dropSpace(dt){const P=G.drops.filter(d=>CAPL[d.k]&&!d.fan&&d.dir!==-1&&(TOK[d.k]?juiceOn():1));for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],dx=b.x-a.x,dy=b.y-a.y,ox=(dropW(a)+dropW(b))/2+10-Math.abs(dx),oy=PILLH+8-Math.abs(dy);
   if(ox>0&&oy>0){if(a.or!=null&&b.or!=null){const s=Math.sign(b.oa-a.oa)||1;a.oa-=s*.06;b.oa+=s*.06}else if(ox<=oy*3){const s=Math.sign(dx)||1,o=Math.min(ox*.35,240*dt+1);a.x-=s*o;b.x+=s*o}else{const s=dy>=0?1:-1,o=Math.min(oy*.35,160*dt+1);a.y-=s*o;b.y+=s*o}}}
   const p=G.pads[0];for(const b of G.balls){if(b.stuck)continue;const cr=Math.max(14,b.r*2.8);for(const d of P.concat(G.drops.filter(d=>d.fan&&CAPL[d.k]))){if(d.or!=null||(p&&p.y-d.y<34))continue;const F=d.fan,px=F?F.tx:d.x,py=F?F.ty:d.y,dx=px-b.x,ox=dropW(d)/2+cr+6-Math.abs(dx),oy=PILLH/2+cr+6-Math.abs(py-b.y);if(ox>0&&oy>0){const hw=dropW(d)/2+6;let s=Math.sign(dx)||(px<FW/2?1:-1);if((s<0&&px-hw<=1)||(s>0&&px+hw>=FW-1))s=-s;const m=s*Math.min(ox,480*dt+1);if(F)F.tx=Math.max(hw,Math.min(FW-hw,F.tx+m));else d.x+=m}}}   /* a pill still fanning out moves its landing spot */
+  {const FP=G.drops.filter(d=>d.fan&&CAPL[d.k]).sort((a,b)=>a.fan.tx-b.fan.tx);for(let k=0;k<2;k++)for(let i=1;i<FP.length;i++){const a=FP[i-1],b=FP[i],A=a.fan,B=b.fan;if(Math.abs(A.ty-B.ty)>PILLH+8)continue;const need=(dropW(a)+dropW(b))/2+10-(B.tx-A.tx);if(need>0){const la=Math.max(dropW(a)/2+6,A.tx-need/2),rb=Math.min(FW-dropW(b)/2-6,B.tx+need/2);A.tx=la;B.tx=rb}}}   /* v5r38: and its neighbours in the fan make room, so two landing spots never overlap */
   for(const d of P){const hw=dropW(d)/2+6;d.x=Math.max(hw,Math.min(FW-hw,d.x))}}
 // a satisfying catch: a pop of light at the skiff, a short tint, two rising notes, the power's name over the skiff
 function catchFx(d,p){if(d.k==='multi'||d.k==='shield')(G.pwE=G.pwE||{})[d.k]=G.t+1.6;const c=PCOL[d.k]||'#ffb24a',y=p.y-14*p.dir;sfx(520,.16,'triangle',.07,1040);setTimeout(()=>sfx(1560,.09,'sine',.045),70);burst(d.x,y,c,RM?4:12,'#fff6dc');
@@ -2209,8 +2228,11 @@ function drawHole(){if(!(G.fx.hole>0)){G.hoT=0;return}const p=G.pads[0],w=Math.m
   cx.save();cx.globalAlpha=w;cx.globalCompositeOperation='lighter';cx.strokeStyle='#c8a8ff';cx.lineWidth=6;cx.globalAlpha=w*.35;cx.beginPath();cx.ellipse(p.x,cy,R*.65,R*.65*K,0,0,7);cx.stroke();cx.globalAlpha=w;cx.strokeStyle='#fffaff';cx.lineWidth=2.6;if(!RM){cx.shadowColor='#e0ccff';cx.shadowBlur=10}cx.beginPath();cx.ellipse(p.x,cy,R*.64,R*.64*K,0,0,7);cx.stroke();cx.shadowBlur=0;   /* v5r33: a brighter photon ring with a soft violet bloom */
   for(let i=0;i<16;i++){const ph=((i*.618+t*.32)%1),r=R*(1.2-ph*.56),a=i*2.4+t*(1.2+2.6*ph)+ph*3,x=p.x+Math.cos(a)*r,y=cy+Math.sin(a)*r*K;cx.globalAlpha=w*(.35+.65*ph)*(ph>.92?(1-ph)/.08:1);cx.fillStyle=i%3?'#e8dcff':'#fff8e8';cx.beginPath();cx.arc(x,y,1.2+1.4*ph,0,7);cx.fill()}
   cx.restore();cx.globalAlpha=1}
+// v5r38: the ms at which the Supernova front (drawShock: 14 + .95 x big x ease-out over NVD s) reaches distance d, so each
+// rock breaks as the wave gets to it, not in one frame
+const NVD=.75,NVE=2.5;function novaReach(d){const big=Math.max(200,FW*.6),f=Math.min(.999,Math.max(0,d-14)/(big*.95));return Math.round(1000*NVD*(1-Math.pow(1-f,1/NVE)))}   /* ease-out (power 2.5, was 4): it starts slower, so the wave is seen crossing the cluster */
 // Supernova: everything within ~2.5 rocks of the impact takes 3, the nearest first; one pink shockwave, a deep boom, a short freeze
-function nova(x,y){const R=88,g=G;let n=0;for(const o of G.bricks){if(o.hp<=0||o.hp===Infinity)continue;const d=Math.hypot(o.x+o.w/2-x,o.y+o.h/2-y);if(d<R){o._nv=1}if(d<R&&d>1){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,o.k==='B'?4:3)},Math.round(d*1.6))}}
+function nova(x,y){const R=88,g=G;let n=0;for(const o of G.bricks){if(o.hp<=0||o.hp===Infinity)continue;const d=Math.hypot(o.x+o.w/2-x,o.y+o.h/2-y);if(d<R){o._nv=1}if(d<R&&d>1){n++;setTimeout(()=>{if(G===g&&!g.over&&o.hp>0)hitBrick(o,o.k==='B'?4:3)},novaReach(d))}}
   setTimeout(()=>{for(const o of g.bricks)o._nv=0},450);
   G.novaFx={x,y,t:0,R};G.novaT=G.t;(G.pwU=G.pwU||{}).nova={t:G.t};$('hCombo').classList.add('idle','ban');G.cmT=-9;if(!RM)burst(x,y,'#ffd27a',12,'#ff8ad8');sfx(70,.5,'sawtooth',.09,30);sfx(1200,.4,'triangle',.05,300);buzz([30,40,60]);
   G.novaAcc={pts:G.novaPts||0,t:0,x,y};G.novaPts=0;bigMoment(x,y,'#ff8ad8','#fff0f8',1);novaShards(x,y);track('power',{k:'nova',n})}
@@ -3569,7 +3591,7 @@ function launchHint(){const b=G.balls.find(b=>b.stuck),p=b&&b.stuck;if(!b||!p)re
 function drawBoss(k,im){const mx=k.x+k.w/2,my=k.y+k.h/2,s=Math.min(k.w*1.15/im.width,k.h*1.9/im.height),dw=im.width*s,dh=im.height*s,pu=RM?0:Math.sin(G.t*4)*2,R=k.w*.62+pu;
   const gl=cx.createRadialGradient(mx,my,2,mx,my,R);gl.addColorStop(0,G.W.crack+'88');gl.addColorStop(.55,G.W.crack+'33');gl.addColorStop(1,G.W.crack+'00');cx.fillStyle=gl;cx.beginPath();cx.ellipse(mx,my,R,R*.75,0,0,7);cx.fill();
   cx.fillStyle='#00000059';cx.beginPath();cx.ellipse(mx,my+dh/2+1,dw*.36,3.5,0,0,7);cx.fill();
-  cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);if(k.flash>0||k.wf>0){const a=cx.globalAlpha;cx.globalCompositeOperation='lighter';cx.globalAlpha=a*(k.wf>0?1:Math.min(1,k.flash/.12)*.7);cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);cx.globalCompositeOperation='source-over';cx.globalAlpha=a}}
+  cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);if(k.flash>0||k.wf>0){const a=cx.globalAlpha;cx.globalCompositeOperation='lighter';cx.globalAlpha=a*(k.wf>0?Math.max(wfK(k),k.flash>0?Math.min(1,k.flash/.12)*.7:0):Math.min(1,k.flash/.12)*.7);cx.drawImage(im,mx-dw/2,my-dh/2,dw,dh);cx.globalCompositeOperation='source-over';cx.globalAlpha=a}}
 // field units to css px: in-field labels keep their size on small screens
 const UIS=()=>Math.min(1.4,Math.max(1,1/SC)),fz=n=>Math.round(Math.max(n,n/SC));
 // the steering strip: one thin track with arrows and a small dot gliding along it; it fades out after the first drag
