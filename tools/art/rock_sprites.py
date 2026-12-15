@@ -34,6 +34,7 @@ def rock_mesh(seed,name='rock'):
     for p in me.polygons:p.use_smooth=True
     ob=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(ob);return ob
 ICE=0
+GOLD=0
 def mat_rock(body,spec):
     m=bpy.data.materials.new('rock');m.use_nodes=True;nt=m.node_tree;N=nt.nodes;L=nt.links;P=N['Principled BSDF']
     P.inputs['Roughness'].default_value=.82
@@ -52,6 +53,13 @@ def mat_rock(body,spec):
     L.new(vo.outputs['Distance'],sp.inputs['Fac'])
     mul2=N.new('ShaderNodeMix');mul2.data_type='RGBA';mul2.blend_type='MULTIPLY';mul2.inputs['Factor'].default_value=1;L.new(mul.outputs[2],mul2.inputs[6]);L.new(sp.outputs['Color'],mul2.inputs[7])
     L.new(mul2.outputs[2],P.inputs['Base Color'])
+    if GOLD:   # v5r32: the jackpot rock: matte dark stone split by thin gold veins (a ridged noise band), the veins metal and faintly lit
+        vn=N.new('ShaderNodeTexNoise');vn.inputs['Scale'].default_value=1.5;vn.inputs['Detail'].default_value=2;vn.inputs['Distortion'].default_value=.3;L.new(tc.outputs['Object'],vn.inputs['Vector'])
+        sub=N.new('ShaderNodeMath');sub.operation='SUBTRACT';sub.inputs[1].default_value=.5;L.new(vn.outputs['Fac'],sub.inputs[0])
+        ab=N.new('ShaderNodeMath');ab.operation='ABSOLUTE';L.new(sub.outputs['Value'],ab.inputs[0])
+        vr=N.new('ShaderNodeMapRange');vr.inputs['From Min'].default_value=.012;vr.inputs['From Max'].default_value=.03;vr.inputs['To Min'].default_value=1;vr.inputs['To Max'].default_value=0;L.new(ab.outputs['Value'],vr.inputs['Value'])
+        G2=N.new('ShaderNodeBsdfPrincipled');k=hexc('#ffc23a');G2.inputs['Base Color'].default_value=k;G2.inputs['Metallic'].default_value=.85;G2.inputs['Roughness'].default_value=.32;G2.inputs['Emission Color'].default_value=k;G2.inputs['Emission Strength'].default_value=.45
+        ms=N.new('ShaderNodeMixShader');L.new(vr.outputs['Result'],ms.inputs['Fac']);L.new(P.outputs['BSDF'],ms.inputs[1]);L.new(G2.outputs['BSDF'],ms.inputs[2]);L.new(ms.outputs['Shader'],N['Material Output'].inputs['Surface'])
     bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.45;bp.inputs['Distance'].default_value=.05
     ns2=N.new('ShaderNodeTexNoise');ns2.inputs['Scale'].default_value=9;ns2.inputs['Detail'].default_value=10;L.new(tc.outputs['Object'],ns2.inputs['Vector'])
     L.new(ns2.outputs['Fac'],bp.inputs['Height']);L.new(bp.outputs['Normal'],P.inputs['Normal'])
@@ -239,7 +247,7 @@ def build(job,mask=None):
     rock=rock_mesh(job['seed']);rock.rotation_euler=(0,0,job.get('rz',0))
     pal=job['pal'];t=job['tier'];spec=job.get('spec','')
     objs={'rock':[rock],'band':[],'cry':[],'mark':[]}
-    global ICE;ICE=pal.get('ice',0)
+    global ICE,GOLD;ICE=pal.get('ice',0);GOLD=pal.get('gold',0)
     mr=mat_rock(pal['body'],spec);rock.data.materials.append(mr)
     bpy.context.view_layer.update()
     if t>=2:
@@ -255,6 +263,8 @@ def build(job,mask=None):
         for d,l,r in [((-.06,-.55,1),.9,.27),((.4,-.6,.8),.66,.23),((-.48,-.5,.75),.62,.21)]:   # v5r24: three big faceted crystals (four small ones blurred into one cyan patch)   # v5r21: shorter and leaning toward the camera, so the cluster stays inside the tile   # v5r14: a short cluster on the crown, not a ring of spikes
             o=crystal(rock,Vector(d).normalized(),l,r,cm,rnd)
             if o:objs['cry'].append(o)
+    if GOLD:   # v5r32: two small gold nuggets breaking out of the face
+        objs['mark']=nuggets(rock,Vector((.35,-1,.25)).normalized(),.42)+nuggets(rock,Vector((-.55,-1,-.2)).normalized(),.3)
     if spec in SPEC:   # v5r14: the special marker, the same for every special kind: a lit gem in a steel bezel on the rock's face
         dm=Vector((-.2,-1,.12)).normalized()
         objs['mark']=nuggets(rock,dm,.78) if spec=='v' else canister(rock,dm,.5,spec)   # v5r20 (was the glyph gem / hot core)

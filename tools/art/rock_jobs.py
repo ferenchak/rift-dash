@@ -17,13 +17,16 @@ PAL = {'earth':     ['#a48262', '#aab4c4', '#4ff0d0', '#ffb24a', 0],
        'kuiper':    ['#a6c2d8', '#b4bfd0', '#4ff0d8', '#9fe8ff', 1],
        'blackhole': ['#7c6aa0', '#d4a050', '#ffc84a', '#b89aff', 0],
        'colony':    ['#7e9068', '#d4a050', '#6ff0ff', '#ffb070', 0]}
+# v5r32: the jackpot rock, one look on every stop: matte dark stone with gold veins and nuggets (rock_sprites.py GOLD), gold crystals at t3
+PAL['gold'] = ['#5e5048', '#d4a050', '#ffcf4a', '#ffc04a', 0]
 # v5r25: the strap is dark gunmetal with a tint of the stop's rim colour (the bright strap was the brightest thing on screen and
 # competed with the core); it sits under the ball and the rock body in value, so t2 reads by its dark band and light rivets
 def _mix(a, b, t): a = [int(a[i:i + 2], 16) for i in (1, 3, 5)]; b = [int(b[i:i + 2], 16) for i in (1, 3, 5)]; return '#%02x%02x%02x' % tuple(round(a[i] * (1 - t) + b[i] * t) for i in range(3))
 GUN = {k: _mix('#353c4a', v[3], .28) for k, v in PAL.items()}
 GUN['saturn'] = _mix('#262c3a', PAL['saturn'][3], .18)   # Saturn: darker still, so t1 (pale grey-blue rock) and t2 split clearly
+GUN['gold'] = _mix('#262c3a', PAL['gold'][3], .12)   # v5r32: a dark strap, so the gold is only in the veins, nuggets and crystals
 for k in PAL: PAL[k][1] = GUN[k]
-def pal(k): b, bd, c, r, i = PAL[k]; return {'body': b, 'band': bd, 'crys': c, 'rim': r, 'ice': i}
+def pal(k): b, bd, c, r, i = PAL[k]; return {'body': b, 'band': bd, 'crys': c, 'rim': r, 'ice': i, 'gold': int(k == 'gold')}
 J = []
 for v, seed in ((0, 1), (1, 4)):
     for t in (1, 2, 3): J.append({'name': 'mask-v%d-t%d' % (v, t), 'seed': seed, 'tier': t, 'pal': pal('earth'), 'masks': ['rock', 'cry', 'band'], 'only': 1})
@@ -32,7 +35,7 @@ for sp in 'vpc':
 for k in PAL:
     for v, seed in ((0, 1), (1, 4)):
         for t in (1, 2, 3): J.append({'name': '%s-v%d-t%d' % (k, v, t), 'seed': seed, 'tier': t, 'pal': pal(k)})
-    for sp in 'vpc':
+    for sp in ('' if k == 'gold' else 'vpc'):   # the gold rock is only ever a plain kind
         for t in (1, 2, 3): J.append({'name': '%s-v0-t%d-%s' % (k, t, sp), 'seed': 1, 'tier': t, 'pal': pal(k), 'spec': sp})
 # v5r20: damage renders: each hit stage of a 2- or 3-hit rock is its own Cycles render (a chunk knocked out, ~15% darker per hit)
 J += [dict(j, name=j['name'] + '-d%d' % d, dmg=d) for j in list(J) if not j.get('only') for d in range(1, j['tier'])]

@@ -132,7 +132,7 @@ def frames_for(stop):
     for v in (0, 1):
         for t in (1, 2, 3):
             for st in range(t): L.append(('%s-v%d-t%d' % (stop, v, t), 'mask-v%d-t%d' % (v, t), st, v * 100 + t * 10))
-    for sp in 'vpc':
+    for sp in ('' if stop == 'gold' else 'vpc'):   # v5r32: the gold atlas holds the two plain shapes only (frames 0-11)
         for t in (1, 2, 3):
             for st in range(t): L.append(('%s-v0-t%d-%s' % (stop, t, sp), 'mask-v0-t%d-%s' % (t, sp), st, 700 + t * 10 + ord(sp)))
     return L
