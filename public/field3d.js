@@ -229,17 +229,18 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
   const rocks = {}; for (const k of SHAPES) rocks[k] = rockMesh(shapeGeo[k], CAP, null, 1);
   // a rock's look from the game's kind data: { s: shape, c: colour, v: vein colour, p: [metal, rough, veins, spots, ice, pulse] }
   let TONE = null; const TONEC = new Map(), toneC = h => { let c = TONEC.get(h); if (!c) { c = new THREE.Color(h); c.getHSL(hsl, THREE.SRGBColorSpace); c.setHSL(hsl.h, Math.min(.72, hsl.s * 1.15 + .06), .17 + hsl.l * .46, THREE.SRGBColorSpace); TONEC.set(h, c) } return c }; const toneMix = h => { const key = h + '~'; let c = TONEC.get(key); if (!c) { c = toneC(h).clone().multiplyScalar(.72); TONEC.set(key, c) } return c };   // rule rocks: the stage tone a step darker (same hue), their rule read from the rim   // v5r12: { b: stone tone, c: crystal colour } of the stage: one base tone per field, the tier carried by bands and crystals
+  const JACKB = new THREE.Color('#c49a64'), JACKV = new THREE.Color('#ffc23a');
   const ROCK0 = { s: 'round', c: '#8a8278', v: '#ffd08a', p: [0, .85, 0, 0, 0, 0] };
   function putRock(im, i, k, m, glow, pulse, dmg) {
     const d = im.userData, r = k.rk || ROCK0, p = r.p; d.dmg.setX(i, dmg || 0);
     // v5r5: colour per hit points left (1 plain, 2 amber, 3 coral, 4+ violet), so a row of the same kind still reads at a glance
     const hc = k.hp === Infinity || k.hp <= 1 ? null : C(k.hp >= 4 ? '#c9a8ff' : k.hp >= 3 ? '#ff9c86' : '#ffcf7a');
-    if (d.fam) { const plain = /[123]/.test(k.k), tb = TONE ? (/[123vpc]/.test(k.k) ? toneC(TONE.b) : toneMix(TONE.b)) : d.body || white, vc = plain && TONE ? C(TONE.c) : C(r.v);
-      im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(tb).lerp(col2.set(0x3a4456), .4) : tb); d.pbr.setXYZW(i, 0, .6, glow, 0); d.fx.setXYZW(i, 0, plain && TONE ? 1 : 0, pulse, 0); d.vein.setXYZ(i, vc.r, vc.g, vc.b); const rc = C(k.rimc || r.v); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
+    if (d.fam) { const plain = /[123]/.test(k.k), tb = k.jack ? JACKB : TONE ? (/[123vpc]/.test(k.k) ? toneC(TONE.b) : toneMix(TONE.b)) : d.body || white, vc = k.jack ? JACKV : plain && TONE ? C(TONE.c) : C(r.v);   // v5r33: the jackpot rock is the gold.webp look in 3D too: matte tan stone, gold veins
+      im.setMatrixAt(i, m); im.setColorAt(i, k.lock ? col.copy(tb).lerp(col2.set(0x3a4456), .4) : tb); d.pbr.setXYZW(i, 0, .6, glow, 0); d.fx.setXYZW(i, 0, (plain && TONE) || k.jack ? 1 : 0, pulse, 0); d.vein.setXYZ(i, vc.r, vc.g, vc.b); const rc = C(k.rimc || r.v); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
       if (d.ol && d.ol.instanceColor) d.ol.setColorAt(i, k.max >= 3 && k.max !== Infinity && !k.lock ? col2.copy(vc).multiplyScalar(1.25) : INK); return }
-    im.setMatrixAt(i, m); im.setColorAt(i, d.toy ? (k.lock ? col.set(0xc8d0dc) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
-    d.pbr.setXYZW(i, p[0], p[1], glow, p[4]); d.fx.setXYZW(i, p[2], d.toy ? 0 : k.lock ? .9 : p[3], pulse, d.toy ? 0 : ((k.seed || 0) % 97) / 9.7);
-    const vc = C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
+    im.setMatrixAt(i, m); im.setColorAt(i, k.jack && !d.toy ? JACKB : d.toy ? (k.lock ? col.set(0xc8d0dc) : col.set(0xffffff)) : k.lock ? col.copy(C(r.c)).lerp(col2.set(0x3a4456), .4) : hc ? col.copy(C(r.c)).lerp(hc, .45) : C(r.c));
+    d.pbr.setXYZW(i, k.jack ? 0 : p[0], k.jack ? .85 : p[1], glow, p[4]); d.fx.setXYZW(i, k.jack ? 1 : p[2], d.toy ? 0 : k.lock ? .9 : p[3], pulse, d.toy ? 0 : ((k.seed || 0) % 97) / 9.7);
+    const vc = k.jack ? JACKV : C(k.lock ? '#e3b95c' : r.v); d.vein.setXYZ(i, vc.r, vc.g, vc.b);
     const rc = C(k.lock ? '#c9d6ea' : (k.rimc || r.v)); d.rim.setXYZ(i, rc.r, rc.g, rc.b);
   }
   function flushRock(im) { const d = im.userData; if (d.ol && d.ol.instanceColor) d.ol.instanceColor.needsUpdate = true; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; d.pbr.needsUpdate = d.fx.needsUpdate = d.vein.needsUpdate = d.rim.needsUpdate = d.dmg.needsUpdate = true; if (d.ol) { d.ol.count = im.count; d.ol.visible = im.visible !== false && RIMU.uOl.value > 0 } }
@@ -870,7 +871,7 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       if (sp > 1 && !RM) { ax.set(b.vy / sp, b.vx / sp, 0); q.setFromAxisAngle(ax, sp / R * dt * .5); c.q.premultiply(q) }
       else if (!RM) { q.setFromAxisAngle(upAxis, dt * 1.2); c.q.premultiply(q) }
       c.spin.quaternion.copy(c.q);
-      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
+      const tint = b.moon != null && !b.split ? 0xe8c06a : G.fx.pow > 0 ? 0xf2a33a : (G.fx.fire > 0 || G.fx.lane > 0) ? 0xff3d1f : G.od > 0 ? 0x2fd8cc : o.coreTint ? parseInt(o.coreTint.slice(1), 16) : null;
       if (tint != null) c.mat.emissive.set(tint); else c.mat.emissive.copy(c.baseEm);
       c.halo.material.color.set(tint != null ? tint : 0xffe2b0).lerp(white, .45);
       if (li < 3 && (b.main || li === 0)) {

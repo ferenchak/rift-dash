@@ -58,7 +58,7 @@ def mat_rock(body,spec):
         sub=N.new('ShaderNodeMath');sub.operation='SUBTRACT';sub.inputs[1].default_value=.5;L.new(vn.outputs['Fac'],sub.inputs[0])
         ab=N.new('ShaderNodeMath');ab.operation='ABSOLUTE';L.new(sub.outputs['Value'],ab.inputs[0])
         vr=N.new('ShaderNodeMapRange');vr.inputs['From Min'].default_value=.012;vr.inputs['From Max'].default_value=.03;vr.inputs['To Min'].default_value=1;vr.inputs['To Max'].default_value=0;L.new(ab.outputs['Value'],vr.inputs['Value'])
-        G2=N.new('ShaderNodeBsdfPrincipled');k=hexc('#ffc23a');G2.inputs['Base Color'].default_value=k;G2.inputs['Metallic'].default_value=.85;G2.inputs['Roughness'].default_value=.32;G2.inputs['Emission Color'].default_value=k;G2.inputs['Emission Strength'].default_value=.45
+        G2=N.new('ShaderNodeBsdfPrincipled');k=hexc('#ffc23a');G2.inputs['Base Color'].default_value=k;G2.inputs['Metallic'].default_value=.55;G2.inputs['Roughness'].default_value=.55;G2.inputs['Emission Color'].default_value=k;G2.inputs['Emission Strength'].default_value=.35   # v5r33: satin, not glossy (the game animates the shimmer)
         ms=N.new('ShaderNodeMixShader');L.new(vr.outputs['Result'],ms.inputs['Fac']);L.new(P.outputs['BSDF'],ms.inputs[1]);L.new(G2.outputs['BSDF'],ms.inputs[2]);L.new(ms.outputs['Shader'],N['Material Output'].inputs['Surface'])
     bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.45;bp.inputs['Distance'].default_value=.05
     ns2=N.new('ShaderNodeTexNoise');ns2.inputs['Scale'].default_value=9;ns2.inputs['Detail'].default_value=10;L.new(tc.outputs['Object'],ns2.inputs['Vector'])
