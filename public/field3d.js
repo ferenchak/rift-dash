@@ -641,8 +641,8 @@ float seam(float d){ float w = fwidth(d) * 1.1 + 0.004; float ad = abs(d); retur
       S.l[i] = S.l0[i] = RM ? .45 : .9 + Math.random() * .6;
       S.c[i].copy(own || C(r.c)); if (j % 3 === 0) S.c[i].lerp(own ? white : C(tt ? r.v : c0), own ? .25 : .35); S.k[i] = r;
     }
-    // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter
-    const nd = chip ? (RM ? 2 : 4) : RM ? 6 : big ? 60 : 30, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(own || C(r.c)).lerp(white, bright ? .55 : .25);
+    // dust: a soft puff in the rock's colour; ice and volatile rocks puff brighter (v5r31: almost none for rocks a supernova takes, so its flash, ring and shards read clean)
+    const nd = k._nv ? 3 : chip ? (RM ? 2 : 4) : RM ? 6 : big ? 60 : 30, bright = r.p[4] > .5 || r.p[5] > 0, dc = col.copy(own || C(r.c)).lerp(white, bright ? .55 : .25);
     for (let j = 0; j < nd; j++) {
       const i = D.n < DUST ? D.n++ : (Math.random() * DUST) | 0, a = Math.random() * Math.PI * 2, sp = (RM ? 6 : 18 + Math.random() * 46) * (big ? 1.6 : 1);
       D.p[i * 3] = cx + (Math.random() - .5) * k.w * .5; D.p[i * 3 + 1] = cy + (Math.random() - .5) * k.h * .5; D.p[i * 3 + 2] = 6 + Math.random() * 6;

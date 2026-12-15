@@ -82,3 +82,5 @@ module.exports.fx_capsules=async p=>{await fxStart(p);await p.evaluate(()=>{cons
 // v5r31: the combo reaching x5 (its light flash and shake), and the gold jackpot rock before it is hit (gold body, shimmer, glow)
 module.exports.fx_combo5=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=11;__rb.hit(L[4],9)});await W(70)};
 module.exports.fx_goldrock=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G;if(!G.bricks.some(k=>k.jack&&k.hp>0)){const k=G.bricks.find(k=>k.hp>0&&k.hp!==Infinity&&/[123]/.test(k.k));k.jack=1}});await W(700)};
+// v5r31: the numbers on their way into the score pill (the score counts up as each lands)
+module.exports.fx_score=async p=>{await fxStart(p);await p.evaluate(()=>{const G=__rb.G,L=G.bricks.filter(k=>k.hp>0&&k.hp!==Infinity&&k.k!=='B'&&k.k!=='c'&&!k.jack);G.combo=5;__rb.hit(L[2],9);__rb.hit(L[9],9)});await p.waitForFunction(()=>(__rb.G.ft||[]).some(f=>f.t>.6),null,{timeout:9000}).catch(()=>{})};
